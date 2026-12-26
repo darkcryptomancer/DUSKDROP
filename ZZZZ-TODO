@@ -3,16 +3,15 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 6 et 8.
+#   Validés : items 1 à 8 (dont 7 — loadout façon Warzone : collection XP,
+#     5 slots, boutiques, largage par fusée éclairante).
 #   En cours : item 9 — chargeurs améliorés achetés en boutique
 #     (+30 % / +60 % de munitions chargeur + réserve). À tester/valider.
-#   En attente : item 7 — loadout façon Warzone (collection XP, 5 slots,
-#     boutiques, largage par fusée éclairante) : implémenté, validation
-#     finale en attente.
 #   Prochain : item 10 — type de munition par catégorie.
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
-#   En cours : loadout façon Warzone, système d'atouts (perks de base).
+#   Validé : loadout façon Warzone.
+#   En cours : système d'atouts (perks de base).
 #   Le reste : à faire.
 #
 # Légende : [x] validé, [~] en cours / à valider, [ ] pas encore revu.
@@ -24,7 +23,7 @@
 [x] - dès le clic sur continuer, rendre le jeu contrôlable à la manette (menu, pause etc)
 [x] - agrandir les armes en main et les rapprocher du corps et simuler les bras et les mains
 [x] - Ajouter 3 autres map différentes
-[~] - Système de loadout avec l'argent gagné pendant le jeu
+[x] - Système de loadout avec l'argent gagné pendant le jeu
 [x] - des armes et munitions peuvent être par terre dans les batiments sur le sol.
 [~] - Plus de munitions qu'on peut porter (chargeurs amélioré à acheter en boutique)
 [ ] - Type de munition par catégorie
@@ -75,7 +74,7 @@
 [ ] - Quand je suis à terre et qu'il y a un bot à côté il doit m'achever, là il passe à côté sans rien faire
 [ ] - Traduction mal faite
 [ ] - Toutes les données du jeu doivent être dans des fichiers json par catégorie au lieu d'être éparpillées dans les fichiers
-[~] - Le loadout doit être comme dans warzone . On a une collection d'arme qu'on pimp et dans chaque map il doit y avoir des shop pour pouvoir appeler un largage avec nos armes
+[x] - Le loadout doit être comme dans warzone . On a une collection d'arme qu'on pimp et dans chaque map il doit y avoir des shop pour pouvoir appeler un largage avec nos armes
 [ ] - Dans la boutique, le profil etc, les skins doivent avoir de la peau et non pas la couleur noir de base.
 [ ] - Implémenter un vrai mode visé
 [ ] - Bot à l'agonie sont dans la terre à mis corps, à corriger et faire une animation crédible
