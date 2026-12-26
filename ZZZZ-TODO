@@ -3,12 +3,9 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 9 (dont 7 — loadout façon Warzone : collection XP,
-#     5 slots, boutiques, largage par fusée éclairante ; 9 — chargeurs
-#     améliorés +30 % / +60 % sur les armes du loadout uniquement).
-#   En cours : item 10 — type de munition par catégorie (5 types : 9 mm,
-#     .45 ACP, 5.56/7.62, calibre 12, .338/.50 ; HUD, butin coloré,
-#     compatibilité au ramassage, prompt avec le type). À tester/valider.
+#   Validés : items 1 à 10 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#     améliorés sur le loadout uniquement ; 10 — types de munitions par
+#     catégorie).
 #   Prochain : item 11 — sons des armes identiques bots/joueur.
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
@@ -28,7 +25,7 @@
 [x] - Système de loadout avec l'argent gagné pendant le jeu
 [x] - des armes et munitions peuvent être par terre dans les batiments sur le sol.
 [x] - Plus de munitions qu'on peut porter (chargeurs amélioré à acheter en boutique)
-[~] - Type de munition par catégorie
+[x] - Type de munition par catégorie
 [ ] - Les son des armes pareil pour le bots que pour le joueur
 [ ] - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
 [ ] - Des bots encore en parachute on déjà des armes comme des shotgun ou fusil d'assaut alors qu'on atteri tous avec un pistolet et le couteau
