@@ -3,12 +3,9 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 10 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#   Validés : items 1 à 11 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
-#     catégorie).
-#   En cours : item 11 — sons des armes identiques bots/joueur (même sample
-#     `w.sound` pour les deux, atténué/spatialisé pour les tirs distants des
-#     bots ; tous les sons d'armes présents en OGG). Vérifié, à tester/valider.
+#     catégorie ; 11 — sons des armes identiques bots/joueur).
 #   Prochain : item 12 — IA des ennemis (couverture, fuite).
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
@@ -29,7 +26,7 @@
 [x] - des armes et munitions peuvent être par terre dans les batiments sur le sol.
 [x] - Plus de munitions qu'on peut porter (chargeurs amélioré à acheter en boutique)
 [x] - Type de munition par catégorie
-[~] - Les son des armes pareil pour le bots que pour le joueur
+[x] - Les son des armes pareil pour le bots que pour le joueur
 [ ] - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
 [ ] - Des bots encore en parachute on déjà des armes comme des shotgun ou fusil d'assaut alors qu'on atteri tous avec un pistolet et le couteau
 [ ] - Améliorer l'appuie de déclenchement ou rangement de parachute car il y a un temps de latence
@@ -92,3 +89,6 @@
 [ ] - Revoir la glissade
 [ ] - Les bots doivent vraiment chercher de nouvelles armes
 [ ] - Il y a encore des bots qui se font fassent et ne bougent pas
+[ ] - Centrer les tirs des bots en fonction de leur armes
+[ ] - Les bots doivent viser aussi comme le joueur
+[ ] - Supprimer les fichiers audio wav
