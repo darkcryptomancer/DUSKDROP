@@ -3,14 +3,10 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 11 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#   Validés : items 1 à 12 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
-#     catégorie ; 11 — sons des armes identiques bots/joueur).
-#   En cours : item 12 — IA des ennemis : couverture (recherche d'un abri
-#     avec trajet/arrivée dégagés), repli à l'intérieur des bâtiments via
-#     le graphe de navigation (portes), fuite en course tactique et maintien
-#     à couvert quand blessé (< 40 % PV), sous le feu ou en rechargement,
-#     même sans ennemi en vue. À tester/valider.
+#     catégorie ; 11 — sons des armes identiques bots/joueur ; 12 — IA
+#     couverture/fuite + repli dans les bâtiments).
 #   Prochain : item 13 — bots en parachute avec armes de base (pistolet/couteau).
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
@@ -32,7 +28,7 @@
 [x] - Plus de munitions qu'on peut porter (chargeurs amélioré à acheter en boutique)
 [x] - Type de munition par catégorie
 [x] - Les son des armes pareil pour le bots que pour le joueur
-[~] - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
+[x] - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
 [ ] - Des bots encore en parachute on déjà des armes comme des shotgun ou fusil d'assaut alors qu'on atteri tous avec un pistolet et le couteau
 [ ] - Améliorer l'appuie de déclenchement ou rangement de parachute car il y a un temps de latence
 [ ] - Pouvoir utiliser le parachute quand on est au dessus des batiment les plus haut
@@ -97,3 +93,5 @@
 [ ] - Centrer les tirs des bots en fonction de leur armes
 [ ] - Les bots doivent viser aussi comme le joueur
 [ ] - Supprimer les fichiers audio wav
+[ ] - Système de contrat comme dans warzone
+[ ] - L'ouverture des portes doivent se déclencher avec une touche et rester ouverte. Possibilité de refermer la porte. On peux foncer dans une porte aussi pour l'ouvrir directement mais ça fait plus de bruit
