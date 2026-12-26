@@ -946,8 +946,11 @@ StrikeArenaGame.prototype._drawCardArt = function (ctx, item) {
 StrikeArenaGame.prototype._makeItemCard = function (item) {
   const card = document.createElement('div');
   const isBoost = item.type === 'boost';
+  // Les chargeurs améliorés sont des améliorations permanentes (pas d'équipement
+  // à basculer) : possédés = actifs, le niveau le plus élevé s'applique.
+  const isUpgrade = item.type === 'mag';
   const owned = !isBoost && this.profile.owns(item.id);
-  const equipped = owned && this._equippedSlotFor(item);
+  const equipped = owned && (isUpgrade || this._equippedSlotFor(item));
   const rarity = RARITIES[item.rarity] || RARITIES.common;
   card.className = `wz-item-card${owned ? ' owned' : ''}${equipped ? ' equipped' : ''}`;
   card.style.setProperty('--rarity', rarity.color);
@@ -961,9 +964,11 @@ StrikeArenaGame.prototype._makeItemCard = function (item) {
     footer = `<span class="wz-price"><span class="wz-coin"></span>${fmtCoins(item.price)}</span>
        <button class="wz-mini-btn" data-act="buy" ${canAfford ? '' : 'disabled'}>${canAfford ? `ACHETER${stock ? ` (×${stock})` : ''}` : 'CRÉDITS'}</button>`;
   } else if (owned) {
-    footer = equipped
-      ? '<span class="wz-tag">ÉQUIPÉ</span>'
-      : '<button class="wz-mini-btn ghost" data-act="equip">ÉQUIPER</button>';
+    footer = isUpgrade
+      ? '<span class="wz-tag">ACTIF</span>'
+      : equipped
+        ? '<span class="wz-tag">ÉQUIPÉ</span>'
+        : '<button class="wz-mini-btn ghost" data-act="equip">ÉQUIPER</button>';
   } else {
     footer = `<span class="wz-price"><span class="wz-coin"></span>${fmtCoins(item.price)}</span>
        <button class="wz-mini-btn" data-act="buy" ${canAfford && !lockedByReq ? '' : 'disabled'}>${lockedByReq ? 'VERROUILLÉ' : canAfford ? 'ACHETER' : 'CRÉDITS'}</button>`;
@@ -986,7 +991,7 @@ StrikeArenaGame.prototype._makeItemCard = function (item) {
   card.querySelector('[data-act="buy"]')?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!this.profile.buy(item.id)) return;
-    if (!isBoost) this.profile.equip(item.id);
+    if (!isBoost && !isUpgrade) this.profile.equip(item.id);
     this.audio.playBuy();
     this._afterCosmeticChange();
   });
