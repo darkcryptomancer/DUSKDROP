@@ -1,12 +1,9 @@
 # ============================================================
 # SUIVI SESSION — 26/12/2026
 # Revue item par item des 50 points du TODO (validation utilisateur).
-# Validés : items 1 à 6.
-# En cours : item 8 — armes, munitions et plaques au sol dans les bâtiments
-#   sur les 4 cartes (emplacements intérieurs propres à chaque carte,
-#   caisses de butin adaptées par carte). À tester/valider.
-# Item 7 (loadout façon Warzone) : implémenté + fusée éclairante et largage
-#   sur point dégagé, en attente de validation finale.
+# Validés : items 1 à 6 et 8.
+# En cours : item 7 (loadout façon Warzone) — implémenté + fusée éclairante
+#   et largage sur point dégagé, en attente de validation finale.
 # Prochain : item 9.
 # Légende : [x] validé, [~] en cours / à valider, [ ] pas encore revu.
 # ============================================================
@@ -18,7 +15,7 @@
 [x] - agrandir les armes en main et les rapprocher du corps et simuler les bras et les mains
 [x] - Ajouter 3 autres map différentes
 [~] - Système de loadout avec l'argent gagné pendant le jeu
-[~] - des armes et munitions peuvent être par terre dans les batiments sur le sol.
+[x] - des armes et munitions peuvent être par terre dans les batiments sur le sol.
 [ ] - Plus de munitions qu'on peut porter (chargeurs amélioré à acheter en boutique)
 [ ] - Type de munition par catégorie
 [ ] - Les son des armes pareil pour le bots que pour le joueur
@@ -80,3 +77,5 @@
 [ ] - quand je suis sur un toit je n'arrive pas à avancer je rebondis
 [ ] - Avoir accès à la map dans l'avion et même lors du saut en parachute
 [ ] - Les grenades et flash doivent avoir un modèle
+[ ] - Pour des modèles aller sur https://touhid-hz.github.io/shooter-asset-library/
+[ ] - Revoir la glissade
