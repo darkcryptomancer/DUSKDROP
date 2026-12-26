@@ -181,7 +181,11 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
     }
 
     if (this.screen === 'paused') {
-      if (e.code === 'Escape') this._resumePlay();
+      // Ignore l'écho de la touche Échap qui vient d'ouvrir la pause (et les
+      // répétitions de touche) : sinon le jeu reprend aussitôt.
+      if (e.code === 'Escape' && !e.repeat && performance.now() - (this._pauseOpenedAt || 0) > 280) {
+        this._resumePlay();
+      }
       return;
     }
 

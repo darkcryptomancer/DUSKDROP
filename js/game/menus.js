@@ -295,6 +295,9 @@ StrikeArenaGame.prototype._returnToMenu = function () {
 StrikeArenaGame.prototype._openPause = function () {
     if (this.screen !== 'playing') return;
     this.screen = 'paused';
+    // Horodatage : ignore l'éventuel keydown / appui manette résiduel qui a
+    // déclenché la pause (sinon Échap ou Start relance immédiatement le jeu).
+    this._pauseOpenedAt = performance.now();
     this.mouseDown = false;
     this.aimHeld = false;
     this.player.ads = false;
@@ -528,7 +531,8 @@ StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
         if ((this._lobbyTab || 'play') !== 'play') this._showLobbyTab('play');
       }
     } else if (this.screen === 'paused') {
-      if (gp.consumeBufferedPress(GP.START, 220) || gp.consumeBufferedPress(GP.B, 220)) {
+      const pauseAge = performance.now() - (this._pauseOpenedAt || 0);
+      if (pauseAge > 280 && (gp.consumeBufferedPress(GP.START, 220) || gp.consumeBufferedPress(GP.B, 220))) {
         this._resumePlay(true);
         return;
       }
