@@ -48,7 +48,7 @@ export class WeaponViewModel {
   constructor(camera) {
     this.camera = camera;
     this.root = new THREE.Group();
-    this.root.position.set(0.22, -0.20, -0.40);
+    this.root.position.set(0.20, -0.18, -0.40);
     this.camera.add(this.root);
 
     this.models = {};
@@ -246,8 +246,8 @@ WeaponViewModel.prototype.update = function (dt, moveSpeedNorm, adsTarget = fals
     // En visée : arme recentrée, moins de balancement/bob
     const swayScale = 1 - ads * 0.72;
     const bobScale = 1 - ads * 0.65;
-    const baseX = 0.22 + (0.02 - 0.22) * ads;
-    const baseY = -0.20 + (-0.115 + 0.20) * ads;
+    const baseX = 0.20 + (0.02 - 0.20) * ads;
+    const baseY = -0.18 + (-0.115 + 0.18) * ads;
     const baseZ = -0.40 + (-0.32 + 0.40) * ads;
     this.root.position.set(
       baseX + (this.swayX + bobX) * swayScale,

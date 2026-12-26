@@ -700,10 +700,15 @@ StrikeArenaGame.prototype._renderWeaponThumb = function (weaponId, colorHex = nu
   if (!src) return null;
   try {
     const clone = src.clone(true);
+    // Retire les bras / mains simulés : la boutique et l'armurerie ne doivent
+    // afficher que l'arme (et le cadrage ne doit pas être décalé par les bras).
+    const handParts = [];
+    clone.traverse((o) => { if (o.userData?.handPart) handParts.push(o); });
+    for (const o of handParts) o.parent?.remove(o);
     const color = colorHex != null ? new THREE.Color(colorHex) : null;
     clone.traverse((o) => {
       o.visible = true;
-      if (!o.isMesh || !o.material || o.userData.handPart) return;
+      if (!o.isMesh || !o.material) return;
       o.material = o.material.clone();
       if (color) {
         o.material.color.lerp(color, 0.6);

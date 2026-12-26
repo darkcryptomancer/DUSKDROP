@@ -213,9 +213,13 @@ StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, p
     const spot = this._spreadLootPos(new THREE.Vector3(pos.x + ox, 0, pos.z + oz));
     g.position.set(spot.x, pos.y || 0, spot.z);
 
-    // Modèle 3D de l'arme (clone du viewmodel, recentré)
+    // Modèle 3D de l'arme (clone du viewmodel, recentré) — sans les bras/mains
+    // du joueur : une arme au sol ne doit pas être accompagnée de ses mains.
     const clone = this.viewModel.models[weaponId].clone(true);
     clone.visible = true;
+    const handParts = [];
+    clone.traverse((c) => { if (c.userData?.handPart) handParts.push(c); });
+    for (const c of handParts) c.parent?.remove(c);
     clone.traverse((c) => { if (c.isMesh) c.visible = true; });
     const holder = new THREE.Group();
     holder.add(clone);

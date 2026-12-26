@@ -76,56 +76,133 @@ WeaponViewModel.prototype.applyLoadedModels = function (models) {
 // Position/taille du modèle dans la main, par famille d'arme.
 // Armes agrandies et rapprochées du corps (style FPS moderne).
 const GUN50_VIEW_PRESETS = {
-  melee: { length: 0.48, pos: [0.20, -0.20, -0.30] },
-  pistol: { length: 0.52, pos: [0.17, -0.15, -0.27] },
-  smg: { length: 0.70, pos: [0.16, -0.17, -0.31] },
-  rifle: { length: 0.86, pos: [0.16, -0.18, -0.34] },
-  shotgun: { length: 0.82, pos: [0.16, -0.18, -0.34] },
-  sniper: { length: 0.98, pos: [0.16, -0.18, -0.36] },
+  melee: { length: 0.48, pos: [0.18, -0.18, -0.30] },
+  pistol: { length: 0.52, pos: [0.15, -0.13, -0.27] },
+  smg: { length: 0.70, pos: [0.14, -0.15, -0.31] },
+  rifle: { length: 0.86, pos: [0.14, -0.15, -0.34] },
+  shotgun: { length: 0.82, pos: [0.14, -0.15, -0.34] },
+  sniper: { length: 0.98, pos: [0.14, -0.15, -0.36] },
 };
 
 // Bras et mains simulés pour les armes GLB (la vue première personne ne
 // montrait que l'arme flottante). Placés dans le repère du root.
+// Formes arrondies : paume sphérique, doigts en capsules enroulés autour de la
+// poignée, pouce, poignet, manchette de gant, avant-bras fuselé et coude.
 WeaponViewModel.prototype._buildGunArms = function (group, category, preset) {
   const [px, py, pz] = preset.pos;
-  const sleeve = mat(0x2f4354, 0.85, 0.05);
-  const sleeveDark = mat(0x263746, 0.88, 0.05);
-  const skin = mat(0xd2a885, 0.72, 0.02);
-  const glove = mat(0x2a2d31, 0.8, 0.08);
+  const gloveMat = mat(0x24282d, 0.78, 0.06);
+  const glovePadMat = mat(0x15181b, 0.85, 0.08);
+  const skinMat = mat(0xd2a885, 0.72, 0.02);
+  const sleeveMat = mat(0x2f4354, 0.86, 0.04);
+  const sleeveDarkMat = mat(0x263746, 0.88, 0.04);
+  const cuffMat = mat(0x1b222a, 0.9, 0.03);
+  const strapMat = mat(0x3b4a5a, 0.8, 0.1);
   const arms = new THREE.Group();
+
+  const addLimb = (parent, from, to, r0, r1, material) => {
+    const dir = new THREE.Vector3().subVectors(to, from);
+    const len = dir.length();
+    if (len < 1e-4) return null;
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 10, 1), material);
+    mesh.position.copy(from).addScaledVector(dir, 0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    parent.add(mesh);
+    return mesh;
+  };
+
+  const makeHand = (side) => {
+    const hand = new THREE.Group();
+    // Paume arrondie (gant)
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), gloveMat);
+    palm.scale.set(0.95, 1.0, 1.12);
+    hand.add(palm);
+    // Dos de la main : renfort de gant côté extérieur
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.062, 0.072), glovePadMat);
+    back.position.set(side * 0.032, 0.004, 0.0);
+    hand.add(back);
+    // Articulations / protège-phalanges
+    const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.052, 0.022), glovePadMat);
+    knuckle.position.set(side * 0.038, 0.008, -0.024);
+    hand.add(knuckle);
+    // Quatre doigts serrés, enroulés autour de l'avant de la poignée
+    // (capsules fines empilées verticalement, pas étalées sur le côté).
+    for (let i = 0; i < 4; i++) {
+      const y = -0.026 + i * 0.0175;
+      const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0088, 0.026, 4, 8), gloveMat);
+      finger.rotation.z = Math.PI / 2;
+      finger.rotation.y = side * 0.35;
+      finger.position.set(side * -0.018, y, -0.036);
+      hand.add(finger);
+    }
+    // Pouce replié sur le côté de la poignée
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.03, 4, 8), gloveMat);
+    thumb.rotation.z = side * 0.55;
+    thumb.rotation.y = side * 0.45;
+    thumb.position.set(side * -0.03, 0.022, -0.008);
+    hand.add(thumb);
+    // Poignet (peau) + manchette de gant
+    const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.036, 0.065, 10), skinMat);
+    wrist.rotation.x = Math.PI / 2;
+    wrist.position.set(side * 0.012, -0.016, 0.055);
+    hand.add(wrist);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.043, 0.045, 10), cuffMat);
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.set(side * 0.014, -0.02, 0.092);
+    hand.add(cuff);
+    hand.rotation.set(-0.12, side * 0.2, side * -0.12);
+    hand.scale.setScalar(1.04);
+    return hand;
+  };
+
   const addArm = (handX, handY, handZ, side, long = true) => {
     const arm = new THREE.Group();
-    // Main (paume + doigts stylisés)
-    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.085), glove);
-    palm.position.set(0, 0, 0);
-    arm.add(palm);
-    const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.032, 0.06), skin);
-    thumb.position.set(side * -0.045, 0.02, -0.02);
-    arm.add(thumb);
-    // Avant-bras (manche) qui repart vers le bas/droite de l'écran
-    const foreLen = long ? 0.34 : 0.26;
-    const fore = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, foreLen), side > 0 ? sleeve : sleeveDark);
-    fore.position.set(side * 0.03, -0.06, foreLen / 2 + 0.02);
-    fore.rotation.x = 0.32;
-    fore.rotation.y = side * -0.18;
-    arm.add(fore);
-    // Poignet
-    const wrist = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.065, 0.07), skin);
-    wrist.position.set(side * 0.012, -0.025, 0.045);
-    arm.add(wrist);
+    arm.add(makeHand(side));
+    // Avant-bras fuselé : du poignet vers le coude (bas + extérieur + caméra)
+    const wristPos = new THREE.Vector3(side * 0.014, -0.024, 0.10);
+    const elbowPos = new THREE.Vector3(
+      side * (long ? 0.18 : 0.14),
+      long ? -0.28 : -0.22,
+      long ? 0.42 : 0.32
+    );
+    addLimb(arm, wristPos, elbowPos, 0.042, 0.056, side > 0 ? sleeveMat : sleeveDarkMat);
+    // Bande de manche
+    const strapPos = wristPos.clone().lerp(elbowPos, 0.22);
+    const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.049, 0.028, 10), strapMat);
+    strap.position.copy(strapPos);
+    strap.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      elbowPos.clone().sub(wristPos).normalize()
+    );
+    arm.add(strap);
+    // Haut du bras (court, sort de l'écran)
+    const upperEnd = elbowPos.clone().add(new THREE.Vector3(side * 0.07, -0.14, 0.18));
+    addLimb(arm, elbowPos, upperEnd, 0.056, 0.062, side > 0 ? sleeveMat : sleeveDarkMat);
     arm.position.set(handX, handY, handZ);
-    arm.traverse((o) => { if (o.isMesh) { o.userData.handPart = true; o.castShadow = false; } });
+    arm.traverse((o) => {
+      if (o.isMesh) {
+        o.userData.handPart = true;
+        o.castShadow = false;
+        o.receiveShadow = false;
+      }
+    });
     return arm;
   };
-  if (category === 'pistol' || category === 'melee') {
-    // Main droite sur la poignée, main gauche en soutien
-    arms.add(addArm(px + 0.005, py - 0.075, pz + 0.16, 1, false));
-    arms.add(addArm(px - 0.055, py - 0.095, pz + 0.10, -1, false));
-  } else {
-    // Main droite sur la poignée (arrière), main gauche sur le garde-main (avant)
-    arms.add(addArm(px + 0.005, py - 0.075, pz + 0.20, 1, true));
-    arms.add(addArm(px - 0.035, py - 0.065, pz - 0.12, -1, true));
-  }
+
+  // Position des mains par famille d'arme (relatives au centre de l'arme) :
+  // main droite sur la poignée (arrière), main gauche sur le garde-main (avant).
+  const HAND_LAYOUT = {
+    melee: { right: [0.0, -0.04, 0.07], left: [-0.025, -0.055, 0.01], long: false },
+    pistol: { right: [0.0, -0.045, 0.06], left: [-0.035, -0.055, 0.02], long: false },
+    smg: { right: [0.0, -0.04, 0.08], left: [-0.01, -0.035, -0.14], long: true },
+    rifle: { right: [0.0, -0.04, 0.10], left: [-0.01, -0.035, -0.18], long: true },
+    shotgun: { right: [0.0, -0.04, 0.10], left: [-0.01, -0.035, -0.18], long: true },
+    sniper: { right: [0.0, -0.04, 0.12], left: [-0.01, -0.035, -0.22], long: true },
+  };
+  const layout = HAND_LAYOUT[category] || HAND_LAYOUT.rifle;
+  const [rx, ry, rz] = layout.right;
+  const [lx, ly, lz] = layout.left;
+  arms.add(addArm(px + rx, py + ry, pz + rz, 1, layout.long));
+  arms.add(addArm(px + lx, py + ly, pz + lz, -1, layout.long));
   arms.userData.handPart = true;
   group.add(arms);
   return arms;
