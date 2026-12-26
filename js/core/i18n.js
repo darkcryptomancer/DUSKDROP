@@ -67,6 +67,7 @@ const PAIRS = [
   ['Recharger & C4', 'Reload & C4'],
   ['Carte', 'Map'],
   ['DÉPLOYER', 'DEPLOY'],
+  ['🎮 Manette : Start pour déployer', '🎮 Controller: Start to deploy'],
 
   // Stand de tir
   ['STAND DE TIR', 'FIRING RANGE'],

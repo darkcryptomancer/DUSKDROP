@@ -153,7 +153,7 @@ StrikeArenaGame.prototype._bindUI = function () {
     $('btn-play').addEventListener('click', () => {
       this.audio.ensureContext();
       this.audio.setMusicMode('game');
-      this.startNewMatch();
+      this.startNewMatch(!!(this.gamepad?.isRecentlyActive?.()));
     });
     $('btn-credits').addEventListener('click', () => $('credits-modal').classList.remove('hidden'));
     $('btn-close-credits').addEventListener('click', () => $('credits-modal').classList.add('hidden'));
@@ -456,8 +456,19 @@ StrikeArenaGame.prototype._gpFocusList = function (selector) {
     });
 };
 
+StrikeArenaGame.prototype._gpFocusEl = function (el) {
+    document.querySelectorAll('.gp-focus').forEach((e) => e.classList.remove('gp-focus'));
+    if (!el) return;
+    el.classList.add('gp-focus');
+    el.scrollIntoView({ block: 'nearest' });
+};
+
 StrikeArenaGame.prototype._gpMoveFocus = function (items, dir) {
     if (!items.length) return;
+    // Nettoie le focus éventuel resté dans une autre zone (sidebar / contenu)
+    document.querySelectorAll('.gp-focus').forEach((e) => {
+      if (!items.includes(e)) e.classList.remove('gp-focus');
+    });
     let idx = items.findIndex((el) => el.classList.contains('gp-focus'));
     if (idx < 0) idx = dir > 0 ? -1 : 0;
     idx = (idx + dir + items.length) % items.length;
@@ -467,14 +478,22 @@ StrikeArenaGame.prototype._gpMoveFocus = function (items, dir) {
 
 StrikeArenaGame.prototype._gpClickFocused = function (items) {
     if (!items.length) return false;
-    let el = items.find((e) => e.classList.contains('gp-focus'));
-    if (!el) {
-      el = items[0];
-      el.classList.add('gp-focus');
-    }
-    if (el.disabled) return false;
+    const el = items.find((e) => e.classList.contains('gp-focus'));
+    if (!el || el.disabled) return false;
     el.click();
     return true;
+};
+
+// Change la valeur d'un <select> au D-pad / stick (loadout, langue…)
+StrikeArenaGame.prototype._gpCycleSelect = function (sel, dir) {
+    if (!sel || sel.tagName !== 'SELECT') return;
+    const opts = Array.from(sel.options).filter((o) => !o.disabled);
+    if (!opts.length) return;
+    let idx = opts.findIndex((o) => o.value === sel.value);
+    if (idx < 0) idx = 0;
+    idx = (idx + dir + opts.length) % opts.length;
+    sel.value = opts[idx].value;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
 };
 
 StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
@@ -502,33 +521,110 @@ StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
       // LB / RB : changer d'onglet de la caserne
       const tabs = Array.from(document.querySelectorAll('#wz-nav .wz-nav-btn')).map((b) => b.dataset.tab);
       const curTab = Math.max(0, tabs.indexOf(this._lobbyTab || 'play'));
+      const navItems = this._gpFocusList('#wz-nav .wz-nav-btn');
+      const focusNavActive = () => {
+        const active = navItems.find((b) => b.classList.contains('active')) || navItems[0];
+        if (active) this._gpFocusEl(active);
+      };
       if (gp.consumeBufferedPress(GP.RB, 200)) {
         this._showLobbyTab(tabs[(curTab + 1) % tabs.length]);
+        focusNavActive();
         return;
       }
       if (gp.consumeBufferedPress(GP.LB, 200)) {
         this._showLobbyTab(tabs[(curTab + tabs.length - 1) % tabs.length]);
+        focusNavActive();
         return;
       }
       if (gp.consumeBufferedPress(GP.START, 220)) {
         this.startNewMatch(true);
         return;
       }
-      // Focus sur les contrôles de l'onglet actif
+      // Deux zones : sidebar de gauche (#wz-nav) et contenu de l'onglet actif
+      // (+ bouton DÉPLOYER du pied de page). Gauche/droite passent de l'une à
+      // l'autre, haut/bas naviguent dans la zone courante.
       const tabEl = document.querySelector(`#wz-tab-${this._lobbyTab || 'play'}`);
-      const items = tabEl ? this._gpFocusList(`#wz-tab-${this._lobbyTab || 'play'} button`) : [];
-      const dir = navDir();
-      if (dir !== 0 && items.length) this._gpMoveFocus(items, dir);
+      const contentItems = tabEl ? this._gpFocusList(`#wz-tab-${this._lobbyTab || 'play'} button, #wz-tab-${this._lobbyTab || 'play'} select`) : [];
+      for (const b of this._gpFocusList('#btn-play')) {
+        if (!contentItems.includes(b)) contentItems.push(b);
+      }
+      // Toujours un focus visible quand on navigue à la manette : par défaut
+      // sur l'onglet actif de la sidebar (ex. JOUER).
+      if (!document.querySelector('.gp-focus') && navItems.length && gp.isRecentlyActive()) {
+        focusNavActive();
+      }
+      const focused = document.querySelector('.gp-focus');
+      const inNav = !!(focused && navItems.includes(focused));
+      const inContent = !!(focused && contentItems.includes(focused));
+      const focusContentFirst = () => { if (contentItems.length) this._gpFocusEl(contentItems[0]); };
+
+      const left = gp.consumeBufferedPress(GP.DPAD_LEFT, 180);
+      const right = gp.consumeBufferedPress(GP.DPAD_RIGHT, 180);
+      const up = gp.consumeBufferedPress(GP.DPAD_UP, 180);
+      const down = gp.consumeBufferedPress(GP.DPAD_DOWN, 180);
+      let stickX = 0;
+      let stickY = 0;
+      if (this.gpNavCooldown <= 0 && gp.move.mag > 0.55) {
+        this.gpNavCooldown = 0.22;
+        if (Math.abs(gp.move.x) > Math.abs(gp.move.y)) stickX = gp.move.x > 0 ? 1 : -1;
+        else stickY = gp.move.y > 0 ? 1 : -1;
+      }
+      const contentIdx = focused ? contentItems.indexOf(focused) : -1;
+      // Sur un <select> (loadout, langue…) : gauche/droite changent la valeur
+      if (inContent && focused && focused.tagName === 'SELECT' && (left || right || stickX !== 0)) {
+        this._gpCycleSelect(focused, (left || stickX < 0) ? -1 : 1);
+        return;
+      }
+      if (left || stickX < 0) {
+        if (inNav) return;
+        // Dans le contenu : gauche recule d'un bouton ; depuis le premier
+        // bouton (ou sans focus), on repasse sur la sidebar.
+        if (inContent && contentIdx > 0) {
+          this._gpMoveFocus(contentItems, -1);
+        } else {
+          focusNavActive();
+        }
+        return;
+      }
+      if (right || stickX > 0) {
+        if (inNav || !inContent) {
+          focusContentFirst();
+        } else {
+          // Dans le contenu : droite avance d'un bouton (ex. Battle Royale → Duo)
+          this._gpMoveFocus(contentItems, 1);
+        }
+        return;
+      }
+      if (up || down || stickY !== 0) {
+        const dir = (down || stickY > 0) ? 1 : -1;
+        const list = inNav ? navItems : contentItems;
+        if (list.length) this._gpMoveFocus(list, dir);
+        return;
+      }
       if (gp.consumeBufferedPress(GP.A, 220)) {
-        if (!this._gpClickFocused(items)) {
-          // Aucun contrôle focalisé : déployer
-          this.startNewMatch(true);
+        // A valide uniquement l'élément focalisé (sidebar ou contenu).
+        if (focused) {
+          if (!focused.disabled) {
+            const wasNav = navItems.includes(focused);
+            if (focused.tagName === 'SELECT') {
+              this._gpCycleSelect(focused, 1);
+            } else {
+              focused.click();
+              if (wasNav) focusNavActive();
+              else if (!document.body.contains(focused)) focusContentFirst();
+            }
+          }
+        } else if (contentItems.length) {
+          this._gpFocusEl(contentItems[0]);
         }
         return;
       }
       if (gp.consumeBufferedPress(GP.B, 220)) {
-        // B : repli sur l'onglet Jouer
-        if ((this._lobbyTab || 'play') !== 'play') this._showLobbyTab('play');
+        if (inNav) focusContentFirst();
+        else if ((this._lobbyTab || 'play') !== 'play') {
+          this._showLobbyTab('play');
+          focusNavActive();
+        }
       }
     } else if (this.screen === 'paused') {
       const pauseAge = performance.now() - (this._pauseOpenedAt || 0);

@@ -210,7 +210,10 @@ const MAIN_MENU_MARKUP = `
           <span><b>X / R,E</b> Recharger &amp; C4</span>
           <span><b>M / R3</b> Carte</span>
         </div>
-        <button id="btn-play" class="wz-deploy">DÉPLOYER</button>
+        <div class="wz-deploy-wrap">
+          <span class="wz-deploy-hint">🎮 Manette : Start pour déployer</span>
+          <button id="btn-play" class="wz-deploy">DÉPLOYER</button>
+        </div>
       </footer>
 
       <!-- Stand de tir (armurerie) -->
