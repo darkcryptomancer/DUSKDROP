@@ -104,18 +104,25 @@ export class TacticalMap {
 
     this._initMaterials();
     this._buildSkyAndLighting();
-    this._buildGroundAndStreets();
-    this._buildBuildings();
-    this._buildProps();
-    this._buildKitDistricts();
-    this._buildBeachZone();
-    this._buildAirportZone();
-    this._buildHillsZone();
-    this._buildOutskirts();
-    this._buildOuterRing();
-    this._buildCivicZone();
-    this._applyMapTheme();
-    this._buildDecals();
+    if (this.mapId === 'sable') {
+      // Carte historique Sable II : ville, plage, aéroport, collines, anneau extérieur
+      this._buildGroundAndStreets();
+      this._buildBuildings();
+      this._buildProps();
+      this._buildKitDistricts();
+      this._buildBeachZone();
+      this._buildAirportZone();
+      this._buildHillsZone();
+      this._buildOutskirts();
+      this._buildOuterRing();
+      this._buildCivicZone();
+      this._buildDecals();
+    } else {
+      // Cartes distinctes : chacune possède son propre plan (sol, rues, bâtiments,
+      // points d'intérêt, spawns, sites et graphe de navigation).
+      this._buildCustomMap(this.mapId);
+      this._applyMapTheme();
+    }
     this._bakeStatic();
     this._buildNavGraph();
     this.rebuildColliderGrid();

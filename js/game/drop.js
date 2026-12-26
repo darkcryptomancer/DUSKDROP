@@ -60,11 +60,13 @@ StrikeArenaGame.prototype._ensurePlaneVisual = function () {
 // Trajectoire rectiligne aléatoire traversant toute la carte
 StrikeArenaGame.prototype._createPlaneRide = function () {
   const cfg = DROP_CONFIG;
-  const half = cfg.planeHalfSpan;
+  const b = this.map?.bounds;
+  const mapHalf = b ? Math.min(b.maxX - b.minX, b.maxZ - b.minZ) * 0.5 : cfg.planeHalfSpan;
+  const half = Math.min(cfg.planeHalfSpan, mapHalf - 8);
   const ang = Math.random() * Math.PI * 2;
   const dx = Math.cos(ang);
   const dz = Math.sin(ang);
-  const off = (Math.random() * 2 - 1) * cfg.planeMaxOffset;
+  const off = (Math.random() * 2 - 1) * Math.min(cfg.planeMaxOffset, half * 0.4);
   const ox = -dz * off;
   const oz = dx * off;
   let tmin = -Infinity;

@@ -137,7 +137,9 @@ StrikeArenaGame.prototype._startGasZone = function () {
 };
 
 StrikeArenaGame.prototype._clampZoneCenter = function (c, radius) {
-  const b = ZONE_CONFIG.bounds;
+  // Utilise les limites de la carte courante (les cartes personnalisées sont
+  // plus petites que Sable II).
+  const b = this.map?.bounds || ZONE_CONFIG.bounds;
   const clamp = (v, min, max) => {
     const lo = min + radius;
     const hi = max - radius;

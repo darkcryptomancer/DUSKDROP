@@ -11,11 +11,11 @@ FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et de
 - **Agonie & réanimation** : en Battle Royale/Duo, joueur et bots tombent à terre 10 s avant d'être éliminés (une élimination à la tête est immédiate). Le joueur peut ramper, être réanimé par son coéquipier ou abandonner en maintenant `G` / `B`.
 
 ## Cartes (sélection dans l'onglet Jouer)
-- **Sable II** : ville côtière, plage, aéroport, collines, anneau extérieur.
-- **Alpes de Givre** : ambiance enneigée, lacs gelés, refuges et sapins.
-- **Métropole** : ambiance urbaine nocturne, tours et enseignes néon.
-- **Atoll Perdu** : île tropicale, lagons, paillotes et pontons.
-- Toutes les cartes incluent les **bâtiments civiques visitables à étage** (caserne, commissariat, banque) avec escaliers praticables, portes battantes automatiques et panneaux traduits FR/EN.
+- **Sable II** : ville côtière, plage, aéroport, collines, anneau extérieur (520 × 520 m).
+- **Alpes de Givre** (300 × 300 m) : station de montagne avec lac gelé et ponton, station centrale à étage, refuges, location de skis, café, gare du téléphérique avec pylônes, bunker, tremplin de saut, sapins et rochers.
+- **Métropole** (320 × 320 m) : grille de rues urbaines, place centrale avec fontaine, hôtel, banque, commissariat, marché, tour de bureaux, résidence, gare, pharmacie, école, parking, tours de skyline et enseignes néon.
+- **Atoll Perdu** (300 × 300 m) : île tropicale entourée d'océan avec village et bar tiki, temple sur plateforme, phare, épave/cargo, pontons et cabanes sur pilotis, volcan avec bunker, plage, palmiers et lagons.
+- Chaque carte possède son propre plan, ses spawns, ses sites A/B, ses points d'intérêt et son graphe de navigation ; les bâtiments à étage ont des escaliers praticables, des portes battantes automatiques et des panneaux traduits FR/EN.
 
 ## Butin (style Warzone)
 - 22 **caisses d'armes** (cercle doré, caisse militaire) sont réparties en ville, sur la plage/promenade, à l'aéroport et sur les terrasses des collines : visez-en une à moins de ~4,5 m et **cliquez gauche** (ou **X** à la manette) pour l'ouvrir et récupérer l'arme (l'une des 40 armes du catalogue) avec ses munitions.

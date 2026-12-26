@@ -1,5 +1,6 @@
 // Optimisation du rendu : fusion des maillages statiques
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TacticalMap } from './TacticalMap.js';
 import { mat } from '../../entities/weapons/helpers.js';
 

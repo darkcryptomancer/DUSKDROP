@@ -277,15 +277,17 @@ StrikeArenaGame.prototype._startRound = function () {
       // Répartit tous les combattants sur la carte (spirale à angle d'or + distance
       // minimale) pour éviter les atterrissages en grappe.
       const used = [];
+      const b = this.map?.bounds || { minX: -230, maxX: 230, minZ: -230, maxZ: 230 };
+      const maxR = Math.max(40, Math.min(230, Math.min(b.maxX - b.minX, b.maxZ - b.minZ) * 0.5 - 22));
       const spreadSpawn = () => {
         const idx = used.length;
         for (let attempt = 0; attempt < 140; attempt++) {
           const ang = idx * 2.399 + attempt * 0.9;
-          const rad = Math.min(230, 25 + Math.sqrt((idx + attempt * 0.5) / 32) * 210);
+          const rad = Math.min(maxR, 25 + Math.sqrt((idx + attempt * 0.5) / 32) * (maxR - 25));
           const candidate = new THREE.Vector3(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
           if (used.every((u) => u.distanceTo(candidate) > 30)) return candidate;
         }
-        return new THREE.Vector3((Math.random() - 0.5) * 460, 0, (Math.random() - 0.5) * 460);
+        return new THREE.Vector3((Math.random() - 0.5) * maxR * 2, 0, (Math.random() - 0.5) * maxR * 2);
       };
 
       const playerSpawn = spreadSpawn();

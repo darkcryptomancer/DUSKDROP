@@ -7,6 +7,19 @@ import { TacticalMap } from './TacticalMap.js';
   // -------------------------------------------------------------------------
 
 TacticalMap.prototype._buildNavGraph = function () {
+    // Cartes personnalisées : chaque carte fournit ses propres nœuds et arêtes
+    if (this.navNodeDefs && this.navEdgeDefs) {
+      const nodes = this.navNodeDefs;
+      const edges = this.navEdgeDefs;
+      this.navNodes = nodes;
+      this.navMap = new Map(nodes.map((n) => [n.id, { ...n, adj: [] }]));
+      for (const [a, b] of edges) {
+        if (!this.navMap.has(a) || !this.navMap.has(b)) continue;
+        this.navMap.get(a).adj.push(b);
+        this.navMap.get(b).adj.push(a);
+      }
+      return;
+    }
     const nodes = [
       // Axe Rue Centrale (x = 0)
       { id: 'vs_s', x: 0, z: -72 },
