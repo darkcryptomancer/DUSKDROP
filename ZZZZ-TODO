@@ -1,12 +1,20 @@
 # ============================================================
-# SUIVI SESSION — 26/12/2026
+# SUIVI SESSION — 26/12/2026 (mis à jour à chaque étape)
 # Revue item par item des 50 points du TODO (validation utilisateur).
-# Validés : items 1 à 6 et 8.
-# En cours : item 9 — chargeurs améliorés achetés en boutique (+30 % / +60 %
-#   de munitions chargeur + réserve, appliqués aux armes du joueur). À tester/valider.
-# Item 7 (loadout façon Warzone) : implémenté + fusée éclairante et largage
-#   sur point dégagé, en attente de validation finale.
-# Prochain : item 10.
+#
+# REVUE DES 50 ITEMS
+#   Validés : items 1 à 6 et 8.
+#   En cours : item 9 — chargeurs améliorés achetés en boutique
+#     (+30 % / +60 % de munitions chargeur + réserve). À tester/valider.
+#   En attente : item 7 — loadout façon Warzone (collection XP, 5 slots,
+#     boutiques, largage par fusée éclairante) : implémenté, validation
+#     finale en attente.
+#   Prochain : item 10 — type de munition par catégorie.
+#
+# NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
+#   En cours : loadout façon Warzone, système d'atouts (perks de base).
+#   Le reste : à faire.
+#
 # Légende : [x] validé, [~] en cours / à valider, [ ] pas encore revu.
 # ============================================================
 
