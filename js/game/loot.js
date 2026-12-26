@@ -88,19 +88,41 @@ StrikeArenaGame.prototype._spawnLootCrate = function (x, z, weaponId, baseY = 0)
     }
   };
 
+// Emplacements des caisses de butin par carte : [x, z, hauteur du support (0 par défaut)]
+const LOOT_CRATE_SPOTS = {
+  sable: [
+    // Ville
+    [41, -22, 0], [21, 27, 0], [-42, -21.5, 0], [54, 36, 0], [-42, 22, 0],
+    [62.5, -43, 0], [68, 64, 0], [60, -70, 0], [-54, -70, 0], [-58, 60, 0],
+    // Plage / promenade
+    [-48, -140.5, 0], [10, -128.5, 0], [108, -140, 0], [-118, -140, 0], [-146, -20, 0],
+    // Aéroport
+    [124.5, 35.5, 0], [110, -79, 0], [156, -50, 0], [178, 58, 0],
+    // Collines (terrasses)
+    [8, 132, 2.2], [-105, 180, 4.4], [-55, 181, 6.6],
+  ],
+  neige: [
+    [0, 58, 0], [8, 70, 0], [-85, 50, 0], [85, 50, 0], [-80, -44, 0], [80, -44, 0],
+    [0, -88, 0], [-100, -94, 0], [8, 8, 0], [-40, 0, 0], [40, 0, 0], [0, 40, 0],
+    [0, -50, 0], [-110, 110, 0], [110, 110, 0], [-110, -110, 0], [110, -110, 0],
+    [0, 130, 0], [0, -130, 0], [130, 0, 0], [-130, 0, 0], [60, 33, 4.3],
+  ],
+  metropole: [
+    [-45, 28, 0], [45, 28, 0], [-45, -28, 0], [45, -28, 0], [-118, 45, 0], [118, 45, 0],
+    [-118, -45, 0], [118, -45, 0], [45, 108, 0], [-45, -108, 0], [0, 58, 0], [0, -58, 0],
+    [58, 0, 0], [-58, 0, 0], [0, 120, 0], [0, -120, 0], [120, 0, 0], [-120, 0, 0],
+    [100, 100, 0], [-100, 100, 0], [100, -100, 0], [-100, -100, 0],
+  ],
+  atoll: [
+    [0, 50, 0], [0, 88, 0], [-18, 58, 0], [18, 58, 0], [-85, -70, 0], [85, -55, 0],
+    [0, -105, 0.26], [0, -140, 0.26], [-70, -90, 0], [70, -90, 0], [70, 66, 0], [-80, 40, 0],
+    [0, 0, 0], [50, 0, 0], [-50, 0, 0], [0, 30, 0], [0, -60, 0], [120, 0, 0],
+    [-120, 0, 0], [0, 120, 0], [110, 110, 0], [-110, 110, 0], [110, -110, 0], [-110, -110, 0],
+  ],
+};
+
 StrikeArenaGame.prototype._spawnLootCrates = function () {
-    // [x, z, hauteur du support (0 par défaut), arme]
-    const spots = [
-      // Ville
-      [41, -22, 0], [21, 27, 0], [-42, -21.5, 0], [54, 36, 0], [-42, 22, 0],
-      [62.5, -43, 0], [68, 64, 0], [60, -70, 0], [-54, -70, 0], [-58, 60, 0],
-      // Plage / promenade
-      [-48, -140.5, 0], [10, -128.5, 0], [108, -140, 0], [-118, -140, 0], [-146, -20, 0],
-      // Aéroport
-      [124.5, 35.5, 0], [110, -79, 0], [156, -50, 0], [178, 58, 0],
-      // Collines (terrasses)
-      [8, 132, 2.2], [-105, 180, 4.4], [-55, 181, 6.6],
-    ];
+    const spots = LOOT_CRATE_SPOTS[this.mapId] || LOOT_CRATE_SPOTS.sable;
     const pool = [...WEAPON_IDS];
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -111,33 +133,89 @@ StrikeArenaGame.prototype._spawnLootCrates = function () {
     this.map.rebuildColliderGrid();
   };
 
-// Armes, munitions et plaques posées à même le sol à l'intérieur des bâtiments
+// Armes, munitions et plaques posées à même le sol à l'intérieur des bâtiments.
+// Chaque carte a ses propres emplacements : [x, z, hauteur du sol (0 par défaut)].
+const FLOOR_LOOT_SPOTS = {
+  sable: [
+    // Entrepôt A / B
+    [30, -24], [42, -30], [25, -36], [48, -24],
+    [-46, 26], [-34, 30], [-48, 38], [-30, 42],
+    // Appartements Les Palmiers
+    [-46, -24], [-32, -38], [-44, -40], [-28, -26],
+    // Café Le Sable / Résidence Est / Kiosque
+    [20, 22], [30, 28], [22, 34], [34, 24],
+    [54, 22], [66, 24], [56, 38], [68, 36],
+    [64, -38], [69, -42],
+    // Bar Le Lagon / cabanes de plage
+    [-46, -134], [-38, -140], [54, -136], [94, -137],
+    // Terminal / Hangar / Avant-poste
+    [106, 22], [120, 30], [110, 36], [124, 18],
+    [108, -84], [124, -94], [112, -96],
+    [-170, -26], [-163, -30],
+    // Boutiques habitables du front de mer
+    [-52, -100], [46, -100],
+    // Maisons visitables du faubourg nord
+    [-140, 115], [-96, 115], [-52, 115],
+    // Caserne / Commissariat / Banque (bâtiments visitables à étage, dunes nord)
+    [-126, 244], [-114, 248], [-124, 250],
+    [144, 250], [146, 248], [134, 244],
+    [-24, 246], [-14, 250], [-20, 252],
+  ],
+  neige: [
+    // Station (0, 75)
+    [5, 70], [9, 78], [2, 81], [12, 70], [-2, 75],
+    // Refuges Ouest / Est (±85, 65)
+    [-80, 62], [-78, 65], [-88, 64.5],
+    [82, 64], [78, 65], [88, 64.5],
+    // Location de skis (-80, -60)
+    [-74, -62], [-74, -58], [-83, -56], [-83, -61],
+    // Café de la station (80, -60)
+    [73, -60], [78, -61], [82, -64], [80, -57],
+    // Gare du téléphérique (0, -105)
+    [0, -106], [-4, -112], [4, -112], [10, -101],
+    // Bunker (-100, -110)
+    [-96, -108], [-104, -112], [-96, -113],
+  ],
+  metropole: [
+    // Hôtel (-45, 45)
+    [-40, 36], [-36, 42], [-42, 52], [-34, 50],
+    // Banque (45, 45)
+    [44, 36], [36, 44], [44, 54], [55, 55],
+    // Commissariat (-45, -45)
+    [-40, -38], [-36, -44], [-40, -52], [-56, -36],
+    // Marché (45, -45)
+    [50, -38], [54, -46], [48, -54], [44, -36],
+    // Tour de bureaux (-135, 45)
+    [-130, 38], [-136, 44], [-130, 48], [-142, 52],
+    // Résidence (135, 45)
+    [138, 40], [142, 46], [136, 52], [128, 46],
+    // Gare (-135, -45)
+    [-130, -40], [-126, -44], [-134, -52], [-144, -52],
+    // Pharmacie (135, -45)
+    [138, -40], [142, -46], [136, -52], [128, -52],
+    // École (45, 125)
+    [46, 120], [50, 126], [44, 132], [58, 122],
+  ],
+  atoll: [
+    // Cases du village (-18, 65) et (18, 65)
+    [-14, 66], [-22, 63], [-14, 68],
+    [14, 66], [22, 63], [20, 68],
+    // Bar tiki (0, 78)
+    [0, 80], [-2, 76], [7, 75], [7, 81],
+    // Phare (-85, -85)
+    [-82, -88], [-88, -88], [-82, -82],
+    // Épave / Cargo (85, -70)
+    [84, -72], [88, -74], [86, -64], [92, -74],
+    // Cabanes sur pilotis (±70, -100), sol surélevé à y=0.3
+    [-67, -98, 0.3], [-74, -102, 0.3], [-67, -97.5, 0.3],
+    [69, -97.5, 0.3], [74, -102, 0.3], [68, -100, 0.3],
+    // Bunker du volcan (80, 90), sol surélevé à y=4.0
+    [80, 88, 4.0], [84, 92, 4.0], [74, 88, 4.0], [85, 90, 4.0],
+  ],
+};
+
 StrikeArenaGame.prototype._spawnFloorLoot = function () {
-    const interiorSpots = [
-      // Entrepôt A / B
-      [30, -24], [42, -30], [25, -36], [48, -24],
-      [-46, 26], [-34, 30], [-48, 38], [-30, 42],
-      // Appartements Les Palmiers
-      [-46, -24], [-32, -38], [-44, -40], [-28, -26],
-      // Café Le Sable / Résidence Est / Kiosque
-      [20, 22], [30, 28], [22, 34], [34, 24],
-      [54, 22], [66, 24], [56, 38], [68, 36],
-      [64, -38], [69, -42],
-      // Bar Le Lagon / cabanes de plage
-      [-46, -134], [-38, -140], [54, -136], [96, -138],
-      // Terminal / Hangar / Avant-poste
-      [106, 22], [120, 30], [110, 36], [124, 18],
-      [108, -84], [124, -94], [112, -96],
-      [-170, -26], [-163, -30],
-      // Boutiques habitables du front de mer
-      [-52, -100], [46, -100],
-      // Maisons visitables du faubourg nord
-      [-140, 115], [-96, 115], [-52, 115],
-      // Caserne / Commissariat / Banque (bâtiments visitables à étage, dunes nord)
-      [-126, 244], [-114, 248], [-124, 250],
-      [134, 244], [146, 248], [136, 250],
-      [-26, 246], [-14, 250], [-24, 252],
-    ];
+    const interiorSpots = FLOOR_LOOT_SPOTS[this.mapId] || FLOOR_LOOT_SPOTS.sable;
     const weapons = [...WEAPON_IDS];
     for (let i = weapons.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -145,8 +223,8 @@ StrikeArenaGame.prototype._spawnFloorLoot = function () {
     }
     const types = Object.keys(AMMO_TYPES);
     let wi = 0;
-    interiorSpots.forEach(([x, z], i) => {
-      const pos = new THREE.Vector3(x, 0, z);
+    interiorSpots.forEach(([x, z, y = 0], i) => {
+      const pos = new THREE.Vector3(x, y, z);
       const roll = i % 3;
       if (roll === 0) {
         const id = weapons[wi++ % weapons.length];

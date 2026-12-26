@@ -18,7 +18,8 @@ FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et de
 - Chaque carte possède son propre plan, ses spawns, ses sites A/B, ses points d'intérêt et son graphe de navigation ; les bâtiments à étage ont des escaliers praticables, des portes battantes automatiques et des panneaux traduits FR/EN.
 
 ## Butin (style Warzone)
-- 22 **caisses d'armes** (cercle doré, caisse militaire) sont réparties en ville, sur la plage/promenade, à l'aéroport et sur les terrasses des collines : visez-en une à moins de ~4,5 m et **cliquez gauche** (ou **X** à la manette) pour l'ouvrir et récupérer l'arme (l'une des 40 armes du catalogue) avec ses munitions.
+- 22 à 24 **caisses d'armes** (cercle doré, caisse militaire) par carte, réparties près des points d'intérêt (villes, refuges, gares, plages, terrasses…) : visez-en une à moins de ~4,5 m et **cliquez gauche** (ou **X** à la manette) pour l'ouvrir et récupérer l'arme (l'une des 40 armes du catalogue) avec ses munitions.
+- Des **armes, munitions et plaques d'armure** sont posées à même le sol à l'intérieur des bâtiments sur les 4 cartes (stations, refuges, hôtels, banques, commissariats, marchés, cases, temples, épaves, bunkers…).
 - À la mort d'un bot, son arme tombe au sol (cercle bleu, arme flottante) : visez-la et **cliquez gauche** pour la ramasser avec les munitions restantes.
 - Si l'emplacement est déjà pris (principale ou pistolet), l'ancienne arme est lâchée à vos pieds.
 - Une invite s'affiche à l'écran quand une caisse / arme est visée.
