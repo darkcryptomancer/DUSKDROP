@@ -91,6 +91,7 @@ export class BotAgent {
     this.coverTimer = 0;
     this.coverCooldown = 0;
     this.coverPos = null;
+    this.coverPath = null;
     this.fleeing = false;
     this.avoidDirX = 0;
     this.avoidDirZ = 0;
@@ -177,6 +178,7 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.coverTimer = 0;
     this.coverCooldown = 0;
     this.coverPos = null;
+    this.coverPath = null;
     this.fleeing = false;
     this.downed = false;
     this.downedTimer = 0;

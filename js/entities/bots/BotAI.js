@@ -148,7 +148,7 @@ BotAgent.prototype.update = function (dt, ctx) {
     if (this.coverTimer > 0) {
       this.coverTimer -= dt;
       // Couvert terminé et plus blessé : on oublie l'ancien abri
-      if (this.coverTimer <= 0 && !hurt) this.coverPos = null;
+      if (this.coverTimer <= 0 && !hurt) { this.coverPos = null; this.coverPath = null; }
     }
 
     if (this.reloadTimer > 0) {
@@ -327,9 +327,22 @@ BotAgent.prototype.update = function (dt, ctx) {
         else if (dist > preferred + 10) radial = 1;   // trop loin : avance
         const needCover = hurt || this.reloadTimer > 0 || this.suppressed > 0;
         if (needCover && this.coverTimer <= 0 && this.coverCooldown <= 0) {
-          const cp = this._findCoverPoint(bestEnemy.entity.pos, bestEnemy.eye);
+          // Blessé : privilégie un bâtiment proche (plus sûr qu'une caisse) ;
+          // sinon couvert local (mur/caisse), puis repli dans un bâtiment.
+          let cp = null;
+          let cpPath = null;
+          if (hurt) {
+            const bcp = this._findBuildingCoverPoint(bestEnemy.entity.pos, bestEnemy.eye);
+            if (bcp) { cp = bcp; cpPath = bcp.path; }
+          }
+          if (!cp) cp = this._findCoverPoint(bestEnemy.entity.pos, bestEnemy.eye);
+          if (!cp) {
+            const bcp = this._findBuildingCoverPoint(bestEnemy.entity.pos, bestEnemy.eye);
+            if (bcp) { cp = bcp; cpPath = bcp.path; }
+          }
           if (cp) {
             this.coverPos = cp;
+            this.coverPath = cpPath;
             this.coverTimer = hurt ? 4.0 : 2.6;
             this.coverCooldown = 4.5;
           } else {
@@ -343,14 +356,12 @@ BotAgent.prototype.update = function (dt, ctx) {
         const rightZ = -Math.sin(this.yaw);
 
         if (this.coverPos && this.coverTimer > 0) {
-          // File vers la couverture (mur / caisse qui bloque la vue de l'ennemi)
-          const cdx = this.coverPos.x - this.pos.x;
-          const cdz = this.coverPos.z - this.pos.z;
-          const cd = Math.hypot(cdx, cdz);
-          if (cd > 0.9) {
-            moveX = cdx / cd;
-            moveZ = cdz / cd;
-            this.yaw = this._lerpAngle(this.yaw, Math.atan2(cdx, cdz), Math.min(1, dt * 9));
+          // File vers la couverture (mur / caisse / intérieur de bâtiment)
+          const dir = this._coverMoveDir();
+          if (dir) {
+            moveX = dir.x;
+            moveZ = dir.z;
+            this.yaw = this._lerpAngle(this.yaw, Math.atan2(dir.x, dir.z), Math.min(1, dt * 9));
             if (hurt) this.tacSprintActive = true;
           } else {
             // À couvert : recharge / reprend son souffle en restant plaqué
@@ -527,14 +538,12 @@ BotAgent.prototype.update = function (dt, ctx) {
           }
         } else if (this.coverPos && (this.coverTimer > 0 || hurt)) {
           // Repli / couvert sans ennemi en vue : termine sa course vers l'abri
-          // et y reste (au lieu de repartir en poursuite et de quitter le couvert).
-          const cdx = this.coverPos.x - this.pos.x;
-          const cdz = this.coverPos.z - this.pos.z;
-          const cd = Math.hypot(cdx, cdz);
-          if (cd > 0.9) {
-            moveX = cdx / cd;
-            moveZ = cdz / cd;
-            this.yaw = this._lerpAngle(this.yaw, Math.atan2(cdx, cdz), Math.min(1, dt * 9));
+          // (y compris en entrant dans un bâtiment) et y reste.
+          const dir = this._coverMoveDir();
+          if (dir) {
+            moveX = dir.x;
+            moveZ = dir.z;
+            this.yaw = this._lerpAngle(this.yaw, Math.atan2(dir.x, dir.z), Math.min(1, dt * 9));
             if (hurt) this.tacSprintActive = true;
           } else {
             // À couvert : reste plaqué et surveille la dernière position ennemie
@@ -550,21 +559,25 @@ BotAgent.prototype.update = function (dt, ctx) {
           this.path = [];
           this.targetNodeId = null;
         } else if (hurt && this.lastKnownEnemyPos && this.coverCooldown <= 0) {
-          // Blessé sans couvert actif : cherche un abri par rapport à la dernière
-          // position connue de l'ennemi, puis y file en course tactique.
+          // Blessé sans couvert actif : cherche un abri (bâtiment proche en
+          // priorité, sinon mur/caisse) par rapport à la dernière position
+          // connue de l'ennemi, puis y file en course tactique.
           const threatEye = this._threatEyeTmp || (this._threatEyeTmp = new THREE.Vector3());
           threatEye.set(this.lastKnownEnemyPos.x, this.lastKnownEnemyPos.y + 1.4, this.lastKnownEnemyPos.z);
-          const cp = this._findCoverPoint(this.lastKnownEnemyPos, threatEye);
+          let cp = this._findBuildingCoverPoint(this.lastKnownEnemyPos, threatEye);
+          let cpPath = cp ? cp.path : null;
+          if (!cp) cp = this._findCoverPoint(this.lastKnownEnemyPos, threatEye);
           if (cp) {
             this.coverPos = cp;
+            this.coverPath = cpPath;
             this.coverTimer = 4.0;
             this.coverCooldown = 5.0;
-            const cdx = cp.x - this.pos.x;
-            const cdz = cp.z - this.pos.z;
-            const cd = Math.hypot(cdx, cdz) || 1;
-            moveX = cdx / cd;
-            moveZ = cdz / cd;
-            this.yaw = this._lerpAngle(this.yaw, Math.atan2(cdx, cdz), Math.min(1, dt * 9));
+            const dir = this._coverMoveDir();
+            if (dir) {
+              moveX = dir.x;
+              moveZ = dir.z;
+              this.yaw = this._lerpAngle(this.yaw, Math.atan2(dir.x, dir.z), Math.min(1, dt * 9));
+            }
             this.tacSprintActive = true;
             this.path = [];
             this.targetNodeId = null;
@@ -889,6 +902,85 @@ BotAgent.prototype._findCoverPoint = function (threatPos, threatEye) {
         }
       }
       if (best) break;
+    }
+    return best;
+  };
+
+// Direction à suivre pour rejoindre le couvert courant (chemin de navigation
+// s'il faut contourner un mur / entrer dans un bâtiment, sinon cap direct).
+// Retourne null quand le bot est arrivé à couvert.
+BotAgent.prototype._coverMoveDir = function () {
+    if (this.coverPath && this.coverPath.length) {
+      let wp = this.coverPath[0];
+      let dx = wp.x - this.pos.x;
+      let dz = wp.z - this.pos.z;
+      let d = Math.hypot(dx, dz);
+      while (d < 1.1 && this.coverPath.length > 1) {
+        this.coverPath.shift();
+        wp = this.coverPath[0];
+        dx = wp.x - this.pos.x;
+        dz = wp.z - this.pos.z;
+        d = Math.hypot(dx, dz);
+      }
+      if (this.coverPath.length === 1 && d < 0.9) {
+        this.coverPath = null;
+      } else if (d > 0.05) {
+        return { x: dx / d, z: dz / d };
+      }
+    }
+    if (!this.coverPos) return null;
+    const cdx = this.coverPos.x - this.pos.x;
+    const cdz = this.coverPos.z - this.pos.z;
+    const cd = Math.hypot(cdx, cdz);
+    if (cd > 0.9) return { x: cdx / cd, z: cdz / cd };
+    return null;
+  };
+
+// Cherche un nœud de navigation à l'intérieur d'un bâtiment (toit/plafond
+// au-dessus, sol dégagé) d'où la vue vers l'ennemi est bloquée et accessible
+// par le graphe de navigation (passage par les portes). Retourne
+// { x, z, path } ou null.
+BotAgent.prototype._findBuildingCoverPoint = function (threatPos, threatEye) {
+    const nodes = this.map.navNodes || [];
+    const eyeY = this.pos.y + 1.4;
+    let best = null;
+    let bestScore = Infinity;
+    for (const n of nodes) {
+      const dist = Math.hypot(n.x - this.pos.x, n.z - this.pos.z);
+      if (dist < 2.5 || dist > 34) continue;
+      const cands = this.map._collectCandidates(n.x - 0.6, n.x + 0.6, n.z - 0.6, n.z + 0.6, []);
+      let hasRoof = false;
+      let blocked = false;
+      for (const c of cands) {
+        if (c.minY >= 2.0 && c.minX < n.x + 0.3 && c.maxX > n.x - 0.3 && c.minZ < n.z + 0.3 && c.maxZ > n.z - 0.3) {
+          hasRoof = true;
+        }
+        if (c.maxY > 0.35 && c.minY < 1.7 && c.minX < n.x + 0.45 && c.maxX > n.x - 0.45 && c.minZ < n.z + 0.45 && c.maxZ > n.z - 0.45) {
+          blocked = true;
+          break;
+        }
+      }
+      if (!hasRoof || blocked) continue;
+      const candEye = { x: n.x, y: eyeY, z: n.z };
+      if (this.map.hasLineOfSight(candEye, threatEye)) continue;
+      const dThreat = Math.hypot(n.x - threatPos.x, n.z - threatPos.z);
+      if (dThreat < 6) continue;
+      const path = this.map.findPath(this.pos, n.id);
+      if (!path.length) continue;
+      let pathLen = 0;
+      let px = this.pos.x;
+      let pz = this.pos.z;
+      for (const wp of path) {
+        pathLen += Math.hypot(wp.x - px, wp.z - pz);
+        px = wp.x;
+        pz = wp.z;
+      }
+      if (pathLen > 28) continue;
+      const score = pathLen + Math.abs(dThreat - 16) * 0.15;
+      if (score < bestScore) {
+        bestScore = score;
+        best = { x: n.x, z: n.z, path };
+      }
     }
     return best;
   };

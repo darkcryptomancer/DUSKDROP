@@ -7,8 +7,9 @@
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie ; 11 — sons des armes identiques bots/joueur).
 #   En cours : item 12 — IA des ennemis : couverture (recherche d'un abri
-#     avec trajet/arrivée dégagés), fuite en course tactique et maintien à
-#     couvert quand blessé (< 40 % PV), sous le feu ou en rechargement,
+#     avec trajet/arrivée dégagés), repli à l'intérieur des bâtiments via
+#     le graphe de navigation (portes), fuite en course tactique et maintien
+#     à couvert quand blessé (< 40 % PV), sous le feu ou en rechargement,
 #     même sans ennemi en vue. À tester/valider.
 #   Prochain : item 13 — bots en parachute avec armes de base (pistolet/couteau).
 #
