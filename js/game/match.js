@@ -5,15 +5,19 @@ import { $ } from '../ui/dom.js';
 import { BOT_NAMES, BOT_PSEUDOS, DROP_CONFIG, GAME_CONFIG, WEAPONS } from '../core/config.js';
 import { BotAgent } from '../entities/bots/index.js';
 import { t } from '../core/i18n.js';
+import { ITEM_BY_ID } from '../core/profile.js';
 
 // Écran de fin de match injecté au chargement (index.html reste minimal).
 const MATCH_END_MARKUP = `
   <div id="match-end" class="overlay hidden">
     <div class="pause-card match-end-card">
+      <div id="me-top1" class="me-top1 hidden">🏆 TOP 1</div>
       <div id="me-kicker" class="brand-kicker">FIN DE MATCH</div>
       <h2 id="me-title">VICTOIRE</h2>
       <div id="me-score" class="me-score">5 — 2</div>
       <div id="me-stats" class="me-stats"></div>
+      <div id="me-rewards" class="me-rewards"></div>
+      <div id="me-progress" class="me-progress"></div>
       <div class="pause-actions">
         <button id="btn-rematch" class="btn-primary">REJOUER</button>
         <button id="btn-end-menu" class="btn-secondary">Menu principal</button>
@@ -25,6 +29,8 @@ document.body.insertAdjacentHTML('beforeend', MATCH_END_MARKUP);
 
 StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.lastStartedWithGamepad = fromGamepad;
+    this._disposeVictoryScene?.();
+    this._pendingEndInfo = null;
     this.audio.ensureContext();
     this.audio.setMusicMode('game');
 
@@ -35,17 +41,48 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.score = { CT: 0, T: 0 };
     this.lossStreak = { CT: 0, T: 0 };
     this.roundNumber = 1;
+    this.matchTarget = this.mode === 'dm' ? 30 : this.mode === 'ctf' ? 3 : 0;
+    this._clearCtfFlags?.();
+    this.matchStats = { damage: 0, headshots: 0, shots: 0, hits: 0, startTime: performance.now() };
+    this._startProfileLevel = this.profile?.level || 1;
+    this._startWeaponLevels = {};
+    if (this.profile) {
+      for (const id of Object.keys(WEAPONS)) this._startWeaponLevels[id] = this.profile.weaponLevel(id);
+    }
 
     const isBR = this._isBRMode();
     const isDuo = this.mode === 'duo';
 
-    // Reset joueur : tout le monde démarre avec un pistolet de base (USP)
+    // Reset joueur : pistolet de base + loadout équipé (acheté avec les crédits)
     this.player = this._createPlayerState();
     this.player.team = isBR ? 'BR' : 'CT';
     this.player.squadId = isDuo ? 0 : null;
-    this.player.pistolId = 'usp';
-    this.player.activeId = 'usp';
-    this.player.ammo = { usp: { mag: WEAPONS.usp.magSize, res: WEAPONS.usp.reserveAmmo } };
+    const prof = this.profile;
+    const ownedLo = prof?.data?.loadoutOwned || ['usp'];
+    const lo = prof?.data?.loadout || { primary: null, pistol: 'usp' };
+    const loPistol = WEAPONS[lo.pistol] && ownedLo.includes(lo.pistol) ? lo.pistol : 'usp';
+    const loPrimary = lo.primary && WEAPONS[lo.primary] && ownedLo.includes(lo.primary) ? lo.primary : null;
+    this.player.pistolId = loPistol;
+    this.player.primaryId = loPrimary;
+    this.player.activeId = loPrimary || loPistol;
+    this.player.lastId = 'knife';
+    this.player.ammo = {};
+    for (const id of [loPrimary, loPistol].filter(Boolean)) {
+      const w = WEAPONS[id];
+      if (w) this.player.ammo[id] = { mag: w.magSize, res: w.reserveAmmo };
+    }
+    // Boosts consommables achetés en boutique (2X XP / seconde vie)
+    this.activeBoosts = {
+      xp2: !!prof?.consumeBoost?.('xp2'),
+      // La seconde vie n'est consommée qu'au moment où elle sauve le joueur
+      secondLife: !!prof?.hasBoost?.('secondLife'),
+    };
+    if (this.activeBoosts.xp2 || this.activeBoosts.secondLife) {
+      const parts = [];
+      if (this.activeBoosts.xp2) parts.push('2X XP');
+      if (this.activeBoosts.secondLife) parts.push('SECONDE VIE');
+      this._showBanner('BOOSTS ACTIFS', parts.join(' • '), 2.4);
+    }
 
     // Création des bots
     let idCounter = 1;
@@ -174,8 +211,13 @@ StrikeArenaGame.prototype._clearTempFX = function () {
     }
     this.tracers = [];
     for (const p of this.particles) {
-      this.scene.remove(p.mesh);
-      p.mesh.material?.dispose();
+      if (p.pooled) {
+        p.mesh.visible = false;
+        if (p.slot) p.slot.active = false;
+      } else {
+        this.scene.remove(p.mesh);
+        p.mesh.material?.dispose();
+      }
     }
     this.particles = [];
     for (const t of this.floatingTexts || []) {
@@ -189,8 +231,15 @@ StrikeArenaGame.prototype._clearTempFX = function () {
       g.mesh.material?.dispose();
     }
     this.grenades = [];
+    for (const m of this.mines || []) {
+      this.scene.remove(m.mesh);
+      m.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+    }
+    this.mines = [];
     for (const s of this.shellCasings || []) this.scene.remove(s.mesh);
     this.shellCasings = [];
+    this._clearCtfFlags?.();
+    this._respawnQueue = [];
   };
 
 StrikeArenaGame.prototype._startRound = function () {
@@ -273,6 +322,12 @@ StrikeArenaGame.prototype._startRound = function () {
           used.push(sp);
         }
         a.respawn(sp);
+        // Tout le monde atterrit avec un pistolet + couteau : les bots ne
+        // conservent aucune arme d'une manche précédente.
+        a.weaponId = 'glock';
+        a.mag = WEAPONS.glock.magSize;
+        a.reserve = WEAPONS.glock.reserveAmmo;
+        a._syncModelWeapon?.();
         // Les bots sont largués en altitude et descendent sous "parachute"
         a.pos.y = DROP_CONFIG.startAltitude * (0.55 + Math.random() * 0.45);
         a.velY = -DROP_CONFIG.botDescentSpeed;
@@ -294,11 +349,20 @@ StrikeArenaGame.prototype._startRound = function () {
       return;
     }
 
-    // === 4v4 TACTIQUE : phase d'achat puis manche ===
+    // === MODES 4v4 (avec minimap) : tactique C4, match à mort, capture de drapeau ===
     this._hideGasZone();
-    this.phase = 'buy';
-    this.phaseTimer = GAME_CONFIG.buyTime;
-    this.announcer.say('Nouvelle manche. Phase d’achat.', { interrupt: true });
+    const isRoundMode = this.mode === 'tac';
+    const isDm = this.mode === 'dm';
+    const isCtf = this.mode === 'ctf';
+    if (isRoundMode) {
+      this.phase = 'buy';
+      this.phaseTimer = GAME_CONFIG.buyTime;
+      this.announcer.say('Nouvelle manche. Phase d’achat.', { interrupt: true });
+    } else {
+      this.phase = 'live';
+      this.phaseTimer = 300;
+      this.announcer.say(isCtf ? 'Capturez le drapeau adverse.' : 'Match à mort. Éliminez l’équipe adverse.', { interrupt: true });
+    }
 
     // Attribution spawns: Joueur en spawn CT, ennemis en spawn T
     const ctSpawns = [...this.map.spawns.CT];
@@ -336,26 +400,186 @@ StrikeArenaGame.prototype._startRound = function () {
         }
       }
 
-      // Achat des bots à partir de la 2e manche (manche 1 = pistolet de base pour tous)
-      if (this.roundNumber > 1) a.buyForRound();
-      a.respawn(sp);
+      if (isDm || isCtf) {
+        // Armes de départ équilibrées pour les bots (achat automatique)
+        a.money = 6000;
+        a.weaponId = a.team === 'CT' ? 'usp' : 'glock';
+        a.buyForRound();
+        a.respawn(sp);
+      } else {
+        // Achat des bots à partir de la 2e manche (manche 1 = pistolet de base pour tous)
+        if (this.roundNumber > 1) a.buyForRound();
+        a.respawn(sp);
+      }
     });
 
-    // 3. Attribution de la bombe C4 à un Terroriste (bot)
-    const tCarriers = this.allActors.filter((a) => a.team === 'T' && !a.isPlayer);
-    if (tCarriers.length > 0) {
-      const carrier = tCarriers[Math.floor(Math.random() * tCarriers.length)];
-      carrier.hasBomb = true;
-      if (carrier.c4Pack) carrier.c4Pack.visible = true;
-    }
+    if (isCtf) this._setupCtf();
 
-    this._showBanner(
-      'PHASE DE PRÉPARATION',
-      'Achetez votre équipement avec [B] avant le début de la manche',
-      2.8
-    );
+    // 3. Attribution de la bombe C4 à un Terroriste (bot) — mode tactique uniquement
+    if (isRoundMode) {
+      const tCarriers = this.allActors.filter((a) => a.team === 'T' && !a.isPlayer);
+      if (tCarriers.length > 0) {
+        const carrier = tCarriers[Math.floor(Math.random() * tCarriers.length)];
+        carrier.hasBomb = true;
+        if (carrier.c4Pack) carrier.c4Pack.visible = true;
+      }
+      this._showBanner(
+        'PHASE DE PRÉPARATION',
+        'Achetez votre équipement avec [B] avant le début de la manche',
+        2.8
+      );
+    } else if (isDm) {
+      this._showBanner('MATCH À MORT 4v4', `Première équipe à ${this.matchTarget} éliminations`, 3.0);
+    } else if (isCtf) {
+      this._showBanner('CAPTURE DE DRAPEAU 4v4', `Première équipe à ${this.matchTarget} captures`, 3.0);
+    }
     this._updateHUD();
   };
+
+// ---------------------------------------------------------------------------
+// Capture de drapeau (4v4) : drapeaux CT / T, porteur, retour et captures
+// ---------------------------------------------------------------------------
+StrikeArenaGame.prototype._makeFlagMesh = function (color) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.05, 3.2, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.4, metalness: 0.6 })
+  );
+  pole.position.y = 1.6;
+  pole.castShadow = true;
+  g.add(pole);
+  const cloth = new THREE.Mesh(
+    new THREE.BoxGeometry(1.25, 0.75, 0.06),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.75, emissive: color, emissiveIntensity: 0.25 })
+  );
+  cloth.position.set(0.65, 2.65, 0);
+  cloth.castShadow = true;
+  g.add(cloth);
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 0.42, 0.16, 12),
+    new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.7, metalness: 0.3 })
+  );
+  base.position.y = 0.08;
+  g.add(base);
+  return g;
+};
+
+StrikeArenaGame.prototype._clearCtfFlags = function () {
+  if (!this.ctf) return;
+  for (const f of [this.ctf.ct, this.ctf.t]) {
+    if (f?.mesh) {
+      this.scene.remove(f.mesh);
+      f.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+    }
+  }
+  this.ctf = null;
+};
+
+StrikeArenaGame.prototype._setupCtf = function () {
+  this._clearCtfFlags();
+  const ctHome = new THREE.Vector3(0, 0, -79);
+  const tHome = new THREE.Vector3(0, 0, 81);
+  const ctMesh = this._makeFlagMesh(0x3b7ec2);
+  const tMesh = this._makeFlagMesh(0xc44b32);
+  ctMesh.position.copy(ctHome);
+  tMesh.position.copy(tHome);
+  this.scene.add(ctMesh, tMesh);
+  this.ctf = {
+    ct: { team: 'CT', home: ctHome, pos: ctHome.clone(), carrier: null, mesh: ctMesh, dropTimer: 0 },
+    t: { team: 'T', home: tHome, pos: tHome.clone(), carrier: null, mesh: tMesh, dropTimer: 0 },
+  };
+  for (const a of this.allActors) a.carryingFlag = null;
+};
+
+StrikeArenaGame.prototype._flagOfTeam = function (team) {
+  if (!this.ctf) return null;
+  return team === 'CT' ? this.ctf.ct : this.ctf.t;
+};
+
+StrikeArenaGame.prototype._pickupFlag = function (actor) {
+  if (!this.ctf || !actor || !actor.alive || actor.carryingFlag) return false;
+  const enemyFlag = this._flagOfTeam(actor.team === 'CT' ? 'T' : 'CT');
+  if (!enemyFlag || enemyFlag.carrier) return false;
+  const d = Math.hypot(actor.pos.x - enemyFlag.pos.x, actor.pos.z - enemyFlag.pos.z);
+  if (d > 2.0 || Math.abs(actor.pos.y - enemyFlag.pos.y) > 2.5) return false;
+  enemyFlag.carrier = actor;
+  enemyFlag.dropTimer = 0;
+  actor.carryingFlag = enemyFlag.team;
+  if (actor.isPlayer) {
+    this._showBanner('DRAPEAU ADVERSE', 'Rapportez-le à votre base !', 1.8);
+    this.audio.playPickup?.();
+  }
+  return true;
+};
+
+StrikeArenaGame.prototype._dropFlag = function (actor) {
+  if (!this.ctf || !actor || !actor.carryingFlag) return;
+  const flag = this._flagOfTeam(actor.carryingFlag);
+  actor.carryingFlag = null;
+  if (!flag) return;
+  flag.carrier = null;
+  flag.pos.set(actor.pos.x, 0, actor.pos.z);
+  flag.dropTimer = 8;
+};
+
+StrikeArenaGame.prototype._returnFlag = function (flag) {
+  if (!flag) return;
+  if (flag.carrier) flag.carrier.carryingFlag = null;
+  flag.carrier = null;
+  flag.pos.copy(flag.home);
+  flag.dropTimer = 0;
+};
+
+StrikeArenaGame.prototype._captureFlag = function (actor) {
+  if (!this.ctf || !actor || !actor.carryingFlag) return false;
+  const own = this._flagOfTeam(actor.team);
+  if (!own) return false;
+  const d = Math.hypot(actor.pos.x - own.home.x, actor.pos.z - own.home.z);
+  if (d > 3.2) return false;
+  const enemyFlag = this._flagOfTeam(actor.carryingFlag);
+  this._returnFlag(enemyFlag);
+  actor.carryingFlag = null;
+  this.score[actor.team] = (this.score[actor.team] || 0) + 1;
+  this.audio.playRoundResult?.(actor.team === this.player.team);
+  this._showBanner(
+    actor.team === 'CT' ? 'DRAPEAU CAPTURÉ — CT' : 'DRAPEAU CAPTURÉ — T',
+    `${this.score.CT} — ${this.score.T}`,
+    2.4
+  );
+  this._updateHUD();
+  if (this.score[actor.team] >= this.matchTarget) {
+    this._finishMatch();
+  }
+  return true;
+};
+
+StrikeArenaGame.prototype._updateCtf = function (dt) {
+  if (!this.ctf || this.mode !== 'ctf') return;
+  for (const flag of [this.ctf.ct, this.ctf.t]) {
+    if (flag.carrier) {
+      const c = flag.carrier;
+      if (!c.alive) {
+        this._dropFlag(c);
+      } else {
+        flag.pos.set(c.pos.x, c.pos.y, c.pos.z);
+        flag.mesh.position.set(c.pos.x, c.pos.y + 0.4, c.pos.z);
+      }
+    } else {
+      flag.mesh.position.copy(flag.pos);
+      if (flag.dropTimer > 0) {
+        flag.dropTimer -= dt;
+        if (flag.dropTimer <= 0) this._returnFlag(flag);
+      }
+    }
+    flag.mesh.visible = true;
+  }
+  // Ramassage / capture par le joueur
+  const p = this.player;
+  if (p.alive) {
+    if (!p.carryingFlag) this._pickupFlag(p);
+    else this._captureFlag(p);
+  }
+};
 
 StrikeArenaGame.prototype._plantBomb = function (actor, siteId) {
     if (this.bombState.planted) return;
@@ -385,6 +609,7 @@ StrikeArenaGame.prototype._defuseBomb = function (actor) {
 
 StrikeArenaGame.prototype._checkRoundEnd = function () {
     if (this.phase === 'post') return;
+    if (this.mode === 'dm' || this.mode === 'ctf') return;
 
     if (this._isBRMode()) {
       if (this.screen !== 'playing') return;
@@ -451,21 +676,201 @@ StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
     const xpGain = won ? 250 : rank <= 5 ? 100 : 50;
     this._awardProgress(reward, xpGain);
     this.profile?.recordMatch(won);
-    $('me-kicker').textContent = isDuo ? t('end.duo.kicker') : t('end.br.kicker');
-    $('me-title').textContent = won ? t('end.win') : t('end.lose');
-    $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
-    $('me-score').textContent = `#${rank} / ${total}`;
     const resultText = won
       ? (isDuo ? t('end.duoWon') : t('end.lastAlive'))
       : (isDuo ? t('end.duoLeft', { n: aliveEnemySquads }) : t('end.enemiesLeft', { n: aliveBots }));
-    $('me-stats').textContent = isDuo
-      ? t('end.stats.duo', { kills: this.player.kills, result: resultText, credits: reward, xp: xpGain })
-      : t('end.stats.br', { kills: this.player.kills, result: resultText, credits: reward, xp: xpGain });
+    const endInfo = {
+      won, rank, total, reward, xpGain, isDuo,
+      kicker: isDuo ? t('end.duo.kicker') : t('end.br.kicker'),
+      scoreText: `#${rank} / ${total}`,
+      resultText,
+      modeLabel: isDuo ? 'BATTLE ROYALE DUO' : 'BATTLE ROYALE',
+    };
+    // Top 1 : animation de célébration du joueur + musique avant l'écran de fin
+    if (won) {
+      this._pendingEndInfo = endInfo;
+      this._startVictoryScene();
+      return;
+    }
+    this._showMatchEnd(endInfo);
+  };
+
+// Animation de victoire (top 1) : avatar du joueur qui célèbre, caméra orbitale,
+// confettis et fanfare. L'écran de fin s'affiche à la fin de l'animation.
+StrikeArenaGame.prototype._startVictoryScene = function () {
+    const p = this.player;
+    this._disposeVictoryScene();
+    $('hud').classList.add('hidden');
+    $('crosshair').classList.add('hidden');
+    $('scope-overlay').classList.add('hidden');
+    $('action-prompt').classList.add('hidden');
+    $('downed-hud')?.classList.add('hidden');
+    this.viewModel.setVisible(false);
+    this.audio.playVictoryFanfare?.();
+    this.audio.setMusicMode('menu');
+    let avatar = null;
+    try {
+      const opId = this.profile?.equippedOf?.('operator');
+      const variant = ITEM_BY_ID.get(opId)?.variant || null;
+      avatar = new BotAgent(
+        9998, this.profile?.data?.name || 'Opérateur', 'BR', this.scene, this.map,
+        this.difficulty, this.textures, this.models, this.modelAnimations, null, variant
+      );
+      avatar.pos.set(p.pos.x, p.pos.y, p.pos.z);
+      avatar.yaw = p.yaw + Math.PI;
+      avatar.group.position.copy(avatar.pos);
+      avatar.group.rotation.set(0, avatar.yaw, 0);
+      // Cherche une animation de célébration dans le pack, sinon saut manuel
+      const clipName = Object.keys(avatar.actions).find((n) => /dance|victory|cheer|celebrat|wave|jump/i.test(n));
+      if (clipName) avatar._playAnim(clipName);
+      else avatar._playAnim('Idle');
+      avatar._victoryClip = clipName || null;
+    } catch {
+      avatar = null;
+    }
+    this.victoryScene = { avatar, timer: 4.4, elapsed: 0, angle: p.yaw + Math.PI, confetti: 0 };
+  };
+
+StrikeArenaGame.prototype._disposeVictoryScene = function () {
+    const vs = this.victoryScene;
+    if (!vs) return;
+    this.victoryScene = null;
+    if (vs.avatar) {
+      try { vs.avatar.mixer?.stopAllAction(); vs.avatar.dispose(); } catch { /* déjà retiré */ }
+    }
+  };
+
+StrikeArenaGame.prototype._updateVictoryScene = function (dt) {
+    const vs = this.victoryScene;
+    if (!vs) return;
+    vs.elapsed += dt;
+    vs.timer -= dt;
+    const p = this.player;
+    const center = new THREE.Vector3(p.pos.x, p.pos.y + 1.15, p.pos.z);
+    if (vs.avatar) {
+      if (vs.avatar.mixer) vs.avatar.mixer.update(dt);
+      if (!vs.avatar._victoryClip) {
+        // Saut de joie si aucune animation de danse n'est disponible
+        const hop = Math.abs(Math.sin(vs.elapsed * 5.2)) * 0.42;
+        vs.avatar.group.position.set(p.pos.x, p.pos.y + hop, p.pos.z);
+        vs.avatar.group.rotation.set(0, vs.avatar.yaw + Math.sin(vs.elapsed * 2.6) * 0.5, 0);
+      }
+    }
+    // Caméra orbitale autour du joueur
+    vs.angle += dt * 0.85;
+    const radius = 4.4;
+    this.camera.position.set(
+      center.x + Math.cos(vs.angle) * radius,
+      center.y + 1.35 + Math.sin(vs.elapsed * 1.4) * 0.25,
+      center.z + Math.sin(vs.angle) * radius
+    );
+    this.camera.lookAt(center);
+    this.camera.fov = 62;
+    this.camera.updateProjectionMatrix();
+    // Confettis colorés
+    vs.confetti -= dt;
+    if (vs.confetti <= 0) {
+      vs.confetti = 0.16;
+      const colors = [0xffd75e, 0xff5a4a, 0x5ca9e6, 0x7ee787, 0xd84fa0, 0xffffff];
+      const pos = new THREE.Vector3(
+        p.pos.x + (Math.random() - 0.5) * 5,
+        p.pos.y + 3.2 + Math.random() * 1.2,
+        p.pos.z + (Math.random() - 0.5) * 5
+      );
+      this._spawnParticles(pos, colors[Math.floor(Math.random() * colors.length)], 4, 2.2);
+    }
+    if (vs.timer <= 0) {
+      this._disposeVictoryScene();
+      if (this._pendingEndInfo) {
+        const info = this._pendingEndInfo;
+        this._pendingEndInfo = null;
+        this._showMatchEnd(info);
+      }
+    }
+  };
+
+// Écran de fin de mission dynamique façon Warzone : classement, top 1, stats
+// détaillées, récompenses (crédits / XP / boost), progression et déblocages.
+StrikeArenaGame.prototype._showMatchEnd = function (info) {
+    const {
+      won, rank = 1, total = 1, reward = 0, xpGain = 0, isDuo = false,
+      kicker = '', scoreText = '', resultText = '', modeLabel = '',
+    } = info;
+    const st = this.matchStats || { damage: 0, headshots: 0, shots: 0, hits: 0, startTime: performance.now() };
+    const elapsed = Math.max(0, Math.round((performance.now() - st.startTime) / 1000));
+    const mm = Math.floor(elapsed / 60);
+    const ss = String(elapsed % 60).padStart(2, '0');
+    const accuracy = st.shots > 0 ? Math.round((st.hits / st.shots) * 100) : 0;
+    const xpMult = this.activeBoosts?.xp2 ? 2 : 1;
+    const xpFinal = Math.round(xpGain * xpMult);
+
+    const top1 = $('me-top1');
+    if (top1) top1.classList.toggle('hidden', !(won && this._isBRMode()));
+    $('me-kicker').textContent = kicker || (modeLabel ? `${modeLabel} — FIN DE MATCH` : 'FIN DE MATCH');
+    $('me-title').textContent = won ? t('end.win') : t('end.lose');
+    $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
+    $('me-score').textContent = scoreText || `#${rank} / ${total}`;
+
+    const statCard = (label, value, accent = '') => `
+      <div class="me-stat${accent ? ` ${accent}` : ''}">
+        <div class="me-stat-val">${value}</div>
+        <div class="me-stat-label">${label}</div>
+      </div>`;
+    const statsEl = $('me-stats');
+    if (statsEl) {
+      statsEl.innerHTML = [
+        statCard('ÉLIMINATIONS', this.player.kills, 'gold'),
+        statCard('TIRS À LA TÊTE', st.headshots || 0),
+        statCard('DÉGÂTS INFLIGÉS', Math.round(st.damage || 0)),
+        statCard('PRÉCISION', `${accuracy}%`),
+        statCard('TEMPS SURVÉCU', `${mm}:${ss}`),
+        statCard('CLASSEMENT', `#${rank} / ${total}`),
+      ].join('');
+      if (resultText) statsEl.insertAdjacentHTML('beforeend', `<div class="me-result">${resultText}</div>`);
+    }
+
+    const rewardsEl = $('me-rewards');
+    if (rewardsEl) {
+      rewardsEl.innerHTML = `
+        <div class="me-reward"><span class="me-reward-ico">💰</span><div><b>+${reward}</b><small>crédits gagnés</small></div></div>
+        <div class="me-reward"><span class="me-reward-ico">✦</span><div><b>+${xpFinal} XP</b><small>${xpMult > 1 ? 'boost 2X XP actif' : 'expérience gagnée'}</small></div></div>
+        <div class="me-reward"><span class="me-reward-ico">🎖</span><div><b>${this.profile?.level || 1}</b><small>niveau joueur</small></div></div>`;
+    }
+
+    // Progression / déblocages
+    const progressEl = $('me-progress');
+    if (progressEl) {
+      const lines = [];
+      const lvlBefore = this._startProfileLevel || this.profile?.level || 1;
+      const lvlAfter = this.profile?.level || 1;
+      if (lvlAfter > lvlBefore) {
+        lines.push(`<div class="me-unlock">⬆ Niveau joueur ${lvlBefore} → <b>${lvlAfter}</b></div>`);
+      }
+      const wLevels = this._startWeaponLevels || {};
+      for (const [id, before] of Object.entries(wLevels)) {
+        const after = this.profile?.weaponLevel(id) || 1;
+        if (after > before) {
+          const w = WEAPONS[id];
+          lines.push(`<div class="me-unlock">🔫 ${w ? w.name : id} : niveau d’arme ${before} → <b>${after}</b> (nouvel accessoire disponible)</div>`);
+        }
+      }
+      const activeW = WEAPONS[this.player.activeId];
+      if (activeW && this.profile) {
+        const wlp = this.profile.weaponLevelProgress(activeW.id);
+        lines.push(`<div class="me-weapon-xp">${activeW.name} — Niv. ${wlp.level} (${wlp.current - wlp.from} / ${wlp.to - wlp.from} XP)</div>`);
+      }
+      if (this.activeBoosts?.secondLife && !this.player.secondLifeUsed) {
+        lines.push('<div class="me-unlock">♥ Boost seconde vie non consommé (conservé pour la prochaine partie)</div>');
+      }
+      progressEl.innerHTML = lines.join('');
+    }
+
     $('hud').classList.add('hidden');
     $('crosshair').classList.add('hidden');
     $('scope-overlay').classList.add('hidden');
     $('action-prompt').classList.add('hidden');
     $('scoreboard-overlay').classList.add('hidden');
+    $('downed-hud')?.classList.add('hidden');
     $('match-end').classList.remove('hidden');
   };
 
@@ -503,26 +908,27 @@ StrikeArenaGame.prototype._endRound = function (winner, reason) {
 StrikeArenaGame.prototype._finishMatch = function () {
     this._exitLock();
     this.screen = 'end';
-    const winner = this.score.CT >= GAME_CONFIG.roundsToWin ? 'CT' : 'T';
+    const isDm = this.mode === 'dm';
+    const isCtf = this.mode === 'ctf';
+    const winner = isDm || isCtf
+      ? (this.score.CT >= this.score.T ? 'CT' : 'T')
+      : (this.score.CT >= GAME_CONFIG.roundsToWin ? 'CT' : 'T');
     const won = winner === this.player.team;
     const reward = won ? 300 : 100;
-    this._awardProgress(reward, won ? 220 : 90);
+    const xpGain = won ? 220 : 90;
+    this._awardProgress(reward, xpGain);
     this.profile?.recordMatch(won);
     this.announcer.say(won ? 'Victoire.' : 'Défaite.', { interrupt: true });
-    $('me-kicker').textContent = won ? 'OPÉRATION RÉUSSIE' : 'OPÉRATION ÉCHOUÉE';
-    $('me-title').textContent = won ? 'VICTOIRE' : 'DÉFAITE';
-    $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
-    $('me-score').textContent = `${this.score.CT} — ${this.score.T}`;
-    $('me-stats').textContent = t('end.stats.mp', {
-      kills: this.player.kills, deaths: this.player.deaths, money: this.player.money,
-      credits: reward, xp: won ? 220 : 90,
+    this._showMatchEnd({
+      won, rank: won ? 1 : 2, total: 2, reward, xpGain,
+      kicker: won ? 'OPÉRATION RÉUSSIE' : 'OPÉRATION ÉCHOUÉE',
+      scoreText: `${this.score.CT} — ${this.score.T}`,
+      resultText: t('end.stats.mp', {
+        kills: this.player.kills, deaths: this.player.deaths, money: this.player.money,
+        credits: reward, xp: xpGain,
+      }),
+      modeLabel: isDm ? 'MATCH À MORT 4v4' : isCtf ? 'CAPTURE DE DRAPEAU 4v4' : 'ANTITERRORISTE 4v4',
     });
-    $('hud').classList.add('hidden');
-    $('crosshair').classList.add('hidden');
-    $('scope-overlay').classList.add('hidden');
-    $('action-prompt').classList.add('hidden');
-    $('scoreboard-overlay').classList.add('hidden');
-    $('match-end').classList.remove('hidden');
   };
 
 StrikeArenaGame.prototype._updateTimers = function (dt) {
@@ -533,6 +939,10 @@ StrikeArenaGame.prototype._updateTimers = function (dt) {
     if (this.hitmarkerTimer > 0) {
       this.hitmarkerTimer -= dt;
       if (this.hitmarkerTimer <= 0) $('hitmarker').classList.add('hidden');
+    }
+    if (this.killConfirmTimer > 0) {
+      this.killConfirmTimer -= dt;
+      if (this.killConfirmTimer <= 0) $('kill-confirm')?.classList.add('hidden');
     }
     if (this.flashIntensity > 0) {
       this.flashIntensity = Math.max(0, this.flashIntensity - dt * 0.42);
@@ -550,6 +960,42 @@ StrikeArenaGame.prototype._updateTimers = function (dt) {
     if (this._shadowTimer >= 0.15) {
       this._shadowTimer = 0;
       this.renderer.shadowMap.needsUpdate = true;
+    }
+
+    // Match à mort / Capture de drapeau : chrono, drapeaux et réapparitions
+    if (this.mode === 'dm' || this.mode === 'ctf') {
+      if (this.phase === 'live' && this.screen === 'playing') {
+        this.phaseTimer -= dt;
+        if (this.mode === 'ctf') this._updateCtf(dt);
+        if (this.phaseTimer <= 0) {
+          this._finishMatch();
+          return;
+        }
+      }
+      // File de réapparition (joueur et bots)
+      if (this._respawnQueue && this._respawnQueue.length) {
+        for (let i = this._respawnQueue.length - 1; i >= 0; i--) {
+          const r = this._respawnQueue[i];
+          r.timer -= dt;
+          if (r.timer > 0) continue;
+          this._respawnQueue.splice(i, 1);
+          const a = r.actor;
+          if (!a) continue;
+          const spawns = a.team === 'CT' ? this.map.spawns.CT : this.map.spawns.T;
+          const sp = spawns.length ? spawns[Math.floor(Math.random() * spawns.length)].clone() : new THREE.Vector3(0, 0, a.team === 'CT' ? -79 : 81);
+          if (a.isPlayer) {
+            this._respawnPlayer(sp);
+            this._showBanner('RÉAPPARITION', 'En jeu !', 1.0);
+          } else {
+            a.respawn(sp);
+            const w = WEAPONS[a.weaponId] || WEAPONS.usp;
+            a.mag = w.magSize;
+            a.reserve = w.reserveAmmo;
+            a._syncModelWeapon?.();
+          }
+        }
+      }
+      return;
     }
 
     // Phase de round (modes Battle Royale FFA / Duo uniquement — pas de manches)

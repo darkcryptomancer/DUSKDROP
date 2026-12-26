@@ -110,6 +110,8 @@ StrikeArenaGame.prototype._startDrop = function (spawnPos) {
   p.dropState = 'plane';
   p.dropAlt = cfg.startAltitude;
   p.dropCutCooldown = 0;
+  p.dropVX = 0;
+  p.dropVZ = 0;
   p.pos.set(ride.x, ride.y, ride.z);
   p.velY = 0;
   p.onGround = false;
@@ -128,7 +130,7 @@ StrikeArenaGame.prototype._startDrop = function (spawnPos) {
   this.camera.fov = 76;
   this.camera.updateProjectionMatrix();
   $('scope-overlay').classList.add('hidden');
-  $('crosshair').classList.add('hidden');
+  $('crosshair').classList.remove('hidden');
   $('action-prompt').classList.add('hidden');
   $('drop-hud').classList.remove('hidden');
   $('weapon-strip').classList.add('hidden');
@@ -154,12 +156,15 @@ StrikeArenaGame.prototype._jumpFromPlane = function (auto = false) {
   p.velY = -cfg.freefallMinSpeed * 0.5;
   p.dropAlt = cfg.startAltitude;
   p.dropCutCooldown = 0;
+  p.dropVX = dx * cfg.freefallGlideSpeed;
+  p.dropVZ = dz * cfg.freefallGlideSpeed;
   p.onGround = false;
   p.yaw = Math.atan2(-dx, -dz); // regarde dans le sens du vol
   p.pitch = -0.35;
 
   this._clearPlaneRide();
   if (this.canopyMesh) this.canopyMesh.visible = false;
+  $('crosshair').classList.remove('hidden');
   this._setHudText('drop-hint', 'ESPACE / A : ouvrir le parachute');
   if (auto) this._showBanner('LARGAGE AUTOMATIQUE', "Fin du trajet : saut de l'avion", 1.8);
 };
@@ -186,7 +191,7 @@ StrikeArenaGame.prototype._updatePlaneRide = function (dt) {
       this._openPause();
       return;
     }
-    if (this.gamepad.pressed(GP.A)) {
+    if (this.gamepad.consumeBufferedPress(GP.A, 180)) {
       this._jumpFromPlane(false);
       return;
     }
@@ -247,14 +252,19 @@ StrikeArenaGame.prototype._toggleParachute = function () {
     p.dropState = 'canopy';
     // Frein immédiat à l'ouverture : la voile ne conserve pas la vitesse de chute libre
     p.velY = Math.max(p.velY, -DROP_CONFIG.chuteFallSpeed);
+    // La voile démarre avec l'élan horizontal acquis en chute libre
+    const hSpd = Math.hypot(p.dropVX || 0, p.dropVZ || 0);
+    if (hSpd < 4) {
+      p.dropVX = -Math.sin(p.yaw) * DROP_CONFIG.chuteForwardSpeed;
+      p.dropVZ = -Math.cos(p.yaw) * DROP_CONFIG.chuteForwardSpeed;
+    }
     if (this.canopyMesh) this.canopyMesh.visible = true;
     this.audio.playParachuteOpened();
     this.gamepad.rumble(70, 0.2, 0.3);
   } else {
-    // Trop près du sol, larguer la voile est un aller simple au crash : on ignore
-    if (p.dropAlt > 0 && p.dropAlt < 15) return;
+    // Largage volontaire : réponse immédiate (les dégâts de chute sanctionnent un largage trop bas)
     p.dropState = 'freefall';
-    p.dropCutCooldown = 2.0; // empêche une réouverture automatique immédiate
+    p.dropCutCooldown = 0.75; // empêche une réouverture automatique trop brutale
     if (this.canopyMesh) this.canopyMesh.visible = false;
     this.audio.playParachute(false);
     this.gamepad.rumble(45, 0.12, 0.2);
@@ -277,15 +287,20 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
   if (p.dropState === 'freefall') this.audio.startWindLoop();
   else this.audio.stopWindLoop();
 
-  // Altitude au-dessus du sol, mise à jour avant les entrées : sert à l'ouverture
-  // automatique, au HUD et à la garde de largage volontaire.
-  const ground = Math.max(0, this.map.rampHeightAt(p.pos.x, p.pos.z));
+  // Altitude au-dessus de la surface réelle (sol, toit, plateforme) : sert à
+  // l'ouverture automatique, au HUD et à la garde de largage volontaire.
+  const ground = Math.max(0, this.map.surfaceHeightAt(p.pos.x, p.pos.z, p.pos.y + 0.2));
   const alt = Math.max(0, p.pos.y - ground);
   p.dropAlt = alt;
 
   // Manette : stick droit = caméra, Start = pause (la branche manette habituelle
   // de _updatePlayer n'est pas atteinte pendant le largage)
   if (this.gamepad.connected) {
+    // A / Croix : saut, ouverture ou largage du parachute, traité en priorité
+    // avec une petite mémoire d'appui pour une réponse immédiate.
+    if (this.gamepad.consumeBufferedPress(GP.A, 180)) {
+      this._toggleParachute();
+    }
     if (this.gamepad.look.mag > 0) {
       const speedRad = this.gpSens;
       p.yaw -= this.gamepad.look.x * speedRad * dt;
@@ -308,7 +323,6 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
   if (this.gamepad.connected) {
     fwd += -this.gamepad.move.y;
     strafe += this.gamepad.move.x;
-    if (this.gamepad.pressed(GP.A)) this._toggleParachute();
   }
   fwd = Math.max(-1, Math.min(1, fwd));
   strafe = Math.max(-1, Math.min(1, strafe));
@@ -321,16 +335,24 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
   if (p.dropCutCooldown > 0) p.dropCutCooldown = Math.max(0, p.dropCutCooldown - dt);
 
   if (p.dropState === 'canopy') {
-    // Voile : descente lente, avance permanente, virage/décalage au stick.
+    // Voile : descente lente, avance avec inertie et accélération vers l'avant.
     // Regard vers le sol = piqué ; tirer le stick en arrière freine (flair) pour
     // poser plus doucement.
     const dive = Math.max(-0.6, Math.min(1, -p.pitch / 1.2));
     const flare = fwd < 0 ? -fwd : 0;
     const targetFall = cfg.chuteFallSpeed * Math.max(0.45, 1 + dive * 0.85 - flare * 0.4);
-    p.velY += (-targetFall - p.velY) * Math.min(1, dt * 3);
-    const spd = Math.max(2.5, cfg.chuteForwardSpeed + fwd * 7 + dive * 4);
-    p.pos.x += (fx * spd + rx * strafe * cfg.chuteStrafe) * dt;
-    p.pos.z += (fz * spd + rz * strafe * cfg.chuteStrafe) * dt;
+    p.velY += (-targetFall - p.velY) * Math.min(1, dt * 3.5);
+    const forwardBoost = fwd > 0 ? fwd * 10 : fwd * 5;
+    const targetFwd = Math.max(3.0, cfg.chuteForwardSpeed + forwardBoost + dive * 5);
+    const targetVX = fx * targetFwd + rx * strafe * cfg.chuteStrafe;
+    const targetVZ = fz * targetFwd + rz * strafe * cfg.chuteStrafe;
+    // Accélération plus franche quand on pousse vers l'avant
+    const accel = fwd > 0.1 ? 3.4 : 2.2;
+    const k = Math.min(1, dt * accel);
+    p.dropVX = (p.dropVX || 0) + (targetVX - (p.dropVX || 0)) * k;
+    p.dropVZ = (p.dropVZ || 0) + (targetVZ - (p.dropVZ || 0)) * k;
+    p.pos.x += p.dropVX * dt;
+    p.pos.z += p.dropVZ * dt;
   } else {
     // Chute libre : piquer accélère la descente et réduit la portance
     const dive = Math.max(0, Math.min(1, -p.pitch / 1.2));
@@ -338,10 +360,15 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
     p.velY += (-fall - p.velY) * Math.min(1, dt * 2.2);
     const glide = cfg.freefallGlideSpeed - (cfg.freefallGlideSpeed - cfg.freefallDiveGlide) * dive;
     const hs = glide + fwd * 6;
-    p.pos.x += (fx * hs + rx * strafe * cfg.freefallStrafe) * dt;
-    p.pos.z += (fz * hs + rz * strafe * cfg.freefallStrafe) * dt;
+    const targetVX = fx * hs + rx * strafe * cfg.freefallStrafe;
+    const targetVZ = fz * hs + rz * strafe * cfg.freefallStrafe;
+    const k = Math.min(1, dt * 2.6);
+    p.dropVX = (p.dropVX || 0) + (targetVX - (p.dropVX || 0)) * k;
+    p.dropVZ = (p.dropVZ || 0) + (targetVZ - (p.dropVZ || 0)) * k;
+    p.pos.x += p.dropVX * dt;
+    p.pos.z += p.dropVZ * dt;
 
-    // Ouverture automatique près du sol (sauf juste après un largage volontaire)
+    // Ouverture automatique près de la surface (toits compris), sauf juste après un largage volontaire
     if (alt < cfg.autoDeployAltitude && p.dropCutCooldown <= 0) this._toggleParachute();
   }
 
@@ -395,6 +422,8 @@ StrikeArenaGame.prototype._landDrop = function (impact) {
   p.dropState = null;
   p.dropAlt = 0;
   p.dropCutCooldown = 0;
+  p.dropVX = 0;
+  p.dropVZ = 0;
   p.velY = 0;
   p.onGround = true;
   if (this.canopyMesh) this.canopyMesh.visible = false;
@@ -406,11 +435,14 @@ StrikeArenaGame.prototype._landDrop = function (impact) {
   // Atterrissage en douceur sous voile : son dédié
   if (wasCanopy) this.audio.playParachuteLanding();
 
-  // Pas de dégâts sous voile ; la chute libre non freinée est punie
-  if (!wasCanopy && impact > 25) {
-    this._damagePlayer(999, null, { name: 'Chute libre' }, false);
-  } else if (!wasCanopy && impact > 14) {
-    this._damagePlayer(Math.round((impact - 14) * 6), null, { name: 'Atterrissage manqué' }, false);
+  // Pas de dégâts sous voile ; la chute libre non freinée est punie progressivement
+  if (!wasCanopy && impact > 12) {
+    if (impact > 25) {
+      // Chute libre non freinée : élimination immédiate (pas d'agonie)
+      this._damagePlayer(999, null, { name: 'Chute libre' }, true);
+    } else {
+      this._damagePlayer(Math.round((impact - 12) * 5.5), null, { name: 'Atterrissage manqué' }, false);
+    }
   }
 
   if (p.alive) {

@@ -28,6 +28,10 @@ TacticalMap.prototype._buildBuildings = function () {
     this._addBox(46, 0, -17.05, 6.0, 1.8, 0.8, 'metal', { radar: false });
     this._addBarrel(20.6, -44.8, 'barrelRed');
     this._addBarrel(20.6, -43.5, 'barrelBlue');
+    // Caisses destructibles (pool de destruction)
+    this._addBreakableCrate(30.5, -30.5, 1.1, 1.1, 1.1, 'crate');
+    this._addBreakableCrate(31.6, -30.5, 1.0, 0.9, 1.0, 'crateDark');
+    this._addBreakableCrate(40.5, -36.5, 1.1, 1.1, 1.1, 'crate');
     this._addCeilingLamp(27, -24, 4.2);
     this._addCeilingLamp(45, -38, 4.2);
     this._addCeilingLamp(36, -30, 4.2);
@@ -167,6 +171,9 @@ TacticalMap.prototype._buildBuildings = function () {
     this._addBox(-57.05, 0, 32, 0.9, 1.9, 7.0, 'metal', { radar: false });
     this._addBarrel(-55, 18.5, 'barrelRed');
     this._addBarrel(-54.1, 18.8, 'barrelBlue');
+    this._addBreakableCrate(-44.5, 28.5, 1.1, 1.1, 1.1, 'crate');
+    this._addBreakableCrate(-45.6, 28.5, 1.0, 0.9, 1.0, 'crateDark');
+    this._addBreakableCrate(-36.5, 40.5, 1.1, 1.1, 1.1, 'crate');
     this._addCeilingLamp(-28, 26, 4.2);
     this._addCeilingLamp(-50, 38, 4.2);
     this._addCeilingLamp(-40, 30, 4.2);

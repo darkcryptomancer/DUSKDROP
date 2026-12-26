@@ -177,14 +177,17 @@ TacticalMap.prototype._buildSkyAndLighting = function () {
     });
     const sky = new THREE.Mesh(skyGeo, skyMat);
     this.scene.add(sky);
+    this.skyMesh = sky;
 
     this.scene.fog = new THREE.FogExp2(0xdcc8a4, 0.0019);
 
     const hemi = new THREE.HemisphereLight(0xcce4ff, 0xa88a62, 0.88);
     this.scene.add(hemi);
+    this.hemiLight = hemi;
     // Ambiance douce pour les intérieurs (les toits bloquent le soleil)
     const ambient = new THREE.AmbientLight(0xfff1dc, 0.52);
     this.scene.add(ambient);
+    this.ambientLight = ambient;
 
     const sun = new THREE.DirectionalLight(0xfff0d0, 1.55);
     sun.position.set(48, 70, 32);
@@ -206,4 +209,7 @@ TacticalMap.prototype._buildSkyAndLighting = function () {
     const fill = new THREE.DirectionalLight(0x9bc2ea, 0.35);
     fill.position.set(-40, 28, -32);
     this.scene.add(fill);
+    this.fillLight = fill;
+    // Objets ajoutés directement à la scène (à retirer si on change de carte)
+    this._sceneObjects = [sky, hemi, ambient, sun, sun.target, fill];
   };

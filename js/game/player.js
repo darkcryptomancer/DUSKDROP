@@ -42,6 +42,16 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     p.tacSprintActive = false;
     p.tacSprintStamina = GAME_CONFIG.tacSprintDuration;
     p.tacSprintSource = null;
+    p.tacSprintExhausted = false;
+    p.slideTimer = 0;
+    p.slideVX = 0;
+    p.slideVZ = 0;
+    p.downed = false;
+    p.downedTimer = 0;
+    p.suicideHold = 0;
+    p.reviveProgress = 0;
+    p.downedBy = null;
+    $('downed-hud')?.classList.add('hidden');
     this._lastSprintTap = -1e9;
     this.gpScopedByPad = false;
     this.gpCrouchToggle = false;
@@ -114,6 +124,7 @@ StrikeArenaGame.prototype._clampWindowHeight = function (p) {
 StrikeArenaGame.prototype._equipWeapon = function (id) {
     if (id === 'he' && this.player.heCount <= 0) return;
     if (id === 'flash' && this.player.flashCount <= 0) return;
+    if (id === 'mine' && this.player.mineCount <= 0) return;
     if (id !== this.player.activeId) this.player.lastId = this.player.activeId;
     this.player.activeId = id;
     this.player.reloadTimer = 0;
@@ -141,6 +152,7 @@ StrikeArenaGame.prototype._getAvailableSlots = function () {
     list.push(this.player.pistolId, 'knife');
     if (this.player.heCount > 0) list.push('he');
     if (this.player.flashCount > 0) list.push('flash');
+    if (this.player.mineCount > 0) list.push('mine');
     return list;
   };
 
@@ -217,6 +229,7 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
     else if (e.code === 'Digit3') this._equipWeapon('knife');
     else if (e.code === 'Digit4' && this.player.heCount > 0) this._equipWeapon('he');
     else if (e.code === 'Digit5' && this.player.flashCount > 0) this._equipWeapon('flash');
+    else if (e.code === 'Digit6' && this.player.mineCount > 0) this._equipWeapon('mine');
     if (e.code === 'KeyF') {
       if (this._getAvailableSlots().includes(this.player.lastId)) {
         this._equipWeapon(this.player.lastId);
@@ -225,6 +238,8 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
       this._startReload();
     } else if (e.code === 'KeyV' && !e.repeat) {
       this._startPlate();
+    } else if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !e.repeat) {
+      this._tryStartSlide();
     } else if (e.code === 'Space' && this.player.onGround && this.phase !== 'buy') {
       this.player.velY = GAME_CONFIG.jumpVelocity;
       this.player.onGround = false;
@@ -232,10 +247,35 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
     }
   };
 
+// Glissade (slide) : déclenchée en s'accroupissant pendant un sprint
+StrikeArenaGame.prototype._tryStartSlide = function () {
+    const p = this.player;
+    if (!p || !p.alive || p.dropState || p.downed || this.screen !== 'playing') return false;
+    if (p.slideTimer > 0 || !p.onGround || p.crouching) return false;
+    if (!(p.sprinting || p.tacticalSprint || p.tacSprintActive)) return false;
+    const w = WEAPONS[p.activeId];
+    const speed = GAME_CONFIG.sprintSpeed * (w ? w.moveSpeedMult : 1);
+    const sin = Math.sin(p.yaw);
+    const cos = Math.cos(p.yaw);
+    // Direction du regard (le sprint se fait vers l'avant)
+    p.slideVX = -sin * speed * 1.28;
+    p.slideVZ = -cos * speed * 1.28;
+    p.slideTimer = 0.72;
+    p.sprinting = false;
+    p.tacticalSprint = false;
+    p.tacSprintActive = false;
+    p.ads = false;
+    this.audio.playFootstep('stone', null, 0.9);
+    return true;
+};
+
 // La manette prend le dessus sur la souris en jeu (le clavier reste actif),
 // mais la souris reste disponible dans les menus (pause, achat, caserne).
 StrikeArenaGame.prototype._mouseDisabled = function () {
-    return this.screen === 'playing' && !!(this.gamepad && this.gamepad.connected);
+    // La souris reste utilisable tant que le stick droit de la manette n'est
+    // pas réellement en train de bouger (évite qu'une manette simplement
+    // branchée bloque la visée souris).
+    return this.screen === 'playing' && !!(this.gamepad && this.gamepad.connected && this.gamepad.look.mag > 0.05);
   };
 
 StrikeArenaGame.prototype._onMouseMove = function (e) {
@@ -263,7 +303,7 @@ StrikeArenaGame.prototype._onMouseDown = function (e) {
     if (e.button === 0) {
       // Clic sur une caisse / une arme au sol = ramasser (avant de tirer)
       if (this._tryLootInteraction()) return;
-      if (this.player.activeId === 'he' || this.player.activeId === 'flash') {
+      if (this.player.activeId === 'he' || this.player.activeId === 'flash' || this.player.activeId === 'mine') {
         this._throwGrenade(this.player.activeId);
         return;
       }
@@ -277,7 +317,7 @@ StrikeArenaGame.prototype._onMouseDown = function (e) {
 
 StrikeArenaGame.prototype._startPlate = function () {
   const p = this.player;
-  if (!p.alive || p.dropState || p.plateTimer > 0) return;
+  if (!p.alive || p.dropState || p.downed || p.plateTimer > 0) return;
   if (p.plates <= 0 || p.armor >= 100) return;
   p.plateTimer = GAME_CONFIG.plateTime;
   p.reloadTimer = 0;
@@ -286,7 +326,7 @@ StrikeArenaGame.prototype._startPlate = function () {
 
 StrikeArenaGame.prototype._startReload = function () {
     const w = WEAPONS[this.player.activeId];
-    if (!w || w.magSize <= 0 || this.player.reloadTimer > 0) return;
+    if (!w || w.magSize <= 0 || this.player.reloadTimer > 0 || this.player.downed) return;
     const st = this.player.ammo[w.id];
     if (!st || st.mag >= w.magSize || st.res <= 0) return;
     this.player.reloadTimer = w.reloadTime;
@@ -304,7 +344,7 @@ StrikeArenaGame.prototype._startReload = function () {
 StrikeArenaGame.prototype._tryStartTacticalSprint = function (source = 'key') {
     const p = this.player;
     if (!p || !p.alive || this.screen !== 'playing' || this.phase === 'buy') return;
-    if (p.tacSprintActive || p.tacSprintStamina < 1.0 || p.crouching || p.walking || p.scoped || p.ads) return;
+    if (p.tacSprintActive || p.tacSprintExhausted || p.tacSprintStamina < 1.0 || p.crouching || p.walking || p.scoped || p.ads) return;
     if (source === 'pad') {
       if (!this.gamepad.connected || this.gamepad.move.mag < 0.3 || -this.gamepad.move.y < 0.15) return;
     } else {
@@ -333,6 +373,8 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     if (!p.alive) {
       this.audio.stopTacSprintLoop();
       if (this.playerShadow) this.playerShadow.visible = false;
+      // Match à mort / Capture de drapeau : en attente de réapparition
+      if (this.mode === 'dm' || this.mode === 'ctf') return;
       // Killcam : point de vue du tueur pendant quelques secondes, puis fin
       // de partie (BR) ou passage au coéquipier / autre bot (Duo).
       if (this.killCamTimer > 0) {
@@ -341,7 +383,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
           this.killCamMode = false;
           this._disposeKillCamCorpse();
           if (this.mode === 'duo') {
-            const mate = this.bots.find((b) => b.alive && b.squadId === p.squadId);
+            const mate = this.bots.find((b) => b.alive && !b.downed && b.squadId === p.squadId);
             if (mate) this.spectateBot = mate;
           }
           this._checkRoundEnd();
@@ -409,6 +451,108 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       return;
     }
 
+    // === À TERRE (agonie 10 s) : ramper, attendre un coéquipier ou abandonner ===
+    if (p.downed) {
+      p.downedTimer = Math.max(0, p.downedTimer - dt);
+      this.audio.stopTacSprintLoop();
+      if (this.playerShadow) this.playerShadow.visible = false;
+      if (p.downedTimer <= 0) {
+        this._finishDowned(false);
+        return;
+      }
+      // Regard (souris / stick droit)
+      if (this.gamepad.connected && this.gamepad.look.mag > 0) {
+        p.yaw -= this.gamepad.look.x * this.gpSens * 0.6 * dt;
+        p.pitch -= this.gamepad.look.y * this.gpSens * 0.5 * dt;
+        p.pitch = Math.max(-1.2, Math.min(1.2, p.pitch));
+      }
+      // Rampe lentement avec ZQSD / stick gauche
+      let fwd = 0, strafe = 0;
+      if (this.keys.has('KeyW') || this.keys.has('KeyZ') || this.keys.has('ArrowUp')) fwd += 1;
+      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) fwd -= 1;
+      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) strafe += 1;
+      if (this.keys.has('KeyA') || this.keys.has('KeyQ') || this.keys.has('ArrowLeft')) strafe -= 1;
+      if (this.gamepad.connected) {
+        fwd += -this.gamepad.move.y;
+        strafe += this.gamepad.move.x;
+      }
+      const len = Math.hypot(fwd, strafe);
+      if (len > 0.05) {
+        const k = Math.min(1, len);
+        const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
+        const dx = (-sin * (fwd / len) + cos * (strafe / len)) * 1.7 * k * dt;
+        const dz = (-cos * (fwd / len) - sin * (strafe / len)) * 1.7 * k * dt;
+        p.pos.x += dx;
+        p.pos.z += dz;
+        p.velY -= GAME_CONFIG.gravity * dt;
+        p.pos.y += p.velY * dt;
+        const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, 0.8, p.velY);
+        if (col.onGround) { p.velY = 0; p.onGround = true; }
+      }
+      // Abandon volontaire : maintenir G (clavier) ou B (manette) 1.5 s
+      const holdSuicide = this.keys.has('KeyG') || (this.gamepad.connected && this.gamepad.held(GP.B));
+      if (holdSuicide) {
+        p.suicideHold += dt;
+        if (p.suicideHold >= 1.5) {
+          this._finishDowned(true);
+          return;
+        }
+      } else {
+        p.suicideHold = Math.max(0, p.suicideHold - dt * 2);
+      }
+      // Duo : un coéquipier bot proche tente de nous réanimer
+      let revivingMate = null;
+      if (this.mode === 'duo') {
+        const mate = this.bots.find((b) => b.alive && !b.downed && b.squadId === p.squadId);
+        if (mate && Math.hypot(mate.pos.x - p.pos.x, mate.pos.z - p.pos.z) < 2.6) {
+          revivingMate = mate;
+          p.reviveProgress = Math.min(1, (p.reviveProgress || 0) + dt / 3.0);
+          if (p.reviveProgress >= 1) {
+            p.downed = false;
+            p.downedTimer = 0;
+            p.reviveProgress = 0;
+            p.hp = 50;
+            p.armor = 0;
+            p.timeSinceDamage = 0;
+            this.audio.playRevive?.();
+            this._showBanner('RÉANIMÉ', `${mate.name} vous a remis sur pied !`, 1.8);
+            this.viewModel.setVisible(true);
+            $('crosshair').classList.remove('hidden');
+            $('downed-hud')?.classList.add('hidden');
+            return;
+          }
+        } else {
+          p.reviveProgress = Math.max(0, (p.reviveProgress || 0) - dt * 0.6);
+        }
+      }
+      // HUD d'agonie
+      const dh = $('downed-hud');
+      if (dh) {
+        dh.classList.remove('hidden');
+        this._setHudText('downed-timer', p.downedTimer.toFixed(1));
+        const hint = $('downed-hint');
+        if (hint) {
+          const mate = revivingMate || (this.mode === 'duo'
+            ? this.bots.find((b) => b.alive && !b.downed && b.squadId === p.squadId)
+            : null);
+          hint.textContent = revivingMate
+            ? `Réanimation par ${revivingMate.name}… ${Math.round(p.reviveProgress * 100)}%`
+            : mate
+              ? `Attendez ${mate.name} ou maintenez [G] / [B] pour abandonner`
+              : 'Maintenez [G] / [B] pour abandonner';
+        }
+      }
+      // Caméra au sol
+      this.camera.position.set(p.pos.x, p.pos.y + 0.55, p.pos.z);
+      this.camera.quaternion.setFromEuler(new THREE.Euler(p.pitch, p.yaw, 0.18, 'YXZ'));
+      this.camera.fov = 72;
+      this.camera.updateProjectionMatrix();
+      $('crosshair').classList.add('hidden');
+      $('action-prompt').classList.add('hidden');
+      return;
+    }
+    $('downed-hud')?.classList.add('hidden');
+
     // Ombre portée du joueur (masquée pendant le largage en parachute)
     if (this.playerShadow) {
       this.playerShadow.visible = !p.dropState;
@@ -449,7 +593,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       p.reloadTimer -= dt;
       if (p.reloadTimer <= 0) {
         const w = WEAPONS[p.activeId];
-        const st = p.ammo[w.id];
+        const st = w ? p.ammo[w.id] : null;
         if (w && st) {
           const take = Math.min(w.magSize - st.mag, st.res);
           st.mag += take;
@@ -476,37 +620,32 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     if (gpConnected) {
       // Aim-assist léger (ralentissement + attraction douce vers ennemi proche du centre)
       let aimSlow = 1.0;
-      const lookDir = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion).normalize();
+      const _look = this._tmpLook || (this._tmpLook = new THREE.Vector3());
+      const _bPos = this._tmpBotPos || (this._tmpBotPos = new THREE.Vector3());
+      const _toB = this._tmpToBot || (this._tmpToBot = new THREE.Vector3());
+      _look.set(0, 0, -1).applyQuaternion(this.camera.quaternion).normalize();
       if (this.gpAimAssist && this.gamepad.isRecentlyActive()) {
         let bestDot = 0.965; // ~15° cône
         let bestTarget = null;
         for (const b of this.bots) {
-          if (!b.alive) continue;
+          if (!b.alive || b.downed) continue;
           if (this._isAllyActor(b, p)) continue;
-          const bPos = b.getEyePos().add(new THREE.Vector3(0, -0.22, 0));
-          const toB = bPos.clone().sub(this.camera.position);
-          const dist = toB.length();
+          _bPos.set(b.pos.x, b.pos.y + 1.32, b.pos.z);
+          _toB.copy(_bPos).sub(this.camera.position);
+          const dist = _toB.length();
           if (dist > 55) continue;
-          toB.divideScalar(dist);
-          const dot = lookDir.dot(toB);
-          if (dot > bestDot && this.map.hasLineOfSight(this.camera.position, bPos)) {
+          _toB.divideScalar(dist);
+          const dot = _look.dot(_toB);
+          if (dot > bestDot && this.map.hasLineOfSight(this.camera.position, _bPos)) {
             bestDot = dot;
-            bestTarget = bPos;
+            bestTarget = _bPos;
           }
         }
         if (bestTarget) {
+          // Aide à la visée = simple ralentissement du stick quand un ennemi
+          // est proche du réticule. Aucune rotation automatique : elle forçait
+          // la visée vers l'ennemi « en face » dès qu'on bougeait ou visait.
           aimSlow = 0.56;
-          if (this.gamepad.look.mag > 0.05 || this.gamepad.move.mag > 0.1) {
-            const desired = bestTarget.clone().sub(this.camera.position).normalize();
-            const dYaw = Math.atan2(-desired.x, -desired.z);
-            let diffY = dYaw - p.yaw;
-            while (diffY > Math.PI) diffY -= Math.PI * 2;
-            while (diffY < -Math.PI) diffY += Math.PI * 2;
-            const dPitch = Math.asin(Math.max(-1, Math.min(1, desired.y)));
-            const assist = Math.min(1, dt * 3.8);
-            p.yaw += diffY * assist * 0.5;
-            p.pitch += (dPitch - p.pitch) * assist * 0.35;
-          }
         }
       }
 
@@ -524,10 +663,11 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       gpMoveStrafe = this.gamepad.move.x;
       gpMoveFwd = -this.gamepad.move.y;
 
-      // Gâchette RT (R2) : tirer / lancer grenade / couteau
-      if (this.gamepad.pressed(GP.RT)) {
+      // Gâchette RT (R2) : tirer / lancer grenade / couteau.
+      // Appui mémorisé (consumeBufferedPress) pour ne jamais rater un tir bref.
+      if (this.gamepad.consumeBufferedPress(GP.RT, 200)) {
         this.audio.ensureContext();
-        if (p.activeId === 'he' || p.activeId === 'flash') {
+        if (p.activeId === 'he' || p.activeId === 'flash' || p.activeId === 'mine') {
           this._throwGrenade(p.activeId);
         } else {
           this._tryPlayerFire();
@@ -540,45 +680,50 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       }
 
       // RB / LB : changer d'arme
-      if (this.gamepad.pressed(GP.RB)) this._cycleWeapon(1);
-      if (this.gamepad.pressed(GP.LB)) this._cycleWeapon(-1);
+      if (this.gamepad.consumeBufferedPress(GP.RB, 200)) this._cycleWeapon(1);
+      if (this.gamepad.consumeBufferedPress(GP.LB, 200)) this._cycleWeapon(-1);
 
       // Croix directionnelle : accès rapide armes
-      if (this.gamepad.pressed(GP.DPAD_UP) && p.primaryId) this._equipWeapon(p.primaryId);
-      if (this.gamepad.pressed(GP.DPAD_RIGHT)) this._equipWeapon(p.pistolId);
-      if (this.gamepad.pressed(GP.DPAD_DOWN)) this._equipWeapon('knife');
-      if (this.gamepad.pressed(GP.DPAD_LEFT)) {
+      if (this.gamepad.consumeBufferedPress(GP.DPAD_UP, 200) && p.primaryId) this._equipWeapon(p.primaryId);
+      if (this.gamepad.consumeBufferedPress(GP.DPAD_RIGHT, 200)) this._equipWeapon(p.pistolId);
+      if (this.gamepad.consumeBufferedPress(GP.DPAD_DOWN, 200)) this._equipWeapon('knife');
+      if (this.gamepad.consumeBufferedPress(GP.DPAD_LEFT, 200)) {
         if (p.activeId !== 'he' && p.heCount > 0) this._equipWeapon('he');
         else if (p.flashCount > 0) this._equipWeapon('flash');
+        else if (p.mineCount > 0) this._equipWeapon('mine');
       }
 
-      // A : saut | B : toggle accroupi | L3 : sprint tactique (style Warzone)
-      if (this.gamepad.pressed(GP.A) && p.onGround && this.phase !== 'buy') {
+      // A : saut | B : accroupi / glissade | L3 : sprint tactique (style Warzone)
+      if (this.gamepad.consumeBufferedPress(GP.A, 200) && p.onGround && this.phase !== 'buy') {
         p.velY = GAME_CONFIG.jumpVelocity;
         p.onGround = false;
         this.audio.playJump();
       }
-      if (this.gamepad.pressed(GP.B)) {
-        this.gpCrouchToggle = !this.gpCrouchToggle;
+      if (this.gamepad.consumeBufferedPress(GP.B, 200)) {
+        if (p.sprinting || p.tacticalSprint || p.tacSprintActive) {
+          if (this._tryStartSlide()) this.gpCrouchToggle = false;
+          else this.gpCrouchToggle = !this.gpCrouchToggle;
+        } else {
+          this.gpCrouchToggle = !this.gpCrouchToggle;
+        }
       }
-      if (this.gamepad.pressed(GP.L3)) {
+      if (this.gamepad.consumeBufferedPress(GP.L3, 200)) {
         this._tryStartTacticalSprint('pad');
       }
 
-      // X : contextuel — maintenir pour planter/désamorcer la C4, sinon recharger
+      // X : contextuel — maintenir pour planter/désamorcer la C4, sinon recharger / ramasser
       const canPlant = p.team === 'T' && p.hasBomb && !this.bombState.planted && !!this.map.getBombSiteAt(p.pos) && this.phase === 'live';
       const canDefuse = p.team === 'CT' && this.bombState.planted && !this.bombState.defused && p.pos.distanceTo(this.bombState.pos) < 3.0;
       if (canPlant || canDefuse) {
         gpPlantHold = this.gamepad.held(GP.X);
-      } else if (this.gamepad.pressed(GP.X)) {
+      } else if (this.gamepad.consumeBufferedPress(GP.X, 220)) {
         if (!this._tryLootInteraction()) this._startReload();
       }
 
       // Y : Menu d'achat (4v4) ou pose d'une plaque d'armure (Battle Royale)
-      if (this.gamepad.pressed(GP.Y)) {
+      if (this.gamepad.consumeBufferedPress(GP.Y, 220)) {
         if (this._isBRMode() && this.player.plates > 0 && this.player.armor < 100) this._startPlate();
         else this._openBuyMenu(true);
-        return;
       }
 
       // Select / Share : tableau des scores
@@ -590,13 +735,13 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       }
 
       // R3 : carte tactique
-      if (this.gamepad.pressed(GP.R3)) {
+      if (this.gamepad.consumeBufferedPress(GP.R3, 220)) {
         this._toggleTacMap(true);
         return;
       }
 
       // Start / Options : Pause
-      if (this.gamepad.pressed(GP.START)) {
+      if (this.gamepad.consumeBufferedPress(GP.START, 220)) {
         this._openPause();
         return;
       }
@@ -622,8 +767,8 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
 
     const padMag = Math.hypot(gpMoveFwd, gpMoveStrafe);
     const padMoving = padMag > 0.04;
-    const padSilentWalk = padMoving && !kbMoving && padMag < 0.62;
-    const padSprint = padMoving && !kbMoving && padMag >= 0.8;
+    const padSilentWalk = padMoving && !kbMoving && padMag < 0.48;
+    const padSprint = padMoving && !kbMoving && padMag >= 0.72;
     const shiftHeld = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
     const altHeld = this.keys.has('AltLeft') || this.keys.has('AltRight');
 
@@ -633,13 +778,14 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       strafe = 0;
     }
 
-    p.crouching = this.keys.has('ControlLeft') || this.keys.has('KeyC') || this.gpCrouchToggle;
+    p.crouching = this.keys.has('ControlLeft') || this.keys.has('KeyC') || this.gpCrouchToggle || p.slideTimer > 0;
     p.walking = altHeld || padSilentWalk;
 
     // Visée (ADS) : maintien clic droit / LT pour toutes les armes (lunette complète pour l'AWP)
     const w = WEAPONS[p.activeId];
-    const adsInput = this.aimHeld || (this.gamepad.connected && this.gamepad.held(GP.LT));
-    const adsWanted = !!(w && w.adsFov) && adsInput && p.reloadTimer <= 0;
+    const ltHeld = this.gamepad.connected && (this.gamepad.held(GP.LT) || this.gamepad.trigger(GP.LT) > 0.2);
+    const adsInput = this.aimHeld || ltHeld;
+    const adsWanted = !!(w && w.adsFov) && adsInput && p.reloadTimer <= 0 && p.slideTimer <= 0;
     p.ads = adsWanted;
     if (p.ads) p.tacSprintActive = false;
     const wantScoped = p.ads && !!w && !!w.hasScope;
@@ -666,12 +812,16 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     }
     if (p.tacSprintActive) {
       p.tacSprintStamina = Math.max(0, p.tacSprintStamina - dt);
-      if (p.tacSprintStamina <= 0) p.tacSprintActive = false;
+      if (p.tacSprintStamina <= 0) {
+        p.tacSprintActive = false;
+        p.tacSprintExhausted = true; // épuisé : il faut recharger avant de relancer
+      }
     } else {
       p.tacSprintStamina = Math.min(
         GAME_CONFIG.tacSprintDuration,
         p.tacSprintStamina + GAME_CONFIG.tacSprintRecharge * dt
       );
+      if (p.tacSprintExhausted && p.tacSprintStamina >= 1.2) p.tacSprintExhausted = false;
     }
     p.tacticalSprint = p.tacSprintActive && isMoving && forwardInput && !p.crouching && !p.walking && !p.ads;
     p.sprinting = !p.tacticalSprint && isMoving && forwardInput && !p.crouching && !p.walking && !p.ads && (shiftHeld || padSprint);
@@ -679,6 +829,17 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     // Souffle de course pendant le sprint tactique
     if (p.tacticalSprint) this.audio.startTacSprintLoop(0.7);
     else this.audio.stopTacSprintLoop();
+
+    // Jauge de course tactique (temporaire, se recharge quand on ne l'utilise pas)
+    const tsEl = $('tac-stamina');
+    if (tsEl) {
+      const ratio = p.tacSprintStamina / GAME_CONFIG.tacSprintDuration;
+      const show = p.tacSprintActive || p.tacSprintExhausted || ratio < 0.999;
+      tsEl.classList.toggle('hidden', !show);
+      tsEl.classList.toggle('exhausted', !!p.tacSprintExhausted);
+      const fill = $('tac-stamina-fill');
+      if (fill) fill.style.width = `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%`;
+    }
 
     let speed;
     if (p.crouching) speed = GAME_CONFIG.crouchSpeed;
@@ -691,7 +852,26 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     else if (p.ads) speed *= 0.68;
 
     let moveNorm = 0;
-    if (rawLen > 0.04) {
+    if (p.slideTimer > 0) {
+      // Glissade : élan conservé qui décroît, direction verrouillée
+      p.slideTimer = Math.max(0, p.slideTimer - dt);
+      const k = Math.max(0, p.slideTimer / 0.72);
+      const dx = p.slideVX * (0.35 + 0.65 * k) * dt;
+      const dz = p.slideVZ * (0.35 + 0.65 * k) * dt;
+      // Déplacement horizontal par petits pas (évite de traverser les murs fins)
+      const hSteps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.22));
+      for (let s = 0; s < hSteps; s++) {
+        p.pos.x += dx / hSteps;
+        p.pos.z += dz / hSteps;
+        this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, p.crouching ? 1.26 : GAME_CONFIG.playerHeight, p.velY);
+      }
+      this._playerSpeed = Math.hypot(dx, dz) / dt;
+      moveNorm = 1.2;
+      if (p.slideTimer <= 0) {
+        p.slideVX = 0;
+        p.slideVZ = 0;
+      }
+    } else if (rawLen > 0.04) {
       const clampedLen = Math.min(1, rawLen);
       fwd /= rawLen;
       strafe /= rawLen;
@@ -699,8 +879,12 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       const cos = Math.cos(p.yaw);
       const dx = (-sin * fwd + cos * strafe) * speed * clampedLen * dt;
       const dz = (-cos * fwd - sin * strafe) * speed * clampedLen * dt;
-      p.pos.x += dx;
-      p.pos.z += dz;
+      const hSteps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.22));
+      for (let s = 0; s < hSteps; s++) {
+        p.pos.x += dx / hSteps;
+        p.pos.z += dz / hSteps;
+        this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, p.crouching ? 1.26 : GAME_CONFIG.playerHeight, p.velY);
+      }
       this._playerSpeed = Math.hypot(dx, dz) / dt;
       moveNorm = (speed * clampedLen) / GAME_CONFIG.runSpeed;
 
@@ -723,9 +907,14 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     const moveDirX = -sinY * fwd + cosY * strafe;
     const moveDirZ = -cosY * fwd - sinY * strafe;
 
-    // === Échelles : montée automatique en marchant vers l'échelle (aucun bouton) ===
+    // === Échelles : montée / descente automatiques en marchant vers l'échelle ===
     let onLadder = false;
-    const ladderHere = this.map.getLadderAt(p.pos);
+    let ladderHere = this.map.getLadderAt(p.pos);
+    if (!ladderHere && p.mantleTimer <= 0 && rawLen > 0.2) {
+      // Rattrapage : approche de biais près d'une échelle
+      const near = this.map.getLadderNear(p.pos, 1.35);
+      if (near && moveDirX * near.inX + moveDirZ * near.inZ > 0.45) ladderHere = near;
+    }
     if (ladderHere && p.mantleTimer <= 0) {
       const toward = moveDirX * ladderHere.inX + moveDirZ * ladderHere.inZ;
       if (p.climbLadder === ladderHere || (rawLen > 0.2 && toward > 0.25)) {
@@ -735,41 +924,56 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     if (p.climbLadder) {
       const l = p.climbLadder;
       if (ladderHere === l && p.mantleTimer <= 0) {
-        onLadder = true;
-        // Se coller au plan de l'échelle : la composante normale est verrouillée
-        // (pas de traversée du mur), le recentrage latéral reste progressif.
-        const offX = p.pos.x - l.x;
-        const offZ = p.pos.z - l.z;
-        const offN = offX * l.inX + offZ * l.inZ;
-        p.pos.x -= l.inX * offN;
-        p.pos.z -= l.inZ * offN;
-        const k = Math.min(1, dt * 12);
-        p.pos.x += (l.x - p.pos.x) * k;
-        p.pos.z += (l.z - p.pos.z) * k;
-        // Monter / descendre selon la direction de déplacement (avant / arrière)
         const toward = moveDirX * l.inX + moveDirZ * l.inZ;
-        const climb = toward > 0.2 ? 1 : toward < -0.2 ? -1 : 0;
-        if (climb !== 0) {
-          p.pos.y = Math.max(l.baseY, Math.min(l.topY, p.pos.y + climb * GAME_CONFIG.ladderSpeed * dt));
-          p.climbDist += GAME_CONFIG.ladderSpeed * dt;
-          if (p.climbDist > 0.8) {
-            p.climbDist = 0;
-            this.audio.playFootstep('metal', null, 0.55);
+        // Sur le toit : pousser vers le mur fait basculer sur l'échelle pour descendre
+        const onRoof = p.pos.y >= l.topY - 0.08 && p.onGround;
+        if (onRoof) {
+          if (toward > 0.25) {
+            p.pos.x = l.x;
+            p.pos.z = l.z;
+            p.pos.y = l.topY - 0.06;
+            p.onGround = false;
+            p.climbLadder = l;
+          } else {
+            p.climbLadder = null;
           }
         }
-        p.velY = 0;
-        p.onGround = false;
-        p.sprinting = false;
-        p.tacticalSprint = false;
-        p.tacSprintActive = false;
-        if (p.pos.y >= l.topY - 0.01) {
-          // Haut de l'échelle : bascule automatique sur le toit
-          this._startMantle({ x: l.exitX, z: l.exitZ, y: l.exitY });
-          p.climbLadder = null;
-          onLadder = false;
-        } else if (p.pos.y <= l.baseY + 0.01 && climb < 0) {
-          p.climbLadder = null;
-          onLadder = false;
+        if (p.climbLadder === l) {
+          onLadder = true;
+          // Se coller au plan de l'échelle : la composante normale est verrouillée
+          // (pas de traversée du mur), le recentrage latéral reste progressif.
+          const offX = p.pos.x - l.x;
+          const offZ = p.pos.z - l.z;
+          const offN = offX * l.inX + offZ * l.inZ;
+          p.pos.x -= l.inX * offN;
+          p.pos.z -= l.inZ * offN;
+          const k = Math.min(1, dt * 12);
+          p.pos.x += (l.x - p.pos.x) * k;
+          p.pos.z += (l.z - p.pos.z) * k;
+          // Monter / descendre selon la direction de déplacement (avant / arrière)
+          const climb = toward > 0.2 ? 1 : toward < -0.2 ? -1 : 0;
+          if (climb !== 0) {
+            p.pos.y = Math.max(l.baseY, Math.min(l.topY, p.pos.y + climb * GAME_CONFIG.ladderSpeed * dt));
+            p.climbDist += GAME_CONFIG.ladderSpeed * dt;
+            if (p.climbDist > 0.8) {
+              p.climbDist = 0;
+              this.audio.playFootstep('metal', null, 0.55);
+            }
+          }
+          p.velY = 0;
+          p.onGround = false;
+          p.sprinting = false;
+          p.tacticalSprint = false;
+          p.tacSprintActive = false;
+          if (p.pos.y >= l.topY - 0.01 && climb > 0) {
+            // Haut de l'échelle : bascule automatique sur le toit
+            this._startMantle({ x: l.exitX, z: l.exitZ, y: l.exitY });
+            p.climbLadder = null;
+            onLadder = false;
+          } else if (p.pos.y <= l.baseY + 0.01 && climb < 0) {
+            p.climbLadder = null;
+            onLadder = false;
+          }
         }
       } else {
         p.climbLadder = null;
@@ -796,16 +1000,23 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       if (ledge) this._startMantle(ledge);
     }
 
-    // Gravité & collisions
+    // Gravité & collisions (intégration verticale par petits pas : pas de
+    // traversée des toits / planchers / caisses même à grande vitesse)
     if (p.mantleTimer <= 0 && !onLadder) {
       p.velY -= GAME_CONFIG.gravity * dt;
-      p.pos.y += p.velY * dt;
-      this._clampWindowHeight(p);
+      const fall = Math.abs(p.velY) * dt;
+      const vSteps = Math.max(1, Math.min(12, Math.ceil(fall / 0.35)));
+      const vdt = dt / vSteps;
       const h = p.crouching ? 1.26 : GAME_CONFIG.playerHeight;
-      const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, h, p.velY);
-      if (col.onGround) {
-        p.velY = 0;
-        p.onGround = true;
+      for (let s = 0; s < vSteps; s++) {
+        p.pos.y += p.velY * vdt;
+        this._clampWindowHeight(p);
+        const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, h, p.velY);
+        if (col.onGround) {
+          p.velY = 0;
+          p.onGround = true;
+          break;
+        }
       }
     }
 
@@ -859,6 +1070,32 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         promptText = this.gamepad.isRecentlyActive()
           ? 'Appuyez sur [Y] pour ouvrir le menu d’achat'
           : 'Appuyez sur [B] pour ouvrir le menu d’achat';
+      }
+    }
+
+    // Duo : réanimer un coéquipier à terre en maintenant E / X à proximité
+    if (this.mode === 'duo' && p.alive && !p.downed) {
+      const downedMate = this.bots.find((b) => b.alive && b.downed && b.squadId === p.squadId);
+      if (downedMate) {
+        const d = Math.hypot(downedMate.pos.x - p.pos.x, downedMate.pos.z - p.pos.z);
+        if (d < 2.8) {
+          const reviveHeld = this.keys.has('KeyE') || (this.gamepad.connected && this.gamepad.held(GP.X));
+          if (reviveHeld) {
+            downedMate.reviveProgress = Math.min(1, (downedMate.reviveProgress || 0) + dt / 3.0);
+            promptText = `RÉANIMATION — ${downedMate.name}...`;
+            progress = downedMate.reviveProgress;
+            if (downedMate.reviveProgress >= 1) {
+              downedMate.revive(50);
+              this.audio.playRevive?.();
+              this._showBanner('COÉQUIPIER RÉANIMÉ', `${downedMate.name} est de retour !`, 1.8);
+              promptText = '';
+              progress = -1;
+            }
+          } else {
+            downedMate.reviveProgress = Math.max(0, (downedMate.reviveProgress || 0) - dt * 0.6);
+            promptText = `Maintenez ${this.gamepad.isRecentlyActive() ? '[X]' : '[E]'} pour réanimer ${downedMate.name}`;
+          }
+        }
       }
     }
 

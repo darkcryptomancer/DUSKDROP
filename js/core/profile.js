@@ -27,9 +27,58 @@ function rarityFromHash(str) {
   return 'legendary';
 }
 
-// Finitions d'armes : retirées de la boutique, les armes gardent leur couleur d'origine.
+// Finitions d'armes historiques (conservées pour la compatibilité du profil).
 export const WEAPON_FINISHES = [
   { id: 'fin_standard', name: 'Standard', rarity: 'common', price: 0, color: null },
+];
+
+// Skins d'armes achetables en boutique (appliqués à la vue première personne).
+export const WEAPON_SKINS = [
+  { id: 'skin_standard', name: 'Acier d’origine', rarity: 'common', price: 0, color: null },
+  { id: 'skin_desert', name: 'Sable', rarity: 'common', price: 250, color: 0xc9a86a },
+  { id: 'skin_urban', name: 'Urbain', rarity: 'common', price: 300, color: 0x6b7178 },
+  { id: 'skin_crimson', name: 'Cramoisi', rarity: 'rare', price: 550, color: 0xb23a32 },
+  { id: 'skin_navy', name: 'Marine', rarity: 'rare', price: 550, color: 0x2f5878 },
+  { id: 'skin_jungle', name: 'Jungle', rarity: 'rare', price: 600, color: 0x3f5a45 },
+  { id: 'skin_gold', name: 'Or massif', rarity: 'epic', price: 950, color: 0xd9b24a },
+  { id: 'skin_neon', name: 'Néon', rarity: 'epic', price: 1000, color: 0x7ee787 },
+  { id: 'skin_amethyst', name: 'Améthyste', rarity: 'epic', price: 950, color: 0xa06fd8 },
+  { id: 'skin_obsidian', name: 'Obsidienne', rarity: 'legendary', price: 1500, color: 0x1b1e22 },
+  { id: 'skin_blood', name: 'Sang séché', rarity: 'legendary', price: 1600, color: 0x7a1420 },
+];
+
+// Réticules achetables (appliqués au HUD en jeu).
+export const RETICLES = [
+  { id: 'ret_default', name: 'Réticule standard', rarity: 'common', price: 0, style: 'default' },
+  { id: 'ret_dot', name: 'Point rouge', rarity: 'common', price: 250, style: 'dot' },
+  { id: 'ret_cross', name: 'Croix fine', rarity: 'rare', price: 500, style: 'cross' },
+  { id: 'ret_circle', name: 'Cercle tactique', rarity: 'rare', price: 600, style: 'circle' },
+  { id: 'ret_chevron', name: 'Chevron', rarity: 'epic', price: 900, style: 'chevron' },
+  { id: 'ret_holo', name: 'Holographique', rarity: 'legendary', price: 1400, style: 'holo' },
+];
+
+// Boosts consommables : achetés en crédits, consommés à la partie suivante.
+export const BOOSTS = [
+  {
+    id: 'boost_xp2', type: 'boost', boost: 'xp2', name: 'Boost 2X XP', rarity: 'rare', price: 400,
+    desc: 'Double l’XP gagnée pendant la prochaine partie.',
+  },
+  {
+    id: 'boost_life', type: 'boost', boost: 'secondLife', name: 'Seconde vie', rarity: 'epic', price: 700,
+    desc: 'Renaît une fois avec 50 PV au lieu d’être éliminé.',
+  },
+];
+
+// Chargeurs améliorés : augmentent la capacité des chargeurs et la réserve.
+export const MAG_UPGRADES = [
+  {
+    id: 'mag_1', type: 'mag', level: 1, name: 'Chargeur étendu I', rarity: 'rare', price: 800,
+    desc: '+30 % de munitions dans les chargeurs et en réserve.',
+  },
+  {
+    id: 'mag_2', type: 'mag', level: 2, name: 'Chargeur étendu II', rarity: 'epic', price: 1600,
+    desc: '+60 % de munitions dans les chargeurs et en réserve.', requires: 'mag_1',
+  },
 ];
 
 // Cartes de visite affichées sur le profil.
@@ -60,6 +109,10 @@ export const OPERATOR_ITEMS = CHARACTER_MODEL_VARIANTS.map((variant) => {
 
 export const SHOP_ITEMS = [
   ...WEAPON_FINISHES.filter((f) => f.price > 0).map((f) => ({ ...f, type: 'finish' })),
+  ...WEAPON_SKINS.map((s) => ({ ...s, type: 'skin' })),
+  ...RETICLES.map((r) => ({ ...r, type: 'reticle' })),
+  ...BOOSTS,
+  ...MAG_UPGRADES,
   ...CALLING_CARDS.map((c) => ({ ...c, type: 'card' })),
   ...OPERATOR_ITEMS,
 ];
@@ -105,7 +158,10 @@ export function weaponLevelForXp(xp) {
   return 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 120));
 }
 
-const DEFAULT_OWNED = ['fin_standard', 'card_recrue', 'op_soldier_male', 'op_soldier_female'];
+const DEFAULT_OWNED = [
+  'fin_standard', 'card_recrue', 'op_soldier_male', 'op_soldier_female',
+  'skin_standard', 'ret_default',
+];
 
 export class PlayerProfile {
   constructor(storage = globalThis.localStorage) {
@@ -122,9 +178,16 @@ export class PlayerProfile {
       xpEarned: 0, // XP cumulée (niveau / passe) : dépenser l'XP ne fait pas perdre de niveau
       weaponXp: {}, // XP par arme : { armeId: xp }
       owned: [...DEFAULT_OWNED],
-      equipped: { finish: 'fin_standard', operator: 'op_soldier_male', card: 'card_recrue' },
+      equipped: {
+        finish: 'fin_standard', operator: 'op_soldier_male', card: 'card_recrue',
+        skin: 'skin_standard', reticle: 'ret_default', mag: null,
+      },
       stats: { matches: 0, wins: 0, kills: 0, headshots: 0, deaths: 0, coinsEarned: 0 },
       attachments: {}, // accessoires montés : { armeId: [accessoireId, ...] }
+      boosts: { xp2: 0, secondLife: 0 }, // boosts consommables achetés
+      loadout: { primary: null, pistol: 'usp' }, // armes de départ équipées
+      loadoutOwned: ['usp'], // armes débloquées pour le loadout
+      skinLibrary: [], // bibliothèque de skins (opérateurs favoris)
       claimedChallenges: [],
       claimedPass: [],
     };
@@ -144,6 +207,10 @@ export class PlayerProfile {
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         attachments: { ...base.attachments, ...(parsed.attachments || {}) },
         weaponXp: { ...base.weaponXp, ...(parsed.weaponXp || {}) },
+        boosts: { ...base.boosts, ...(parsed.boosts || {}) },
+        loadout: { ...base.loadout, ...(parsed.loadout || {}) },
+        loadoutOwned: Array.isArray(parsed.loadoutOwned) && parsed.loadoutOwned.length ? parsed.loadoutOwned : base.loadoutOwned,
+        skinLibrary: Array.isArray(parsed.skinLibrary) ? parsed.skinLibrary : [],
         xpEarned: parsed.xpEarned ?? parsed.xp ?? 0,
         owned: Array.isArray(parsed.owned) && parsed.owned.length ? parsed.owned : base.owned,
         claimedChallenges: parsed.claimedChallenges || [],
@@ -231,7 +298,17 @@ export class PlayerProfile {
 
   buy(id) {
     const item = ITEM_BY_ID.get(id);
-    if (!item || this.owns(id) || this.data.coins < item.price) return false;
+    if (!item || this.data.coins < item.price) return false;
+    if (item.requires && !this.owns(item.requires)) return false;
+    if (item.type === 'boost') {
+      // Boost consommable : stocké puis consommé au début de la partie suivante
+      this.data.coins -= item.price;
+      this.data.boosts ||= { xp2: 0, secondLife: 0 };
+      this.data.boosts[item.boost] = (this.data.boosts[item.boost] || 0) + 1;
+      this.save();
+      return true;
+    }
+    if (this.owns(id)) return false;
     this.data.coins -= item.price;
     this.data.owned.push(id);
     this.save();
@@ -241,11 +318,64 @@ export class PlayerProfile {
   equip(id) {
     const item = ITEM_BY_ID.get(id);
     if (!item || !this.owns(id)) return false;
-    const slot = item.type === 'finish' ? 'finish' : item.type === 'card' ? 'card' : item.type === 'operator' ? 'operator' : null;
+    const slot = item.type === 'finish' ? 'finish'
+      : item.type === 'card' ? 'card'
+      : item.type === 'operator' ? 'operator'
+      : item.type === 'skin' ? 'skin'
+      : item.type === 'reticle' ? 'reticle'
+      : item.type === 'mag' ? 'mag' : null;
     if (!slot) return false;
     this.data.equipped[slot] = id;
     this.save();
     return true;
+  }
+
+  // Niveau de chargeur amélioré possédé (0, 1 ou 2)
+  magLevel() {
+    if (this.owns('mag_2')) return 2;
+    if (this.owns('mag_1')) return 1;
+    return 0;
+  }
+
+  hasBoost(key) {
+    return (this.data.boosts?.[key] || 0) > 0;
+  }
+
+  consumeBoost(key) {
+    if (!this.hasBoost(key)) return false;
+    this.data.boosts[key]--;
+    this.save();
+    return true;
+  }
+
+  // Loadout : achat d'une arme de départ avec les crédits gagnés en jouant
+  buyLoadoutWeapon(id, price) {
+    this.data.loadoutOwned ||= ['usp'];
+    if (this.data.loadoutOwned.includes(id)) return false;
+    if (this.data.coins < price) return false;
+    this.data.coins -= price;
+    this.data.loadoutOwned.push(id);
+    this.save();
+    return true;
+  }
+
+  setLoadout(primary, pistol) {
+    this.data.loadout = { primary: primary || null, pistol: pistol || 'usp' };
+    this.save();
+  }
+
+  // Bibliothèque de skins (opérateurs favoris)
+  isInSkinLibrary(id) {
+    return (this.data.skinLibrary || []).includes(id);
+  }
+
+  toggleSkinLibrary(id) {
+    this.data.skinLibrary ||= [];
+    const idx = this.data.skinLibrary.indexOf(id);
+    if (idx >= 0) this.data.skinLibrary.splice(idx, 1);
+    else this.data.skinLibrary.push(id);
+    this.save();
+    return idx < 0;
   }
 
   recordKill(isHeadshot) {

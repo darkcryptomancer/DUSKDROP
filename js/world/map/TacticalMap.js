@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 
 export class TacticalMap {
-  constructor(scene, textures, models = null) {
+  constructor(scene, textures, models = null, mapId = 'sable') {
     this.scene = scene;
     this.textures = textures;
     this.models = models || {};
+    this.mapId = mapId || 'sable';
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
@@ -112,6 +113,8 @@ export class TacticalMap {
     this._buildHillsZone();
     this._buildOutskirts();
     this._buildOuterRing();
+    this._buildCivicZone();
+    this._applyMapTheme();
     this._buildDecals();
     this._bakeStatic();
     this._buildNavGraph();
@@ -242,15 +245,49 @@ TacticalMap.prototype.rampHeightAt = function (x, z) {
     return h;
   };
 
+  // Hauteur de la surface solide la plus haute sous (x, z) : toits, plateformes,
+  // caisses et rampes. Sert à l'altitude réelle du parachute au-dessus des bâtiments.
+  TacticalMap.prototype.surfaceHeightAt = function (x, z, fromY = Infinity) {
+    let h = this.rampHeightAt(x, z);
+    const cands = this._collectCandidates(x - 0.05, x + 0.05, z - 0.05, z + 0.05, []);
+    for (const c of cands) {
+      if (x < c.minX || x > c.maxX || z < c.minZ || z > c.maxZ) continue;
+      if (c.maxY <= fromY + 0.05 && c.maxY > h) h = c.maxY;
+    }
+    return h;
+  };
+
   // Échelle dont la zone contient la position du joueur (montée automatique), ou null.
+  // Inclut la zone de sortie sur le toit pour pouvoir redescendre.
   TacticalMap.prototype.getLadderAt = function (pos) {
     for (const l of this.ladders) {
-      if (pos.x < l.minX || pos.x > l.maxX) continue;
-      if (pos.z < l.minZ || pos.z > l.maxZ) continue;
-      if (pos.y < l.minY || pos.y > l.maxY) continue;
-      return l;
+      // Zone au pied / le long du mur
+      if (pos.x >= l.minX && pos.x <= l.maxX && pos.z >= l.minZ && pos.z <= l.maxZ &&
+          pos.y >= l.minY && pos.y <= l.maxY) {
+        return l;
+      }
+      // Zone de toit : près du point de sortie, à hauteur du toit
+      if (pos.y >= l.topY - 1.4 && pos.y <= l.topY + 1.0) {
+        const dx = pos.x - l.exitX;
+        const dz = pos.z - l.exitZ;
+        if (dx * dx + dz * dz <= 1.7 * 1.7) return l;
+      }
     }
     return null;
+  };
+
+  // Échelle la plus proche dans un petit rayon (pour rattraper une approche de biais)
+  TacticalMap.prototype.getLadderNear = function (pos, radius = 1.4) {
+    let best = null;
+    let bestD = radius * radius;
+    for (const l of this.ladders) {
+      if (pos.y < l.minY || pos.y > l.maxY) continue;
+      const dx = pos.x - l.x;
+      const dz = pos.z - l.z;
+      const d = dx * dx + dz * dz;
+      if (d < bestD) { bestD = d; best = l; }
+    }
+    return best;
   };
 
   // Cherche un rebord franchissable devant le joueur (hissage / mantle).

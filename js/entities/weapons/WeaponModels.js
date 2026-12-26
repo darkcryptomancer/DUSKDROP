@@ -73,14 +73,62 @@ WeaponViewModel.prototype.applyLoadedModels = function (models) {
     if (this.activeId) this.setWeapon(this.activeId);
   };
 
-// Position/taille du modèle dans la main, par famille d'arme
+// Position/taille du modèle dans la main, par famille d'arme.
+// Armes agrandies et rapprochées du corps (style FPS moderne).
 const GUN50_VIEW_PRESETS = {
-  melee: { length: 0.38, pos: [0.22, -0.22, -0.34] },
-  pistol: { length: 0.40, pos: [0.19, -0.17, -0.32] },
-  smg: { length: 0.56, pos: [0.18, -0.19, -0.36] },
-  rifle: { length: 0.68, pos: [0.18, -0.20, -0.40] },
-  shotgun: { length: 0.64, pos: [0.18, -0.20, -0.40] },
-  sniper: { length: 0.78, pos: [0.18, -0.20, -0.42] },
+  melee: { length: 0.48, pos: [0.20, -0.20, -0.30] },
+  pistol: { length: 0.52, pos: [0.17, -0.15, -0.27] },
+  smg: { length: 0.70, pos: [0.16, -0.17, -0.31] },
+  rifle: { length: 0.86, pos: [0.16, -0.18, -0.34] },
+  shotgun: { length: 0.82, pos: [0.16, -0.18, -0.34] },
+  sniper: { length: 0.98, pos: [0.16, -0.18, -0.36] },
+};
+
+// Bras et mains simulés pour les armes GLB (la vue première personne ne
+// montrait que l'arme flottante). Placés dans le repère du root.
+WeaponViewModel.prototype._buildGunArms = function (group, category, preset) {
+  const [px, py, pz] = preset.pos;
+  const sleeve = mat(0x2f4354, 0.85, 0.05);
+  const sleeveDark = mat(0x263746, 0.88, 0.05);
+  const skin = mat(0xd2a885, 0.72, 0.02);
+  const glove = mat(0x2a2d31, 0.8, 0.08);
+  const arms = new THREE.Group();
+  const addArm = (handX, handY, handZ, side, long = true) => {
+    const arm = new THREE.Group();
+    // Main (paume + doigts stylisés)
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.085), glove);
+    palm.position.set(0, 0, 0);
+    arm.add(palm);
+    const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.032, 0.06), skin);
+    thumb.position.set(side * -0.045, 0.02, -0.02);
+    arm.add(thumb);
+    // Avant-bras (manche) qui repart vers le bas/droite de l'écran
+    const foreLen = long ? 0.34 : 0.26;
+    const fore = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, foreLen), side > 0 ? sleeve : sleeveDark);
+    fore.position.set(side * 0.03, -0.06, foreLen / 2 + 0.02);
+    fore.rotation.x = 0.32;
+    fore.rotation.y = side * -0.18;
+    arm.add(fore);
+    // Poignet
+    const wrist = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.065, 0.07), skin);
+    wrist.position.set(side * 0.012, -0.025, 0.045);
+    arm.add(wrist);
+    arm.position.set(handX, handY, handZ);
+    arm.traverse((o) => { if (o.isMesh) { o.userData.handPart = true; o.castShadow = false; } });
+    return arm;
+  };
+  if (category === 'pistol' || category === 'melee') {
+    // Main droite sur la poignée, main gauche en soutien
+    arms.add(addArm(px + 0.005, py - 0.075, pz + 0.16, 1, false));
+    arms.add(addArm(px - 0.055, py - 0.095, pz + 0.10, -1, false));
+  } else {
+    // Main droite sur la poignée (arrière), main gauche sur le garde-main (avant)
+    arms.add(addArm(px + 0.005, py - 0.075, pz + 0.20, 1, true));
+    arms.add(addArm(px - 0.035, py - 0.065, pz - 0.12, -1, true));
+  }
+  arms.userData.handPart = true;
+  group.add(arms);
+  return arms;
 };
 
 // Placement des accessoires sous le canon : longueur relative à l'arme,
@@ -154,6 +202,8 @@ WeaponViewModel.prototype._applyGuns50WeaponModels = function (models) {
       group.position.set(0, 0, 0);
       group.clear();
       group.add(wrap);
+      // Bras et mains simulés (sauf armes sans main)
+      if (w.category !== 'launcher') this._buildGunArms(group, w.category, preset);
 
       // Bouche du canon après centrage, rotation et mise à l'échelle
       const muzzleRel = new THREE.Vector3(
@@ -458,5 +508,15 @@ WeaponViewModel.prototype._buildAll = function () {
       this.models.flash = gFl;
       this.muzzleOffsets.flash = new THREE.Vector3(0, 0, -0.1);
       this.root.add(gFl);
+
+      // Mine de proximité (disque vert avec LED rouge)
+      const gMine = new THREE.Group();
+      addPart(gMine, new THREE.CylinderGeometry(0.11, 0.12, 0.05, 14), mat(0x3b4e32, 0.55, 0.45), 0, 0, -0.04);
+      addPart(gMine, new THREE.SphereGeometry(0.022, 8, 6), mat(0xff3b30, 0.4, 0.1), 0, 0.035, -0.04);
+      addPart(gMine, new THREE.CylinderGeometry(0.03, 0.03, 0.02, 8), mat(0x1b1e22, 0.5, 0.6), 0, 0.04, -0.04);
+      this._buildHand(gMine, 0, -0.05, 0.04);
+      this.models.mine = gMine;
+      this.muzzleOffsets.mine = new THREE.Vector3(0, 0, -0.1);
+      this.root.add(gMine);
     }
   };

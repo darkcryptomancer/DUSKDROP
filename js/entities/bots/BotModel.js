@@ -369,6 +369,38 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
       this.hitMeshes = [this.leftLeg, this.rightLeg, this.torso, vest, this.head, helmet, visor, arm];
     }
 
+    // Ombre de contact (blob) : garde les bots ancrés au sol même entre deux
+    // rafraîchissements de la shadow map.
+    this.blobShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.52, 14),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false })
+    );
+    this.blobShadow.rotation.x = -Math.PI / 2;
+    this.blobShadow.position.y = 0.025;
+    this.blobShadow.renderOrder = 1;
+    this.group.add(this.blobShadow);
+
+    // Marqueur d'allié (Duo) : chevron bleu visible à travers les murs au-dessus
+    // du coéquipier du joueur pour toujours le repérer.
+    if (this.squadId === 0) {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const cx = c.getContext('2d');
+      cx.fillStyle = 'rgba(92,169,230,0.95)';
+      cx.beginPath();
+      cx.moveTo(32, 8); cx.lineTo(56, 50); cx.lineTo(32, 38); cx.lineTo(8, 50);
+      cx.closePath(); cx.fill();
+      cx.strokeStyle = 'rgba(8,16,24,0.9)'; cx.lineWidth = 4; cx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+      marker.scale.set(0.55, 0.55, 1);
+      marker.position.set(0, 2.75, 0);
+      marker.renderOrder = 25;
+      this.allyMarker = marker;
+      this.group.add(marker);
+    }
+
     // Voile de parachute (visible pendant un largage en Battle Royale)
     this.canopy = new THREE.Mesh(
       new THREE.SphereGeometry(2.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2),

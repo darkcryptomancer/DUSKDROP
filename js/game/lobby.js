@@ -4,11 +4,14 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
-import { WEAPONS, WEAPON_IDS, ATTACHMENTS, ATTACHMENT_SLOTS, ATTACHMENTS_BY_CATEGORY, applyAttachmentLoadout } from '../core/config.js';
+import {
+  WEAPONS, WEAPON_IDS, ATTACHMENTS, ATTACHMENT_SLOTS, ATTACHMENTS_BY_CATEGORY,
+  applyAttachmentLoadout, LOADOUT_PRIMARY_IDS, LOADOUT_PISTOL_IDS, AMMO_TYPES,
+} from '../core/config.js';
 import { applyI18n, getLanguage, setLanguage } from '../core/i18n.js';
 import {
   RARITIES, SHOP_ITEMS, ITEM_BY_ID, CHALLENGES, PASS_TIERS,
-  OPERATOR_ITEMS,
+  OPERATOR_ITEMS, WEAPON_SKINS, RETICLES, BOOSTS, MAG_UPGRADES,
 } from '../core/profile.js';
 
 // Markup de la caserne injecté au chargement (index.html reste minimal).
@@ -62,6 +65,9 @@ const MAIN_MENU_MARKUP = `
                 <div class="seg-group wz-seg" id="mode-group">
                   <button class="seg-btn active" data-mode="br">Battle Royale (FFA)</button>
                   <button class="seg-btn" data-mode="duo">Battle Royale Duo</button>
+                  <button class="seg-btn" data-mode="dm">Match à mort 4v4</button>
+                  <button class="seg-btn" data-mode="ctf">Capture de drapeau 4v4</button>
+                  <button class="seg-btn" data-mode="tac">Antiterroriste 4v4</button>
                 </div>
                 <p id="mode-desc" class="wz-muted"></p>
               </div>
@@ -75,9 +81,23 @@ const MAIN_MENU_MARKUP = `
                 <div id="gp-status-badge" class="gp-status-badge">🎮 Aucune manette détectée (appuyez sur un bouton)</div>
               </div>
             </div>
+            <div class="wz-panel">
+              <div class="wz-panel-label">CARTE</div>
+              <div class="seg-group wz-seg" id="map-group">
+                <button class="seg-btn active" data-map="sable">Sable II</button>
+                <button class="seg-btn" data-map="neige">Alpes de Givre</button>
+                <button class="seg-btn" data-map="metropole">Métropole</button>
+                <button class="seg-btn" data-map="atoll">Atoll Perdu</button>
+              </div>
+              <p id="map-desc" class="wz-muted"></p>
+            </div>
+            <div class="wz-panel" id="wz-loadout-panel">
+              <div class="wz-panel-label">LOADOUT (CRÉDITS GAGNÉS EN JOUANT)</div>
+              <div id="wz-loadout" class="wz-loadout"></div>
+            </div>
             <div class="wz-panel wz-briefing">
               <div class="wz-panel-label">BRIEFING</div>
-              <p class="wz-muted">Carte <b>Sable II</b> : ville, plage, aéroport et collines. Les crédits gagnés en jouant servent à la boutique, aux opérateurs et au passe de combat (profil sauvegardé localement).</p>
+              <p class="wz-muted">Les crédits gagnés en jouant servent au loadout, à la boutique (skins, réticules, boosts, chargeurs), aux opérateurs et au passe de combat (profil sauvegardé localement).</p>
             </div>
           </section>
 
@@ -109,6 +129,7 @@ const MAIN_MENU_MARKUP = `
               <span class="wz-tab-kicker">OPÉRATEURS</span>
               <h2 class="wz-tab-title">PERSONNALISATION</h2>
             </div>
+            <div id="wz-operator-filters" class="wz-filters"></div>
             <div id="wz-operators" class="wz-card-grid wz-op-grid"></div>
           </section>
 
@@ -216,21 +237,50 @@ document.body.insertAdjacentHTML('beforeend', MAIN_MENU_MARKUP);
 const ARMORY_IDS = [...WEAPON_IDS, 'knife'];
 const fmtCoins = (n) => Math.round(n).toLocaleString('fr-FR');
 const barPct = (v, max) => `${Math.max(5, Math.min(100, (v / max) * 100))}%`;
-const TYPE_LABEL = { finish: 'FINITION D’ARME', card: 'CARTE DE VISITE', operator: 'OPÉRATEUR' };
-const TYPE_GLYPH = { finish: '⌖', card: '▤', operator: '☗' };
+const TYPE_LABEL = {
+  finish: 'FINITION D’ARME', card: 'CARTE DE VISITE', operator: 'OPÉRATEUR',
+  skin: 'SKIN D’ARME', reticle: 'RÉTICULE', boost: 'BOOST', mag: 'CHARGEUR AMÉLIORÉ',
+};
+const TYPE_GLYPH = { finish: '⌖', card: '▤', operator: '☗', skin: '✦', reticle: '◎', boost: '⚡', mag: '▥' };
 
 StrikeArenaGame.prototype._initLobby = function () {
   this._lobbyTab = 'play';
   this._shopFilter = 'all';
   this._armorySelected = 'ak47';
+  this._operatorFilter = 'all';
+  this.mapId = this.mapId || 'sable';
 
   for (const btn of document.querySelectorAll('#wz-nav .wz-nav-btn')) {
     btn.addEventListener('click', () => this._showLobbyTab(btn.dataset.tab));
+  }
+  for (const btn of document.querySelectorAll('#map-group .seg-btn')) {
+    btn.addEventListener('click', () => this._selectMap(btn.dataset.map));
   }
   $('wz-range-close')?.addEventListener('click', () => this._closeRange());
   this._bindLanguageUI();
   this._showLobbyTab('play');
   this._refreshLobbyHeader();
+};
+
+StrikeArenaGame.prototype._selectMap = function (mapId) {
+  const valid = ['sable', 'neige', 'metropole', 'atoll'];
+  this.mapId = valid.includes(mapId) ? mapId : 'sable';
+  for (const b of document.querySelectorAll('#map-group .seg-btn')) {
+    b.classList.toggle('active', b.dataset.map === this.mapId);
+  }
+  const desc = $('map-desc');
+  if (desc) {
+    const texts = {
+      sable: 'Sable II — ville côtière, plage, aéroport et collines.',
+      neige: 'Alpes de Givre — station de montagne enneigée, lacs gelés et refuges.',
+      metropole: 'Métropole — centre urbain dense, tours et quartiers d’affaires.',
+      atoll: 'Atoll Perdu — île tropicale, lagons, pontons et villages.',
+    };
+    desc.textContent = texts[this.mapId];
+  }
+  if (this.map && this.map.mapId !== this.mapId) {
+    this._setMap(this.mapId);
+  }
 };
 
 // Sélecteur de langue (Paramètres + menu pause)
@@ -247,6 +297,7 @@ StrikeArenaGame.prototype._bindLanguageUI = function () {
     this.profile.data.language = getLanguage();
     this.profile.save();
     applyI18n();
+    this.map?.refreshSigns?.();
     sync();
     if (this.screen === 'menu') this._showLobbyTab(this._lobbyTab || 'play');
   };
@@ -264,7 +315,22 @@ StrikeArenaGame.prototype._refreshLobbyHeader = function () {
   $('wz-level').textContent = `NIV. ${prof.level}`;
   $('wz-xpfill').style.width = `${Math.round(prof.levelProgress().ratio * 100)}%`;
   $('wz-playername').textContent = prof.data.name;
-  $('wz-avatar').textContent = prof.data.name.slice(0, 2).toUpperCase();
+  // Avatar : portrait de l'opérateur équipé (ou initiales en secours)
+  const av = $('wz-avatar');
+  if (av) {
+    const opId = prof.equippedOf?.('operator');
+    const op = opId ? ITEM_BY_ID.get(opId) : null;
+    const art = op ? this._getItemArt(op) : null;
+    if (art) {
+      av.style.backgroundImage = `url(${art})`;
+      av.style.backgroundSize = 'cover';
+      av.style.backgroundPosition = 'center 20%';
+      av.textContent = '';
+    } else {
+      av.style.backgroundImage = '';
+      av.textContent = prof.data.name.slice(0, 2).toUpperCase();
+    }
+  }
 };
 
 StrikeArenaGame.prototype._showLobbyTab = function (tab) {
@@ -275,7 +341,8 @@ StrikeArenaGame.prototype._showLobbyTab = function (tab) {
   for (const s of document.querySelectorAll('.wz-tab')) {
     s.classList.toggle('hidden', s.id !== `wz-tab-${tab}`);
   }
-  if (tab === 'shop') this._renderShop();
+  if (tab === 'play') this._renderPlayTab();
+  else if (tab === 'shop') this._renderShop();
   else if (tab === 'armory') this._renderArmory();
   else if (tab === 'operators') this._renderOperators();
   else if (tab === 'profile') this._renderProfile();
@@ -285,13 +352,91 @@ StrikeArenaGame.prototype._showLobbyTab = function (tab) {
   applyI18n();
 };
 
+// Onglet Jouer : loadout (armes de départ achetées avec les crédits)
+StrikeArenaGame.prototype._renderPlayTab = function () {
+  const prof = this.profile;
+  const el = $('wz-loadout');
+  if (!el || !prof) return;
+  const owned = prof.data.loadoutOwned || ['usp'];
+  const lo = prof.data.loadout || { primary: null, pistol: 'usp' };
+  const priceOf = (w) => Math.max(150, Math.round(w.price * 0.5));
+  const option = (id, selected) => {
+    const w = WEAPONS[id];
+    if (!w) return '';
+    return `<option value="${id}"${selected ? ' selected' : ''}>${w.name}</option>`;
+  };
+  const primOwned = LOADOUT_PRIMARY_IDS.filter((id) => owned.includes(id));
+  const pistOwned = LOADOUT_PISTOL_IDS.filter((id) => owned.includes(id));
+  const shopRow = (id) => {
+    const w = WEAPONS[id];
+    if (!w) return '';
+    const isOwned = owned.includes(id);
+    const price = priceOf(w);
+    const can = prof.coins >= price;
+    return `<div class="wz-loadout-item${isOwned ? ' owned' : ''}">
+      <span class="wz-loadout-name">${w.name}</span>
+      <span class="wz-loadout-ammo">${AMMO_TYPES[w.ammoType]?.name || ''}</span>
+      ${isOwned
+        ? '<span class="wz-tag">DÉBLOQUÉ</span>'
+        : `<button class="wz-mini-btn" data-buy-loadout="${id}" ${can ? '' : 'disabled'}>${fmtCoins(price)} <span class="wz-coin"></span></button>`}
+    </div>`;
+  };
+  el.innerHTML = `
+    <div class="wz-loadout-row">
+      <label>Arme principale
+        <select id="wz-loadout-primary" class="wz-select">
+          <option value="">Aucune (pistolet + couteau)</option>
+          ${primOwned.map((id) => option(id, lo.primary === id)).join('')}
+        </select>
+      </label>
+      <label>Pistolet
+        <select id="wz-loadout-pistol" class="wz-select">
+          ${pistOwned.map((id) => option(id, lo.pistol === id)).join('')}
+        </select>
+      </label>
+    </div>
+    <div class="wz-loadout-shop">
+      <div class="wz-loadout-col">
+        <div class="wz-panel-label">ARMES PRINCIPALES À DÉBLOQUER</div>
+        ${LOADOUT_PRIMARY_IDS.map(shopRow).join('')}
+      </div>
+      <div class="wz-loadout-col">
+        <div class="wz-panel-label">PISTOLETS À DÉBLOQUER</div>
+        ${LOADOUT_PISTOL_IDS.map(shopRow).join('')}
+      </div>
+    </div>`;
+  $('wz-loadout-primary')?.addEventListener('change', (e) => {
+    prof.setLoadout(e.target.value || null, $('wz-loadout-pistol')?.value || 'usp');
+    this._refreshLobbyHeader();
+  });
+  $('wz-loadout-pistol')?.addEventListener('change', (e) => {
+    prof.setLoadout($('wz-loadout-primary')?.value || null, e.target.value || 'usp');
+    this._refreshLobbyHeader();
+  });
+  for (const btn of el.querySelectorAll('[data-buy-loadout]')) {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.buyLoadout;
+      const w = WEAPONS[id];
+      if (!w) return;
+      if (prof.buyLoadoutWeapon(id, priceOf(w))) {
+        this.audio.playBuy();
+        this._renderPlayTab();
+        this._refreshLobbyHeader();
+      }
+    });
+  }
+};
+
 // ---------------------------------------------------------------------------
 // Boutique
 // ---------------------------------------------------------------------------
 
 StrikeArenaGame.prototype._renderShop = function () {
   const filters = $('wz-shop-filters');
-  const cats = [['all', 'TOUT'], ['operator', 'OPÉRATEURS'], ['card', 'CARTES'], ['owned', 'POSSÉDÉS']];
+  const cats = [
+    ['all', 'TOUT'], ['skin', 'SKINS D’ARME'], ['reticle', 'RÉTICULES'], ['boost', 'BOOSTS'],
+    ['mag', 'CHARGEURS'], ['operator', 'OPÉRATEURS'], ['card', 'CARTES'], ['owned', 'POSSÉDÉS'],
+  ];
   filters.innerHTML = cats
     .map(([id, label]) => `<button class="wz-filter${this._shopFilter === id ? ' active' : ''}" data-filter="${id}">${label}</button>`)
     .join('');
@@ -310,7 +455,12 @@ StrikeArenaGame.prototype._renderShop = function () {
 
 StrikeArenaGame.prototype._equippedSlotFor = function (item) {
   const eq = this.profile.data.equipped;
-  const slot = item.type === 'finish' ? 'finish' : item.type === 'card' ? 'card' : 'operator';
+  const slot = item.type === 'finish' ? 'finish'
+    : item.type === 'card' ? 'card'
+    : item.type === 'skin' ? 'skin'
+    : item.type === 'reticle' ? 'reticle'
+    : item.type === 'mag' ? 'mag'
+    : 'operator';
   return eq[slot] === item.id;
 };
 
@@ -341,7 +491,7 @@ StrikeArenaGame.prototype._getItemArt = function (item) {
   // Vraies maquettes 3D quand c'est possible, sinon dessin 2D de secours
   let url = null;
   if (item.type === 'operator') url = this._renderCharacterThumb(item.variant);
-  else if (item.type === 'finish') url = this._renderFinishThumb(item);
+  else if (item.type === 'finish' || item.type === 'skin') url = this._renderWeaponThumb('ak47', item.color);
   if (!url) url = this._drawFallbackArt(item);
   this._itemArtCache.set(item.id, url);
   return url;
@@ -354,9 +504,90 @@ StrikeArenaGame.prototype._drawFallbackArt = function (item) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   if (item.type === 'operator') this._drawOperatorArt(ctx, item);
-  else if (item.type === 'finish') this._drawFinishArt(ctx, item);
+  else if (item.type === 'finish' || item.type === 'skin') this._drawFinishArt(ctx, item);
+  else if (item.type === 'reticle') this._drawReticleArt(ctx, item);
+  else if (item.type === 'boost') this._drawBoostArt(ctx, item);
+  else if (item.type === 'mag') this._drawMagArt(ctx, item);
   else this._drawCardArt(ctx, item);
   return canvas.toDataURL('image/png');
+};
+
+StrikeArenaGame.prototype._drawReticleArt = function (ctx, item) {
+  ctx.fillStyle = '#10161a';
+  ctx.fillRect(0, 0, 320, 180);
+  const g = ctx.createRadialGradient(160, 90, 4, 160, 90, 120);
+  g.addColorStop(0, 'rgba(195,217,78,0.22)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 320, 180);
+  ctx.strokeStyle = '#e8ffb0';
+  ctx.fillStyle = '#e8ffb0';
+  ctx.lineWidth = 3;
+  const cx = 160, cy = 90;
+  const style = item.style || 'default';
+  if (style === 'dot') {
+    ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+  } else if (style === 'circle') {
+    ctx.beginPath(); ctx.arc(cx, cy, 30, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+  } else if (style === 'chevron') {
+    ctx.beginPath(); ctx.moveTo(cx - 26, cy + 14); ctx.lineTo(cx, cy - 20); ctx.lineTo(cx + 26, cy + 14); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy + 4, 3, 0, Math.PI * 2); ctx.fill();
+  } else if (style === 'holo') {
+    ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+    for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34);
+      ctx.lineTo(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46);
+      ctx.stroke();
+    }
+  } else if (style === 'cross') {
+    ctx.beginPath();
+    ctx.moveTo(cx - 34, cy); ctx.lineTo(cx - 10, cy);
+    ctx.moveTo(cx + 10, cy); ctx.lineTo(cx + 34, cy);
+    ctx.moveTo(cx, cy - 34); ctx.lineTo(cx, cy - 10);
+    ctx.moveTo(cx, cy + 10); ctx.lineTo(cx, cy + 34);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, cy); ctx.lineTo(cx - 8, cy);
+    ctx.moveTo(cx + 8, cy); ctx.lineTo(cx + 26, cy);
+    ctx.moveTo(cx, cy - 26); ctx.lineTo(cx, cy - 8);
+    ctx.moveTo(cx, cy + 8); ctx.lineTo(cx, cy + 26);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+};
+
+StrikeArenaGame.prototype._drawBoostArt = function (ctx, item) {
+  const bg = ctx.createLinearGradient(0, 0, 320, 180);
+  bg.addColorStop(0, item.boost === 'xp2' ? '#1d2a3a' : '#2a1d2e');
+  bg.addColorStop(1, '#0a0d0b');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 320, 180);
+  ctx.fillStyle = item.boost === 'xp2' ? '#ffd75e' : '#ff7a8a';
+  ctx.font = '900 64px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(item.boost === 'xp2' ? '2X XP' : '♥ +1', 160, 86);
+  ctx.font = 'bold 16px Segoe UI, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fillText(item.boost === 'xp2' ? 'BOOST D’EXPÉRIENCE' : 'SECONDE VIE', 160, 142);
+};
+
+StrikeArenaGame.prototype._drawMagArt = function (ctx, item) {
+  ctx.fillStyle = '#141a16';
+  ctx.fillRect(0, 0, 320, 180);
+  ctx.fillStyle = '#c3d94e';
+  ctx.fillRect(120, 34, 80, 112);
+  ctx.fillStyle = '#2a3320';
+  for (let i = 0; i < 5; i++) ctx.fillRect(130, 46 + i * 18, 60, 8);
+  ctx.fillStyle = '#ffd75e';
+  ctx.font = '900 30px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`+${item.level === 2 ? 60 : 30}%`, 160, 168);
 };
 
 // ---------------------------------------------------------------------------
@@ -628,7 +859,8 @@ StrikeArenaGame.prototype._drawCardArt = function (ctx, item) {
 
 StrikeArenaGame.prototype._makeItemCard = function (item) {
   const card = document.createElement('div');
-  const owned = this.profile.owns(item.id);
+  const isBoost = item.type === 'boost';
+  const owned = !isBoost && this.profile.owns(item.id);
   const equipped = owned && this._equippedSlotFor(item);
   const rarity = RARITIES[item.rarity] || RARITIES.common;
   card.className = `wz-item-card${owned ? ' owned' : ''}${equipped ? ' equipped' : ''}`;
@@ -636,31 +868,50 @@ StrikeArenaGame.prototype._makeItemCard = function (item) {
 
   const canAfford = this.profile.coins >= item.price;
   const art = this._getItemArt(item);
-  const footer = owned
-    ? (equipped
+  const stock = isBoost ? (this.profile.data.boosts?.[item.boost] || 0) : 0;
+  const lockedByReq = item.requires && !this.profile.owns(item.requires);
+  let footer;
+  if (isBoost) {
+    footer = `<span class="wz-price"><span class="wz-coin"></span>${fmtCoins(item.price)}</span>
+       <button class="wz-mini-btn" data-act="buy" ${canAfford ? '' : 'disabled'}>${canAfford ? `ACHETER${stock ? ` (×${stock})` : ''}` : 'CRÉDITS'}</button>`;
+  } else if (owned) {
+    footer = equipped
       ? '<span class="wz-tag">ÉQUIPÉ</span>'
-      : '<button class="wz-mini-btn ghost" data-act="equip">ÉQUIPER</button>')
-    : `<span class="wz-price"><span class="wz-coin"></span>${fmtCoins(item.price)}</span>
-       <button class="wz-mini-btn" data-act="buy" ${canAfford ? '' : 'disabled'}>${canAfford ? 'ACHETER' : 'CRÉDITS'}</button>`;
+      : '<button class="wz-mini-btn ghost" data-act="equip">ÉQUIPER</button>';
+  } else {
+    footer = `<span class="wz-price"><span class="wz-coin"></span>${fmtCoins(item.price)}</span>
+       <button class="wz-mini-btn" data-act="buy" ${canAfford && !lockedByReq ? '' : 'disabled'}>${lockedByReq ? 'VERROUILLÉ' : canAfford ? 'ACHETER' : 'CRÉDITS'}</button>`;
+  }
 
+  const desc = item.desc ? `<div class="wz-item-desc">${item.desc}</div>` : '';
+  const libBtn = item.type === 'operator'
+    ? `<button class="wz-lib-btn${this.profile.isInSkinLibrary(item.id) ? ' active' : ''}" data-act="lib" title="Bibliothèque de skins">${this.profile.isInSkinLibrary(item.id) ? '★' : '☆'}</button>`
+    : '';
   card.innerHTML = `
-    <div class="wz-item-art"${art ? ` style="background-image:url(${art})"` : ''}>${art ? '' : TYPE_GLYPH[item.type] || '◈'}</div>
+    <div class="wz-item-art"${art ? ` style="background-image:url(${art})"` : ''}>${art ? '' : TYPE_GLYPH[item.type] || '◈'}${libBtn}</div>
     <div class="wz-item-rarity"></div>
     <div class="wz-item-body">
       <div class="wz-item-type">${TYPE_LABEL[item.type] || ''} • ${rarity.label}</div>
       <div class="wz-item-name">${item.name}</div>
+      ${desc}
       <div class="wz-item-footer">${footer}</div>
     </div>`;
 
   card.querySelector('[data-act="buy"]')?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!this.profile.buy(item.id)) return;
-    this.profile.equip(item.id);
+    if (!isBoost) this.profile.equip(item.id);
+    this.audio.playBuy();
     this._afterCosmeticChange();
   });
   card.querySelector('[data-act="equip"]')?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (this.profile.equip(item.id)) this._afterCosmeticChange();
+  });
+  card.querySelector('[data-act="lib"]')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    this.profile.toggleSkinLibrary(item.id);
+    this._afterCosmeticChange();
   });
   return card;
 };
@@ -671,11 +922,17 @@ StrikeArenaGame.prototype._afterCosmeticChange = function () {
 };
 
 StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
-  // Les armes gardent leur couleur d'origine (plus de finitions en boutique)
-  if (this.viewModel?.applyFinish) this.viewModel.applyFinish(null);
-  // Accessoires montés sur les armes (armurerie)
+  const eq = this.profile?.data?.equipped || {};
+  // Skin d'arme équipé (boutique)
+  const skin = ITEM_BY_ID.get(eq.skin);
+  if (this.viewModel?.applyFinish) this.viewModel.applyFinish(skin?.color ?? null);
+  // Réticule équipé (boutique) : attribut data-reticle sur le réticule HUD
+  const ret = ITEM_BY_ID.get(eq.reticle);
+  const ch = document.getElementById('crosshair');
+  if (ch) ch.dataset.reticle = ret?.style || 'default';
+  // Accessoires montés sur les armes (armurerie) + chargeur amélioré
   const loadout = this.profile?.data?.attachments || {};
-  applyAttachmentLoadout(loadout);
+  applyAttachmentLoadout(loadout, this.profile?.magLevel?.() || 0);
   this.viewModel?.setAttachmentLoadout?.(loadout);
 };
 
@@ -772,7 +1029,7 @@ StrikeArenaGame.prototype._toggleAttachment = function (weaponId, attId) {
   if (!list.includes(attId)) next.push(attId);
   prof.data.attachments[weaponId] = next;
   prof.save();
-  applyAttachmentLoadout(prof.data.attachments);
+  applyAttachmentLoadout(prof.data.attachments, prof.magLevel());
   this.viewModel?.setAttachmentLoadout?.(prof.data.attachments);
   this._renderArmory();
 };
@@ -783,8 +1040,25 @@ StrikeArenaGame.prototype._toggleAttachment = function (weaponId, attId) {
 
 StrikeArenaGame.prototype._renderOperators = function () {
   const grid = $('wz-operators');
+  if (!grid) return;
+  const filters = $('wz-operator-filters');
+  if (filters) {
+    const cats = [['all', 'TOUS'], ['owned', 'POSSÉDÉS'], ['library', '★ BIBLIOTHÈQUE']];
+    filters.innerHTML = cats.map(([id, label]) =>
+      `<button class="wz-filter${this._operatorFilter === id ? ' active' : ''}" data-opfilter="${id}">${label}</button>`
+    ).join('');
+    for (const b of filters.querySelectorAll('.wz-filter')) {
+      b.addEventListener('click', () => { this._operatorFilter = b.dataset.opfilter; this._renderOperators(); });
+    }
+  }
+  let list = OPERATOR_ITEMS;
+  if (this._operatorFilter === 'owned') list = list.filter((it) => this.profile.owns(it.id));
+  else if (this._operatorFilter === 'library') list = list.filter((it) => this.profile.isInSkinLibrary(it.id));
   grid.innerHTML = '';
-  for (const item of OPERATOR_ITEMS) grid.appendChild(this._makeItemCard(item));
+  for (const item of list) grid.appendChild(this._makeItemCard(item));
+  if (!list.length) {
+    grid.innerHTML = '<p class="wz-muted">Aucun skin dans la bibliothèque. Cliquez sur ☆ sur un opérateur pour l’y ajouter.</p>';
+  }
 };
 
 // ---------------------------------------------------------------------------
@@ -799,21 +1073,30 @@ StrikeArenaGame.prototype._renderProfile = function () {
   const card = ITEM_BY_ID.get(prof.equippedOf('card'));
   const op = ITEM_BY_ID.get(prof.equippedOf('operator'));
   const lp = prof.levelProgress();
+  // Portrait 3D de l'opérateur équipé (vignette rendue hors écran)
+  const charArt = op ? this._getItemArt(op) : null;
 
   $('wz-profile').innerHTML = `
     <div class="wz-profile-card">
       <div class="wz-profile-banner" style="background:${card?.gradient || '#39423c'}"></div>
-      <div class="wz-profile-name">${prof.data.name}</div>
-      <div class="wz-profile-level">NIVEAU ${lp.level} • ${fmtCoins(prof.coins)} CRÉDITS • ${fmtCoins(prof.xp)} XP</div>
-      <div class="wz-levelrow" style="margin-top:14px">
-        <span class="wz-level">XP</span>
-        <div class="wz-xpbar"><div class="wz-xpfill" style="width:${Math.round(lp.ratio * 100)}%"></div></div>
-        <span class="wz-level">${fmtCoins(lp.current - lp.from)} / ${fmtCoins(lp.to - lp.from)}</span>
-      </div>
-      <p class="wz-muted">Opérateur : <b>${op?.name || '—'}</b><br>Carte de visite : <b>${card?.name || '—'}</b></p>
-      <div class="wz-item-footer" style="margin-top:10px">
-        <input id="wz-name-input" class="wz-name-input" maxlength="16" value="${prof.data.name}" />
-        <button id="wz-name-save" class="wz-mini-btn ghost">RENOMMER</button>
+      <div class="wz-profile-main">
+        <div class="wz-profile-character"${charArt ? ` style="background-image:url(${charArt})"` : ''}>
+          ${charArt ? '' : '<span class="wz-profile-char-fallback">☗</span>'}
+        </div>
+        <div class="wz-profile-info">
+          <div class="wz-profile-name">${prof.data.name}</div>
+          <div class="wz-profile-level">NIVEAU ${lp.level} • ${fmtCoins(prof.coins)} CRÉDITS • ${fmtCoins(prof.xp)} XP</div>
+          <div class="wz-levelrow" style="margin-top:14px">
+            <span class="wz-level">XP</span>
+            <div class="wz-xpbar"><div class="wz-xpfill" style="width:${Math.round(lp.ratio * 100)}%"></div></div>
+            <span class="wz-level">${fmtCoins(lp.current - lp.from)} / ${fmtCoins(lp.to - lp.from)}</span>
+          </div>
+          <p class="wz-muted">Opérateur : <b>${op?.name || '—'}</b><br>Carte de visite : <b>${card?.name || '—'}</b></p>
+          <div class="wz-item-footer" style="margin-top:10px">
+            <input id="wz-name-input" class="wz-name-input" maxlength="16" value="${prof.data.name}" />
+            <button id="wz-name-save" class="wz-mini-btn ghost">RENOMMER</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="wz-stat-grid">

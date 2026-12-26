@@ -35,7 +35,7 @@ StrikeArenaGame.prototype._renderRadar = function () {
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (const s of this.map.bombSites) {
+    for (const s of (this.mode === 'tac' ? this.map.bombSites : [])) {
       const sx = (s.center.x - px) * scale;
       const sz = (s.center.z - pz) * scale;
       ctx.fillStyle = 'rgba(235, 88, 65, 0.25)';
@@ -44,6 +44,19 @@ StrikeArenaGame.prototype._renderRadar = function () {
       ctx.fill();
       ctx.fillStyle = '#ff8a65';
       ctx.fillText(s.id, sx, sz);
+    }
+
+    // Drapeaux (mode Capture de drapeau)
+    if (this.ctf) {
+      for (const flag of [this.ctf.ct, this.ctf.t]) {
+        const fx = (flag.pos.x - px) * scale;
+        const fz = (flag.pos.z - pz) * scale;
+        ctx.fillStyle = flag.team === 'CT' ? '#5ca9e6' : '#ef5350';
+        ctx.fillRect(fx - 4, fz - 4, 8, 8);
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(fx - 4, fz - 4, 8, 8);
+      }
     }
 
     // Bombe C4
@@ -105,10 +118,19 @@ StrikeArenaGame.prototype._renderRadar = function () {
       const color = isAlly ? '#5ca9e6'
         : isBR && b._tintColor ? `#${b._tintColor().toString(16).padStart(6, '0')}`
         : '#ef5350';
+      // Points plus gros pour les bots les plus proches du joueur
+      const edge = Math.hypot(bx, bz) >= 77.5;
+      const near = Math.max(0, 1 - dist / 55);
+      const radius = (edge ? 2.6 : 3.6) + near * near * 3.6;
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.arc(bx, bz, Math.hypot(bx, bz) >= 77.5 ? 2.6 : 3.6, 0, Math.PI * 2);
+      ctx.arc(bx, bz, radius, 0, Math.PI * 2);
       ctx.fill();
+      if (near > 0.55 && !isAlly) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
     }
 
     ctx.restore();

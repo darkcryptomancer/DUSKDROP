@@ -77,6 +77,65 @@ BotAgent.prototype.update = function (dt, ctx) {
     if (this.fireCooldown > 0) this.fireCooldown -= dt;
     if (this.burstPause > 0) this.burstPause -= dt;
     if (this.suppressed > 0) this.suppressed -= dt;
+    if (this.slideCooldown > 0) this.slideCooldown -= dt;
+    if (this.tacSprintCooldown > 0) this.tacSprintCooldown -= dt;
+    if (this.coverCooldown > 0) this.coverCooldown -= dt;
+    if (this.reviveCooldown > 0) this.reviveCooldown -= dt;
+
+    // === À TERRE (agonie 10 s) : rampe lentement, peut être réanimé ===
+    if (this.downed) {
+      this.downedTimer -= dt;
+      this.tacSprintActive = false;
+      this.slideTimer = 0;
+      this.enemyTarget = null;
+      // Un coéquipier vivant à proximité tente de le réanimer
+      let reviver = null;
+      if (ctx.mode === 'duo' && this.squadId != null) {
+        for (const a of ctx.downedAllies || []) {
+          if (a === this || !a.alive || a.downed) continue;
+          if (a.squadId !== this.squadId) continue;
+          if (a.isPlayer) continue; // le joueur réanime manuellement (touche E/X)
+          if (Math.hypot(a.pos.x - this.pos.x, a.pos.z - this.pos.z) < 2.2) { reviver = a; break; }
+        }
+      }
+      if (reviver) {
+        this.reviveProgress += dt / 3.0;
+        if (this.reviveProgress >= 1) {
+          this.revive(50);
+          ctx.onBotRevived?.(this, reviver);
+          return;
+        }
+      } else {
+        this.reviveProgress = Math.max(0, this.reviveProgress - dt * 0.5);
+      }
+      // Rampe vers un allié ou s'éloigne du danger
+      let mx = 0, mz = 0;
+      const ally = (ctx.downedAllies || []).find((a) => a !== this && a.alive && !a.downed && a.squadId != null && a.squadId === this.squadId);
+      if (ally) {
+        const dx = ally.pos.x - this.pos.x, dz = ally.pos.z - this.pos.z;
+        const d = Math.hypot(dx, dz) || 1;
+        if (d > 1.5) { mx = dx / d; mz = dz / d; }
+      }
+      if (mx || mz) {
+        this.pos.x += mx * 1.35 * dt;
+        this.pos.z += mz * 1.35 * dt;
+        this.yaw = this._lerpAngle(this.yaw, Math.atan2(mx, mz), Math.min(1, dt * 5));
+      }
+      this.velY -= GAME_CONFIG.gravity * dt;
+      this.pos.y += this.velY * dt;
+      const colD = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+      this.onGround = colD.onGround;
+      if (colD.onGround) this.velY = 0;
+      this.group.position.set(this.pos.x, this.pos.y - 0.55, this.pos.z);
+      this.group.rotation.set(-0.35, this.yaw, 0);
+      if (this.blobShadow) this.blobShadow.visible = false;
+      if (this.allyMarker) this.allyMarker.visible = false;
+      if (this.downedTimer <= 0) {
+        this.die();
+        ctx.onBotBleedOut?.(this);
+      }
+      return;
+    }
 
     // Régénération lente de la vie (style Warzone) après un délai sans dégât ; l'armure ne régénère pas
     this.timeSinceDamage += dt;
@@ -103,20 +162,23 @@ BotAgent.prototype.update = function (dt, ctx) {
     // 1. Détection d'ennemis (ligne de vue + champ de vision / proximité)
     // Le test de ligne de vue est limité à ~6-8 Hz par bot pour épargner le CPU.
     // Un bot encore en l'air (largage parachute) ne détecte pas et ne tire pas.
-    const eye = this.getEyePos();
+    const eye = this.getEyePos(this._eyeTmp || (this._eyeTmp = new THREE.Vector3()));
+    const eEyeTmp = this._eEyeTmp || (this._eEyeTmp = new THREE.Vector3());
     let bestEnemy = null;
 
     if (this.onGround && this.blindTimer <= 0.15) {
       this._detectTimer -= dt;
       const cached = this._detectedEnemy;
-      if (this._detectTimer <= 0 || (cached && !cached.alive)) {
+      if (this._detectTimer <= 0 || (cached && (!cached.alive || cached.downed))) {
         let bestDist = Infinity;
         this._detectedEnemy = null;
         for (const e of ctx.getEnemies(this.team, this)) {
-          const eEye = e.isPlayer ? e.pos.clone().add(new THREE.Vector3(0, 1.45, 0)) : e.getEyePos();
-          const dist = eye.distanceTo(eEye);
+          if (e.downed) continue;
+          if (e.isPlayer) eEyeTmp.set(e.pos.x, e.pos.y + 1.45, e.pos.z);
+          else e.getEyePos(eEyeTmp);
+          const dist = eye.distanceTo(eEyeTmp);
           if (dist > 64) continue;
-          if (!this.map.hasLineOfSight(eye, eEye)) continue;
+          if (!this.map.hasLineOfSight(eye, eEyeTmp)) continue;
           if (dist < bestDist) {
             bestDist = dist;
             this._detectedEnemy = e;
@@ -124,11 +186,18 @@ BotAgent.prototype.update = function (dt, ctx) {
         }
         this._detectTimer = 0.12 + Math.random() * 0.08;
       }
-      if (this._detectedEnemy && this._detectedEnemy.alive) {
+      if (this._detectedEnemy && this._detectedEnemy.alive && !this._detectedEnemy.downed) {
         const e = this._detectedEnemy;
-        const eEye = e.isPlayer ? e.pos.clone().add(new THREE.Vector3(0, 1.45, 0)) : e.getEyePos();
-        const dist = eye.distanceTo(eEye);
-        if (dist <= 64) bestEnemy = { entity: e, eye: eEye, dist };
+        if (e.isPlayer) eEyeTmp.set(e.pos.x, e.pos.y + 1.45, e.pos.z);
+        else e.getEyePos(eEyeTmp);
+        const dist = eye.distanceTo(eEyeTmp);
+        if (dist <= 64) {
+          if (!this._bestEnemy) this._bestEnemy = { entity: null, eye: new THREE.Vector3(), dist: 0 };
+          this._bestEnemy.entity = e;
+          this._bestEnemy.eye.copy(eEyeTmp);
+          this._bestEnemy.dist = dist;
+          bestEnemy = this._bestEnemy;
+        }
       }
     }
 
@@ -157,7 +226,7 @@ BotAgent.prototype.update = function (dt, ctx) {
 
     // 1ter. Ramassage du butin à portée : meilleure arme ou munitions si réserve basse.
     // Pendant la trêve de largage, les bots ouvrent aussi les caisses pour changer d'arme.
-    if (ctx.lootPickups) {
+    if (ctx.lootPickups && this.onGround) {
       for (const l of [...ctx.lootPickups]) {
         if (l.opened || !l.mesh) continue;
         const dx = l.mesh.position.x - this.pos.x;
@@ -185,6 +254,7 @@ BotAgent.prototype.update = function (dt, ctx) {
         } else if (l.type === 'ammo') {
           const w = WEAPONS[this.weaponId];
           if (!w || w.magSize <= 0 || this.reserve >= w.reserveAmmo * 0.6) continue;
+          if (l.ammoType && w.ammoType && l.ammoType !== w.ammoType) continue;
           this.reserve = Math.min(w.reserveAmmo, this.reserve + Math.ceil(w.reserveAmmo * 0.5));
         } else {
           continue;
@@ -229,7 +299,9 @@ BotAgent.prototype.update = function (dt, ctx) {
     let moveZ = 0;
 
     if (!busyWithBomb) {
-      if (bestEnemy && this.blindTimer <= 0.2) {
+      const rushingToRevive = ctx.mode === 'duo' && this.squadId != null &&
+        this.squadId === ctx.playerSquadId && ctx.playerDowned;
+      if (bestEnemy && this.blindTimer <= 0.2 && !rushingToRevive) {
         // Oriente vers l'ennemi + léger strafe tactique
         const dx = bestEnemy.eye.x - this.pos.x;
         const dz = bestEnemy.eye.z - this.pos.z;
@@ -239,28 +311,59 @@ BotAgent.prototype.update = function (dt, ctx) {
         this.pitch += (targetPitch - this.pitch) * Math.min(1, dt * 10);
 
         // Gestion de la distance + strafe : garde une distance de combat,
-        // recule quand il est blessé ou en rechargement.
+        // recule quand il est blessé ou en rechargement, et cherche une couverture.
         const dist = bestEnemy.dist;
         const preferred = 14;
         let radial = 0;
         if (dist < preferred - 5) radial = -1;        // trop près : recule
         else if (dist > preferred + 10) radial = 1;   // trop loin : avance
         const hurt = this.hp < this.maxHp * 0.4;
-        // Blessé, en rechargement ou sous le feu : se replie
-        if (hurt || this.reloadTimer > 0 || this.suppressed > 0) radial = -1;
-
-        this.strafeTimer -= dt;
-        if (this.strafeTimer <= 0 || (this.suppressed > 0 && this.strafeTimer < 0.4)) {
-          this.strafeDir = -this.strafeDir;
-          this.strafeTimer = (this.suppressed > 0 ? 0.35 : 0.9) + Math.random() * 0.8;
+        const needCover = hurt || this.reloadTimer > 0 || this.suppressed > 0;
+        this.fleeing = hurt;
+        if (needCover && this.coverTimer <= 0 && this.coverCooldown <= 0) {
+          const cp = this._findCoverPoint(bestEnemy.entity.pos, bestEnemy.eye);
+          if (cp) {
+            this.coverPos = cp;
+            this.coverTimer = 2.6;
+            this.coverCooldown = 4.5;
+          } else {
+            this.coverCooldown = 1.2;
+          }
         }
+        if (this.coverTimer > 0) this.coverTimer -= dt;
+
         const fwdX = Math.sin(this.yaw);
         const fwdZ = Math.cos(this.yaw);
         const rightX = Math.cos(this.yaw);
         const rightZ = -Math.sin(this.yaw);
-        const strafeScale = dist < 18 ? 0.6 : 0.45;
-        moveX += fwdX * radial * 0.8 + rightX * this.strafeDir * strafeScale;
-        moveZ += fwdZ * radial * 0.8 + rightZ * this.strafeDir * strafeScale;
+
+        if (this.coverPos && this.coverTimer > 0) {
+          // File vers la couverture (mur / caisse qui bloque la vue de l'ennemi)
+          const cdx = this.coverPos.x - this.pos.x;
+          const cdz = this.coverPos.z - this.pos.z;
+          const cd = Math.hypot(cdx, cdz);
+          if (cd > 0.9) {
+            moveX = cdx / cd;
+            moveZ = cdz / cd;
+            this.yaw = this._lerpAngle(this.yaw, Math.atan2(cdx, cdz), Math.min(1, dt * 9));
+            if (hurt) this.tacSprintActive = true;
+          } else {
+            // À couvert : recharge / reprend son souffle en restant plaqué
+            moveX = rightX * this.strafeDir * 0.15;
+            moveZ = rightZ * this.strafeDir * 0.15;
+          }
+        } else {
+          if (needCover) radial = -1;
+          this.strafeTimer -= dt;
+          if (this.strafeTimer <= 0 || (this.suppressed > 0 && this.strafeTimer < 0.4)) {
+            this.strafeDir = -this.strafeDir;
+            this.strafeTimer = (this.suppressed > 0 ? 0.35 : 0.9) + Math.random() * 0.8;
+          }
+          const strafeScale = dist < 18 ? 0.6 : 0.45;
+          moveX += fwdX * radial * 0.8 + rightX * this.strafeDir * strafeScale;
+          moveZ += fwdZ * radial * 0.8 + rightZ * this.strafeDir * strafeScale;
+          if (hurt) this.tacSprintActive = true;
+        }
 
         // Tir par rafales si délai de réaction écoulé
         if (
@@ -270,7 +373,11 @@ BotAgent.prototype.update = function (dt, ctx) {
           this.burstPause <= 0
         ) {
           if (this.mag <= 0) {
-            if (this.reserve > 0) this.reloadTimer = WEAPONS[this.weaponId].reloadTime;
+            if (this.reserve > 0) {
+              const rw = WEAPONS[this.weaponId];
+              this.reloadTimer = rw.reloadTime;
+              ctx.playBotReload?.(this, rw);
+            }
           } else {
             if (this.burstLeft <= 0) this.burstLeft = this.diff.burstLen;
             this._shootAt(bestEnemy, ctx);
@@ -309,6 +416,7 @@ BotAgent.prototype.update = function (dt, ctx) {
             } else if (l.type === 'ammo') {
               const w = WEAPONS[this.weaponId];
               if (!w || w.magSize <= 0 || this.reserve >= w.reserveAmmo * 0.6) continue;
+              if (l.ammoType && w.ammoType && l.ammoType !== w.ammoType) continue;
             } else if (l.type === 'plate') {
               if (this.armor >= 100) continue;
             } else {
@@ -324,14 +432,62 @@ BotAgent.prototype.update = function (dt, ctx) {
           ? Math.hypot(ctx.bombState.pos.x - this.pos.x, ctx.bombState.pos.z - this.pos.z)
           : Infinity;
 
-        // Duo : le coéquipier du joueur reste dans son escouade et le suit
+        // Duo : le coéquipier du joueur reste dans son escouade et le suit en permanence
         const followPlayer = ctx.mode === 'duo' && this.squadId != null && this.squadId === ctx.playerSquadId;
         const playerDist = followPlayer && ctx.playerPos
           ? Math.hypot(ctx.playerPos.x - this.pos.x, ctx.playerPos.z - this.pos.z)
           : Infinity;
-        const shouldFollow = followPlayer && (playerDist > 12 || (!lootTarget && playerDist > 6));
+        // Ne s'éloigne jamais pour du butin quand il doit rester près du joueur
+        if (followPlayer && playerDist > 7) lootTarget = null;
+        const shouldFollow = followPlayer && (playerDist > 3.5 || ctx.playerDowned);
+        // Trop loin (bloqué, téléporté par le gaz…) : réapparaît près du joueur
+        if (followPlayer && playerDist > 55 && ctx.playerPos) {
+          const ang = Math.random() * Math.PI * 2;
+          this.pos.set(ctx.playerPos.x + Math.cos(ang) * 2.4, ctx.playerPos.y, ctx.playerPos.z + Math.sin(ang) * 2.4);
+          this.velY = 0;
+          this.path = [];
+          this.targetNodeId = null;
+        }
 
-        if (bombDroppedForT && distDropped < 12) {
+        const ctf = ctx.mode === 'ctf' ? ctx.ctf : null;
+        if (ctf) {
+          // Capture de drapeau : fonce sur le drapeau adverse, puis rapporte-le
+          const own = this.team === 'CT' ? ctf.ct : ctf.t;
+          const enemy = this.team === 'CT' ? ctf.t : ctf.ct;
+          if (this.carryingFlag) {
+            const dx = own.home.x - this.pos.x;
+            const dz = own.home.z - this.pos.z;
+            const d = Math.hypot(dx, dz) || 1;
+            if (d < 3.0) ctx.captureFlag?.(this);
+            moveX = dx / d;
+            moveZ = dz / d;
+            this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+            this.tacSprintActive = true;
+            this.path = [];
+            this.targetNodeId = null;
+          } else {
+            const tx = enemy.pos.x;
+            const tz = enemy.pos.z;
+            const dx = tx - this.pos.x;
+            const dz = tz - this.pos.z;
+            const d = Math.hypot(dx, dz) || 1;
+            if (d < 2.0) ctx.pickupFlag?.(this);
+            if (d < 32) {
+              moveX = dx / d;
+              moveZ = dz / d;
+              this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+              this.path = [];
+              this.targetNodeId = null;
+            } else {
+              const flagNode = this.map.getNearestNavNode({ x: tx, z: tz });
+              if (this.targetNodeId !== flagNode || !this.path.length) {
+                this.targetNodeId = flagNode;
+                this.path = this.map.findPath(this.pos, flagNode);
+              }
+              if (this.path.length <= 1) this.path = [new THREE.Vector3(tx, 0, tz)];
+            }
+          }
+        } else if (bombDroppedForT && distDropped < 12) {
           // Fonce directement sur la C4 tombée pour la récupérer
           if (distDropped > 0.05) {
             moveX = (ctx.bombState.pos.x - this.pos.x) / distDropped;
@@ -376,14 +532,26 @@ BotAgent.prototype.update = function (dt, ctx) {
             this.path = [new THREE.Vector3(this.lastKnownEnemyPos.x, 0, this.lastKnownEnemyPos.z)];
           }
         } else if (shouldFollow) {
-          // Rejoint le joueur (son coéquipier) via le graphe de navigation
-          const followNode = this.map.getNearestNavNode(ctx.playerPos);
-          if (this.targetNodeId !== followNode || !this.path.length) {
-            this.targetNodeId = followNode;
-            this.path = this.map.findPath(this.pos, followNode);
-          }
-          if (this.path.length <= 1) {
-            this.path = [new THREE.Vector3(ctx.playerPos.x, 0, ctx.playerPos.z)];
+          // Rejoint le joueur (son coéquipier) : cap direct quand il est proche,
+          // sinon graphe de navigation pour contourner les bâtiments.
+          if (playerDist < 28) {
+            const dx = ctx.playerPos.x - this.pos.x;
+            const dz = ctx.playerPos.z - this.pos.z;
+            const d = Math.hypot(dx, dz) || 1;
+            moveX = dx / d;
+            moveZ = dz / d;
+            this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+            this.path = [];
+            this.targetNodeId = null;
+          } else {
+            const followNode = this.map.getNearestNavNode(ctx.playerPos);
+            if (this.targetNodeId !== followNode || !this.path.length) {
+              this.targetNodeId = followNode;
+              this.path = this.map.findPath(this.pos, followNode);
+            }
+            if (this.path.length <= 1) {
+              this.path = [new THREE.Vector3(ctx.playerPos.x, 0, ctx.playerPos.z)];
+            }
           }
         } else if (lootTarget) {
           // Va chercher le butin utile repéré
@@ -443,19 +611,18 @@ BotAgent.prototype.update = function (dt, ctx) {
         }
       }
 
-      // Anti-blocage : sauter par-dessus un muret bas, sinon glisser le long de l'obstacle.
-      // La direction de contournement est tenue un moment (fini le tremblement).
+      // Anti-blocage : sauter par-dessus un muret bas, sinon glisser le long de
+      // l'obstacle dans une direction tenue (fini le tremblement devant un mur).
       const movedDist = Math.hypot(this.pos.x - this.lastLastPos.x, this.pos.z - this.lastLastPos.z);
       const moving = Math.hypot(moveX, moveZ) > 0.05;
       this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
 
       if (this.avoidTimer > 0) {
         this.avoidTimer -= dt;
-        const rightX = Math.cos(this.yaw);
-        const rightZ = -Math.sin(this.yaw);
-        moveX = rightX * this.strafeDir;
-        moveZ = rightZ * this.strafeDir;
-      } else if (moving && movedDist < 0.02) {
+        // Contournement : direction perpendiculaire mémorisée + légère avancée
+        moveX = this.avoidDirX * 0.92 + moveX * 0.25;
+        moveZ = this.avoidDirZ * 0.92 + moveZ * 0.25;
+      } else if (moving && movedDist < 0.018) {
         this.stuckTimer += dt;
 
         // Obstacle bas devant (bloque aux jambes mais pas au torse) : on saute par-dessus
@@ -472,48 +639,97 @@ BotAgent.prototype.update = function (dt, ctx) {
           }
         }
 
-        if (this.stuckTimer > 0.5) {
+        if (this.stuckTimer > 0.32) {
           this.stuckTimer = 0;
-          this.avoidTimer = 0.9;
-          // Si le côté précédent n'a pas débloqué, on tente l'autre
-          if (this.avoidFailed) this.strafeDir = -this.strafeDir;
-          this.avoidFailed = true;
+          this.avoidTimer = 1.15;
+          // Choisit le côté le plus dégagé (raycast à ±65° autour de la direction voulue)
+          const len = Math.hypot(moveX, moveZ) || 1;
+          const fx = moveX / len;
+          const fz = moveZ / len;
+          const probe = (sx, sz) => this.map.raycastColliders(
+            { x: this.pos.x, y: this.pos.y + 0.9, z: this.pos.z }, { x: sx, y: 0, z: sz }, 2.6
+          );
+          const lx = -fz, lz = fx; // gauche
+          const freeL = probe(lx * 0.85 + fx * 0.5, lz * 0.85 + fz * 0.5);
+          const freeR = probe(-lx * 0.85 + fx * 0.5, -lz * 0.85 + fz * 0.5);
+          let side = freeR >= freeL ? -1 : 1;
+          if (Math.abs(freeR - freeL) < 0.25) side = this.strafeDir;
+          this.strafeDir = side;
+          this.avoidDirX = lx * side;
+          this.avoidDirZ = lz * side;
         }
       } else {
         this.stuckTimer = Math.max(0, this.stuckTimer - dt * 2);
-        this.avoidFailed = false;
       }
       this.lastLastPos.copy(this.pos);
 
-      // Déplacement physique
-      const movingFinal = Math.hypot(moveX, moveZ) > 0.05;
-      if (movingFinal) {
-        const len = Math.hypot(moveX, moveZ);
-        // La vitesse suit l'amplitude du vecteur : un strafe léger reste lent
-        const speedNow = this.speed * Math.min(1, len) * (this.blindTimer > 0 ? 0.55 : 1);
-        this.pos.x += (moveX / len) * speedNow * dt;
-        this.pos.z += (moveZ / len) * speedNow * dt;
-
-        this.walkPhase += dt * 9;
-        this.stepTimer -= dt;
-        if (this.stepTimer <= 0) {
-          this.stepTimer = 0.42;
-          ctx.playBotFootstep(this);
-        }
+      // Glissade (slide) : déclenchée sous le feu ou en course, comme le joueur
+      if (this.slideTimer > 0) {
+        this.slideTimer = Math.max(0, this.slideTimer - dt);
+        const k = Math.max(0, this.slideTimer / 0.65);
+        this.pos.x += this.slideVX * (0.35 + 0.65 * k) * dt;
+        this.pos.z += this.slideVZ * (0.35 + 0.65 * k) * dt;
+        this.walkPhase += dt * 4;
       } else {
-        this.walkPhase = 0;
+        // Déplacement physique
+        const movingFinal = Math.hypot(moveX, moveZ) > 0.05;
+        if (movingFinal) {
+          const len = Math.hypot(moveX, moveZ);
+          // Course tactique temporaire (comme Warzone) : bonus de vitesse limité
+          if (!this.tacSprintActive && this.tacSprintCooldown <= 0 && !this.enemyTarget && len > 0.5 && this.onGround) {
+            if (Math.random() < dt * 0.55) {
+              this.tacSprintActive = true;
+              this.tacSprintTimer = 3.6;
+            }
+          }
+          if (this.tacSprintActive) {
+            this.tacSprintTimer -= dt;
+            if (this.tacSprintTimer <= 0 || this.enemyTarget) {
+              this.tacSprintActive = false;
+              this.tacSprintCooldown = 5.5 + Math.random() * 3;
+            }
+          }
+          const tacMult = this.tacSprintActive ? 1.34 : 1;
+          // La vitesse suit l'amplitude du vecteur : un strafe léger reste lent
+          const speedNow = this.speed * Math.min(1, len) * (this.blindTimer > 0 ? 0.55 : 1) * tacMult;
+          const dirX = moveX / len;
+          const dirZ = moveZ / len;
+          // Déclenche une glissade si le bot sprinte et est sous le feu / au hasard
+          if (this.slideCooldown <= 0 && this.onGround && speedNow > 4.6 && (this.suppressed > 0 || Math.random() < dt * 0.35)) {
+            this.slideTimer = 0.65;
+            this.slideVX = dirX * speedNow * 1.42;
+            this.slideVZ = dirZ * speedNow * 1.42;
+            this.slideCooldown = 4.5 + Math.random() * 3;
+            this.tacSprintActive = false;
+          } else {
+            this.pos.x += dirX * speedNow * dt;
+            this.pos.z += dirZ * speedNow * dt;
+          }
+
+          this.walkPhase += dt * (this.tacSprintActive ? 12 : 9);
+          this.stepTimer -= dt;
+          if (this.stepTimer <= 0) {
+            this.stepTimer = this.tacSprintActive ? 0.3 : 0.42;
+            if (this.onGround) ctx.playBotFootstep(this);
+          }
+        } else {
+          this.walkPhase = 0;
+        }
       }
 
-      // Anti-blocage simple
-      if (this.pos.distanceTo(this.lastPos) < 0.015 && moving) {
-        this.stuckTimer += dt;
-        if (this.stuckTimer > 1.2) {
-          this.stuckTimer = 0;
+      // Anti-blocage lourd : toujours bloqué après plusieurs contournements → nouveau chemin
+      if (this.pos.distanceTo(this.lastPos) < 0.012 && moving && this.avoidTimer <= 0) {
+        this.longStuck = (this.longStuck || 0) + dt;
+        if (this.longStuck > 2.2) {
+          this.longStuck = 0;
           this.targetNodeId = this._chooseObjectiveNode(ctx);
           this.path = this.map.findPath(this.pos, this.targetNodeId);
+          this.avoidTimer = 0.8;
+          this.avoidDirX = Math.cos(this.yaw + Math.PI / 2) * this.strafeDir;
+          this.avoidDirZ = -Math.sin(this.yaw + Math.PI / 2) * this.strafeDir;
         }
       } else {
-        this.stuckTimer = 0;
+        this.longStuck = Math.max(0, (this.longStuck || 0) - dt * 2);
       }
       this.lastPos.copy(this.pos);
     } else {
@@ -521,15 +737,20 @@ BotAgent.prototype.update = function (dt, ctx) {
       this.walkPhase = 0;
     }
 
-    // Gravité & collisions (descente ralentie façon parachute pendant un largage)
+    // Gravité & collisions par petits pas (évite de traverser les toits/planchers)
     if (!this.onGround && this.velY < -DROP_CONFIG.botDescentSpeed) {
       this.velY = -DROP_CONFIG.botDescentSpeed;
     }
     this.velY -= GAME_CONFIG.gravity * dt;
-    this.pos.y += this.velY * dt;
-    const col = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
-    this.onGround = col.onGround;
-    if (col.onGround) this.velY = 0;
+    const fall = Math.abs(this.velY) * dt;
+    const steps = Math.max(1, Math.min(8, Math.ceil(fall / 0.45)));
+    const sdt = dt / steps;
+    for (let s = 0; s < steps; s++) {
+      this.pos.y += this.velY * sdt;
+      const col = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+      this.onGround = col.onGround;
+      if (col.onGround) { this.velY = 0; break; }
+    }
     if (this.canopy) {
       const showCanopy = !this.onGround && this.pos.y > 1.0;
       if (showCanopy && !this.canopy.visible && this.velY < 0) ctx.playParachuteOpened?.(this);
@@ -550,8 +771,60 @@ BotAgent.prototype.update = function (dt, ctx) {
       else if (isMoving && this.actions.Walk) this._playAnim('Walk');
       else this._playAnim('Idle');
     }
-    this.group.position.copy(this.pos);
-    this.group.rotation.set(0, this.yaw, 0);
+    if (this.slideTimer > 0) {
+      // Glissade : le bot se baisse et se penche en arrière
+      const k = Math.min(1, this.slideTimer / 0.65);
+      this.group.position.set(this.pos.x, this.pos.y - 0.32 * k, this.pos.z);
+      this.group.rotation.set(-0.32 * k, this.yaw, 0);
+    } else {
+      this.group.position.copy(this.pos);
+      this.group.rotation.set(0, this.yaw, 0);
+    }
+    if (this.blobShadow) {
+      this.blobShadow.visible = this.onGround && !this.downed;
+      // Le blob reste plaqué au sol sous le bot
+      this.blobShadow.position.y = 0.025 - (this.onGround ? 0 : 0);
+    }
+    if (this.allyMarker) {
+      this.allyMarker.visible = this.alive && !this.downed;
+      this.allyMarker.position.y = 2.75 + Math.sin(performance.now() * 0.004) * 0.08;
+    }
+  };
+
+// Cherche un point de couverture proche : un endroit accessible d'où la ligne
+// de vue vers l'ennemi est bloquée par un mur / une caisse.
+BotAgent.prototype._findCoverPoint = function (threatPos, threatEye) {
+    const eyeY = this.pos.y + 1.4;
+    const from = { x: this.pos.x, y: eyeY, z: this.pos.z };
+    let best = null;
+    let bestScore = Infinity;
+    for (let ring = 0; ring < 3; ring++) {
+      const radius = 3.2 + ring * 2.4;
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2 + ring * 0.4;
+        const cx = this.pos.x + Math.cos(ang) * radius;
+        const cz = this.pos.z + Math.sin(ang) * radius;
+        // Accessible ? (pas dans un collider)
+        const dirX = cx - this.pos.x;
+        const dirZ = cz - this.pos.z;
+        const len = Math.hypot(dirX, dirZ) || 1;
+        const free = this.map.raycastColliders(from, { x: dirX / len, y: 0, z: dirZ / len }, len + 0.4);
+        if (free < len - 0.3) continue;
+        // Ligne de vue bloquée depuis ce point vers l'ennemi ?
+        const candEye = { x: cx, y: eyeY, z: cz };
+        if (this.map.hasLineOfSight(candEye, threatEye)) continue;
+        // Évite de se coller à l'ennemi
+        const dThreat = Math.hypot(cx - threatPos.x, cz - threatPos.z);
+        if (dThreat < 5) continue;
+        const score = radius + Math.abs(dThreat - 16) * 0.15;
+        if (score < bestScore) {
+          bestScore = score;
+          best = { x: cx, z: cz };
+        }
+      }
+      if (best) break;
+    }
+    return best;
   };
 
 BotAgent.prototype._shootAt = function (targetInfo, ctx) {
@@ -560,6 +833,7 @@ BotAgent.prototype._shootAt = function (targetInfo, ctx) {
     this.fireCooldown = w.fireRate * (this.difficultyKey === 'easy' ? 1.85 : this.difficultyKey === 'normal' ? 1.45 : 1.15);
     if (this.mag <= 0 && this.reserve > 0) {
       this.reloadTimer = w.reloadTime;
+      ctx.playBotReload?.(this, w);
     }
 
     if (this.muzzleFlash) this.muzzleFlash.material.opacity = 0.95;

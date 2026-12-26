@@ -1,7 +1,7 @@
 // HUD : compteurs, barre d’armes et tableau des scores
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
-import { WEAPONS } from '../core/config.js';
+import { WEAPONS, AMMO_TYPES } from '../core/config.js';
 
 StrikeArenaGame.prototype._setHudText = function (id, value) {
     const el = $(id);
@@ -51,8 +51,9 @@ StrikeArenaGame.prototype._updateHUD = function () {
       const timeTxt = `${mm}:${ss}`;
       if (tEl.textContent !== timeTxt) tEl.textContent = timeTxt;
       tEl.classList.toggle('danger', this.bombState.planted || timerSec <= 15);
-      $('round-phase').textContent =
-        this.phase === 'buy' ? 'ACHAT' : this.phase === 'post' ? 'FIN ROUND' : `ROUND ${this.roundNumber}`;
+      $('round-phase').textContent = this.mode === 'dm' ? 'MATCH À MORT 4v4'
+        : this.mode === 'ctf' ? 'CAPTURE DE DRAPEAU 4v4'
+        : this.phase === 'buy' ? 'ACHAT' : this.phase === 'post' ? 'FIN ROUND' : `ROUND ${this.roundNumber}`;
     }
 
     const hpEl = $('hp-value');
@@ -67,19 +68,32 @@ StrikeArenaGame.prototype._updateHUD = function () {
     this._setHudText('zone-label', this.map.getZoneName(p.pos));
 
     const w = WEAPONS[p.activeId];
+    const ammoTypeEl = $('ammo-type');
     if (w) {
       this._setHudText('weapon-name', w.name);
       const st = p.ammo[w.id];
       this._setHudText('ammo-mag', w.magSize > 0 ? (st ? st.mag : 0) : '∞');
       this._setHudText('ammo-res', w.magSize > 0 ? (st ? st.res : 0) : '—');
+      if (ammoTypeEl) {
+        const at = w.ammoType ? AMMO_TYPES[w.ammoType] : null;
+        ammoTypeEl.textContent = at ? at.name : '';
+        ammoTypeEl.style.color = at ? at.color : '';
+      }
     } else if (p.activeId === 'he') {
       this._setHudText('weapon-name', 'Grenade HE');
       this._setHudText('ammo-mag', p.heCount);
       this._setHudText('ammo-res', '1');
+      if (ammoTypeEl) ammoTypeEl.textContent = '';
     } else if (p.activeId === 'flash') {
       this._setHudText('weapon-name', 'Flashbang');
       this._setHudText('ammo-mag', p.flashCount);
       this._setHudText('ammo-res', '2');
+      if (ammoTypeEl) ammoTypeEl.textContent = '';
+    } else if (p.activeId === 'mine') {
+      this._setHudText('weapon-name', 'Mine de proximité');
+      this._setHudText('ammo-mag', p.mineCount || 0);
+      this._setHudText('ammo-res', '1');
+      if (ammoTypeEl) ammoTypeEl.textContent = '';
     }
 
     // Barre d'armes (reconstruite uniquement si son contenu change)
@@ -90,6 +104,7 @@ StrikeArenaGame.prototype._updateHUD = function () {
       { key: '3', id: 'knife', label: 'Couteau' },
       p.heCount > 0 ? { key: '4', id: 'he', label: `HE (${p.heCount})` } : null,
       p.flashCount > 0 ? { key: '5', id: 'flash', label: `Flash (${p.flashCount})` } : null,
+      p.mineCount > 0 ? { key: '6', id: 'mine', label: `Mine (${p.mineCount})` } : null,
     ].filter(Boolean);
     const stripSig = `${p.activeId}|${entries.map((e) => `${e.key}:${e.id}:${e.label}`).join('|')}`;
     if (stripSig !== this._stripSig) {

@@ -26,7 +26,17 @@ TacticalMap.prototype._bakeStatic = function () {
     const meshToKey = new Map();
     const meshes = [];
     const skipped = [];
-    this.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    // Les portes battantes restent des groupes animés : jamais fusionnées.
+    const doorGroups = new Set((this.doors || []).map((d) => d.group));
+    const inDoorGroup = (o) => {
+      let p = o;
+      while (p) {
+        if (doorGroups.has(p)) return true;
+        p = p.parent;
+      }
+      return false;
+    };
+    this.group.traverse((o) => { if (o.isMesh && !inDoorGroup(o)) meshes.push(o); });
 
     for (const mesh of meshes) {
       if (mesh.isSkinnedMesh || mesh.isInstancedMesh || Array.isArray(mesh.material)) {
@@ -118,6 +128,8 @@ TacticalMap.prototype._bakeStatic = function () {
     // Remplace tout le contenu statique du groupe par les maillages fusionnés
     for (const c of [...this.group.children]) this.group.remove(c);
     for (const m of mergedByKey.values()) this.group.add(m);
+    // Réattache les groupes de portes (hors bake)
+    for (const g of doorGroups) this.group.add(g);
 
     // Maillages non fusionnables (rare) : réattachés tels quels en coordonnées monde
     for (const mesh of skipped) {
@@ -154,4 +166,8 @@ TacticalMap.prototype._bakeStatic = function () {
       }
     }
     this.shootMeshes = [...newShoot];
+    // Le groupe statique ne bouge plus : sa matrice monde est figée (les portes
+    // et objets animés gardent leur propre matrice).
+    this.group.updateMatrix();
+    this.group.matrixAutoUpdate = false;
   };

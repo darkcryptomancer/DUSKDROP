@@ -1,87 +1,87 @@
 // Moteur audio Web Audio API spatialisé (samples CC0/CC-BY + synthèse tactique)
 
 const SFX_URLS = {
-  pistol: 'assets/sfx/pistol_shot.wav',
-  silencer: 'assets/sfx/silencer_shot.wav',
-  deagle: 'assets/sfx/deagle_shot.wav',
-  rifle_t: 'assets/sfx/rifle_t_shot.wav',
-  sniper: 'assets/sfx/sniper_shot.wav',
-  reload_pistol: 'assets/sfx/reload_pistol.wav',
-  reload_rifle: 'assets/sfx/reload_rifle.wav',
-  bolt_cock: 'assets/sfx/bolt_cock.wav',
-  explosion: 'assets/sfx/explosion.wav',
-  step_sand_1: 'assets/sfx/step_sand_1.wav',
-  step_sand_2: 'assets/sfx/step_sand_2.wav',
-  step_sand_3: 'assets/sfx/step_sand_3.wav',
-  step_stone_1: 'assets/sfx/step_stone_1.wav',
-  step_stone_2: 'assets/sfx/step_stone_2.wav',
-  step_stone_3: 'assets/sfx/step_stone_3.wav',
-  open_crate: 'assets/sfx/open_crate.wav',
-  parachute_opened: 'assets/sfx/parachute_opened.wav',
-  parachute_landing: 'assets/sfx/parachute_landing.wav',
-  wind_loop_in_parachute: 'assets/sfx/wind_loop_in_parachute.wav',
-  airplane_prop: 'assets/sfx/airplane_prop.wav',
-  player_caugh: 'assets/sfx/player_caugh.wav',
-  player_death: 'assets/sfx/player_death.wav',
-  player_jump: 'assets/sfx/player_jump.wav',
-  window_glass_broken: 'assets/sfx/window_glass_broken.wav',
-  player_run_breath: 'assets/sfx/player_run_and_breath.wav',
-  bullet_loud_metal_impact: 'assets/sfx/bullet_loud_metal_impact.wav',
-  bullet_hit_on_body: 'assets/sfx/bullet_hit_on_body.wav',
-  male_death: 'assets/sfx/male_death.wav',
-  female_death: 'assets/sfx/female_death.wav',
-  monster_death: 'assets/sfx/monster_death.wav',
-  bullet_headshot: 'assets/sfx/Bullet_headshot.wav',
-  uzi_shot: 'assets/sfx/uzi_shot.wav',
-  shotgun_shot: 'assets/sfx/shotgun_shot.wav',
-  shotgun_pump: 'assets/sfx/shotgun_pump.wav',
-  rocket_launch: 'assets/sfx/rocket_launch.wav',
-  knife_slash: 'assets/sfx/knife_slash.wav',
-  grenade_throw: 'assets/sfx/grenade_throw.wav',
-  armor_plate: 'assets/sfx/armor_plate.wav',
-  flashbang: 'assets/sfx/flashbang.wav',
+  pistol: 'assets/sfx/pistol_shot.ogg',
+  silencer: 'assets/sfx/silencer_shot.ogg',
+  deagle: 'assets/sfx/deagle_shot.ogg',
+  rifle_t: 'assets/sfx/rifle_t_shot.ogg',
+  sniper: 'assets/sfx/sniper_shot.ogg',
+  reload_pistol: 'assets/sfx/reload_pistol.ogg',
+  reload_rifle: 'assets/sfx/reload_rifle.ogg',
+  bolt_cock: 'assets/sfx/bolt_cock.ogg',
+  explosion: 'assets/sfx/explosion.ogg',
+  step_sand_1: 'assets/sfx/step_sand_1.ogg',
+  step_sand_2: 'assets/sfx/step_sand_2.ogg',
+  step_sand_3: 'assets/sfx/step_sand_3.ogg',
+  step_stone_1: 'assets/sfx/step_stone_1.ogg',
+  step_stone_2: 'assets/sfx/step_stone_2.ogg',
+  step_stone_3: 'assets/sfx/step_stone_3.ogg',
+  open_crate: 'assets/sfx/open_crate.ogg',
+  parachute_opened: 'assets/sfx/parachute_opened.ogg',
+  parachute_landing: 'assets/sfx/parachute_landing.ogg',
+  wind_loop_in_parachute: 'assets/sfx/wind_loop_in_parachute.ogg',
+  airplane_prop: 'assets/sfx/airplane_prop.ogg',
+  player_caugh: 'assets/sfx/player_caugh.ogg',
+  player_death: 'assets/sfx/player_death.ogg',
+  player_jump: 'assets/sfx/player_jump.ogg',
+  window_glass_broken: 'assets/sfx/window_glass_broken.ogg',
+  player_run_breath: 'assets/sfx/player_run_and_breath.ogg',
+  bullet_loud_metal_impact: 'assets/sfx/bullet_loud_metal_impact.ogg',
+  bullet_hit_on_body: 'assets/sfx/bullet_hit_on_body.ogg',
+  male_death: 'assets/sfx/male_death.ogg',
+  female_death: 'assets/sfx/female_death.ogg',
+  monster_death: 'assets/sfx/monster_death.ogg',
+  bullet_headshot: 'assets/sfx/Bullet_headshot.ogg',
+  uzi_shot: 'assets/sfx/uzi_shot.ogg',
+  shotgun_shot: 'assets/sfx/shotgun_shot.ogg',
+  shotgun_pump: 'assets/sfx/shotgun_pump.ogg',
+  rocket_launch: 'assets/sfx/rocket_launch.ogg',
+  knife_slash: 'assets/sfx/knife_slash.ogg',
+  grenade_throw: 'assets/sfx/grenade_throw.ogg',
+  armor_plate: 'assets/sfx/armor_plate.ogg',
+  flashbang: 'assets/sfx/flashbang.ogg',
 
   // Un son par arme (fichiers fournis dans assets/sfx/, nommés d'après l'arme)
-  ak_47_shot: 'assets/sfx/ak_47_shot.wav',
-  m4a1_shot: 'assets/sfx/M4A1_shot.wav',
-  aks74u_shot: 'assets/sfx/AKS-74U_shot.wav',
-  g3a3_shot: 'assets/sfx/G3A3_shot.wav',
-  fal_shot: 'assets/sfx/FAL_shot.wav',
-  m16a1_shot: 'assets/sfx/M16A1_shot.wav',
-  m16a4_shot: 'assets/sfx/M16A4_shot.wav',
-  mk18_shot: 'assets/sfx/Mk18_shot.wav',
-  xm177_shot: 'assets/sfx/XM177_shot.wav',
-  aug_a1_shot: 'assets/sfx/AUG_A1_shot.wav',
-  aug_a3_shot: 'assets/sfx/AUG_A3_shot.wav',
-  tavor_21_shot: 'assets/sfx/Tavor_21_shot.wav',
-  mac10_shot: 'assets/sfx/uzi_MAC-10_shot.wav',
-  mp9_shot: 'assets/sfx/MP9_shot.wav',
-  mat49_shot: 'assets/sfx/MAT-49_shot.wav',
-  ump45_shot: 'assets/sfx/UMP-45_shot.wav',
-  mp5_shot: 'assets/sfx/MP5_shot.wav',
-  glock_17_shot: 'assets/sfx/Glock_17.wav',
-  usp_match_shot: 'assets/sfx/USP_Match_pistol_shot.wav',
-  glock_19_shot: 'assets/sfx/Glock_19_shot.wav',
-  m1911_shot: 'assets/sfx/M1911_pistol_shot.wav',
-  p226_shot: 'assets/sfx/P226_pistol_shot.wav',
-  desert_eagle_shot: 'assets/sfx/Desert_Eagle_shot.wav',
-  python_shot: 'assets/sfx/Colt_Python_shot.wav',
-  anaconda_shot: 'assets/sfx/Colt_Anaconda_shot.wav',
-  model_629_shot: 'assets/sfx/Model_629_shot.wav',
-  detective_shot: 'assets/sfx/Detective_Special_shot.wav',
-  peacemaker_shot: 'assets/sfx/Peacemaker_shot.wav',
-  mossberg_590_shot: 'assets/sfx/Mossberg_590_shot.wav',
-  remington_870_shot: 'assets/sfx/Remington_870_shot.wav',
-  winchester_1897_shot: 'assets/sfx/Winchester_1897_shot.wav',
-  ithaca_37_shot: 'assets/sfx/Ithaca_37_shot.wav',
-  sawedoff_shot: 'assets/sfx/sawedoff_Canon_scié_shot.wav',
-  mossberg_500_shot: 'assets/sfx/Mossberg_500_shotgun.wav',
-  awp_shot: 'assets/sfx/AWP_sniper_shot.wav',
-  remington_700_shot: 'assets/sfx/Remington_700_sniper_shot.wav',
-  awm_shot: 'assets/sfx/AWM_sniper_shot.wav',
-  m24_shot: 'assets/sfx/M24_sniper_shot.wav',
-  svd_shot: 'assets/sfx/SVD_sniper_shot.wav',
-  barrett_m82_shot: 'assets/sfx/Barrett_M82_sniper_shot.wav',
+  ak_47_shot: 'assets/sfx/ak_47_shot.ogg',
+  m4a1_shot: 'assets/sfx/M4A1_shot.ogg',
+  aks74u_shot: 'assets/sfx/AKS-74U_shot.ogg',
+  g3a3_shot: 'assets/sfx/G3A3_shot.ogg',
+  fal_shot: 'assets/sfx/FAL_shot.ogg',
+  m16a1_shot: 'assets/sfx/M16A1_shot.ogg',
+  m16a4_shot: 'assets/sfx/M16A4_shot.ogg',
+  mk18_shot: 'assets/sfx/Mk18_shot.ogg',
+  xm177_shot: 'assets/sfx/XM177_shot.ogg',
+  aug_a1_shot: 'assets/sfx/AUG_A1_shot.ogg',
+  aug_a3_shot: 'assets/sfx/AUG_A3_shot.ogg',
+  tavor_21_shot: 'assets/sfx/Tavor_21_shot.ogg',
+  mac10_shot: 'assets/sfx/uzi_MAC-10_shot.ogg',
+  mp9_shot: 'assets/sfx/MP9_shot.ogg',
+  mat49_shot: 'assets/sfx/MAT-49_shot.ogg',
+  ump45_shot: 'assets/sfx/UMP-45_shot.ogg',
+  mp5_shot: 'assets/sfx/MP5_shot.ogg',
+  glock_17_shot: 'assets/sfx/Glock_17.ogg',
+  usp_match_shot: 'assets/sfx/USP_Match_pistol_shot.ogg',
+  glock_19_shot: 'assets/sfx/Glock_19_shot.ogg',
+  m1911_shot: 'assets/sfx/M1911_pistol_shot.ogg',
+  p226_shot: 'assets/sfx/P226_pistol_shot.ogg',
+  desert_eagle_shot: 'assets/sfx/Desert_Eagle_shot.ogg',
+  python_shot: 'assets/sfx/Colt_Python_shot.ogg',
+  anaconda_shot: 'assets/sfx/Colt_Anaconda_shot.ogg',
+  model_629_shot: 'assets/sfx/Model_629_shot.ogg',
+  detective_shot: 'assets/sfx/Detective_Special_shot.ogg',
+  peacemaker_shot: 'assets/sfx/Peacemaker_shot.ogg',
+  mossberg_590_shot: 'assets/sfx/Mossberg_590_shot.ogg',
+  remington_870_shot: 'assets/sfx/Remington_870_shot.ogg',
+  winchester_1897_shot: 'assets/sfx/Winchester_1897_shot.ogg',
+  ithaca_37_shot: 'assets/sfx/Ithaca_37_shot.ogg',
+  sawedoff_shot: 'assets/sfx/sawedoff_shot.ogg',
+  mossberg_500_shot: 'assets/sfx/Mossberg_500_shotgun.ogg',
+  awp_shot: 'assets/sfx/AWP_sniper_shot.ogg',
+  remington_700_shot: 'assets/sfx/Remington_700_sniper_shot.ogg',
+  awm_shot: 'assets/sfx/AWM_sniper_shot.ogg',
+  m24_shot: 'assets/sfx/M24_sniper_shot.ogg',
+  svd_shot: 'assets/sfx/SVD_sniper_shot.ogg',
+  barrett_m82_shot: 'assets/sfx/Barrett_M82_sniper_shot.ogg',
 };
 
 export class AudioEngine {
@@ -94,7 +94,7 @@ export class AudioEngine {
     this.musicMuted = false;
     this.loaded = false;
 
-    this.menuMusic = new Audio('assets/music/menu_theme.mp3');
+    this.menuMusic = new Audio('assets/music/menu_theme.ogg');
     this.menuMusic.loop = true;
     this.menuMusic.volume = this.musicVolume;
 
@@ -385,7 +385,10 @@ export class AudioEngine {
           this._normalizedShots.add(soundType);
         }
       }
-      const ok = this._playBuffer(soundType, { volume: 0.85, rate: jitter, pan, filterFreq, fadeOut: 0.12 });
+      // Même sample que le joueur, mais atténué et filtré pour les tirs distants
+      // (les bots utilisent exactement le même son que le joueur, à portée réduite).
+      const vol = isRemote ? baseVol * 0.85 : 0.85;
+      const ok = this._playBuffer(soundType, { volume: vol, rate: jitter, pan, filterFreq, fadeOut: 0.12 });
       if (!ok) this._playNoiseBurst(0.14, 1300, baseVol * 0.55, pan);
     }
   }
@@ -397,12 +400,16 @@ export class AudioEngine {
     this._playTone(220, 90, 0.5, 0.25, 'sawtooth');
   }
 
-  playReload(category) {
+  playReload(category, spatial = null) {
     this.ensureContext();
     const key = category === 'pistol' ? 'reload_pistol' : 'reload_rifle';
-    if (!this._playBuffer(key, { volume: 0.55, rate: 1.0 })) {
-      this._playTone(420, 260, 0.08, 0.22, 'triangle');
-      this._playTone(280, 520, 0.09, 0.22, 'triangle', 0.45);
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 24)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    if (!this._playBuffer(key, { volume: 0.55 * gain, rate: 1.0, pan })) {
+      this._playTone(420, 260, 0.08, 0.22 * gain, 'triangle');
+      this._playTone(280, 520, 0.09, 0.22 * gain, 'triangle', 0.45);
     }
   }
 
@@ -414,7 +421,7 @@ export class AudioEngine {
   playFootstep(surface = 'sand', spatial = null, volumeMul = 1) {
     this.ensureContext();
     const { gain, pan } = spatial
-      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 26)
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 22)
       : { gain: 0.38, pan: 0 };
     if (gain < 0.03) return;
     const prefix = surface === 'sand' ? 'step_sand_' : 'step_stone_';
@@ -464,7 +471,7 @@ export class AudioEngine {
   playGlassBreak(spatial = null) {
     this.ensureContext();
     const { gain, pan } = spatial
-      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 45)
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 34)
       : { gain: 1, pan: 0 };
     if (gain < 0.03) return;
     const ok = this._playBuffer('window_glass_broken', {
@@ -630,7 +637,7 @@ export class AudioEngine {
     this.ensureContext();
     const key = kind === 'female' ? 'female_death' : kind === 'monster' ? 'monster_death' : 'male_death';
     const { gain, pan } = spatial
-      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 60)
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 42)
       : { gain: 0.8, pan: 0 };
     if (gain < 0.03) return;
     this._playBuffer(key, {
@@ -658,7 +665,7 @@ export class AudioEngine {
   playOpenCrate(spatial = null) {
     this.ensureContext();
     const { gain, pan } = spatial
-      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 42)
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 28)
       : { gain: 1, pan: 0 };
     if (gain < 0.03) return;
     const ok = this._playBuffer('open_crate', {
@@ -746,8 +753,9 @@ export class AudioEngine {
   playParachuteOpened(spatial = null) {
     this.ensureContext();
     const { gain, pan } = spatial
-      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 90)
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 55)
       : { gain: 1, pan: 0 };
+    if (gain < 0.02) return;
     const ok = this._playBuffer('parachute_opened', {
       volume: gain * 0.9,
       rate: 0.97 + Math.random() * 0.06,
@@ -787,5 +795,44 @@ export class AudioEngine {
       this._playTone(330, 310, 0.18, 0.22, 'sawtooth', 0);
       this._playTone(262, 220, 0.34, 0.22, 'sawtooth', 0.18);
     }
+  }
+
+  // Mine de proximité : armement puis bip périodique
+  playMineArm() {
+    this.ensureContext();
+    this._playTone(520, 880, 0.09, 0.22, 'triangle');
+    this._playTone(880, 1320, 0.12, 0.2, 'triangle', 0.1);
+  }
+
+  playMineBeep(urgent = false) {
+    this.ensureContext();
+    const f = urgent ? 2100 : 1500;
+    this._playTone(f, f, 0.06, 0.16, 'square');
+  }
+
+  // Réanimation d'un coéquipier
+  playRevive() {
+    this.ensureContext();
+    this._playTone(392, 523, 0.12, 0.2, 'triangle');
+    this._playTone(523, 784, 0.16, 0.22, 'triangle', 0.12);
+    this._playTone(784, 1046, 0.22, 0.2, 'sine', 0.26);
+  }
+
+  // Joueur à terre : battement sourd
+  playDowned() {
+    this.ensureContext();
+    this._playTone(140, 70, 0.35, 0.3, 'sawtooth');
+    this._playNoiseBurst(0.2, 300, 0.25, 0, 'lowpass');
+  }
+
+  // Fanfare de victoire (top 1) : arpège montant + accord final
+  playVictoryFanfare() {
+    this.ensureContext();
+    const notes = [523, 659, 784, 1046, 1318];
+    notes.forEach((f, i) => this._playTone(f, f, 0.18, 0.24, 'triangle', i * 0.13));
+    this._playTone(523, 523, 0.9, 0.16, 'triangle', 0.68);
+    this._playTone(659, 659, 0.9, 0.14, 'triangle', 0.68);
+    this._playTone(784, 784, 0.9, 0.14, 'triangle', 0.68);
+    this._playTone(1046, 1046, 1.1, 0.16, 'sine', 0.68);
   }
 }

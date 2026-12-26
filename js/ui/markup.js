@@ -76,6 +76,23 @@ const SHELL_MARKUP = `
       <div id="round-banner-sub" class="rb-sub"></div>
     </div>
 
+    <!-- État à terre (agonie 10 s) -->
+    <div id="downed-hud" class="downed-hud hidden">
+      <div class="dh-title">À TERRE</div>
+      <div class="dh-timer"><span id="downed-timer">10.0</span> s avant l’élimination</div>
+      <div class="dh-hint" id="downed-hint">Maintenez [G] / [B] pour abandonner</div>
+    </div>
+
+    <!-- Confirmation d'élimination au centre de l'écran -->
+    <div id="kill-confirm" class="kill-confirm hidden">
+      <div class="kc-skull">☠</div>
+      <div class="kc-main">
+        <div id="kc-title" class="kc-title">ENNEMI ÉLIMINÉ</div>
+        <div id="kc-sub" class="kc-sub"></div>
+      </div>
+      <div id="kc-xp" class="kc-xp"></div>
+    </div>
+
     <!-- Action contextuelle (Planter / Désamorcer / Acheter) -->
     <div id="action-prompt" class="action-prompt hidden">
       <div id="action-text" class="action-text"></div>
@@ -123,6 +140,7 @@ const SHELL_MARKUP = `
       <div class="hud-panel hud-ammo" id="ammo-panel">
         <div class="ammo-left">
           <span id="weapon-name" class="weapon-name">USP-Tactique</span>
+          <span id="ammo-type" class="ammo-type"></span>
           <span id="bomb-carry-badge" class="carry-c4 hidden">C4</span>
         </div>
         <div class="ammo-nums">
@@ -131,6 +149,12 @@ const SHELL_MARKUP = `
           <span id="ammo-res" class="ammo-res">36</span>
         </div>
       </div>
+    </div>
+
+    <!-- Jauge de course tactique temporaire (style Warzone) -->
+    <div id="tac-stamina" class="tac-stamina hidden">
+      <span class="ts-label">COURSE TACTIQUE</span>
+      <div class="ts-bar"><div id="tac-stamina-fill" class="ts-fill"></div></div>
     </div>
 
     <!-- Indicateur rapide de touches -->

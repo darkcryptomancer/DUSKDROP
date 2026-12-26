@@ -12,7 +12,7 @@ import { ITEM_BY_ID } from '../core/profile.js';
 StrikeArenaGame.prototype._tryPlayerFire = function () {
     if (this.phase !== 'live') return;
     const p = this.player;
-    if (p.dropState) return; // pas de tir pendant le largage
+    if (p.dropState || p.downed) return; // pas de tir pendant le largage / à terre
     if (p.plateTimer > 0) return; // pas de tir pendant la pose d'une plaque
     const w = WEAPONS[p.activeId];
     if (!w || p.fireCooldown > 0 || p.reloadTimer > 0) return;
@@ -109,6 +109,7 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSprea
       dir.normalize();
     }
 
+    if (!isMelee && this.matchStats) this.matchStats.shots++;
     this.raycaster.set(origin, dir);
     this.raycaster.far = w.range;
 
@@ -134,6 +135,7 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSprea
         if (bot && bot.alive) {
           const isHead = !!hit.object.userData.isHead;
           const dmg = Math.round(w.damage * (isHead ? w.headshotMult : 1));
+          if (this.matchStats) { this.matchStats.hits++; this.matchStats.damage += dmg; }
           const killed = bot.takeDamage(dmg, isHead);
           this._spawnParticles(hit.point, 0xc93030, 7, 3.2);
           this._spawnFloatingText(hit.point, `${dmg}`, isHead ? '#ff5a4a' : '#ffffff', { yOffset: 0.5, life: 0.65, scale: isHead ? 1.1 : 0.85 });
@@ -148,6 +150,8 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSprea
         }
       } else if (hit.object.userData?.breakable === 'glass') {
         this._breakGlass(hit.object, hit.point);
+      } else if (hit.object.userData?.breakable === 'crate' || hit.object.userData?.breakable === 'barrel') {
+        this._breakObject(hit.object, hit.point);
       } else if (!isMelee) {
         this._spawnBulletHole(hit.point, hit.face?.normal);
         const surface = hit.object.userData?.surface;
@@ -167,10 +171,75 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSprea
     }
   };
 
+// Pose d'une mine de proximité au sol devant le joueur
+StrikeArenaGame.prototype._placeMine = function () {
+    const p = this.player;
+    if (p.mineCount <= 0) return;
+    p.mineCount--;
+    const dir = new THREE.Vector3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+    const pos = new THREE.Vector3(p.pos.x + dir.x * 1.1, p.pos.y + 0.06, p.pos.z + dir.z * 1.1);
+    // Ne pose pas la mine dans un mur
+    this.map.resolvePosition(pos, 0.2, 0.2, 0);
+    const mesh = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.18, 0.07, 12),
+      new THREE.MeshStandardMaterial({ color: 0x3b4e32, roughness: 0.55, metalness: 0.45 })
+    );
+    body.position.y = 0.04;
+    body.castShadow = true;
+    mesh.add(body);
+    const led = new THREE.Mesh(
+      new THREE.SphereGeometry(0.035, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xff3b30 })
+    );
+    led.position.set(0, 0.1, 0);
+    mesh.add(led);
+    mesh.position.copy(pos);
+    this.scene.add(mesh);
+    this.mines.push({
+      mesh, led, pos: pos.clone(), armTimer: 1.4, owner: p,
+      triggerRadius: 2.4, blastRadius: 6.5, blastDamage: 115, beepTimer: 0,
+    });
+    this.audio.playMineArm?.();
+    this._showBanner('MINE POSÉE', 'Armement en cours…', 1.1);
+    this._equipWeapon(p.primaryId || p.pistolId);
+};
+
+StrikeArenaGame.prototype._detonateMine = function (m) {
+    const pos = m.pos.clone();
+    this.scene.remove(m.mesh);
+    m.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+    const listener = this._getListenerInfo();
+    this.audio.playExplosion({ pos, ...listener });
+    if (this.gamepad.isRecentlyActive() && pos.distanceTo(this.camera.position) < 22) {
+      this.gamepad.rumble(240, 0.7, 0.9);
+    }
+    this._spawnParticles(pos, 0xff8c2b, 22, 9.5);
+    this._spawnParticles(pos, 0x444444, 14, 5.0);
+    const radius = m.blastRadius;
+    for (const a of this.allActors) {
+      if (!a.alive) continue;
+      const dist = pos.distanceTo(a.pos.clone().add(new THREE.Vector3(0, 1.0, 0)));
+      if (dist >= radius) continue;
+      const dmg = Math.round(m.blastDamage * (1 - dist / radius));
+      if (a.isPlayer) {
+        if (a === m.owner || this._isAllyActor(a, m.owner)) continue;
+        this._damagePlayer(dmg, m.owner, { name: 'Mine de proximité', killReward: 300 }, false, pos);
+      } else if (a !== m.owner && !this._isAllyActor(a, m.owner)) {
+        const killed = a.takeDamage(dmg, false);
+        if (killed) this._onKill(m.owner, a, { name: 'Mine de proximité', killReward: 300 }, false);
+      }
+    }
+};
+
 StrikeArenaGame.prototype._throwGrenade = function (type) {
     if (this.phase !== 'live') return;
     const p = this.player;
-    if (p.dropState) return; // pas de grenade pendant le largage
+    if (p.dropState || p.downed) return; // pas de grenade pendant le largage / à terre
+    if (type === 'mine') {
+      this._placeMine();
+      return;
+    }
     if (type === 'he' && p.heCount <= 0) return;
     if (type === 'flash' && p.flashCount <= 0) return;
     if (type === 'he') p.heCount--;
@@ -232,6 +301,12 @@ StrikeArenaGame.prototype._detonateGrenade = function (g) {
       this._spawnParticles(pos, 0x444444, 18, 5.5);
 
       const radius = g.blastRadius || 9.5;
+      // Casse les objets destructibles dans le rayon de l'explosion
+      for (const mesh of [...this.map.shootMeshes]) {
+        if (mesh.userData?.breakable !== 'crate' && mesh.userData?.breakable !== 'barrel') continue;
+        const mp = mesh.getWorldPosition(new THREE.Vector3());
+        if (mp.distanceTo(pos) < radius * 0.75) this._breakObject(mesh, mp);
+      }
       for (const a of this.allActors) {
         if (!a.alive) continue;
         const dist = pos.distanceTo(a.pos.clone().add(new THREE.Vector3(0, 1.0, 0)));
@@ -296,20 +371,86 @@ StrikeArenaGame.prototype._spawnBulletHole = function (pos, normal) {
     }
   };
 
+// Pool de particules / débris : les maillages et matériaux sont réutilisés
+// (aucune allocation ni ajout/retrait de scène pendant les tirs et explosions).
+StrikeArenaGame.prototype._getParticlePool = function () {
+    if (this._particlePool) return this._particlePool;
+    this._particlePool = [];
+    this._particleGeo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
+    this._particleGeoSmall = new THREE.BoxGeometry(0.07, 0.07, 0.07);
+    return this._particlePool;
+};
+
+StrikeArenaGame.prototype._acquireParticle = function (color, small = false) {
+    const pool = this._getParticlePool();
+    let slot = pool.find((p) => !p.active);
+    if (!slot) {
+      if (pool.length < 180) {
+        const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
+        const mesh = new THREE.Mesh(this._particleGeo, mat);
+        mesh.frustumCulled = false;
+        slot = { mesh, active: false };
+        pool.push(slot);
+      } else {
+        // Pool saturé : recycle la plus ancienne particule active
+        const oldest = this.particles.shift();
+        if (oldest) {
+          slot = oldest.slot;
+          if (slot.mesh.parent) this.scene.remove(slot.mesh);
+          slot.active = false;
+        } else {
+          slot = pool[0];
+        }
+      }
+    }
+    slot.active = true;
+    slot.mesh.geometry = small ? this._particleGeoSmall : this._particleGeo;
+    slot.mesh.material.color.setHex(color);
+    slot.mesh.material.opacity = 0.95;
+    slot.mesh.visible = true;
+    if (!slot.mesh.parent) this.scene.add(slot.mesh);
+    return slot;
+  };
+
 StrikeArenaGame.prototype._spawnParticles = function (pos, color, count, speed) {
-    const geo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
     for (let i = 0; i < count; i++) {
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
-      const mesh = new THREE.Mesh(geo, mat);
+      const slot = this._acquireParticle(color, count > 20);
+      const mesh = slot.mesh;
       mesh.position.copy(pos);
       const vel = new THREE.Vector3(
         (Math.random() - 0.5) * speed * 2,
         Math.random() * speed * 1.1 + 0.8,
         (Math.random() - 0.5) * speed * 2
       );
-      this.scene.add(mesh);
-      this.particles.push({ mesh, vel, life: 0.35 + Math.random() * 0.35, maxLife: 0.7 });
+      const life = 0.35 + Math.random() * 0.35;
+      this.particles.push({ mesh, vel, life, maxLife: 0.7, pooled: true, slot });
     }
+  };
+
+// Casse un objet destructible (caisse en bois, baril…) : débris du pool,
+// retrait du collider et du raycast, butin éventuel.
+StrikeArenaGame.prototype._breakObject = function (mesh, point) {
+    if (!mesh || mesh.userData.broken) return false;
+    mesh.userData.broken = true;
+    const pos = point ? point.clone() : mesh.getWorldPosition(new THREE.Vector3());
+    const kind = mesh.userData.breakable;
+    const color = kind === 'barrel' ? 0x9e3226 : 0x9c7244;
+    this._spawnParticles(pos, color, 16, 5.2);
+    this._spawnParticles(pos, 0x3a2a18, 8, 3.0);
+    if (mesh.parent) mesh.parent.remove(mesh);
+    const idx = this.map.shootMeshes.indexOf(mesh);
+    if (idx >= 0) this.map.shootMeshes.splice(idx, 1);
+    const col = mesh.userData.collider;
+    if (col) {
+      const ci = this.map.colliders.indexOf(col);
+      if (ci >= 0) this.map.colliders.splice(ci, 1);
+      this.map.rebuildColliderGrid();
+    }
+    if (kind === 'crate' && Math.random() < 0.55) {
+      this._spawnAmmoLoot(pos.clone());
+    }
+    this.audio.playMetalImpact?.({ pos, ...this._getListenerInfo() });
+    return true;
   };
 
 // Vitre cassée : retirée du décor et du raycast, avec éclats animés + son
@@ -484,6 +625,25 @@ StrikeArenaGame.prototype._showBanner = function (title, sub, duration = 2.6) {
     this.bannerTimer = duration;
   };
 
+// Confirmation d'élimination bien visible au centre de l'écran (style Warzone)
+StrikeArenaGame.prototype._showKillConfirm = function (victim, weapon, isHead, xp) {
+    const el = $('kill-confirm');
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.classList.toggle('headshot', !!isHead);
+    const title = $('kc-title');
+    if (title) title.textContent = isHead ? tr('ÉLIMINATION — TÊTE') : tr('ENNEMI ÉLIMINÉ');
+    const sub = $('kc-sub');
+    if (sub) sub.textContent = `${victim?.name || 'Adversaire'} • ${weapon?.name || 'Arme'}`;
+    const xpEl = $('kc-xp');
+    if (xpEl) xpEl.textContent = xp ? `+${xp} XP` : '';
+    // Relance l'animation d'apparition
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    this.killConfirmTimer = 2.1;
+};
+
 StrikeArenaGame.prototype._addKillFeed = function (killer, victim, weaponName, isHead) {
     const kf = $('killfeed');
     const div = document.createElement('div');
@@ -507,12 +667,15 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
     // Carrière : éliminations du joueur et morts
     if (this.profile) {
       if (killer && killer.isPlayer && victim !== killer) {
+        if (this.matchStats && isHead) this.matchStats.headshots++;
         this.profile.recordKill(!!isHead);
-        this._awardProgress(isHead ? 18 : 12, isHead ? 40 : 25);
+        const xpGain = isHead ? 40 : 25;
+        this._awardProgress(isHead ? 18 : 12, xpGain);
         // XP d'arme : fait monter le niveau de l'arme utilisée (débloque les accessoires)
-        if (WEAPONS[this.player.activeId]) this.profile.addWeaponXp(this.player.activeId, isHead ? 40 : 25);
+        if (WEAPONS[this.player.activeId]) this.profile.addWeaponXp(this.player.activeId, xpGain);
         // Retour visuel au-dessus de la victime, façon Warzone
-        this._spawnFloatingText(victim.pos, `+${isHead ? 40 : 25} XP`, '#ffd75e', { yOffset: 2.5, life: 1.25, scale: 1.15 });
+        this._spawnFloatingText(victim.pos, `+${xpGain} XP`, '#ffd75e', { yOffset: 2.5, life: 1.25, scale: 1.15 });
+        this._showKillConfirm(victim, weapon, isHead, xpGain);
       }
       if (victim.isPlayer) this.profile.recordDeath();
     }
@@ -531,8 +694,24 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       this.announcer.say('Ennemi éliminé.', { key: 'kill', cooldown: 1200 });
     }
 
+    // Capture de drapeau : le porteur lâche le drapeau à sa mort
+    if (this.mode === 'ctf' && victim.carryingFlag) this._dropFlag(victim);
+
+    // Match à mort 4v4 : score d'équipe + réapparition
+    if (this.mode === 'dm' && killer && killer !== victim && (killer.team === 'CT' || killer.team === 'T')) {
+      this.score[killer.team] = (this.score[killer.team] || 0) + 1;
+      if (this.score[killer.team] >= this.matchTarget) {
+        this._finishMatch();
+        return;
+      }
+    }
+    if ((this.mode === 'dm' || this.mode === 'ctf') && !victim.isPlayer) {
+      this._respawnQueue ||= [];
+      this._respawnQueue.push({ actor: victim, timer: 3.0 });
+    }
+
     // Si le porteur de C4 meurt avant la pose, la bombe tombe au sol ! (mode tactique legacy uniquement)
-    if (!this._isBRMode() && victim.team === 'T' && !this.bombState.planted) {
+    if (!this._isBRMode() && this.mode === 'tac' && victim.team === 'T' && !this.bombState.planted) {
       const anyTHasBomb = this.allActors.some((a) => a.team === 'T' && a.alive && a.hasBomb);
       if (!anyTHasBomb && !this.bombState.dropped) {
         this.bombState.dropped = true;
@@ -550,10 +729,13 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       }
       this._spawnAmmoLoot(victim.pos.clone().add(new THREE.Vector3(
         (Math.random() - 0.5) * 1.6, 0, (Math.random() - 0.5) * 1.6
-      )));
+      )), vw?.ammoType || null);
     }
 
     if (victim.isPlayer) {
+      this.player.downed = false;
+      this.player.downedTimer = 0;
+      $('downed-hud')?.classList.add('hidden');
       this.audio.playPlayerDeath();
       this.viewModel.setVisible(false);
       this.player.scoped = false;
@@ -562,6 +744,15 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       this.damageVignette = 0; // Reset visual damage effect
       $('scope-overlay').classList.add('hidden');
       $('crosshair').classList.add('hidden');
+
+      // Match à mort / Capture de drapeau : réapparition après 3 secondes
+      if (this.mode === 'dm' || this.mode === 'ctf') {
+        this._respawnQueue ||= [];
+        this._respawnQueue.push({ actor: p, timer: 3.0 });
+        this._showBanner('ÉLIMINÉ', 'Réapparition dans 3 secondes…', 2.2);
+        this._updateHUD();
+        return;
+      }
 
       // Killcam (Battle Royale / Duo) : bref point de vue du tueur avant la fin
       // de partie ou le passage au spectateur.
@@ -580,7 +771,7 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
         this._showBanner('KILLCAM', `Éliminé par ${killer.name}`, 2.4);
       } else if (this.mode === 'duo') {
         // Duo : si le coéquipier est encore en vie, on le suit en spectateur
-        const mate = this.bots.find((b) => b.alive && b.squadId === this.player.squadId);
+        const mate = this.bots.find((b) => b.alive && !b.downed && b.squadId === this.player.squadId);
         this.killCamMode = false;
         this.spectateBot = mate || null;
         if (mate) {
@@ -653,8 +844,9 @@ StrikeArenaGame.prototype._disposeKillCamCorpse = function () {
 // Récompenses de carrière : crédits et XP du profil persistant
 StrikeArenaGame.prototype._awardProgress = function (coins, xp) {
     if (!this.profile) return;
+    const mult = this.activeBoosts?.xp2 ? 2 : 1;
     this.profile.addCoins(coins);
-    this.profile.addXp(xp);
+    this.profile.addXp(Math.round(xp * mult));
     if (this._refreshLobbyHeader) this._refreshLobbyHeader();
 };
 
@@ -681,8 +873,46 @@ StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, is
       this.gamepad.rumble(135, 0.35, 0.78);
     }
 
+    if (p.hp <= 0 && this.activeBoosts?.secondLife && !p.secondLifeUsed) {
+      // Boost « seconde vie » : le joueur se relève une fois avec 50 PV
+      p.secondLifeUsed = true;
+      this.profile?.consumeBoost?.('secondLife');
+      this.activeBoosts.secondLife = false;
+      p.hp = 50;
+      p.armor = 0;
+      p.timeSinceDamage = 0;
+      this._showBanner('SECONDE VIE', 'Boost consommé — vous vous relevez !', 2.2);
+      this.audio.playRevive?.();
+      this._updateHUD();
+      return;
+    }
+    // Battle Royale / Duo : le joueur tombe à terre (agonie 10 s) avant d'être éliminé.
+    // Une élimination à la tête est immédiate.
+    if (p.hp <= 0 && this._isBRMode() && !p.downed && !isHead) {
+      p.downed = true;
+      p.downedTimer = 10;
+      p.downedBy = { attacker, weapon };
+      p.hp = 0;
+      p.armor = 0;
+      p.ads = false;
+      p.scoped = false;
+      p.reloadTimer = 0;
+      p.slideTimer = 0;
+      p.tacSprintActive = false;
+      p.suicideHold = 0;
+      this.aimHeld = false;
+      this.mouseDown = false;
+      $('scope-overlay').classList.add('hidden');
+      $('crosshair').classList.add('hidden');
+      this.viewModel.setVisible(false);
+      this.audio.playDowned?.();
+      this._showBanner('À TERRE', '10 secondes avant l’élimination — rampez vers un allié', 2.4);
+      this._updateHUD();
+      return;
+    }
     if (p.hp <= 0) {
       p.alive = false;
+      p.downed = false;
       p.deaths++;
       p.hasBomb = false;
       p.armor = 0;
@@ -701,6 +931,23 @@ StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, is
     this._updateHUD();
   };
 
+// Fin de l'agonie du joueur (hémorragie ou suicide volontaire)
+StrikeArenaGame.prototype._finishDowned = function (suicide = false) {
+    const p = this.player;
+    if (!p.alive || !p.downed) return;
+    p.downed = false;
+    p.downedTimer = 0;
+    p.alive = false;
+    p.deaths++;
+    p.hasBomb = false;
+    p.armor = 0;
+    p.hasHelmet = false;
+    const by = p.downedBy || {};
+    const weapon = suicide ? { name: 'Abandon', killReward: 0 } : (by.weapon || { name: 'Hémorragie', killReward: 0 });
+    const attacker = suicide ? null : (by.attacker || null);
+    this._onKill(attacker, p, weapon, false);
+};
+
 StrikeArenaGame.prototype._getListenerInfo = function () {
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
     right.y = 0;
@@ -712,9 +959,27 @@ StrikeArenaGame.prototype._getListenerInfo = function () {
     return { listenerPos: this.camera.position, listenerRight: right };
   };
 
-  // Contexte exposé aux bots
+  // Contexte exposé aux bots (créé une seule fois puis rafraîchi : zéro
+  // allocation par frame dans la boucle de jeu).
 StrikeArenaGame.prototype._botContext = function () {
-    return {
+    if (this._botCtx) {
+      const c = this._botCtx;
+      c.phase = this.phase;
+      c.mode = this.mode;
+      c.playerPos = this.player.pos;
+      c.playerSquadId = this.player.squadId;
+      c.poiNodes = this.map.poiNodes;
+      c.bombState = this.bombState;
+      c.roundSiteTarget = this.roundSiteTarget;
+      c.zone = this.zone;
+      c.lootPickups = this.lootPickups;
+      c.calmActive = (this.mode === 'br' || this.mode === 'duo') && this.brCalmTimer > 0;
+      c.downedAllies = this.allActors;
+      c.ctf = this.ctf;
+      c.playerDowned = !!this.player.downed;
+      return c;
+    }
+    const ctx = {
       phase: this.phase,
       mode: this.mode,
       playerPos: this.player.pos,
@@ -724,8 +989,12 @@ StrikeArenaGame.prototype._botContext = function () {
       roundSiteTarget: this.roundSiteTarget,
       zone: this.zone,
       lootPickups: this.lootPickups,
+      ctf: this.ctf,
+      playerDowned: !!this.player.downed,
       // Trêve de largage en Battle Royale : les bots en profitent pour s'équiper
       calmActive: (this.mode === 'br' || this.mode === 'duo') && this.brCalmTimer > 0,
+      pickupFlag: (bot) => this._pickupFlag(bot),
+      captureFlag: (bot) => this._captureFlag(bot),
       consumeLoot: (l) => this._consumeLootPickup(l),
       openCrate: (bot, crate) => this._openLootCrate(crate, bot.pos),
       // Pass calling bot as second argument to getEnemies, allowing self-exclusion
@@ -745,9 +1014,20 @@ StrikeArenaGame.prototype._botContext = function () {
         const surf = zone !== 'Sable II' ? 'stone' : 'sand';
         this.audio.playFootstep(surf, { pos: bot.pos, ...listener });
       },
+      playBotReload: (bot, w) => {
+        const listener = this._getListenerInfo();
+        this.audio.playReload(w.category, { pos: bot.pos, ...listener });
+      },
       playParachuteOpened: (bot) => {
         const listener = this._getListenerInfo();
         this.audio.playParachuteOpened({ pos: bot.pos, ...listener });
+      },
+      onBotBleedOut: (bot) => {
+        this._onKill(null, bot, { name: 'Hémorragie', killReward: 0 }, false);
+      },
+      onBotRevived: (bot, reviver) => {
+        this.audio.playRevive?.();
+        if (reviver?.isPlayer) this._showBanner('COÉQUIPIER RÉANIMÉ', `${bot.name} est de retour !`, 1.8);
       },
       handleBotShot: (bot, w, origin, dir) => {
         const listener = this._getListenerInfo();
@@ -760,30 +1040,26 @@ StrikeArenaGame.prototype._botContext = function () {
         let isHeadHit = false;
 
         for (const a of this.allActors) {
-          if (!a.alive) continue;
+          if (!a.alive || a.downed) continue;
           if (a.id === bot.id) continue; // Not self
           if (this._isAllyActor(a, bot)) continue; // Not ally / squadmate
-          const center = a.isPlayer
-            ? new THREE.Vector3(a.pos.x, a.pos.y + 1.05, a.pos.z)
-            : new THREE.Vector3(a.pos.x, a.pos.y + 1.05, a.pos.z);
-          const toA = center.sub(origin);
+          const toA = this._tmpShotA.set(a.pos.x - origin.x, a.pos.y + 1.05 - origin.y, a.pos.z - origin.z);
           const proj = toA.dot(dir);
           if (proj < 0 || proj > closestDist) continue;
-          const perp = toA.clone().addScaledVector(dir, -proj).length();
+          const perp = toA.addScaledVector(dir, -proj).length();
           // Un joueur qui se déplace est plus dur à toucher (les bots ne mènent pas leur tir)
           const evade = a.isPlayer ? Math.max(0.55, 1 - (this._playerSpeed || 0) * 0.055) : 1;
           if (perp < 0.48 * evade) {
             closestDist = proj;
             closestActor = a;
-            const headPos = new THREE.Vector3(a.pos.x, a.pos.y + 1.54, a.pos.z);
-            const hTo = headPos.sub(origin);
+            const hTo = this._tmpShotB.set(a.pos.x - origin.x, a.pos.y + 1.54 - origin.y, a.pos.z - origin.z);
             const hProj = hTo.dot(dir);
             isHeadHit = hTo.addScaledVector(dir, -hProj).length() < 0.24;
           }
         }
 
-        const endPt = origin.clone().addScaledVector(dir, closestDist);
-        this._spawnTracer(origin.clone().add(new THREE.Vector3(0, -0.18, 0)), endPt, 0xffd07a);
+        const endPt = this._tmpShotC.copy(origin).addScaledVector(dir, closestDist);
+        this._spawnTracer(this._tmpShotD.copy(origin).add(this._tracerOffset), endPt, 0xffd07a);
 
         if (closestActor) {
           // Les bots s'entretuent moins vite qu'ils ne blessent le joueur
@@ -798,6 +1074,13 @@ StrikeArenaGame.prototype._botContext = function () {
         }
       },
     };
+    this._tmpShotA = new THREE.Vector3();
+    this._tmpShotB = new THREE.Vector3();
+    this._tmpShotC = new THREE.Vector3();
+    this._tmpShotD = new THREE.Vector3();
+    this._tracerOffset = new THREE.Vector3(0, -0.18, 0);
+    this._botCtx = ctx;
+    return ctx;
   };
 
 // Texte flottant au-dessus des ennemis (dégâts, XP) façon Warzone
@@ -878,8 +1161,13 @@ StrikeArenaGame.prototype._updateFX = function (dt) {
       }
       p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
       if (p.life <= 0) {
-        this.scene.remove(p.mesh);
-        p.mesh.material?.dispose();
+        if (p.pooled) {
+          p.mesh.visible = false;
+          if (p.slot) p.slot.active = false;
+        } else {
+          this.scene.remove(p.mesh);
+          p.mesh.material?.dispose();
+        }
         this.particles.splice(i, 1);
       }
     }
@@ -937,6 +1225,36 @@ StrikeArenaGame.prototype._updateFX = function (dt) {
       if (g.timer <= 0) {
         this._detonateGrenade(g);
         this.grenades.splice(i, 1);
+      }
+    }
+
+    // Mines de proximité : armement, bip de détection, déclenchement
+    for (let i = this.mines.length - 1; i >= 0; i--) {
+      const m = this.mines[i];
+      if (m.armTimer > 0) {
+        m.armTimer -= dt;
+        m.led.material.color.setHex(Math.sin(performance.now() * 0.02) > 0 ? 0xff3b30 : 0x551111);
+        continue;
+      }
+      m.led.material.color.setHex(0x33ff66);
+      let nearest = Infinity;
+      for (const a of this.allActors) {
+        if (!a.alive || a.downed) continue;
+        if (a === m.owner || this._isAllyActor(a, m.owner)) continue;
+        const d = Math.hypot(a.pos.x - m.pos.x, a.pos.z - m.pos.z);
+        if (Math.abs(a.pos.y - m.pos.y) > 2.0) continue;
+        if (d < nearest) nearest = d;
+      }
+      if (nearest < 5.5) {
+        m.beepTimer -= dt;
+        if (m.beepTimer <= 0) {
+          m.beepTimer = nearest < m.triggerRadius ? 0.16 : 0.55;
+          this.audio.playMineBeep?.(nearest < m.triggerRadius);
+        }
+      }
+      if (nearest < m.triggerRadius) {
+        this._detonateMine(m);
+        this.mines.splice(i, 1);
       }
     }
   };

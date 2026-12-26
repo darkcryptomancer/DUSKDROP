@@ -464,6 +464,12 @@ body {
   cursor: pointer;
 }
 
+.gp-focus {
+  outline: 2px solid #c3d94e !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(195, 217, 78, 0.22), 0 0 18px rgba(195, 217, 78, 0.35) !important;
+}
+
 .buy-item.gp-focus {
   outline: 2px solid var(--t);
   outline-offset: 2px;
@@ -542,6 +548,74 @@ body {
   font-size: 13px;
   color: #cbd5e1;
   letter-spacing: 0.05em;
+}
+
+/* Confirmation d'élimination au centre de l'écran */
+.kill-confirm {
+  position: fixed;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 26px 10px 18px;
+  background: linear-gradient(90deg, rgba(120, 18, 18, 0.92), rgba(20, 12, 12, 0.88) 70%, rgba(20, 12, 12, 0.55));
+  border: 1px solid rgba(255, 110, 90, 0.75);
+  border-left: 5px solid #ff5a4a;
+  border-radius: 6px;
+  box-shadow: 0 0 28px rgba(255, 70, 50, 0.35), 0 6px 22px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: kc-pop 0.22s ease-out;
+  z-index: 30;
+}
+
+.kill-confirm.headshot {
+  border-color: rgba(255, 205, 80, 0.9);
+  border-left-color: #ffd75e;
+  background: linear-gradient(90deg, rgba(130, 70, 12, 0.94), rgba(24, 16, 8, 0.9) 70%, rgba(24, 16, 8, 0.55));
+  box-shadow: 0 0 30px rgba(255, 190, 60, 0.4), 0 6px 22px rgba(0, 0, 0, 0.5);
+}
+
+.kill-confirm .kc-skull {
+  font-size: 34px;
+  line-height: 1;
+  color: #ffd7d0;
+  text-shadow: 0 0 12px rgba(255, 90, 60, 0.9);
+}
+
+.kill-confirm.headshot .kc-skull {
+  color: #ffe9a8;
+  text-shadow: 0 0 14px rgba(255, 200, 60, 0.95);
+}
+
+.kill-confirm .kc-title {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-transform: uppercase;
+}
+
+.kill-confirm .kc-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #e6d7d2;
+  letter-spacing: 0.04em;
+}
+
+.kill-confirm .kc-xp {
+  margin-left: 10px;
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffd75e;
+  white-space: nowrap;
+}
+
+@keyframes kc-pop {
+  0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0; }
+  70% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
 
 /* Action prompt */
@@ -2309,3 +2383,161 @@ body {
 }
 
 .wz-range-foot { display: flex; gap: 14px; align-items: center; }
+
+/* =========================================================================
+   Réticules achetables (data-reticle sur #crosshair)
+   ========================================================================= */
+#crosshair[data-reticle="dot"] .ch-line { display: none; }
+#crosshair[data-reticle="dot"] .ch-dot { width: 5px; height: 5px; left: -2.5px; top: -2.5px; border-radius: 50%; background: #ff4a4a; box-shadow: 0 0 4px #000, 0 0 6px rgba(255,60,60,0.8); }
+
+#crosshair[data-reticle="cross"] .ch-line { background: #e8ffb0; }
+#crosshair[data-reticle="cross"] .ch-top, #crosshair[data-reticle="cross"] .ch-bottom { height: 12px; width: 1.5px; }
+#crosshair[data-reticle="cross"] .ch-left, #crosshair[data-reticle="cross"] .ch-right { width: 12px; height: 1.5px; }
+#crosshair[data-reticle="cross"] .ch-dot { display: none; }
+
+#crosshair[data-reticle="circle"] .ch-line { display: none; }
+#crosshair[data-reticle="circle"]::before {
+  content: ''; position: absolute; width: 34px; height: 34px; left: -17px; top: -17px;
+  border: 2px solid #e8ffb0; border-radius: 50%; box-shadow: 0 0 3px #000, inset 0 0 3px #000;
+}
+#crosshair[data-reticle="circle"] .ch-dot { width: 3px; height: 3px; left: -1.5px; top: -1.5px; border-radius: 50%; background: #e8ffb0; }
+
+#crosshair[data-reticle="chevron"] .ch-line { display: none; }
+#crosshair[data-reticle="chevron"]::before {
+  content: ''; position: absolute; width: 18px; height: 18px; left: -9px; top: -4px;
+  border-left: 2.5px solid #ffd75e; border-top: 2.5px solid #ffd75e;
+  transform: rotate(45deg); box-shadow: 0 0 3px #000;
+}
+#crosshair[data-reticle="chevron"] .ch-dot { width: 3px; height: 3px; left: -1.5px; top: 6px; border-radius: 50%; background: #ffd75e; }
+
+#crosshair[data-reticle="holo"] .ch-line { display: none; }
+#crosshair[data-reticle="holo"]::before {
+  content: ''; position: absolute; width: 40px; height: 40px; left: -20px; top: -20px;
+  border: 2px solid rgba(126, 231, 135, 0.9); border-radius: 50%;
+  box-shadow: 0 0 8px rgba(126,231,135,0.6), inset 0 0 8px rgba(126,231,135,0.35);
+}
+#crosshair[data-reticle="holo"]::after {
+  content: ''; position: absolute; width: 18px; height: 18px; left: -9px; top: -9px;
+  border: 1.5px solid rgba(126, 231, 135, 0.8); border-radius: 50%;
+}
+#crosshair[data-reticle="holo"] .ch-dot { width: 4px; height: 4px; left: -2px; top: -2px; border-radius: 50%; background: #7ee787; box-shadow: 0 0 6px #7ee787; }
+
+/* =========================================================================
+   Boutique : loadout, bibliothèque de skins, descriptions
+   ========================================================================= */
+.wz-loadout { display: flex; flex-direction: column; gap: 12px; }
+.wz-loadout-row { display: flex; flex-wrap: wrap; gap: 14px; }
+.wz-loadout-row label { display: flex; flex-direction: column; gap: 5px; font-size: 11px; letter-spacing: 0.06em; color: #9fb0a6; text-transform: uppercase; }
+.wz-loadout-shop { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.wz-loadout-col { display: flex; flex-direction: column; gap: 5px; }
+.wz-loadout-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 4px; font-size: 12px; }
+.wz-loadout-item.owned { border-color: rgba(195,217,78,0.3); }
+.wz-loadout-name { flex: 1; font-weight: 700; }
+.wz-loadout-ammo { font-size: 10px; color: #8fa39a; }
+.wz-item-desc { font-size: 11px; color: #9fb0a6; line-height: 1.35; margin: 3px 0 5px; }
+.wz-lib-btn { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(8,12,10,0.72); color: #cbd5e1; font-size: 16px; cursor: pointer; z-index: 2; }
+.wz-lib-btn.active { color: #ffd75e; border-color: #ffd75e; box-shadow: 0 0 10px rgba(255,215,94,0.4); }
+.wz-item-art { position: relative; }
+
+.ammo-type { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; margin-left: 6px; opacity: 0.9; }
+
+/* État à terre (agonie) */
+.downed-hud {
+  position: fixed;
+  top: 58%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  padding: 12px 28px;
+  background: rgba(40, 8, 8, 0.82);
+  border: 1px solid rgba(255, 90, 70, 0.7);
+  border-radius: 6px;
+  box-shadow: 0 0 26px rgba(255, 60, 40, 0.35);
+  z-index: 25;
+  pointer-events: none;
+}
+.downed-hud .dh-title { font-size: 22px; font-weight: 900; letter-spacing: 0.14em; color: #ff6b5a; }
+.downed-hud .dh-timer { margin-top: 4px; font-size: 14px; color: #ffd7d0; font-weight: 700; }
+.downed-hud .dh-hint { margin-top: 6px; font-size: 12px; color: #cbd5e1; }
+
+/* =========================================================================
+   Écran de fin de mission dynamique (façon Warzone)
+   ========================================================================= */
+.match-end-card { max-width: 760px; width: min(92vw, 760px); }
+.me-top1 {
+  display: inline-block; margin-bottom: 8px; padding: 6px 22px;
+  font-size: 22px; font-weight: 900; letter-spacing: 0.16em;
+  color: #1a1406; background: linear-gradient(90deg, #ffd75e, #ffb347);
+  border-radius: 4px; box-shadow: 0 0 26px rgba(255, 200, 70, 0.55);
+  animation: top1-pulse 1.4s ease-in-out infinite;
+}
+@keyframes top1-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(255, 200, 70, 0.45); }
+  50% { transform: scale(1.05); box-shadow: 0 0 36px rgba(255, 200, 70, 0.8); }
+}
+.me-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  margin: 14px 0 10px; text-align: left;
+}
+.me-stat {
+  background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 5px; padding: 8px 10px;
+}
+.me-stat.gold { border-color: rgba(255, 215, 94, 0.45); background: rgba(255, 215, 94, 0.08); }
+.me-stat-val { font-size: 20px; font-weight: 900; color: #f2f6f0; }
+.me-stat.gold .me-stat-val { color: #ffd75e; }
+.me-stat-label { font-size: 10px; letter-spacing: 0.08em; color: #93a39a; margin-top: 2px; }
+.me-result { grid-column: 1 / -1; font-size: 12px; color: #cbd5e1; text-align: center; padding-top: 2px; }
+.me-rewards { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
+.me-reward {
+  display: flex; align-items: center; gap: 10px; padding: 8px 16px;
+  background: rgba(195, 217, 78, 0.08); border: 1px solid rgba(195, 217, 78, 0.3);
+  border-radius: 5px; text-align: left;
+}
+.me-reward-ico { font-size: 22px; }
+.me-reward b { display: block; font-size: 16px; color: #eaf2c8; }
+.me-reward small { font-size: 10px; color: #93a39a; letter-spacing: 0.05em; }
+.me-progress { display: flex; flex-direction: column; gap: 5px; margin: 8px 0 4px; text-align: left; }
+.me-unlock {
+  font-size: 12px; color: #d7e6b0; background: rgba(195, 217, 78, 0.08);
+  border-left: 3px solid #c3d94e; padding: 5px 10px; border-radius: 3px;
+}
+.me-weapon-xp { font-size: 11px; color: #9fb0a6; padding: 2px 4px; }
+
+/* Jauge de course tactique temporaire */
+.tac-stamina {
+  position: fixed;
+  bottom: 118px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 210px;
+  padding: 4px 8px 6px;
+  background: rgba(10, 14, 19, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  z-index: 9;
+}
+.tac-stamina .ts-label { display: block; font-size: 9px; letter-spacing: 0.12em; color: #9fb0a6; margin-bottom: 3px; text-align: center; }
+.tac-stamina .ts-bar { height: 5px; background: rgba(255, 255, 255, 0.14); border-radius: 3px; overflow: hidden; }
+.tac-stamina .ts-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #5ca9e6, #c3d94e); transition: width 0.08s linear; }
+.tac-stamina.exhausted .ts-fill { background: linear-gradient(90deg, #b23a32, #ff7a5a); }
+
+/* Profil : portrait du personnage équipé */
+.wz-profile { grid-template-columns: 420px 1fr; }
+.wz-profile-main { display: flex; gap: 14px; align-items: flex-start; }
+.wz-profile-character {
+  flex: 0 0 150px;
+  height: 220px;
+  background-color: rgba(255, 255, 255, 0.035);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  border: 1px solid var(--wz-line);
+  border-bottom: 3px solid var(--wz-accent);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  display: grid;
+  place-items: center;
+}
+.wz-profile-char-fallback { font-size: 54px; color: var(--wz-accent); opacity: 0.7; }
+.wz-profile-info { flex: 1; min-width: 0; }
+.wz-avatar { background-size: cover; background-position: center 20%; }

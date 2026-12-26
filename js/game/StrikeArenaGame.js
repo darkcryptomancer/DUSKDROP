@@ -57,6 +57,7 @@ export class StrikeArenaGame {
     this.bulletHoles = [];
     this.floatingTexts = []; // nombres de dégâts / XP au-dessus des ennemis
     this.grenades = [];
+    this.mines = [];
     this.shellCasings = [];
     this.keys = new Set();
     this.mouseDown = false;
@@ -108,6 +109,26 @@ export class StrikeArenaGame {
   }
 }
 
+  // Change de carte (menu principal) : reconstruit la scène avec le preset choisi
+  StrikeArenaGame.prototype._setMap = function (mapId) {
+    if (!this.textures || !this.models) return;
+    const old = this.map;
+    if (old) {
+      this.scene.remove(old.group);
+      for (const o of old._sceneObjects || []) this.scene.remove(o);
+    }
+    this.mapId = mapId || 'sable';
+    this.map = new TacticalMap(this.scene, this.textures, this.models, this.mapId);
+    this._botCtx = null;
+    this._clearLoot?.();
+    this._clearTempFX?.();
+    this._clearBots?.();
+    this.allActors = [this.player];
+    if (this.playerShadow) this.playerShadow.visible = false;
+    if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
+    this._showLobbyTab?.(this._lobbyTab || 'play');
+  };
+
   // Helpers
   StrikeArenaGame.prototype._isBRMode = function (mode = this.mode) {
     return mode === 'br' || mode === 'duo';
@@ -156,12 +177,18 @@ StrikeArenaGame.prototype._boot = async function () {
 
     this.viewModel.applyLoadedModels(this.models);
     this._applyEquippedCosmetics();
+    // Les vignettes 3D peuvent maintenant être rendues avec les vrais modèles
+    this._itemArtCache?.clear?.();
+    this._refreshLobbyHeader?.();
 
-    this.map = new TacticalMap(this.scene, this.textures, this.models);
+    this.map = new TacticalMap(this.scene, this.textures, this.models, this.mapId || 'sable');
 
     // Caméra de menu panoramique
     this.camera.position.set(22, 16, 20);
     this.camera.lookAt(0, 1.5, -14);
+    // Précompilation des shaders (bake statique + shadow map) pour éviter les
+    // micro-freezes au premier affichage de la carte.
+    try { this.renderer.compile(this.scene, this.camera); } catch { /* optionnel */ }
 
     // Préchargement audio sans bloquer si navigateur suspend AudioContext
     const audioPromise = this.audio.preload((p, msg) => {
@@ -220,12 +247,22 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       tacSprintActive: false,
       tacSprintStamina: GAME_CONFIG.tacSprintDuration,
       tacSprintSource: null,
+      tacSprintExhausted: false,
+      slideTimer: 0,
+      slideVX: 0,
+      slideVZ: 0,
+      downed: false,
+      downedTimer: 0,
+      suicideHold: 0,
+      reviveProgress: 0,
+      secondLifeUsed: false,
       primaryId: null,
       pistolId: 'usp',
       activeId: 'usp',
       lastId: 'knife',
       heCount: 0,
       flashCount: 0,
+      mineCount: 0,
       ammo: {
         usp: { mag: WEAPONS.usp.magSize, res: WEAPONS.usp.reserveAmmo },
       },
@@ -337,6 +374,7 @@ StrikeArenaGame.prototype._loop = function (now) {
       } else {
         this._updateTimers(dt);
         this._updatePlayer(dt);
+        this.map?.updateDoors?.(this.player.pos, dt);
         if (this.map?.updateShadowFocus && this.map.updateShadowFocus(this.player.pos)) {
           this.renderer.shadowMap.needsUpdate = true;
         }
@@ -374,11 +412,17 @@ StrikeArenaGame.prototype._loop = function (now) {
     } else {
       this.audio.stopTacSprintLoop();
       this.audio.stopWindLoop();
-      this._handleGamepadMenus(dt);
+      if (this.victoryScene) {
+        this._updateVictoryScene(dt);
+        this._updateFX(dt);
+      } else {
+        this._handleGamepadMenus(dt);
+      }
     }
 
     // En pause / fin de match, le dernier rendu reste affiché : inutile de redessiner.
-    if (this.screen !== 'paused' && this.screen !== 'end') {
+    // Exception : l'animation de victoire (top 1) continue d'être rendue.
+    if (this.screen !== 'paused' && (this.screen !== 'end' || this.victoryScene)) {
       this._adaptResolution(dt);
       this.renderer.render(this.scene, this.camera);
     }

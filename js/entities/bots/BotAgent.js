@@ -80,6 +80,24 @@ export class BotAgent {
     this.holdYaw = 0;
     this.lastPos = new THREE.Vector3();
     this.lastLastPos = new THREE.Vector3();
+    // Glissade, course tactique, couverture et état à terre
+    this.slideTimer = 0;
+    this.slideVX = 0;
+    this.slideVZ = 0;
+    this.slideCooldown = 0;
+    this.tacSprintTimer = 0;
+    this.tacSprintCooldown = 0;
+    this.tacSprintActive = false;
+    this.coverTimer = 0;
+    this.coverCooldown = 0;
+    this.coverPos = null;
+    this.fleeing = false;
+    this.avoidDirX = 0;
+    this.avoidDirZ = 0;
+    this.downed = false;
+    this.downedTimer = 0;
+    this.reviveProgress = 0;
+    this.reviveCooldown = 0;
 
     this._buildMesh(textures, models, modelAnimations);
     this._buildNameplate();
@@ -151,6 +169,21 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.deathTimer = 0;
     this.lastKnownEnemyPos = null;
     this.chaseTimer = 0;
+    this.slideTimer = 0;
+    this.slideCooldown = 0;
+    this.tacSprintTimer = 0;
+    this.tacSprintCooldown = 0;
+    this.tacSprintActive = false;
+    this.coverTimer = 0;
+    this.coverCooldown = 0;
+    this.coverPos = null;
+    this.fleeing = false;
+    this.downed = false;
+    this.downedTimer = 0;
+    this.reviveProgress = 0;
+    this.reviveCooldown = 0;
+    this.group.scale.set(1, 1, 1);
+    this.group.rotation.set(0, this.yaw, 0);
 
     const w = WEAPONS[this.weaponId] || WEAPONS.usp;
     this.mag = w.magSize;
@@ -230,6 +263,19 @@ BotAgent.prototype.takeDamage = function (amount, isHeadshot) {
     if (this.matUniform) this.matUniform.emissive.setHex(0x661111);
     for (const m of this.tintMaterials) m.emissive.setHex(0x661111);
     if (this.hp <= 0) {
+      // Battle Royale / Duo : le bot tombe à terre (agonie 10 s) avant de mourir.
+      // Une élimination à la tête est immédiate.
+      if (this.team === 'BR' && !this.downed && !isHeadshot) {
+        this.downed = true;
+        this.downedTimer = 10;
+        this.reviveProgress = 0;
+        this.hp = 0;
+        this.slideTimer = 0;
+        this.tacSprintActive = false;
+        this.enemyTarget = null;
+        this._detectedEnemy = null;
+        return false;
+      }
       this.die();
       return true;
     }
@@ -238,14 +284,32 @@ BotAgent.prototype.takeDamage = function (amount, isHeadshot) {
     return false;
   };
 
+// Réanime un bot à terre (coéquipier Duo)
+BotAgent.prototype.revive = function (hp = 50) {
+    if (!this.alive || !this.downed) return false;
+    this.downed = false;
+    this.downedTimer = 0;
+    this.reviveProgress = 0;
+    this.hp = Math.min(this.maxHp, hp);
+    this.timeSinceDamage = 0;
+    this.armor = 0;
+    this.suppressed = 0;
+    this._playAnim?.('Idle');
+    return true;
+  };
+
 BotAgent.prototype.die = function () {
     this.alive = false;
+    this.downed = false;
+    this.downedTimer = 0;
     if (this.nameplate) this.nameplate.visible = false;
+    if (this.allyMarker) this.allyMarker.visible = false;
     this.deaths++;
     this.hasBomb = false;
     this.armor = 0;
     this.hasHelmet = false;
     if (this.c4Pack) this.c4Pack.visible = false;
+    if (this.canopy) this.canopy.visible = false;
     if (this.characterModel) {
       // L'arme du bot est lâchée au sol : on la masque sur le corps
       this.characterModel.traverse((child) => {
@@ -257,7 +321,8 @@ BotAgent.prototype.die = function () {
     if (this.actions.Death) this._playAnim('Death', true);
   };
 
-BotAgent.prototype.getEyePos = function () {
+BotAgent.prototype.getEyePos = function (out = null) {
+    if (out) return out.set(this.pos.x, this.pos.y + 1.54, this.pos.z);
     return new THREE.Vector3(this.pos.x, this.pos.y + 1.54, this.pos.z);
   };
 

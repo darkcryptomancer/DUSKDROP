@@ -318,7 +318,7 @@ TacticalMap.prototype._addWaterTower = function (x, z) {
   // Helpers : rampes, rochers, avions, bateaux, parasols
   // -------------------------------------------------------------------------
 
-TacticalMap.prototype._addRamp = function (minX, maxX, minZ, maxZ, axis, h0, h1) {
+TacticalMap.prototype._addRamp = function (minX, maxX, minZ, maxZ, axis, h0, h1, matKey = 'hillTop') {
     const r = { minX, maxX, minZ, maxZ, axis, h0, h1 };
     this.ramps.push(r);
     const len = axis === 'z' ? maxZ - minZ : maxX - minX;
@@ -327,7 +327,7 @@ TacticalMap.prototype._addRamp = function (minX, maxX, minZ, maxZ, axis, h0, h1)
     const slopeLen = Math.hypot(len, rise);
     const angle = Math.atan2(rise, len);
     const geo = new THREE.BoxGeometry(axis === 'z' ? width : slopeLen, 0.26, axis === 'z' ? slopeLen : width);
-    const mesh = new THREE.Mesh(geo, this.matCache.hillTop);
+    const mesh = new THREE.Mesh(geo, this.matCache[matKey] || this.matCache.hillTop);
     const cx = (minX + maxX) / 2;
     const cz = (minZ + maxZ) / 2;
     mesh.position.set(cx, (h0 + h1) / 2 - 0.13, cz);

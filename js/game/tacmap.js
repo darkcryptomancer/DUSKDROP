@@ -82,8 +82,8 @@ StrikeArenaGame.prototype._renderTacMap = function () {
     ctx.fillRect(mx(w.x), mz(w.z), Math.max(1, w.w * scale), Math.max(1, w.d * scale));
   }
 
-  // Sites de bombe (mode tactique legacy)
-  if (!this._isBRMode()) {
+  // Sites de bombe (mode antiterroriste uniquement)
+  if (this.mode === 'tac') {
     ctx.font = 'bold 15px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -120,6 +120,17 @@ StrikeArenaGame.prototype._renderTacMap = function () {
       ctx.setLineDash([6, 5]);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+  }
+
+  // Drapeaux (Capture de drapeau)
+  if (this.ctf) {
+    for (const flag of [this.ctf.ct, this.ctf.t]) {
+      ctx.fillStyle = flag.team === 'CT' ? '#5ca9e6' : '#ef5350';
+      ctx.fillRect(mx(flag.pos.x) - 6, mz(flag.pos.z) - 6, 12, 12);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(mx(flag.pos.x) - 6, mz(flag.pos.z) - 6, 12, 12);
     }
   }
 

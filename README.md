@@ -3,8 +3,19 @@
 FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et des **assets graphiques, sonores et musicaux 100 % gratuits et libres de droit** (voir [ASSETS_CREDITS.md](ASSETS_CREDITS.md)).
 
 ## Modes de jeu (sélectionnables dans le menu)
-- **Battle Royale (FFA)** : 8 combattants (vous + 7 bots) en free-for-all sur toute la carte, **largués en parachute** à 190 m d'altitude façon Warzone : chute libre pilotée à la souris (piquer accélère la descente), `Espace` pour ouvrir la voile (ouverture automatique à 38 m), `Espace` à nouveau pour la larguer, atterrissage libre sur toute la carte. Tout le monde démarre avec un **pistolet de base** (USP pour vous, Glock pour les bots) et un couteau. Ouvrez les **caisses d'armes** dispersées sur les 4 zones (ville, plage, aéroport, collines) et **ramassez les armes des ennemis éliminés** (clic gauche sur la caisse / l'arme au sol) pour obtenir l'une des 40 armes du catalogue (fusils d'assaut, PM, pistolets, revolvers, fusils à pompe, fusils de précision). Pas d'achat, pas de respawn. Le dernier survivant l'emporte. Une **zone de gaz** se referme progressivement (comme dans Warzone) : restez dans le cercle sûr, sinon vous subissez des dégâts croissants.
-- **Battle Royale Duo** : 15 binômes de 2 combattants (vous + votre coéquipier bot, contre 14 binômes de bots) largués en parachute sur toute la carte. Les coéquipiers d'un même binôme ne se tirent pas dessus et votre coéquipier bot reste près de vous. Même équipement de départ (pistolet + couteau), mêmes caisses d'armes et même zone de gaz que le Battle Royale, pas d'achat, pas de respawn. Le dernier binôme encore en vie l'emporte ; si vous êtes éliminé avant votre coéquipier, vous le suivez en spectateur.
+- **Battle Royale (FFA)** : 30 bots + vous en free-for-all sur toute la carte, **largués en parachute** à 190 m d'altitude façon Warzone : chute libre pilotée à la souris (piquer accélère la descente), `Espace` pour ouvrir la voile (ouverture automatique à 38 m au-dessus du sol ou des toits), `Espace` à nouveau pour la larguer (réponse immédiate, dégâts de chute progressifs), voile maniable avec accélération vers l'avant. Tout le monde atterrit avec un **pistolet + couteau** (les bots aussi). Ouvrez les **caisses d'armes**, ramassez les armes/munitions/plaques au sol (y compris à l'intérieur des bâtiments) et les armes des ennemis éliminés. Une **zone de gaz** se referme progressivement. En cas de top 1 : animation de célébration + musique.
+- **Battle Royale Duo** : 15 binômes de 2 combattants (vous + votre coéquipier bot, contre 14 binômes adverses). Votre coéquipier vous suit en permanence (marqueur bleu visible à travers les murs), peut être réanimé et vous réanime si vous êtes à terre.
+- **Match à mort 4v4** (avec minimap) : première équipe à 30 éliminations, réapparition après 3 s.
+- **Capture de drapeau 4v4** (avec minimap) : volez le drapeau adverse et rapportez-le à votre base, première équipe à 3 captures.
+- **Antiterroriste 4v4** : phase d'achat, C4 à poser/désamorcer, première équipe à 5 manches.
+- **Agonie & réanimation** : en Battle Royale/Duo, joueur et bots tombent à terre 10 s avant d'être éliminés (une élimination à la tête est immédiate). Le joueur peut ramper, être réanimé par son coéquipier ou abandonner en maintenant `G` / `B`.
+
+## Cartes (sélection dans l'onglet Jouer)
+- **Sable II** : ville côtière, plage, aéroport, collines, anneau extérieur.
+- **Alpes de Givre** : ambiance enneigée, lacs gelés, refuges et sapins.
+- **Métropole** : ambiance urbaine nocturne, tours et enseignes néon.
+- **Atoll Perdu** : île tropicale, lagons, paillotes et pontons.
+- Toutes les cartes incluent les **bâtiments civiques visitables à étage** (caserne, commissariat, banque) avec escaliers praticables, portes battantes automatiques et panneaux traduits FR/EN.
 
 ## Butin (style Warzone)
 - 22 **caisses d'armes** (cercle doré, caisse militaire) sont réparties en ville, sur la plage/promenade, à l'aéroport et sur les terrasses des collines : visez-en une à moins de ~4,5 m et **cliquez gauche** (ou **X** à la manette) pour l'ouvrir et récupérer l'arme (l'une des 40 armes du catalogue) avec ses munitions.
@@ -14,7 +25,12 @@ FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et de
 
 ## Arsenal & accessoires
 - **40 armes à feu** issues du pack Quaternius Guns50, chacune avec ses propres caractéristiques (dégâts, cadence, chargeur, portée, mobilité) : 9 fusils d'assaut, 3 bullpups, 5 PM, 6 pistolets, 5 revolvers, 6 fusils à pompe et 6 fusils de précision, plus la baïonnette.
+- **Types de munitions par catégorie** (9 mm, .45 ACP, 5.56/7.62, calibre 12, .338/.50) : les boîtes au sol ne rechargent que les armes compatibles.
+- **Loadout** : débloquez et équipez une arme principale et un pistolet de départ avec les crédits gagnés en jouant (onglet Jouer).
+- **Boutique** : skins d'armes, réticules, boosts consommables (2X XP, seconde vie), chargeurs améliorés (+30 % / +60 % de munitions), cartes de visite, opérateurs (avec bibliothèque de skins ★).
+- **Grenades & mines** : HE, flashbang et mine de proximité (touche `6`).
 - Dans l'**armurerie** de la caserne, sélectionnez une arme pour voir ses statistiques et **monter / démonter des accessoires** : viseurs, silencieux, poignées, bipieds, lampes, baïonnettes, crosses et trépieds. Les accessoires modifient les caractéristiques (visée, portée, recul, dispersion...) et la configuration est sauvegardée dans le profil.
+- **Audio** : tous les sons et musiques sont en `.ogg` ; les tirs des bots utilisent le même sample que le joueur, atténué selon la distance.
 
 ## Carte (grande carte jouable ~400 × 400 m)
 - **Ville « Sable II » (centre)** : deux rues principales (Rue Centrale N-S et Rue du Marché E-O), trottoirs, passages piétons, lampadaires, véhicules, conteneurs, ruelles. Bâtiments entièrement visitables (portes, fenêtres, toits, intérieurs meublés) : Entrepôt A (Site A), Entrepôt B (Site B), Appartements Les Palmiers, Café Le Sable, Résidence Est, Kiosque. Extérieurs : place avec tour et château d'eau, marché avec étals, parking avec conteneurs. L'enceinte d'origine est percée de 4 portes (nord, sud, est, ouest) vers les nouvelles zones.
@@ -60,11 +76,13 @@ Puis ouvrez `http://localhost:8080` dans votre navigateur (Chrome, Edge ou Firef
 | `Souris` | Viser |
 | `Clic gauche` | Tirer / Lancer grenade / Coup de couteau |
 | `Clic droit` | Viser (ADS, maintenir) — pour toutes les armes ; lunette complète pour l'AWP |
-| `Ctrl` / `C` | S'accroupir (silencieux) |
+| `Ctrl` / `C` | S'accroupir (silencieux) — pendant un sprint : glissade |
 | `Espace` | Sauter — ou, en plein largage (Battle Royale) : ouvrir / larguer le parachute |
 | `R` | Recharger |
 | `V` | Poser une plaque d'armure (restaure 50 d'armure, en réserve jusqu'à 3) |
-| `1` - `5` / `Molette` / `F` | Changer d'arme |
+| `G` (maintenir) | À terre : abandonner / se suicider |
+| `E` (maintenir) | Duo : réanimer un coéquipier à terre |
+| `1` - `6` / `Molette` / `F` | Changer d'arme (6 = mine de proximité) |
 | `Tab` | Tableau des scores |
 | `M` | Carte tactique plein écran (ouvrir / fermer) |
 | `N` | Couper / Activer la musique |
@@ -93,6 +111,9 @@ Branchez votre manette (USB ou Bluetooth) et appuyez sur un bouton dans le navig
 La manette prend aussi en charge les **vibrations haptiques** (tirs, headshots, dégâts, explosions) si le modèle est compatible.
 
 ## Menu principal (manette)
-- `D-Pad Gauche/Droite` : difficulté des bots
-- `D-Pad Haut/Bas` : mode de jeu (Battle Royale FFA / Battle Royale Duo)
-- `Start` / `A` : lancer le match
+- `LB` / `RB` : changer d'onglet de la caserne
+- `D-Pad` / stick gauche : déplacer le focus entre les boutons de l'onglet actif
+- `A` : valider le bouton focalisé (ou déployer si aucun focus)
+- `Start` : lancer le match
+- `B` : revenir à l'onglet Jouer / fermer un menu
+- En jeu : appuis mémorisés pour le rechargement (`X`), le tir (`RT`) et la visée (`LT`), gâchettes analogiques, stick gauche plus réactif.

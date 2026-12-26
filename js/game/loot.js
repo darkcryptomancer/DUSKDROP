@@ -1,7 +1,7 @@
 // Caisses de butin et ramassage d’armes
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
-import { WEAPONS, WEAPON_IDS } from '../core/config.js';
+import { WEAPONS, WEAPON_IDS, AMMO_TYPES } from '../core/config.js';
 import { addPart, mat } from '../entities/weapons/helpers.js';
 
   // -------------------------------------------------------------------------
@@ -107,7 +107,57 @@ StrikeArenaGame.prototype._spawnLootCrates = function () {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     spots.forEach((s, i) => this._spawnLootCrate(s[0], s[1], pool[i % pool.length], s[2] || 0));
+    this._spawnFloorLoot();
     this.map.rebuildColliderGrid();
+  };
+
+// Armes, munitions et plaques posées à même le sol à l'intérieur des bâtiments
+StrikeArenaGame.prototype._spawnFloorLoot = function () {
+    const interiorSpots = [
+      // Entrepôt A / B
+      [30, -24], [42, -30], [25, -36], [48, -24],
+      [-46, 26], [-34, 30], [-48, 38], [-30, 42],
+      // Appartements Les Palmiers
+      [-46, -24], [-32, -38], [-44, -40], [-28, -26],
+      // Café Le Sable / Résidence Est / Kiosque
+      [20, 22], [30, 28], [22, 34], [34, 24],
+      [54, 22], [66, 24], [56, 38], [68, 36],
+      [64, -38], [69, -42],
+      // Bar Le Lagon / cabanes de plage
+      [-46, -134], [-38, -140], [54, -136], [96, -138],
+      // Terminal / Hangar / Avant-poste
+      [106, 22], [120, 30], [110, 36], [124, 18],
+      [108, -84], [124, -94], [112, -96],
+      [-170, -26], [-163, -30],
+      // Boutiques habitables du front de mer
+      [-52, -100], [46, -100],
+      // Maisons visitables du faubourg nord
+      [-140, 115], [-96, 115], [-52, 115],
+      // Caserne / Commissariat / Banque (bâtiments visitables à étage, dunes nord)
+      [-126, 244], [-114, 248], [-124, 250],
+      [134, 244], [146, 248], [136, 250],
+      [-26, 246], [-14, 250], [-24, 252],
+    ];
+    const weapons = [...WEAPON_IDS];
+    for (let i = weapons.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [weapons[i], weapons[j]] = [weapons[j], weapons[i]];
+    }
+    const types = Object.keys(AMMO_TYPES);
+    let wi = 0;
+    interiorSpots.forEach(([x, z], i) => {
+      const pos = new THREE.Vector3(x, 0, z);
+      const roll = i % 3;
+      if (roll === 0) {
+        const id = weapons[wi++ % weapons.length];
+        const w = WEAPONS[id];
+        if (w) this._spawnWeaponLoot(id, w.magSize, w.reserveAmmo, pos);
+      } else if (roll === 1) {
+        this._spawnAmmoLoot(pos, types[i % types.length]);
+      } else {
+        this._spawnPlateLoot(pos, 1);
+      }
+    });
   };
 
 // Décale un point de dépôt pour garder une distance minimale avec le butin déjà
@@ -203,9 +253,11 @@ StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, p
     return pickup;
   };
 
-StrikeArenaGame.prototype._spawnAmmoLoot = function (pos) {
+StrikeArenaGame.prototype._spawnAmmoLoot = function (pos, ammoType = null) {
     const A = this._getLootAssets();
-    const pickup = { type: 'ammo', opened: false, phase: Math.random() * 6 };
+    const types = Object.keys(AMMO_TYPES);
+    const type = ammoType && AMMO_TYPES[ammoType] ? ammoType : types[Math.floor(Math.random() * types.length)];
+    const pickup = { type: 'ammo', ammoType: type, opened: false, phase: Math.random() * 6 };
 
     const g = new THREE.Group();
     const spot = this._spreadLootPos(new THREE.Vector3(pos.x, 0, pos.z));
@@ -217,9 +269,13 @@ StrikeArenaGame.prototype._spawnAmmoLoot = function (pos) {
     box.receiveShadow = true;
     box.userData.lootRef = pickup;
     g.add(box);
-    const band = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.28), A.ammoBandMat);
+    // Bande colorée selon le type de munition (pistolet, PM, fusil, pompe, sniper)
+    const bandMat = A.ammoBandMat.clone();
+    bandMat.color.set(AMMO_TYPES[type].color);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.28), bandMat);
     band.position.y = 0.19;
     g.add(band);
+    pickup.bandMat = bandMat;
 
     const ring = new THREE.Mesh(A.ringGeo, A.ringGold.clone());
     ring.rotation.x = -Math.PI / 2;
@@ -286,6 +342,7 @@ StrikeArenaGame.prototype._spawnPlateLoot = function (pos, count = 1) {
 StrikeArenaGame.prototype._clearLoot = function () {    for (const l of this.lootPickups) {
       if (l.mesh) this.scene.remove(l.mesh);
       if (l.ringMat) l.ringMat.dispose();
+      if (l.bandMat) l.bandMat.dispose();
     }
     this.lootPickups = [];
     this.lootHitMeshes = [];
@@ -350,6 +407,7 @@ StrikeArenaGame.prototype._consumeLootPickup = function (pickup) {
     pickup.opened = true;
     if (pickup.mesh) this.scene.remove(pickup.mesh);
     if (pickup.ringMat) pickup.ringMat.dispose();
+    if (pickup.bandMat) pickup.bandMat.dispose();
     this.lootHitMeshes = this.lootHitMeshes.filter((m) => m !== pickup.hitbox);
     this.lootPickups = this.lootPickups.filter((l) => l !== pickup);
   };
@@ -382,8 +440,9 @@ StrikeArenaGame.prototype._openLootCrate = function (pickup, fromPos) {
   const dropPos = base.clone().addScaledVector(dir, radius);
   dropPos.y = base.y;
 
-  if (WEAPONS[pickup.weaponId]) this._spawnWeaponLoot(pickup.weaponId, pickup.mag, pickup.reserve, dropPos);
-  this._spawnAmmoLoot(base.clone().addScaledVector(dir, front).addScaledVector(perp, side));
+  const crateWeapon = WEAPONS[pickup.weaponId];
+  if (crateWeapon) this._spawnWeaponLoot(pickup.weaponId, pickup.mag, pickup.reserve, dropPos);
+  this._spawnAmmoLoot(base.clone().addScaledVector(dir, front).addScaledVector(perp, side), crateWeapon?.ammoType || null);
   // Plaques d'armure (style Warzone)
   this._spawnPlateLoot(base.clone().addScaledVector(dir, front).addScaledVector(perp, -side), 1 + (Math.random() < 0.4 ? 1 : 0));
 
@@ -421,23 +480,33 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
       return true;
     }
 
-    // Munitions : recharge la réserve des armes à feu possédées
+    // Munitions : recharge la réserve des armes à feu possédées du même type
     if (pickup.type === 'ammo') {
-      this._consumeLootPickup(pickup);
-
+      const type = pickup.ammoType || null;
       let gained = 0;
+      let compatible = false;
       for (const id of [p.primaryId, p.pistolId]) {
         const w = WEAPONS[id];
         const st = p.ammo[id];
         if (!w || !st || w.magSize <= 0) continue;
+        if (type && w.ammoType !== type) continue;
+        compatible = true;
         const add = Math.min(w.reserveAmmo - st.res, Math.ceil(w.reserveAmmo * 0.5));
         if (add > 0) {
           st.res += add;
           gained += add;
         }
       }
+      if (!compatible && type) {
+        // Aucune arme compatible : on laisse la boîte au sol
+        const label = AMMO_TYPES[type]?.name || type;
+        this._showBanner('MUNITIONS INCOMPATIBLES', `Aucune arme en ${label}`, 1.1);
+        return false;
+      }
+      this._consumeLootPickup(pickup);
       this.audio.playPickup?.();
-      this._showBanner('MUNITIONS', gained > 0 ? `+${gained} balles en réserve` : 'Réserve déjà pleine', 1.2);
+      const label = type ? (AMMO_TYPES[type]?.name || type) : '';
+      this._showBanner('MUNITIONS', gained > 0 ? `+${gained} balles ${label}` : 'Réserve déjà pleine', 1.2);
       this._updateHUD();
       return true;
     }

@@ -259,6 +259,33 @@ for (const [id, name, family, model, stats] of GUN_CATALOG) {
 export const WEAPON_IDS = GUN_CATALOG.map(([id]) => id);
 
 // ---------------------------------------------------------------------------
+// Types de munitions par catégorie d'arme (butin, HUD, réserve)
+// ---------------------------------------------------------------------------
+export const AMMO_TYPES = {
+  pistol: { id: 'pistol', name: '9 mm', color: '#d9b24a' },
+  smg: { id: 'smg', name: '.45 ACP', color: '#e0a83c' },
+  rifle: { id: 'rifle', name: '5.56 / 7.62', color: '#c98a4a' },
+  shotgun: { id: 'shotgun', name: 'Calibre 12', color: '#c0503a' },
+  sniper: { id: 'sniper', name: '.338 / .50', color: '#7fb8e0' },
+};
+
+export function ammoTypeForCategory(category) {
+  if (category === 'pistol' || category === 'revolver') return 'pistol';
+  if (category === 'smg') return 'smg';
+  if (category === 'rifle' || category === 'bullpup') return 'rifle';
+  if (category === 'shotgun') return 'shotgun';
+  if (category === 'sniper') return 'sniper';
+  return null;
+}
+
+for (const w of Object.values(WEAPONS)) {
+  w.ammoType = ammoTypeForCategory(w.category);
+}
+
+// Multiplicateur de munitions selon le niveau de chargeur amélioré acheté
+export const MAG_UPGRADE_MULT = [1, 1.3, 1.6];
+
+// ---------------------------------------------------------------------------
 // Accessoires montables (mêmes maquettes Quaternius Guns50)
 // ---------------------------------------------------------------------------
 export const ATTACHMENT_SLOTS = {
@@ -299,8 +326,10 @@ export const ATTACHMENTS_BY_CATEGORY = {
 // Copie des caractéristiques d'origine, avant application des accessoires
 const WEAPON_BASE_STATS = new Map(Object.entries(WEAPONS).map(([id, w]) => [id, { ...w }]));
 
-// Applique la configuration d'accessoires du joueur aux caractéristiques des armes
-export function applyAttachmentLoadout(loadout = {}) {
+// Applique la configuration d'accessoires du joueur (et le chargeur amélioré)
+// aux caractéristiques des armes.
+export function applyAttachmentLoadout(loadout = {}, magLevel = 0) {
+  const mult = MAG_UPGRADE_MULT[Math.max(0, Math.min(MAG_UPGRADE_MULT.length - 1, magLevel | 0))] || 1;
   for (const [id, w] of Object.entries(WEAPONS)) {
     const base = WEAPON_BASE_STATS.get(id);
     if (!base) continue;
@@ -311,6 +340,10 @@ export function applyAttachmentLoadout(loadout = {}) {
       for (const [k, v] of Object.entries(att.effects || {})) {
         if (typeof w[k] === 'number') w[k] = Math.round((w[k] + v) * 1000) / 1000;
       }
+    }
+    if (mult !== 1 && w.magSize > 0) {
+      w.magSize = Math.round(w.magSize * mult);
+      w.reserveAmmo = Math.round(w.reserveAmmo * mult);
     }
   }
 }
@@ -334,7 +367,17 @@ export const UTILITY_ITEMS = {
     price: 200,
     desc: 'Aveugle les ennemis (touche 5)',
   },
+  mine: {
+    id: 'mine',
+    name: 'Mine de proximité',
+    price: 400,
+    desc: 'Explose au passage d’un ennemi (touche 6)',
+  },
 };
+
+// Armes disponibles dans le loadout (achetées avec les crédits gagnés en jeu)
+export const LOADOUT_PRIMARY_IDS = ['uzi', 'mp5', 'smg_ump45', 'shotgun', 'ak47', 'ar_m4a1', 'ar_g3a3', 'awp', 'sn_svd'];
+export const LOADOUT_PISTOL_IDS = ['usp', 'glock', 'pistol_m1911', 'deagle', 'rev_python'];
 
 export const BUY_ORDER_BY_TEAM = {
   CT: ['deagle', 'mp5', 'ak47', 'awp'],

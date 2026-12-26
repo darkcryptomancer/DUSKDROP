@@ -147,6 +147,8 @@ StrikeArenaGame.prototype._bindUI = function () {
       $('splash-screen').classList.add('hidden');
       $('main-menu').classList.remove('hidden');
       this.screen = 'menu';
+      // Rafraîchit la caserne avec les modèles 3D chargés (portrait du profil, avatar)
+      this._showLobbyTab?.(this._lobbyTab || 'play');
     });
     $('btn-play').addEventListener('click', () => {
       this.audio.ensureContext();
@@ -225,13 +227,15 @@ StrikeArenaGame.prototype._setDifficulty = function (diff) {
   };
 
 StrikeArenaGame.prototype._selectMode = function (mode) {
-    this.mode = mode === 'duo' ? 'duo' : 'br';
+    const valid = ['br', 'duo', 'dm', 'ctf', 'tac'];
+    this.mode = valid.includes(mode) ? mode : 'br';
     document.querySelectorAll('#mode-group .seg-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.mode === this.mode);
     });
     const desc = $('mode-desc');
     if (desc) {
-      desc.textContent = this.mode === 'br' ? t('mode.br.desc') : t('mode.duo.desc');
+      const key = `mode.${this.mode}.desc`;
+      desc.textContent = t(key);
     }
   };
 
@@ -252,6 +256,8 @@ StrikeArenaGame.prototype._onGamepadStatus = function (connected, name) {
 
 StrikeArenaGame.prototype._returnToMenu = function () {
     this._exitLock();
+    this._disposeVictoryScene?.();
+    this._pendingEndInfo = null;
     this._hideGasZone();
     this.screen = 'menu';
     this.aimHeld = false;
@@ -260,6 +266,7 @@ StrikeArenaGame.prototype._returnToMenu = function () {
     this._clearPlaneRide();
     this._clearBots();
     this._clearTempFX();
+    this._clearCtfFlags?.();
     this._clearLoot();
     this.allActors = [this.player];
     this.spectateBot = null;
@@ -277,6 +284,8 @@ StrikeArenaGame.prototype._returnToMenu = function () {
     $('pause-menu').classList.add('hidden');
     $('buy-menu').classList.add('hidden');
     $('match-end').classList.add('hidden');
+    $('downed-hud')?.classList.add('hidden');
+    $('kill-confirm')?.classList.add('hidden');
     $('main-menu').classList.remove('hidden');
     this.viewModel.setVisible(false);
     // Rafraîchit la caserne (crédits, statistiques…) au retour au menu
@@ -299,7 +308,7 @@ StrikeArenaGame.prototype._resumePlay = function (fromGamepad = false) {
     $('pause-menu').classList.add('hidden');
     $('buy-menu').classList.add('hidden');
     this.screen = 'playing';
-    $('crosshair').classList.toggle('hidden', this.player.scoped || !!this.player.dropState);
+    $('crosshair').classList.toggle('hidden', !!this.player.scoped);
     if (!fromGamepad) {
       this.lastStartedWithGamepad = false;
       this._requestLock();
@@ -308,8 +317,8 @@ StrikeArenaGame.prototype._resumePlay = function (fromGamepad = false) {
 
 StrikeArenaGame.prototype._openBuyMenu = function (fromGamepad = false) {
     if (!this.player.alive || this.screen !== 'playing') return;
-    if (this._isBRMode()) {
-      this._showBanner('ACHAT INDISPONIBLE', 'Mode Battle Royale : équipement fourni au départ', 1.8);
+    if (this._isBRMode() || this.mode === 'dm' || this.mode === 'ctf') {
+      this._showBanner('ACHAT INDISPONIBLE', 'Mode sans achat : équipement fourni au départ', 1.8);
       return;
     }
     const spawnZone = this.player.team === 'CT' ? 'Spawn CT' : 'Spawn T';
@@ -421,62 +430,148 @@ StrikeArenaGame.prototype._renderBuyMenu = function () {
         this.player.flashCount = Math.min(2, this.player.flashCount + 1);
       })
     );
+    const mine = UTILITY_ITEMS.mine;
+    if (mine) {
+      utils.appendChild(
+        makeBtn(mine.name, mine.price, `${mine.desc} (Stock: ${this.player.mineCount || 0}/2)`, (this.player.mineCount || 0) >= 2, this.player.money >= mine.price, () => {
+          this.player.money -= mine.price;
+          this.player.mineCount = Math.min(2, (this.player.mineCount || 0) + 1);
+        })
+      );
+    }
     if (utils.children.length > 0 && this.gamepad.isRecentlyActive()) {
       this._updateBuyFocus();
     }
   };
 
+// Navigation manette générique dans une liste de boutons visibles
+StrikeArenaGame.prototype._gpFocusList = function (selector) {
+    return Array.from(document.querySelectorAll(selector)).filter((el) => {
+      if (el.disabled || el.classList.contains('hidden')) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+};
+
+StrikeArenaGame.prototype._gpMoveFocus = function (items, dir) {
+    if (!items.length) return;
+    let idx = items.findIndex((el) => el.classList.contains('gp-focus'));
+    if (idx < 0) idx = dir > 0 ? -1 : 0;
+    idx = (idx + dir + items.length) % items.length;
+    items.forEach((el, i) => el.classList.toggle('gp-focus', i === idx));
+    items[idx].scrollIntoView({ block: 'nearest' });
+};
+
+StrikeArenaGame.prototype._gpClickFocused = function (items) {
+    if (!items.length) return false;
+    let el = items.find((e) => e.classList.contains('gp-focus'));
+    if (!el) {
+      el = items[0];
+      el.classList.add('gp-focus');
+    }
+    if (el.disabled) return false;
+    el.click();
+    return true;
+};
+
 StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
     if (!this.gamepad.connected) return;
     if (this.gpNavCooldown > 0) this.gpNavCooldown -= dt;
+    const gp = this.gamepad;
+    const navDir = () => {
+      if (gp.consumeBufferedPress(GP.DPAD_DOWN, 180) || gp.consumeBufferedPress(GP.DPAD_RIGHT, 180)) return 1;
+      if (gp.consumeBufferedPress(GP.DPAD_UP, 180) || gp.consumeBufferedPress(GP.DPAD_LEFT, 180)) return -1;
+      if (this.gpNavCooldown <= 0 && gp.move.mag > 0.55) {
+        this.gpNavCooldown = 0.22;
+        return gp.move.y > 0.35 || gp.move.x > 0.35 ? 1 : -1;
+      }
+      return 0;
+    };
+
+    if (this.screen === 'splash') {
+      if (gp.consumeBufferedPress(GP.A, 220) || gp.consumeBufferedPress(GP.START, 220)) {
+        $('btn-start')?.click();
+      }
+      return;
+    }
 
     if (this.screen === 'menu') {
-      const diffs = ['easy', 'normal', 'hard'];
-      const curIdx = Math.max(0, diffs.indexOf(this.difficulty));
-      if (this.gamepad.pressed(GP.DPAD_LEFT)) {
-        this._setDifficulty(diffs[(curIdx + diffs.length - 1) % diffs.length]);
-      } else if (this.gamepad.pressed(GP.DPAD_RIGHT)) {
-        this._setDifficulty(diffs[(curIdx + 1) % diffs.length]);
+      // LB / RB : changer d'onglet de la caserne
+      const tabs = Array.from(document.querySelectorAll('#wz-nav .wz-nav-btn')).map((b) => b.dataset.tab);
+      const curTab = Math.max(0, tabs.indexOf(this._lobbyTab || 'play'));
+      if (gp.consumeBufferedPress(GP.RB, 200)) {
+        this._showLobbyTab(tabs[(curTab + 1) % tabs.length]);
+        return;
       }
-      if (this.gamepad.pressed(GP.DPAD_UP) || this.gamepad.pressed(GP.DPAD_DOWN)) {
-        this._selectMode(this.mode === 'br' ? 'duo' : 'br');
+      if (gp.consumeBufferedPress(GP.LB, 200)) {
+        this._showLobbyTab(tabs[(curTab + tabs.length - 1) % tabs.length]);
+        return;
       }
-      if (this.gamepad.pressed(GP.START) || this.gamepad.pressed(GP.A)) {
+      if (gp.consumeBufferedPress(GP.START, 220)) {
         this.startNewMatch(true);
+        return;
+      }
+      // Focus sur les contrôles de l'onglet actif
+      const tabEl = document.querySelector(`#wz-tab-${this._lobbyTab || 'play'}`);
+      const items = tabEl ? this._gpFocusList(`#wz-tab-${this._lobbyTab || 'play'} button`) : [];
+      const dir = navDir();
+      if (dir !== 0 && items.length) this._gpMoveFocus(items, dir);
+      if (gp.consumeBufferedPress(GP.A, 220)) {
+        if (!this._gpClickFocused(items)) {
+          // Aucun contrôle focalisé : déployer
+          this.startNewMatch(true);
+        }
+        return;
+      }
+      if (gp.consumeBufferedPress(GP.B, 220)) {
+        // B : repli sur l'onglet Jouer
+        if ((this._lobbyTab || 'play') !== 'play') this._showLobbyTab('play');
       }
     } else if (this.screen === 'paused') {
-      if (this.gamepad.pressed(GP.START) || this.gamepad.pressed(GP.A) || this.gamepad.pressed(GP.B)) {
+      if (gp.consumeBufferedPress(GP.START, 220) || gp.consumeBufferedPress(GP.B, 220)) {
         this._resumePlay(true);
+        return;
       }
+      const items = this._gpFocusList('#pause-menu button');
+      const dir = navDir();
+      if (dir !== 0) this._gpMoveFocus(items, dir);
+      if (gp.consumeBufferedPress(GP.A, 220)) this._gpClickFocused(items);
     } else if (this.screen === 'end') {
-      if (this.gamepad.pressed(GP.START) || this.gamepad.pressed(GP.A)) {
+      if (gp.consumeBufferedPress(GP.START, 220)) {
         this.startNewMatch(true);
-      } else if (this.gamepad.pressed(GP.B)) {
+        return;
+      }
+      const items = this._gpFocusList('#match-end button');
+      const dir = navDir();
+      if (dir !== 0) this._gpMoveFocus(items, dir);
+      if (gp.consumeBufferedPress(GP.A, 220)) {
+        if (!this._gpClickFocused(items)) this.startNewMatch(true);
+      } else if (gp.consumeBufferedPress(GP.B, 220)) {
         this._returnToMenu();
       }
     } else if (this.screen === 'buy') {
-      if (this.gamepad.pressed(GP.B) || this.gamepad.pressed(GP.Y) || this.gamepad.pressed(GP.START)) {
+      if (gp.consumeBufferedPress(GP.B, 200) || gp.consumeBufferedPress(GP.Y, 200) || gp.consumeBufferedPress(GP.START, 200)) {
         this._closeBuyMenu(true);
         return;
       }
       const items = Array.from(document.querySelectorAll('#buy-menu .buy-item'));
       if (!items.length) return;
       let move = 0;
-      if (this.gamepad.pressed(GP.DPAD_DOWN) || this.gamepad.pressed(GP.DPAD_RIGHT)) move = 1;
-      else if (this.gamepad.pressed(GP.DPAD_UP) || this.gamepad.pressed(GP.DPAD_LEFT)) move = -1;
-      else if (this.gpNavCooldown <= 0 && this.gamepad.move.mag > 0.55) {
-        move = this.gamepad.move.y > 0.4 || this.gamepad.move.x > 0.4 ? 1 : -1;
+      if (gp.consumeBufferedPress(GP.DPAD_DOWN, 180) || gp.consumeBufferedPress(GP.DPAD_RIGHT, 180)) move = 1;
+      else if (gp.consumeBufferedPress(GP.DPAD_UP, 180) || gp.consumeBufferedPress(GP.DPAD_LEFT, 180)) move = -1;
+      else if (this.gpNavCooldown <= 0 && gp.move.mag > 0.55) {
+        move = gp.move.y > 0.4 || gp.move.x > 0.4 ? 1 : -1;
         this.gpNavCooldown = 0.22;
       }
       if (move !== 0) {
         this.gpBuyIndex = (this.gpBuyIndex + move + items.length) % items.length;
         this._updateBuyFocus();
       }
-      if (this.gamepad.pressed(GP.A)) {
+      if (gp.consumeBufferedPress(GP.A, 220)) {
         const el = items[this.gpBuyIndex];
         if (el && !el.classList.contains('disabled') && !el.classList.contains('owned')) {
           el.click();
-          this.gamepad.rumble(55, 0.2, 0.35);
+          gp.rumble(55, 0.2, 0.35);
           this._updateBuyFocus();
         }
       }

@@ -48,7 +48,7 @@ export class WeaponViewModel {
   constructor(camera) {
     this.camera = camera;
     this.root = new THREE.Group();
-    this.root.position.set(0.24, -0.22, -0.44);
+    this.root.position.set(0.22, -0.20, -0.40);
     this.camera.add(this.root);
 
     this.models = {};
@@ -203,13 +203,34 @@ WeaponViewModel.prototype.update = function (dt, moveSpeedNorm, adsTarget = fals
       bobY = Math.sin(this.bobTime) * 0.003;
     }
 
+    // Rechargement crédible en plusieurs phases : abaissement / inclinaison,
+    // sortie du chargeur, insertion, culasse, retour en position de tir.
     let reloadDrop = 0;
     let reloadRoll = 0;
+    let reloadPitch = 0;
+    let reloadYaw = 0;
+    let reloadZ = 0;
     if (this.isReloading) {
       this.reloadProgress += dt / Math.max(0.2, this.reloadDuration);
-      const t = Math.sin(Math.min(1, this.reloadProgress) * Math.PI);
-      reloadDrop = -0.17 * t;
-      reloadRoll = 0.55 * t;
+      const t = Math.max(0, Math.min(1, this.reloadProgress));
+      const ease = (x) => x * x * (3 - 2 * x);
+      if (t < 0.18) {
+        const k = ease(t / 0.18);
+        reloadDrop = -0.11 * k; reloadRoll = 0.38 * k; reloadPitch = 0.16 * k; reloadYaw = -0.10 * k;
+      } else if (t < 0.45) {
+        const k = ease((t - 0.18) / 0.27);
+        reloadDrop = -0.11 - 0.09 * k; reloadRoll = 0.38 + 0.34 * k; reloadPitch = 0.16 + 0.12 * k; reloadYaw = -0.10 - 0.06 * k; reloadZ = 0.035 * k;
+      } else if (t < 0.68) {
+        const k = ease((t - 0.45) / 0.23);
+        reloadDrop = -0.20 + 0.11 * k; reloadRoll = 0.72 - 0.36 * k; reloadPitch = 0.28 - 0.12 * k; reloadYaw = -0.16 + 0.08 * k; reloadZ = 0.035 - 0.035 * k;
+      } else if (t < 0.86) {
+        // Coup de culasse / verrouillage : petit à-coup vers l'arrière
+        const k = Math.sin(((t - 0.68) / 0.18) * Math.PI);
+        reloadDrop = -0.09 - 0.025 * k; reloadRoll = 0.36 + 0.10 * k; reloadPitch = 0.16 + 0.10 * k; reloadYaw = -0.08; reloadZ = 0.03 * k;
+      } else {
+        const k = ease((t - 0.86) / 0.14);
+        reloadDrop = -0.09 * (1 - k); reloadRoll = 0.36 * (1 - k); reloadPitch = 0.16 * (1 - k); reloadYaw = -0.08 * (1 - k);
+      }
       if (this.reloadProgress >= 1) this.isReloading = false;
     }
 
@@ -225,13 +246,17 @@ WeaponViewModel.prototype.update = function (dt, moveSpeedNorm, adsTarget = fals
     // En visée : arme recentrée, moins de balancement/bob
     const swayScale = 1 - ads * 0.72;
     const bobScale = 1 - ads * 0.65;
-    const baseX = 0.24 + (0.02 - 0.24) * ads;
-    const baseY = -0.22 + (-0.115 + 0.22) * ads;
-    const baseZ = -0.44 + (-0.32 + 0.44) * ads;
+    const baseX = 0.22 + (0.02 - 0.22) * ads;
+    const baseY = -0.20 + (-0.115 + 0.20) * ads;
+    const baseZ = -0.40 + (-0.32 + 0.40) * ads;
     this.root.position.set(
       baseX + (this.swayX + bobX) * swayScale,
       baseY + (this.swayY - bobY) * swayScale + reloadDrop,
-      baseZ + this.recoilZ + slashZ
+      baseZ + this.recoilZ + slashZ + reloadZ
     );
-    this.root.rotation.set(this.recoilPitch * (1 + ads * 0.3), slashRotY, reloadRoll);
+    this.root.rotation.set(
+      this.recoilPitch * (1 + ads * 0.3) + reloadPitch,
+      slashRotY + reloadYaw,
+      reloadRoll
+    );
   };

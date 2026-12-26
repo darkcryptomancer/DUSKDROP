@@ -129,6 +129,10 @@ TacticalMap.prototype._buildNavGraph = function () {
       { id: 'ring_nw', x: -228, z: 228 },
       { id: 'cargo_yard', x: 245, z: 60 },
       { id: 'canyon_camp', x: -242, z: -20 },
+      // Bâtiments civiques (dunes nord)
+      { id: 'caserne_in', x: -120, z: 244 },
+      { id: 'commissariat_in', x: 140, z: 244 },
+      { id: 'banque_in', x: -20, z: 246 },
     ];
 
     const edges = [
@@ -191,6 +195,9 @@ TacticalMap.prototype._buildNavGraph = function () {
       ['ring_e', 'runway_n'], ['ring_se', 'runway_s'], ['ring_se', 'prom_far_e'],
       ['ring_sw', 'prom_w'], ['ring_w', 'outpost'],
       ['ring_e', 'cargo_yard'], ['ring_w', 'canyon_camp'],
+      // Accès aux bâtiments civiques depuis la boucle nord
+      ['ring_n', 'banque_in'], ['ring_nw', 'caserne_in'], ['caserne_in', 'banque_in'],
+      ['ring_ne', 'commissariat_in'], ['commissariat_in', 'banque_in'],
     ];
 
     this.navNodes = nodes;

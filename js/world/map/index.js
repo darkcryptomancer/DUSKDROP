@@ -11,6 +11,8 @@ import './zones/outskirts.js';
 import './zones/city.js';
 import './zones/districts.js';
 import './zones/outer.js';
+import './zones/civic.js';
+import './maps.js';
 import './nav.js';
 import './optimize.js';
 

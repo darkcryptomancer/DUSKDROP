@@ -31,8 +31,8 @@ function applyRadialDeadzone(x, y, deadzone = 0.16, exponent = 1.65) {
 // Zone morte généreuse sur le stick droit : les manettes usées ont souvent un
 // léger décalage au repos qui faisait dériver la visée (et gardait la manette
 // "active" en permanence).
-const MOVE_DEADZONE = 0.2;
-const LOOK_DEADZONE = 0.14;
+const MOVE_DEADZONE = 0.14;
+const LOOK_DEADZONE = 0.12;
 
 export class GamepadManager {
   constructor(onStatusChange) {
@@ -44,6 +44,9 @@ export class GamepadManager {
     this.prevButtons = new Array(20).fill(false);
     this.currButtons = new Array(20).fill(false);
     this.buttonValues = new Array(20).fill(0);
+    // Horodatage du dernier front montant par bouton : permet de consommer un
+    // appui bref même s'il tombe entre deux frames (parachute, rechargement...).
+    this._pressAt = new Array(20).fill(-1e9);
 
     this.move = { x: 0, y: 0, mag: 0 };
     this.look = { x: 0, y: 0, mag: 0 };
@@ -128,10 +131,15 @@ export class GamepadManager {
     for (let i = 0; i < nBtn; i++) {
       const b = pad.buttons[i];
       const val = typeof b === 'number' ? b : b.value;
-      const isPressed = typeof b === 'number' ? b > 0.45 : b.pressed || val > 0.45;
+      // Gâchettes analogiques (LT/RT) : seuil plus bas pour ne pas rater l'appui
+      const threshold = i === GP.LT || i === GP.RT ? 0.32 : 0.45;
+      const isPressed = typeof b === 'number' ? b > threshold : b.pressed || val > threshold;
       this.currButtons[i] = isPressed;
       this.buttonValues[i] = val;
-      if (isPressed) anyInput = true;
+      if (isPressed) {
+        anyInput = true;
+        if (!this.prevButtons[i]) this._pressAt[i] = performance.now();
+      }
     }
 
     const lx = pad.axes[0] || 0;
@@ -139,7 +147,7 @@ export class GamepadManager {
     const rx = pad.axes[2] || 0;
     const ry = pad.axes[3] || 0;
 
-    this.move = applyRadialDeadzone(lx, ly, MOVE_DEADZONE, 1.35);
+    this.move = applyRadialDeadzone(lx, ly, MOVE_DEADZONE, 1.15);
 
     // Stick droit : apprend le point de repos puis applique la zone morte sur
     // l'écart au repos. Une dérive de manette usée ne fait donc plus tourner la vue.
@@ -157,7 +165,7 @@ export class GamepadManager {
       this.lookBias.x += (rx - this.lookBias.x) * rate;
       this.lookBias.y += (ry - this.lookBias.y) * rate;
     }
-    this.look = applyRadialDeadzone(rx - this.lookBias.x, ry - this.lookBias.y, LOOK_DEADZONE, 1.6);
+    this.look = applyRadialDeadzone(rx - this.lookBias.x, ry - this.lookBias.y, LOOK_DEADZONE, 1.5);
     if (this.look.mag < 0.012) this.look = { x: 0, y: 0, mag: 0 };
 
     if (this.move.mag > 0 || this.look.mag > 0) anyInput = true;
@@ -166,11 +174,26 @@ export class GamepadManager {
   }
 
   held(btn) {
+    if (btn === GP.LT || btn === GP.RT) return (this.buttonValues[btn] || 0) > 0.28 || !!this.currButtons[btn];
     return !!this.currButtons[btn];
+  }
+
+  // Valeur analogique normalisée d'une gâchette (0..1)
+  trigger(btn) {
+    return Math.max(0, Math.min(1, this.buttonValues[btn] || 0));
   }
 
   pressed(btn) {
     return !!this.currButtons[btn] && !this.prevButtons[btn];
+  }
+
+  // Appui consommé avec une petite fenêtre de tolérance : élimine la latence
+  // ressentie quand l'appui tombe juste avant/après un changement d'état.
+  consumeBufferedPress(btn, windowMs = 220) {
+    const now = performance.now();
+    const fresh = this.pressed(btn) || now - (this._pressAt[btn] ?? -1e9) <= windowMs;
+    if (fresh) this._pressAt[btn] = -1e9;
+    return fresh;
   }
 
   released(btn) {
