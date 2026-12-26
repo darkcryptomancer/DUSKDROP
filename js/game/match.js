@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
-import { BOT_NAMES, BOT_PSEUDOS, DROP_CONFIG, GAME_CONFIG, WEAPONS, applyAttachmentLoadout } from '../core/config.js';
+import { BOT_NAMES, BOT_PSEUDOS, DROP_CONFIG, GAME_CONFIG, WEAPONS, applyAttachmentLoadout, magUpgradeMult } from '../core/config.js';
 import { BotAgent } from '../entities/bots/index.js';
 import { t } from '../core/i18n.js';
 import { ITEM_BY_ID, WEAPON_SKINS } from '../core/profile.js';
@@ -60,7 +60,8 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.player.squadId = isDuo ? 0 : null;
     const prof = this.profile;
     // Applique les accessoires/camouflages de la collection aux stats des armes
-    applyAttachmentLoadout(prof?.data?.attachments || {}, prof?.magLevel?.() || 0);
+    // (le chargeur amélioré est appliqué uniquement aux armes du loadout)
+    applyAttachmentLoadout(prof?.data?.attachments || {});
     this.player.pistolId = 'usp';
     this.player.primaryId = null;
     this.player.activeId = 'usp';
@@ -594,15 +595,24 @@ StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) 
     ? loadout.primary : null;
   const secondaryId = loadout.secondary && WEAPONS[loadout.secondary] && prof?.weaponUnlocked?.(loadout.secondary)
     ? loadout.secondary : 'usp';
+  // Chargeur amélioré (boutique) : uniquement sur les armes du loadout.
+  // maxMag / maxRes mémorisent les capacités améliorées pour les rechargements,
+  // réapparitions et caisses de munitions ; le butin garde les stats de base.
+  const magMult = magUpgradeMult(prof?.magLevel?.() || 0);
+  const loadoutAmmo = (w) => {
+    const mag = Math.round(w.magSize * magMult);
+    const res = Math.round(w.reserveAmmo * magMult);
+    return { mag, res, maxMag: mag, maxRes: res };
+  };
   p.primaryId = primaryId;
   if (primaryId) {
     const w = WEAPONS[primaryId];
-    p.ammo[primaryId] = { mag: w.magSize, res: w.reserveAmmo };
+    p.ammo[primaryId] = loadoutAmmo(w);
   }
   p.pistolId = secondaryId;
   if (secondaryId) {
     const w = WEAPONS[secondaryId];
-    p.ammo[secondaryId] = { mag: w.magSize, res: w.reserveAmmo };
+    p.ammo[secondaryId] = loadoutAmmo(w);
   }
   p.heCount = loadout.lethal === 'he' ? 1 : 0;
   p.mineCount = loadout.lethal === 'mine' ? 1 : 0;
@@ -613,7 +623,10 @@ StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) 
   if (p.perk === 'ammo') {
     for (const id of [primaryId, secondaryId].filter(Boolean)) {
       const st = p.ammo[id];
-      if (st) st.res = Math.round(st.res * 1.3);
+      if (st) {
+        st.res = Math.round(st.res * 1.3);
+        st.maxRes = st.res;
+      }
     }
   }
   // Camouflages de la collection

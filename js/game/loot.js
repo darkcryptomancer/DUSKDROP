@@ -797,7 +797,8 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
         if (!w || !st || w.magSize <= 0) continue;
         if (type && w.ammoType !== type) continue;
         compatible = true;
-        const add = Math.min(w.reserveAmmo - st.res, Math.ceil(w.reserveAmmo * 0.5));
+        const maxRes = st.maxRes ?? w.reserveAmmo;
+        const add = Math.min(maxRes - st.res, Math.ceil(maxRes * 0.5));
         if (add > 0) {
           st.res += add;
           gained += add;

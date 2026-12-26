@@ -282,8 +282,12 @@ for (const w of Object.values(WEAPONS)) {
   w.ammoType = ammoTypeForCategory(w.category);
 }
 
-// Multiplicateur de munitions selon le niveau de chargeur amélioré acheté
+// Multiplicateur de munitions selon le niveau de chargeur amélioré acheté.
+// Il ne s'applique qu'aux armes du loadout du joueur (pas au butin ni aux bots).
 export const MAG_UPGRADE_MULT = [1, 1.3, 1.6];
+export function magUpgradeMult(magLevel = 0) {
+  return MAG_UPGRADE_MULT[Math.max(0, Math.min(MAG_UPGRADE_MULT.length - 1, magLevel | 0))] || 1;
+}
 
 // ---------------------------------------------------------------------------
 // Accessoires montables (mêmes maquettes Quaternius Guns50)
@@ -326,10 +330,10 @@ export const ATTACHMENTS_BY_CATEGORY = {
 // Copie des caractéristiques d'origine, avant application des accessoires
 const WEAPON_BASE_STATS = new Map(Object.entries(WEAPONS).map(([id, w]) => [id, { ...w }]));
 
-// Applique la configuration d'accessoires du joueur (et le chargeur amélioré)
-// aux caractéristiques des armes.
-export function applyAttachmentLoadout(loadout = {}, magLevel = 0) {
-  const mult = MAG_UPGRADE_MULT[Math.max(0, Math.min(MAG_UPGRADE_MULT.length - 1, magLevel | 0))] || 1;
+// Applique la configuration d'accessoires du joueur aux caractéristiques des
+// armes. Le chargeur amélioré n'est pas global : il est appliqué uniquement
+// aux armes du loadout dans _applyLoadoutToPlayer (via magUpgradeMult).
+export function applyAttachmentLoadout(loadout = {}) {
   for (const [id, w] of Object.entries(WEAPONS)) {
     const base = WEAPON_BASE_STATS.get(id);
     if (!base) continue;
@@ -340,10 +344,6 @@ export function applyAttachmentLoadout(loadout = {}, magLevel = 0) {
       for (const [k, v] of Object.entries(att.effects || {})) {
         if (typeof w[k] === 'number') w[k] = Math.round((w[k] + v) * 1000) / 1000;
       }
-    }
-    if (mult !== 1 && w.magSize > 0) {
-      w.magSize = Math.round(w.magSize * mult);
-      w.reserveAmmo = Math.round(w.reserveAmmo * mult);
     }
   }
 }

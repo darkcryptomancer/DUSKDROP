@@ -6,7 +6,9 @@
 #   Validés : items 1 à 8 (dont 7 — loadout façon Warzone : collection XP,
 #     5 slots, boutiques, largage par fusée éclairante).
 #   En cours : item 9 — chargeurs améliorés achetés en boutique
-#     (+30 % / +60 % de munitions chargeur + réserve). À tester/valider.
+#     (+30 % / +60 % de munitions chargeur + réserve, appliqués uniquement
+#     aux armes du loadout ; butin et bots gardent les stats de base).
+#     À tester/valider.
 #   Prochain : item 10 — type de munition par catégorie.
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
@@ -88,3 +90,5 @@
 [ ] - Les grenades et flash doivent avoir un modèle
 [ ] - Pour des modèles aller sur https://touhid-hz.github.io/shooter-asset-library/
 [ ] - Revoir la glissade
+[ ] - Les bots doivent vraiment chercher de nouvelles armes
+[ ] - Il y a encore des bots qui se font fassent et ne bougent pas

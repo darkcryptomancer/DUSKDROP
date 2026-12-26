@@ -655,7 +655,7 @@ StrikeArenaGame.prototype._buyStationItem = function (id) {
       p.money -= 600;
       for (const [wid, st] of Object.entries(p.ammo)) {
         const w = WEAPONS[wid];
-        if (w && w.magSize > 0 && st) st.res = w.reserveAmmo;
+        if (w && w.magSize > 0 && st) st.res = st.maxRes ?? w.reserveAmmo;
       }
       this._renderStationMenu();
     }

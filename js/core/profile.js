@@ -137,11 +137,11 @@ export const BOOSTS = [
 export const MAG_UPGRADES = [
   {
     id: 'mag_1', type: 'mag', level: 1, name: 'Chargeur étendu I', rarity: 'rare', price: 800,
-    desc: '+30 % de munitions dans les chargeurs et en réserve.',
+    desc: '+30 % de munitions (chargeur + réserve) pour les armes de votre loadout.',
   },
   {
     id: 'mag_2', type: 'mag', level: 2, name: 'Chargeur étendu II', rarity: 'epic', price: 1600,
-    desc: '+60 % de munitions dans les chargeurs et en réserve.', requires: 'mag_1',
+    desc: '+60 % de munitions (chargeur + réserve) pour les armes de votre loadout.', requires: 'mag_1',
   },
 ];
 

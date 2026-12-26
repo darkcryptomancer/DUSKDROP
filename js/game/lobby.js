@@ -1018,9 +1018,10 @@ StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
   const ret = ITEM_BY_ID.get(eq.reticle);
   const ch = document.getElementById('crosshair');
   if (ch) ch.dataset.reticle = ret?.style || 'default';
-  // Accessoires montés sur les armes (collection) + chargeur amélioré
+  // Accessoires montés sur les armes (collection) — le chargeur amélioré
+  // n'est appliqué qu'aux armes du loadout en partie.
   const loadout = this.profile?.data?.attachments || {};
-  applyAttachmentLoadout(loadout, this.profile?.magLevel?.() || 0);
+  applyAttachmentLoadout(loadout);
   this.viewModel?.setAttachmentLoadout?.(loadout);
   // Camouflages par arme (collection, débloqués par l'XP de l'arme)
   const camos = this.profile?.data?.camos || {};
@@ -1199,7 +1200,7 @@ StrikeArenaGame.prototype._toggleAttachment = function (weaponId, attId) {
   if (!list.includes(attId)) next.push(attId);
   prof.data.attachments[weaponId] = next;
   prof.save();
-  applyAttachmentLoadout(prof.data.attachments, prof.magLevel());
+  applyAttachmentLoadout(prof.data.attachments);
   this.viewModel?.setAttachmentLoadout?.(prof.data.attachments);
   this._renderArmory();
 };

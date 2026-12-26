@@ -69,12 +69,12 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     $('scope-overlay').classList.add('hidden');
     if (this.screen === 'playing') $('crosshair').classList.remove('hidden');
 
-    // Recharge munitions
+    // Recharge munitions (capacités améliorées du loadout si présentes)
     for (const [wid, st] of Object.entries(p.ammo)) {
       const w = WEAPONS[wid];
       if (w) {
-        st.mag = w.magSize;
-        st.res = w.reserveAmmo;
+        st.mag = st.maxMag ?? w.magSize;
+        st.res = st.maxRes ?? w.reserveAmmo;
       }
     }
     this._equipWeapon(p.primaryId || p.pistolId);
@@ -363,7 +363,8 @@ StrikeArenaGame.prototype._startReload = function () {
     const w = WEAPONS[this.player.activeId];
     if (!w || w.magSize <= 0 || this.player.reloadTimer > 0 || this.player.downed) return;
     const st = this.player.ammo[w.id];
-    if (!st || st.mag >= w.magSize || st.res <= 0) return;
+    const maxMag = st?.maxMag ?? w.magSize;
+    if (!st || st.mag >= maxMag || st.res <= 0) return;
     this.player.reloadTimer = w.reloadTime;
     this.player.scoped = false;
     this.player.ads = false;
@@ -633,7 +634,8 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         const w = WEAPONS[p.activeId];
         const st = w ? p.ammo[w.id] : null;
         if (w && st) {
-          const take = Math.min(w.magSize - st.mag, st.res);
+          const maxMag = st.maxMag ?? w.magSize;
+          const take = Math.min(maxMag - st.mag, st.res);
           st.mag += take;
           st.res -= take;
         }
