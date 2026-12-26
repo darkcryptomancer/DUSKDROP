@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
-import { GAME_CONFIG, WEAPONS } from '../core/config.js';
+import { GAME_CONFIG, WEAPONS, AMMO_TYPES } from '../core/config.js';
 import { GP } from '../core/gamepad.js';
 import { WEAPON_SKINS } from '../core/profile.js';
 
@@ -1167,7 +1167,8 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         if (tl.type === 'plate') {
           promptText = `Plaques d’armure ${key}`;
         } else if (tl.type === 'ammo') {
-          promptText = `Munitions ${key}`;
+          const at = tl.ammoType ? AMMO_TYPES[tl.ammoType] : null;
+          promptText = `Munitions${at ? ` ${at.name}` : ''} ${key}`;
         } else {
           const lw = WEAPONS[tl.weaponId];
           if (lw) promptText = `${tl.type === 'crate' ? 'Ouvrir la caisse' : 'Ramasser'} — ${lw.name} ${key}`;

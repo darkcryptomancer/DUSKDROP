@@ -1126,8 +1126,9 @@ StrikeArenaGame.prototype._renderArmory = function () {
   }
   const lockHtml = unlocked ? '' : `<div class="wz-lock-banner">🔒 Débloquée au niveau joueur ${reqLevel} (vous êtes niveau ${prof.level})</div>`;
 
+  const ammoType = w.ammoType ? AMMO_TYPES[w.ammoType] : null;
   $('wz-armory-detail').innerHTML = `
-    <div class="wz-armory-sub">${w.category ? w.category.toUpperCase() : 'ARME'} • EMPLACEMENT ${w.slot}</div>
+    <div class="wz-armory-sub">${w.category ? w.category.toUpperCase() : 'ARME'} • EMPLACEMENT ${w.slot}${ammoType ? ` • MUNITIONS ${ammoType.name}` : ''}</div>
     <div class="wz-armory-name">${w.name}</div>
     ${lockHtml}
     <div class="wz-weapon-level">
