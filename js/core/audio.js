@@ -336,8 +336,10 @@ export class AudioEngine {
 
     const jitter = 0.94 + Math.random() * 0.12;
     const isRemote = !!spatial;
-    const baseVol = isRemote ? gain * 0.65 : 0.78;
-    const filterFreq = isRemote ? 1600 + gain * 5500 : undefined;
+    // Même sample et même volume que le joueur pour un bot proche (gain ~1) ;
+    // l'atténuation et le filtre passe-bas n'arrivent qu'avec la distance.
+    const baseVol = isRemote ? gain * 0.78 : 0.78;
+    const filterFreq = isRemote && gain < 0.85 ? 1600 + gain * 5500 : undefined;
 
     if (soundType === 'pistol') {
       const ok = this._playBuffer('pistol', { volume: baseVol * 0.75, rate: jitter * 1.05, pan, filterFreq });
@@ -387,7 +389,7 @@ export class AudioEngine {
       }
       // Même sample que le joueur, mais atténué et filtré pour les tirs distants
       // (les bots utilisent exactement le même son que le joueur, à portée réduite).
-      const vol = isRemote ? baseVol * 0.85 : 0.85;
+      const vol = isRemote ? gain * 0.85 : 0.85;
       const ok = this._playBuffer(soundType, { volume: vol, rate: jitter, pan, filterFreq, fadeOut: 0.12 });
       if (!ok) this._playNoiseBurst(0.14, 1300, baseVol * 0.55, pan);
     }

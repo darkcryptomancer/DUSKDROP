@@ -6,7 +6,10 @@
 #   Validés : items 1 à 10 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie).
-#   Prochain : item 11 — sons des armes identiques bots/joueur.
+#   En cours : item 11 — sons des armes identiques bots/joueur (même sample
+#     `w.sound` pour les deux, atténué/spatialisé pour les tirs distants des
+#     bots ; tous les sons d'armes présents en OGG). Vérifié, à tester/valider.
+#   Prochain : item 12 — IA des ennemis (couverture, fuite).
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
 #   Validé : loadout façon Warzone.
@@ -26,7 +29,7 @@
 [x] - des armes et munitions peuvent être par terre dans les batiments sur le sol.
 [x] - Plus de munitions qu'on peut porter (chargeurs amélioré à acheter en boutique)
 [x] - Type de munition par catégorie
-[ ] - Les son des armes pareil pour le bots que pour le joueur
+[~] - Les son des armes pareil pour le bots que pour le joueur
 [ ] - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
 [ ] - Des bots encore en parachute on déjà des armes comme des shotgun ou fusil d'assaut alors qu'on atteri tous avec un pistolet et le couteau
 [ ] - Améliorer l'appuie de déclenchement ou rangement de parachute car il y a un temps de latence
