@@ -3,12 +3,9 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 8 (dont 7 — loadout façon Warzone : collection XP,
-#     5 slots, boutiques, largage par fusée éclairante).
-#   En cours : item 9 — chargeurs améliorés achetés en boutique
-#     (+30 % / +60 % de munitions chargeur + réserve, appliqués uniquement
-#     aux armes du loadout ; butin et bots gardent les stats de base).
-#     À tester/valider.
+#   Validés : items 1 à 9 (dont 7 — loadout façon Warzone : collection XP,
+#     5 slots, boutiques, largage par fusée éclairante ; 9 — chargeurs
+#     améliorés +30 % / +60 % sur les armes du loadout uniquement).
 #   Prochain : item 10 — type de munition par catégorie.
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
@@ -27,7 +24,7 @@
 [x] - Ajouter 3 autres map différentes
 [x] - Système de loadout avec l'argent gagné pendant le jeu
 [x] - des armes et munitions peuvent être par terre dans les batiments sur le sol.
-[~] - Plus de munitions qu'on peut porter (chargeurs amélioré à acheter en boutique)
+[x] - Plus de munitions qu'on peut porter (chargeurs amélioré à acheter en boutique)
 [ ] - Type de munition par catégorie
 [ ] - Les son des armes pareil pour le bots que pour le joueur
 [ ] - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
