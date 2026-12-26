@@ -3,7 +3,7 @@ import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
 import { ASSETS_CREDITS } from '../core/assets.js';
 import { GP } from '../core/gamepad.js';
-import { UTILITY_ITEMS, WEAPONS } from '../core/config.js';
+import { UTILITY_ITEMS, WEAPONS, GAME_CONFIG } from '../core/config.js';
 import { t } from '../core/i18n.js';
 
 // Markup des menus injecté au chargement : index.html ne garde que l'essentiel.
@@ -67,6 +67,27 @@ const MENUS_MARKUP = `
         <span class="buy-tip">Clavier : <b>B</b> / <b>Échap</b> • Manette : <b>D-Pad</b> choisir, <b>A</b> acheter, <b>B
             / Y</b> fermer</span>
         <button id="btn-close-buy" class="btn-secondary small">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boutique en jeu (buy station) : largage de loadout, plaques, munitions -->
+  <div id="station-menu" class="overlay hidden">
+    <div class="buy-card">
+      <div class="buy-header">
+        <div>
+          <h2>BOUTIQUE</h2>
+          <div id="station-note" class="buy-note">Dépensez l’argent gagné pendant la partie</div>
+        </div>
+        <div class="buy-wallet">
+          <span class="wallet-label">ARGENT</span>
+          <span id="station-money" class="wallet-val">$0</span>
+        </div>
+      </div>
+      <div id="station-list" class="buy-list station-list"></div>
+      <div class="buy-footer">
+        <span class="buy-tip">Clavier : <b>Échap</b> fermer • Manette : <b>D-Pad</b> choisir, <b>A</b> acheter, <b>B</b> fermer</span>
+        <button id="btn-close-station" class="btn-secondary small">Fermer</button>
       </div>
     </div>
   </div>
@@ -164,6 +185,7 @@ StrikeArenaGame.prototype._bindUI = function () {
     $('btn-rematch').addEventListener('click', () => this.startNewMatch());
     $('btn-end-menu').addEventListener('click', () => this._returnToMenu());
     $('btn-close-buy').addEventListener('click', () => this._closeBuyMenu());
+    $('btn-close-station')?.addEventListener('click', () => this._closeStationMenu());
 
     // Contrôles clavier
     window.addEventListener('keydown', (e) => this._onKeyDown(e));
@@ -267,6 +289,7 @@ StrikeArenaGame.prototype._returnToMenu = function () {
     this._clearBots();
     this._clearTempFX();
     this._clearCtfFlags?.();
+    this._clearLoadoutDrops?.();
     this._clearLoot();
     this.allActors = [this.player];
     this.spectateBot = null;
@@ -463,6 +486,49 @@ StrikeArenaGame.prototype._gpFocusEl = function (el) {
     el.scrollIntoView({ block: 'nearest' });
 };
 
+// Navigation spatiale (grille / colonnes) : déplace le focus vers l'élément
+// le plus proche dans la direction demandée, d'après la position à l'écran.
+StrikeArenaGame.prototype._gpSpatialMove = function (items, dir) {
+    if (!items.length) return;
+    const focused = document.querySelector('.gp-focus');
+    if (!focused || !items.includes(focused)) {
+      this._gpFocusEl(items[0]);
+      return;
+    }
+    const fr = focused.getBoundingClientRect();
+    const fcx = fr.left + fr.width / 2;
+    const fcy = fr.top + fr.height / 2;
+    let best = null;
+    let bestScore = Infinity;
+    for (const el of items) {
+      if (el === focused) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const dx = cx - fcx;
+      const dy = cy - fcy;
+      let primary;
+      let secondary;
+      if (dir === 'left') {
+        if (dx >= -4) continue;
+        primary = -dx; secondary = Math.abs(dy);
+      } else if (dir === 'right') {
+        if (dx <= 4) continue;
+        primary = dx; secondary = Math.abs(dy);
+      } else if (dir === 'up') {
+        if (dy >= -4) continue;
+        primary = -dy; secondary = Math.abs(dx);
+      } else {
+        if (dy <= 4) continue;
+        primary = dy; secondary = Math.abs(dx);
+      }
+      const score = primary + secondary * 2.2;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) this._gpFocusEl(best);
+};
+
 StrikeArenaGame.prototype._gpMoveFocus = function (items, dir) {
     if (!items.length) return;
     // Nettoie le focus éventuel resté dans une autre zone (sidebar / contenu)
@@ -495,6 +561,106 @@ StrikeArenaGame.prototype._gpCycleSelect = function (sel, dir) {
     sel.value = opts[idx].value;
     sel.dispatchEvent(new Event('change', { bubbles: true }));
 };
+
+// ---------------------------------------------------------------------------
+// Boutique en jeu (buy station) : achat du largage de loadout, plaques, ammo
+// ---------------------------------------------------------------------------
+StrikeArenaGame.prototype._openStationMenu = function (station) {
+    if (this.screen !== 'playing' || !this.player.alive) return;
+    this.activeStation = station;
+    this.screen = 'station';
+    this.mouseDown = false;
+    this.aimHeld = false;
+    this.player.ads = false;
+    this.gpBuyIndex = 0;
+    this._exitLock();
+    this._renderStationMenu();
+    if (this.gamepad.isRecentlyActive()) this._updateStationFocus();
+    $('station-menu').classList.remove('hidden');
+    $('crosshair').classList.add('hidden');
+    $('scope-overlay').classList.add('hidden');
+  };
+
+StrikeArenaGame.prototype._closeStationMenu = function (fromGamepad = false) {
+    if (this.screen !== 'station') return;
+    $('station-menu').classList.add('hidden');
+    this.screen = 'playing';
+    this.activeStation = null;
+    $('crosshair').classList.toggle('hidden', !!this.player.scoped);
+    if (!fromGamepad) this._requestLock();
+  };
+
+StrikeArenaGame.prototype._updateStationFocus = function () {
+    const items = Array.from(document.querySelectorAll('#station-menu .buy-item'));
+    if (!items.length) return;
+    this.gpBuyIndex = Math.max(0, Math.min(items.length - 1, this.gpBuyIndex));
+    items.forEach((el, idx) => el.classList.toggle('gp-focus', idx === this.gpBuyIndex));
+  };
+
+StrikeArenaGame.prototype._renderStationMenu = function () {
+    const p = this.player;
+    $('station-money').textContent = `$${p.money}`;
+    const list = $('station-list');
+    list.innerHTML = '';
+    const makeBtn = (title, price, desc, canBuy, onClick) => {
+      const btn = document.createElement('button');
+      btn.className = `buy-item${canBuy ? '' : ' disabled'}`;
+      btn.innerHTML = `<div class="bi-top"><span>${title}</span><span class="bi-price">$${price}</span></div><div class="bi-desc">${desc}</div>`;
+      if (canBuy) {
+        btn.addEventListener('click', () => {
+          onClick();
+          this.audio.playBuy();
+          this._updateHUD();
+        });
+      }
+      return btn;
+    };
+    const money = p.money || 0;
+    list.appendChild(makeBtn(
+      'LARGAGE DE LOADOUT', 2500,
+      'Appelle une caisse parachutée avec votre loadout actif (armes, équipement, perk).',
+      money >= 2500,
+      () => this._buyStationItem('loadout')
+    ));
+    list.appendChild(makeBtn(
+      'PLAQUES D’ARMURE ×2', 400,
+      `Ajoute 2 plaques d'armure (stock ${p.plates || 0}/3).`,
+      money >= 400 && (p.plates || 0) < 3,
+      () => this._buyStationItem('plates')
+    ));
+    list.appendChild(makeBtn(
+      'CAISSE DE MUNITIONS', 600,
+      'Recharge la réserve de toutes vos armes à feu.',
+      money >= 600,
+      () => this._buyStationItem('ammo')
+    ));
+    if (this.gamepad.isRecentlyActive()) this._updateStationFocus();
+  };
+
+StrikeArenaGame.prototype._buyStationItem = function (id) {
+    const p = this.player;
+    const money = p.money || 0;
+    if (id === 'loadout') {
+      if (money < 2500) return;
+      p.money -= 2500;
+      this._closeStationMenu(this.gamepad.isRecentlyActive());
+      this._launchFlare();
+    } else if (id === 'plates') {
+      if (money < 400 || (p.plates || 0) >= 3) return;
+      p.money -= 400;
+      p.plates = Math.min(3, (p.plates || 0) + 2);
+      this._renderStationMenu();
+    } else if (id === 'ammo') {
+      if (money < 600) return;
+      p.money -= 600;
+      for (const [wid, st] of Object.entries(p.ammo)) {
+        const w = WEAPONS[wid];
+        if (w && w.magSize > 0 && st) st.res = w.reserveAmmo;
+      }
+      this._renderStationMenu();
+    }
+    this._updateHUD();
+  };
 
 StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
     if (!this.gamepad.connected) return;
@@ -540,14 +706,14 @@ StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
         this.startNewMatch(true);
         return;
       }
-      // Deux zones : sidebar de gauche (#wz-nav) et contenu de l'onglet actif
-      // (+ bouton DÉPLOYER du pied de page). Gauche/droite passent de l'une à
-      // l'autre, haut/bas naviguent dans la zone courante.
+      // Navigation spatiale sur tout l'écran : sidebar + contenu de l'onglet
+      // actif (boutons, <select> du loadout, grille de camouflages…) + DÉPLOYER.
       const tabEl = document.querySelector(`#wz-tab-${this._lobbyTab || 'play'}`);
       const contentItems = tabEl ? this._gpFocusList(`#wz-tab-${this._lobbyTab || 'play'} button, #wz-tab-${this._lobbyTab || 'play'} select`) : [];
       for (const b of this._gpFocusList('#btn-play')) {
         if (!contentItems.includes(b)) contentItems.push(b);
       }
+      const allItems = [...navItems, ...contentItems];
       // Toujours un focus visible quand on navigue à la manette : par défaut
       // sur l'onglet actif de la sidebar (ex. JOUER).
       if (!document.querySelector('.gp-focus') && navItems.length && gp.isRecentlyActive()) {
@@ -555,54 +721,26 @@ StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
       }
       const focused = document.querySelector('.gp-focus');
       const inNav = !!(focused && navItems.includes(focused));
-      const inContent = !!(focused && contentItems.includes(focused));
       const focusContentFirst = () => { if (contentItems.length) this._gpFocusEl(contentItems[0]); };
 
-      const left = gp.consumeBufferedPress(GP.DPAD_LEFT, 180);
-      const right = gp.consumeBufferedPress(GP.DPAD_RIGHT, 180);
-      const up = gp.consumeBufferedPress(GP.DPAD_UP, 180);
-      const down = gp.consumeBufferedPress(GP.DPAD_DOWN, 180);
-      let stickX = 0;
-      let stickY = 0;
-      if (this.gpNavCooldown <= 0 && gp.move.mag > 0.55) {
-        this.gpNavCooldown = 0.22;
-        if (Math.abs(gp.move.x) > Math.abs(gp.move.y)) stickX = gp.move.x > 0 ? 1 : -1;
-        else stickY = gp.move.y > 0 ? 1 : -1;
+      // D-pad : déplacement spatial (gauche/droite/haut/bas vers l'élément le
+      // plus proche). Stick gauche : même chose avec un petit délai de répétition.
+      let moveDir = null;
+      if (gp.consumeBufferedPress(GP.DPAD_LEFT, 180)) moveDir = 'left';
+      else if (gp.consumeBufferedPress(GP.DPAD_RIGHT, 180)) moveDir = 'right';
+      else if (gp.consumeBufferedPress(GP.DPAD_UP, 180)) moveDir = 'up';
+      else if (gp.consumeBufferedPress(GP.DPAD_DOWN, 180)) moveDir = 'down';
+      else if (this.gpNavCooldown <= 0 && gp.move.mag > 0.55) {
+        this.gpNavCooldown = 0.18;
+        if (Math.abs(gp.move.x) > Math.abs(gp.move.y)) moveDir = gp.move.x > 0 ? 'right' : 'left';
+        else moveDir = gp.move.y > 0 ? 'down' : 'up';
       }
-      const contentIdx = focused ? contentItems.indexOf(focused) : -1;
-      // Sur un <select> (loadout, langue…) : gauche/droite changent la valeur
-      if (inContent && focused && focused.tagName === 'SELECT' && (left || right || stickX !== 0)) {
-        this._gpCycleSelect(focused, (left || stickX < 0) ? -1 : 1);
-        return;
-      }
-      if (left || stickX < 0) {
-        if (inNav) return;
-        // Dans le contenu : gauche recule d'un bouton ; depuis le premier
-        // bouton (ou sans focus), on repasse sur la sidebar.
-        if (inContent && contentIdx > 0) {
-          this._gpMoveFocus(contentItems, -1);
-        } else {
-          focusNavActive();
-        }
-        return;
-      }
-      if (right || stickX > 0) {
-        if (inNav || !inContent) {
-          focusContentFirst();
-        } else {
-          // Dans le contenu : droite avance d'un bouton (ex. Battle Royale → Duo)
-          this._gpMoveFocus(contentItems, 1);
-        }
-        return;
-      }
-      if (up || down || stickY !== 0) {
-        const dir = (down || stickY > 0) ? 1 : -1;
-        const list = inNav ? navItems : contentItems;
-        if (list.length) this._gpMoveFocus(list, dir);
+      if (moveDir) {
+        this._gpSpatialMove(allItems, moveDir);
         return;
       }
       if (gp.consumeBufferedPress(GP.A, 220)) {
-        // A valide uniquement l'élément focalisé (sidebar ou contenu).
+        // A valide l'élément focalisé ; sur un <select>, A fait défiler la valeur.
         if (focused) {
           if (!focused.disabled) {
             const wasNav = navItems.includes(focused);
@@ -614,9 +752,13 @@ StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
               else if (!document.body.contains(focused)) focusContentFirst();
             }
           }
-        } else if (contentItems.length) {
-          this._gpFocusEl(contentItems[0]);
+        } else if (allItems.length) {
+          this._gpFocusEl(navItems.find((b) => b.classList.contains('active')) || allItems[0]);
         }
+        return;
+      }
+      if (gp.consumeBufferedPress(GP.X, 220) && focused && focused.tagName === 'SELECT') {
+        this._gpCycleSelect(focused, -1);
         return;
       }
       if (gp.consumeBufferedPress(GP.B, 220)) {
@@ -648,6 +790,32 @@ StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
         if (!this._gpClickFocused(items)) this.startNewMatch(true);
       } else if (gp.consumeBufferedPress(GP.B, 220)) {
         this._returnToMenu();
+      }
+    } else if (this.screen === 'station') {
+      if (gp.consumeBufferedPress(GP.B, 200) || gp.consumeBufferedPress(GP.Y, 200) || gp.consumeBufferedPress(GP.START, 200)) {
+        this._closeStationMenu(true);
+        return;
+      }
+      const items = Array.from(document.querySelectorAll('#station-menu .buy-item'));
+      if (!items.length) return;
+      let move = 0;
+      if (gp.consumeBufferedPress(GP.DPAD_DOWN, 180) || gp.consumeBufferedPress(GP.DPAD_RIGHT, 180)) move = 1;
+      else if (gp.consumeBufferedPress(GP.DPAD_UP, 180) || gp.consumeBufferedPress(GP.DPAD_LEFT, 180)) move = -1;
+      else if (this.gpNavCooldown <= 0 && gp.move.mag > 0.55) {
+        move = gp.move.y > 0.4 || gp.move.x > 0.4 ? 1 : -1;
+        this.gpNavCooldown = 0.22;
+      }
+      if (move !== 0) {
+        this.gpBuyIndex = (this.gpBuyIndex + move + items.length) % items.length;
+        this._updateStationFocus();
+      }
+      if (gp.consumeBufferedPress(GP.A, 220)) {
+        const el = items[this.gpBuyIndex];
+        if (el && !el.classList.contains('disabled')) {
+          el.click();
+          gp.rumble(55, 0.2, 0.35);
+          this._updateStationFocus();
+        }
       }
     } else if (this.screen === 'buy') {
       if (gp.consumeBufferedPress(GP.B, 200) || gp.consumeBufferedPress(GP.Y, 200) || gp.consumeBufferedPress(GP.START, 200)) {

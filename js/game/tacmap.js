@@ -123,6 +123,28 @@ StrikeArenaGame.prototype._renderTacMap = function () {
     }
   }
 
+  // Boutiques (buy stations) et largages de loadout
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const s of this.map.buyStations || []) {
+    const sx = mx(s.x);
+    const sz = mz(s.z);
+    ctx.fillStyle = '#7ee787';
+    ctx.fillRect(sx - 5, sz - 5, 10, 10);
+    ctx.fillStyle = '#0a1a10';
+    ctx.fillText('$', sx, sz + 0.5);
+  }
+  for (const d of this.loadoutDrops || []) {
+    const dx = mx(d.pos.x);
+    const dz = mz(d.pos.z);
+    ctx.fillStyle = '#ffd75e';
+    ctx.fillRect(dx - 5, dz - 5, 10, 10);
+    ctx.strokeStyle = '#1a1406';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(dx - 5, dz - 5, 10, 10);
+  }
+
   // Drapeaux (Capture de drapeau)
   if (this.ctf) {
     for (const flag of [this.ctf.ct, this.ctf.t]) {

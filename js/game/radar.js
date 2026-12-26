@@ -59,6 +59,30 @@ StrikeArenaGame.prototype._renderRadar = function () {
       }
     }
 
+    // Boutiques (buy stations) et largages de loadout
+    for (const s of this.map.buyStations || []) {
+      const sx = (s.x - px) * scale;
+      const sz = (s.z - pz) * scale;
+      if (Math.hypot(sx, sz) > 80) continue;
+      ctx.fillStyle = '#7ee787';
+      ctx.fillRect(sx - 4, sz - 4, 8, 8);
+      ctx.fillStyle = '#0a1a10';
+      ctx.font = 'bold 8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('$', sx, sz + 0.5);
+    }
+    for (const d of this.loadoutDrops || []) {
+      const dx = (d.pos.x - px) * scale;
+      const dz = (d.pos.z - pz) * scale;
+      if (Math.hypot(dx, dz) > 80) continue;
+      ctx.fillStyle = '#ffd75e';
+      ctx.fillRect(dx - 4, dz - 4, 8, 8);
+      ctx.strokeStyle = '#1a1406';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(dx - 4, dz - 4, 8, 8);
+    }
+
     // Bombe C4
     if (this.bombState.planted || this.bombState.dropped) {
       const bx = (this.bombState.pos.x - px) * scale;

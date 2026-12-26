@@ -4,6 +4,7 @@ import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
 import { GAME_CONFIG, WEAPONS } from '../core/config.js';
 import { GP } from '../core/gamepad.js';
+import { WEAPON_SKINS } from '../core/profile.js';
 
 StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     const p = this.player;
@@ -136,6 +137,9 @@ StrikeArenaGame.prototype._equipWeapon = function (id) {
     if (this.screen === 'playing') $('crosshair').classList.remove('hidden');
     this.viewModel.setWeapon(id);
     this.viewModel.setVisible(true);
+    // Camouflage de la collection pour cette arme
+    const camo = WEAPON_SKINS.find((s) => s.id === (this.profile?.data?.camos?.[id] || 'skin_standard'));
+    this.viewModel.applyWeaponFinish?.(id, camo?.color ?? null);
     this._updateHUD();
   };
 
@@ -186,6 +190,11 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
       if (e.code === 'Escape' && !e.repeat && performance.now() - (this._pauseOpenedAt || 0) > 280) {
         this._resumePlay();
       }
+      return;
+    }
+
+    if (this.screen === 'station') {
+      if (e.code === 'Escape' || e.code === 'KeyB') this._closeStationMenu();
       return;
     }
 
@@ -240,6 +249,8 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
       }
     } else if (e.code === 'KeyR') {
       this._startReload();
+    } else if (e.code === 'KeyE' && !e.repeat) {
+      if (this._tryWorldInteract()) return;
     } else if (e.code === 'KeyV' && !e.repeat) {
       this._startPlate();
     } else if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !e.repeat) {
@@ -250,6 +261,26 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
       this.audio.playJump();
     }
   };
+
+// Interaction monde : boutique (buy station) ou caisse de loadout larguée
+StrikeArenaGame.prototype._tryWorldInteract = function () {
+    const p = this.player;
+    if (!p || !p.alive || this.screen !== 'playing' || p.dropState || p.downed) return false;
+    for (const s of this.map?.buyStations || []) {
+      if (Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < 2.8 && Math.abs(p.pos.y - (s.y || 0)) < 2.5) {
+        this._openStationMenu(s);
+        return true;
+      }
+    }
+    for (const d of this.loadoutDrops || []) {
+      if (!d.landed) continue;
+      if (Math.hypot(p.pos.x - d.pos.x, p.pos.z - d.pos.z) < 2.8) {
+        this._openLoadoutDrop(d);
+        return true;
+      }
+    }
+    return false;
+};
 
 // Glissade (slide) : déclenchée en s'accroupissant pendant un sprint
 StrikeArenaGame.prototype._tryStartSlide = function () {
@@ -573,9 +604,12 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     }
 
     // Régénération lente de la vie (style Warzone) après un délai sans dégât
+    // (perk Vitalité : délai réduit de moitié et régénération +50 %)
     p.timeSinceDamage += dt;
-    if (p.hp < 100 && p.timeSinceDamage >= GAME_CONFIG.healthRegenDelay) {
-      p.hp = Math.min(100, p.hp + GAME_CONFIG.healthRegenRate * dt);
+    const regenDelay = p.perk === 'vitality' ? GAME_CONFIG.healthRegenDelay * 0.5 : GAME_CONFIG.healthRegenDelay;
+    const regenRate = p.perk === 'vitality' ? GAME_CONFIG.healthRegenRate * 1.5 : GAME_CONFIG.healthRegenRate;
+    if (p.hp < 100 && p.timeSinceDamage >= regenDelay) {
+      p.hp = Math.min(100, p.hp + regenRate * dt);
     }
 
     // Rechargement / cadences
@@ -721,7 +755,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       if (canPlant || canDefuse) {
         gpPlantHold = this.gamepad.held(GP.X);
       } else if (this.gamepad.consumeBufferedPress(GP.X, 220)) {
-        if (!this._tryLootInteraction()) this._startReload();
+        if (!this._tryWorldInteract() && !this._tryLootInteraction()) this._startReload();
       }
 
       // Y : Menu d'achat (4v4) ou pose d'une plaque d'armure (Battle Royale)
@@ -899,7 +933,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
           this.stepDist = 0;
           const zone = this.map.getZoneName(p.pos);
           const surf = zone !== 'Sable II' ? 'stone' : 'sand';
-          const vol = p.tacticalSprint ? 1.25 : p.sprinting ? 1.1 : 1.0;
+          const vol = (p.tacticalSprint ? 1.25 : p.sprinting ? 1.1 : 1.0) * (p.perk === 'stealth' ? 0.45 : 1);
           this.audio.playFootstep(surf, null, vol);
         }
       }
@@ -1107,6 +1141,20 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     if (p.plateTimer > 0) {
       promptText = 'POSE D’UNE PLAQUE D’ARMURE...';
       progress = 1 - p.plateTimer / GAME_CONFIG.plateTime;
+    }
+
+    // Invite boutique / largage de loadout à proximité
+    if (!promptText && this.screen === 'playing') {
+      const key = this.gamepad.isRecentlyActive() ? '[X]' : '[E]';
+      const station = (this.map?.buyStations || []).find((s) =>
+        Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < 2.8 && Math.abs(p.pos.y - (s.y || 0)) < 2.5);
+      if (station) {
+        promptText = `Boutique ${key} — appeler un largage de loadout`;
+      } else {
+        const drop = (this.loadoutDrops || []).find((d) =>
+          d.landed && Math.hypot(p.pos.x - d.pos.x, p.pos.z - d.pos.z) < 2.8);
+        if (drop) promptText = `Ouvrir le largage de loadout ${key}`;
+      }
     }
 
     // Invite de ramassage quand on vise une caisse, une arme ou des munitions au sol

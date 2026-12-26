@@ -14,8 +14,11 @@ const PAIRS = [
 
   // Navigation
   ['JOUER', 'PLAY'],
+  ['LOADOUT', 'LOADOUT'],
   ['BOUTIQUE', 'STORE'],
   ['ARMURERIE', 'ARMORY'],
+  ['COLLECTION', 'COLLECTION'],
+  ['SHOP', 'SHOP'],
   ['OPÉRATEURS', 'OPERATORS'],
   ['PROFIL', 'PROFILE'],
   ['PASSE DE COMBAT', 'BATTLE PASS'],

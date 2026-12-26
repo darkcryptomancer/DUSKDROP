@@ -2567,3 +2567,39 @@ body {
 .wz-deploy-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .wz-deploy-hint { font-size: 10px; letter-spacing: 0.08em; color: #9fb0a6; text-transform: uppercase; }
 .wz-deploy-hint b { color: var(--wz-accent); }
+
+/* =========================================================================
+   Refonte loadout façon Warzone : collection, loadout, boutique en jeu
+   ========================================================================= */
+.wz-loadout-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.wz-loadout-sum-item { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+.wz-loadout-sum-item span { font-size: 9px; letter-spacing: 0.14em; color: #93a39a; }
+.wz-loadout-sum-item b { font-size: 13px; color: #eaf2e6; }
+.wz-loadout-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.wz-loadout-tab { display: flex; flex-direction: column; gap: 14px; }
+.wz-loadout-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.wz-loadout-slot { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1); border-left: 3px solid transparent; color: #cbd5e1; cursor: pointer; text-align: left; }
+.wz-loadout-slot:hover { background: rgba(255,255,255,0.06); }
+.wz-loadout-slot.active { border-color: var(--wz-accent); border-left-color: var(--wz-accent); background: rgba(195,217,78,0.12); color: #fff; }
+.wz-loadout-slot-num { font-size: 10px; font-weight: 900; color: var(--wz-accent); letter-spacing: 0.12em; }
+.wz-loadout-slot-name { font-size: 13px; font-weight: 800; }
+.wz-loadout-slot-sub { font-size: 10px; color: #93a39a; }
+.wz-loadout-editor { background: linear-gradient(180deg, var(--wz-panel), var(--wz-panel-2)); border: 1px solid var(--wz-line); padding: 16px; }
+.wz-loadout-editor-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.wz-loadout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.wz-loadout-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 10px; letter-spacing: 0.1em; color: #9fb0a6; text-transform: uppercase; }
+.wz-loadout-preview { margin-top: 12px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: #cbd5e1; }
+.wz-armory-item.locked { opacity: 0.55; }
+.wz-lock-banner { margin: 8px 0; padding: 8px 10px; background: rgba(180,60,50,0.18); border: 1px solid rgba(255,110,90,0.5); color: #ffd7d0; font-size: 12px; border-radius: 4px; }
+.wz-armory-actions { margin: 10px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.wz-camos { margin: 12px 0; }
+.wz-camo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; margin-top: 6px; }
+.wz-camo-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer; font-size: 11px; }
+.wz-camo-btn:hover { background: rgba(255,255,255,0.07); }
+.wz-camo-btn.active { border-color: var(--wz-accent); background: rgba(195,217,78,0.14); color: #fff; }
+.wz-camo-btn.locked { opacity: 0.45; cursor: not-allowed; }
+.wz-camo-btn small { font-size: 9px; color: #93a39a; letter-spacing: 0.06em; }
+.wz-camo-swatch { width: 34px; height: 16px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.25); }
+.station-list { max-height: 60vh; overflow-y: auto; }
+
+.wz-gp-hint { font-size: 10px; color: #8fa39a; margin-top: 4px; }

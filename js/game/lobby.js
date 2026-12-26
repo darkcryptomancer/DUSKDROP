@@ -12,6 +12,7 @@ import { applyI18n, getLanguage, setLanguage } from '../core/i18n.js';
 import {
   RARITIES, SHOP_ITEMS, ITEM_BY_ID, CHALLENGES, PASS_TIERS,
   OPERATOR_ITEMS, WEAPON_SKINS, RETICLES, BOOSTS, MAG_UPGRADES,
+  PERKS, LOADOUT_SLOT_COUNT, weaponUnlockLevel,
 } from '../core/profile.js';
 
 // Markup de la caserne injecté au chargement (index.html reste minimal).
@@ -43,8 +44,9 @@ const MAIN_MENU_MARKUP = `
       <div class="wz-body">
         <nav id="wz-nav" class="wz-nav">
           <button class="wz-nav-btn active" data-tab="play"><span class="wz-nav-ico">▶</span><span>JOUER</span></button>
+          <button class="wz-nav-btn" data-tab="loadout"><span class="wz-nav-ico">▤</span><span>LOADOUT</span></button>
           <button class="wz-nav-btn" data-tab="shop"><span class="wz-nav-ico">◈</span><span>BOUTIQUE</span></button>
-          <button class="wz-nav-btn" data-tab="armory"><span class="wz-nav-ico">⌖</span><span>ARMURERIE</span></button>
+          <button class="wz-nav-btn" data-tab="armory"><span class="wz-nav-ico">⌖</span><span>COLLECTION</span></button>
           <button class="wz-nav-btn" data-tab="operators"><span class="wz-nav-ico">☗</span><span>OPÉRATEURS</span></button>
           <button class="wz-nav-btn" data-tab="profile"><span class="wz-nav-ico">▣</span><span>PROFIL</span></button>
           <button class="wz-nav-btn" data-tab="pass"><span class="wz-nav-ico">✦</span><span>PASSE DE COMBAT</span></button>
@@ -111,11 +113,20 @@ const MAIN_MENU_MARKUP = `
             <div id="wz-shop-grid" class="wz-card-grid"></div>
           </section>
 
-          <!-- ARMURERIE -->
+          <!-- LOADOUT (façon Warzone : 5 slots, armes + équipement + perk) -->
+          <section id="wz-tab-loadout" class="wz-tab hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">LOADOUT</span>
+              <h2 class="wz-tab-title">VOS ÉQUIPEMENTS DE DÉPLOIEMENT</h2>
+            </div>
+            <div id="wz-loadout-tab" class="wz-loadout-tab"></div>
+          </section>
+
+          <!-- COLLECTION (armes à pimper : accessoires + camouflages par XP) -->
           <section id="wz-tab-armory" class="wz-tab hidden">
             <div class="wz-tab-head">
-              <span class="wz-tab-kicker">ARMURERIE</span>
-              <h2 class="wz-tab-title">ARSENAL</h2>
+              <span class="wz-tab-kicker">COLLECTION</span>
+              <h2 class="wz-tab-title">ARSENAL &amp; PERSONNALISATION</h2>
             </div>
             <div class="wz-armory">
               <div id="wz-armory-list" class="wz-armory-list"></div>
@@ -345,6 +356,7 @@ StrikeArenaGame.prototype._showLobbyTab = function (tab) {
     s.classList.toggle('hidden', s.id !== `wz-tab-${tab}`);
   }
   if (tab === 'play') this._renderPlayTab();
+  else if (tab === 'loadout') this._renderLoadoutTab();
   else if (tab === 'shop') this._renderShop();
   else if (tab === 'armory') this._renderArmory();
   else if (tab === 'operators') this._renderOperators();
@@ -355,78 +367,144 @@ StrikeArenaGame.prototype._showLobbyTab = function (tab) {
   applyI18n();
 };
 
-// Onglet Jouer : loadout (armes de départ achetées avec les crédits)
+// Onglet Jouer : résumé du loadout actif (édition dans l'onglet LOADOUT)
 StrikeArenaGame.prototype._renderPlayTab = function () {
   const prof = this.profile;
   const el = $('wz-loadout');
   if (!el || !prof) return;
-  const owned = prof.data.loadoutOwned || ['usp'];
-  const lo = prof.data.loadout || { primary: null, pistol: 'usp' };
-  const priceOf = (w) => Math.max(150, Math.round(w.price * 0.5));
-  const option = (id, selected) => {
-    const w = WEAPONS[id];
-    if (!w) return '';
-    return `<option value="${id}"${selected ? ' selected' : ''}>${w.name}</option>`;
-  };
-  const primOwned = LOADOUT_PRIMARY_IDS.filter((id) => owned.includes(id));
-  const pistOwned = LOADOUT_PISTOL_IDS.filter((id) => owned.includes(id));
-  const shopRow = (id) => {
-    const w = WEAPONS[id];
-    if (!w) return '';
-    const isOwned = owned.includes(id);
-    const price = priceOf(w);
-    const can = prof.coins >= price;
-    return `<div class="wz-loadout-item${isOwned ? ' owned' : ''}">
-      <span class="wz-loadout-name">${w.name}</span>
-      <span class="wz-loadout-ammo">${AMMO_TYPES[w.ammoType]?.name || ''}</span>
-      ${isOwned
-        ? '<span class="wz-tag">DÉBLOQUÉ</span>'
-        : `<button class="wz-mini-btn" data-buy-loadout="${id}" ${can ? '' : 'disabled'}>${fmtCoins(price)} <span class="wz-coin"></span></button>`}
-    </div>`;
-  };
+  const lo = prof.getActiveLoadout();
+  const pW = lo.primary ? WEAPONS[lo.primary] : null;
+  const sW = lo.secondary ? WEAPONS[lo.secondary] : null;
+  const perk = PERKS.find((p) => p.id === lo.perk);
+  const eqLabel = [lo.lethal === 'he' ? 'HE' : lo.lethal === 'mine' ? 'Mine' : null, lo.tactical === 'flash' ? 'Flash' : null]
+    .filter(Boolean).join(' + ') || 'Aucun';
   el.innerHTML = `
-    <div class="wz-loadout-row">
-      <label>Arme principale
-        <select id="wz-loadout-primary" class="wz-select">
-          <option value="">Aucune (pistolet + couteau)</option>
-          ${primOwned.map((id) => option(id, lo.primary === id)).join('')}
-        </select>
-      </label>
-      <label>Pistolet
-        <select id="wz-loadout-pistol" class="wz-select">
-          ${pistOwned.map((id) => option(id, lo.pistol === id)).join('')}
-        </select>
-      </label>
+    <div class="wz-loadout-summary">
+      <div class="wz-loadout-sum-item"><span>PRINCIPALE</span><b>${pW ? pW.name : 'Aucune'}</b></div>
+      <div class="wz-loadout-sum-item"><span>SECONDAIRE</span><b>${sW ? sW.name : 'Aucune'}</b></div>
+      <div class="wz-loadout-sum-item"><span>ÉQUIPEMENT</span><b>${eqLabel} • ${lo.plates || 0} plaque(s)</b></div>
+      <div class="wz-loadout-sum-item"><span>PERK</span><b>${perk?.name || 'Aucun'}</b></div>
     </div>
-    <div class="wz-loadout-shop">
-      <div class="wz-loadout-col">
-        <div class="wz-panel-label">ARMES PRINCIPALES À DÉBLOQUER</div>
-        ${LOADOUT_PRIMARY_IDS.map(shopRow).join('')}
+    <div class="wz-loadout-actions">
+      <button id="wz-open-loadout" class="wz-mini-btn">MODIFIER LE LOADOUT</button>
+      <button id="wz-open-collection" class="wz-mini-btn ghost">OUVRIR LA COLLECTION</button>
+    </div>`;
+  $('wz-open-loadout')?.addEventListener('click', () => this._showLobbyTab('loadout'));
+  $('wz-open-collection')?.addEventListener('click', () => this._showLobbyTab('armory'));
+};
+
+// Onglet LOADOUT : 5 slots façon Warzone (armes + équipement + perk)
+StrikeArenaGame.prototype._renderLoadoutTab = function () {
+  const prof = this.profile;
+  const root = $('wz-loadout-tab');
+  if (!root || !prof) return;
+  // Mémorise le focus manette pour le restaurer après reconstruction du DOM
+  const prevFocus = document.querySelector('.gp-focus');
+  const prevSel = prevFocus
+    ? (prevFocus.id ? `#${prevFocus.id}`
+      : prevFocus.dataset.slot != null ? `.wz-loadout-slot[data-slot="${prevFocus.dataset.slot}"]`
+      : null)
+    : null;
+  const active = prof.data.activeLoadout || 0;
+  const lo = prof.getActiveLoadout();
+  const weaponOptions = (role, selected) => {
+    const list = Object.values(WEAPONS).filter((w) => w.slot === (role === 'primary' ? 1 : 2) && prof.weaponUnlocked(w.id));
+    return `<option value="">Aucune</option>` + list.map((w) =>
+      `<option value="${w.id}"${selected === w.id ? ' selected' : ''}>${w.name}${w.id === selected ? '' : ''}</option>`
+    ).join('');
+  };
+  const slotBtns = Array.from({ length: LOADOUT_SLOT_COUNT }, (_, i) => {
+    const l = prof.getLoadout(i);
+    const p = l.primary ? WEAPONS[l.primary]?.name : '—';
+    return `<button class="wz-loadout-slot${i === active ? ' active' : ''}" data-slot="${i}">
+      <span class="wz-loadout-slot-num">${i + 1}</span>
+      <span class="wz-loadout-slot-name">${l.name || `Loadout ${i + 1}`}</span>
+      <span class="wz-loadout-slot-sub">${p || '—'}</span>
+    </button>`;
+  }).join('');
+  const perkOpts = PERKS.filter((p) => prof.perkUnlocked(p.id)).map((p) =>
+    `<option value="${p.id}"${lo.perk === p.id ? ' selected' : ''}>${p.name}</option>`
+  ).join('');
+  root.innerHTML = `
+    <div class="wz-loadout-slots">${slotBtns}</div>
+    <div class="wz-loadout-editor">
+      <div class="wz-loadout-editor-head">
+        <div>
+          <div class="wz-panel-label">SLOT ${active + 1} — ${lo.name || `Loadout ${active + 1}`}</div>
+          <p class="wz-muted">Ce loadout est appelé via les boutiques en partie (largage de loadout).</p>
+          <p class="wz-muted wz-gp-hint">🎮 D-pad : naviguer • A : modifier une liste • X : valeur précédente</p>
+        </div>
+        <button id="wz-loadout-collection" class="wz-mini-btn ghost">PIMPER LES ARMES (COLLECTION)</button>
       </div>
-      <div class="wz-loadout-col">
-        <div class="wz-panel-label">PISTOLETS À DÉBLOQUER</div>
-        ${LOADOUT_PISTOL_IDS.map(shopRow).join('')}
+      <div class="wz-loadout-grid">
+        <label>Arme principale
+          <select id="wz-lo-primary" class="wz-select">${weaponOptions('primary', lo.primary)}</select>
+        </label>
+        <label>Arme secondaire
+          <select id="wz-lo-secondary" class="wz-select">${weaponOptions('secondary', lo.secondary)}</select>
+        </label>
+        <label>Équipement létal
+          <select id="wz-lo-lethal" class="wz-select">
+            <option value=""${!lo.lethal ? ' selected' : ''}>Aucun</option>
+            <option value="he"${lo.lethal === 'he' ? ' selected' : ''}>Grenade HE</option>
+            <option value="mine"${lo.lethal === 'mine' ? ' selected' : ''}>Mine de proximité</option>
+          </select>
+        </label>
+        <label>Équipement tactique
+          <select id="wz-lo-tactical" class="wz-select">
+            <option value=""${!lo.tactical ? ' selected' : ''}>Aucun</option>
+            <option value="flash"${lo.tactical === 'flash' ? ' selected' : ''}>Flashbang</option>
+          </select>
+        </label>
+        <label>Plaques d'armure
+          <select id="wz-lo-plates" class="wz-select">
+            ${[0, 1, 2, 3].map((n) => `<option value="${n}"${(lo.plates || 0) === n ? ' selected' : ''}>${n}</option>`).join('')}
+          </select>
+        </label>
+        <label>Perk
+          <select id="wz-lo-perk" class="wz-select">${perkOpts}</select>
+        </label>
+      </div>
+      <div class="wz-loadout-preview">
+        ${lo.primary ? `<span>Principale : <b>${WEAPONS[lo.primary]?.name || lo.primary}</b> — ${prof.weaponLevel(lo.primary) >= 1 ? `Niv. ${prof.weaponLevel(lo.primary)}` : ''}</span>` : ''}
+        ${lo.secondary ? `<span>Secondaire : <b>${WEAPONS[lo.secondary]?.name || lo.secondary}</b></span>` : ''}
       </div>
     </div>`;
-  $('wz-loadout-primary')?.addEventListener('change', (e) => {
-    prof.setLoadout(e.target.value || null, $('wz-loadout-pistol')?.value || 'usp');
-    this._refreshLobbyHeader();
-  });
-  $('wz-loadout-pistol')?.addEventListener('change', (e) => {
-    prof.setLoadout($('wz-loadout-primary')?.value || null, e.target.value || 'usp');
-    this._refreshLobbyHeader();
-  });
-  for (const btn of el.querySelectorAll('[data-buy-loadout]')) {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.buyLoadout;
-      const w = WEAPONS[id];
-      if (!w) return;
-      if (prof.buyLoadoutWeapon(id, priceOf(w))) {
-        this.audio.playBuy();
-        this._renderPlayTab();
-        this._refreshLobbyHeader();
-      }
+  for (const b of root.querySelectorAll('.wz-loadout-slot')) {
+    b.addEventListener('click', () => {
+      prof.setActiveLoadout(parseInt(b.dataset.slot, 10));
+      this._renderLoadoutTab();
+      this._refreshLobbyHeader();
     });
+  }
+  $('wz-loadout-collection')?.addEventListener('click', () => this._showLobbyTab('armory'));
+  $('wz-lo-primary')?.addEventListener('change', (e) => {
+    prof.setLoadoutWeapon(active, 'primary', e.target.value || null);
+    this._renderLoadoutTab();
+  });
+  $('wz-lo-secondary')?.addEventListener('change', (e) => {
+    prof.setLoadoutWeapon(active, 'secondary', e.target.value || null);
+    this._renderLoadoutTab();
+  });
+  $('wz-lo-lethal')?.addEventListener('change', (e) => {
+    prof.updateLoadout(active, { lethal: e.target.value || null });
+    this._renderLoadoutTab();
+  });
+  $('wz-lo-tactical')?.addEventListener('change', (e) => {
+    prof.updateLoadout(active, { tactical: e.target.value || null });
+    this._renderLoadoutTab();
+  });
+  $('wz-lo-plates')?.addEventListener('change', (e) => {
+    prof.updateLoadout(active, { plates: parseInt(e.target.value, 10) || 0 });
+    this._renderLoadoutTab();
+  });
+  $('wz-lo-perk')?.addEventListener('change', (e) => {
+    prof.updateLoadout(active, { perk: e.target.value });
+    this._renderLoadoutTab();
+  });
+  if (prevSel) {
+    const el = root.querySelector(prevSel);
+    if (el) this._gpFocusEl(el);
   }
 };
 
@@ -437,7 +515,7 @@ StrikeArenaGame.prototype._renderPlayTab = function () {
 StrikeArenaGame.prototype._renderShop = function () {
   const filters = $('wz-shop-filters');
   const cats = [
-    ['all', 'TOUT'], ['skin', 'SKINS D’ARME'], ['reticle', 'RÉTICULES'], ['boost', 'BOOSTS'],
+    ['all', 'TOUT'], ['reticle', 'RÉTICULES'], ['boost', 'BOOSTS'],
     ['mag', 'CHARGEURS'], ['operator', 'OPÉRATEURS'], ['card', 'CARTES'], ['owned', 'POSSÉDÉS'],
   ];
   filters.innerHTML = cats
@@ -931,17 +1009,20 @@ StrikeArenaGame.prototype._afterCosmeticChange = function () {
 
 StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
   const eq = this.profile?.data?.equipped || {};
-  // Skin d'arme équipé (boutique)
-  const skin = ITEM_BY_ID.get(eq.skin);
-  if (this.viewModel?.applyFinish) this.viewModel.applyFinish(skin?.color ?? null);
   // Réticule équipé (boutique) : attribut data-reticle sur le réticule HUD
   const ret = ITEM_BY_ID.get(eq.reticle);
   const ch = document.getElementById('crosshair');
   if (ch) ch.dataset.reticle = ret?.style || 'default';
-  // Accessoires montés sur les armes (armurerie) + chargeur amélioré
+  // Accessoires montés sur les armes (collection) + chargeur amélioré
   const loadout = this.profile?.data?.attachments || {};
   applyAttachmentLoadout(loadout, this.profile?.magLevel?.() || 0);
   this.viewModel?.setAttachmentLoadout?.(loadout);
+  // Camouflages par arme (collection, débloqués par l'XP de l'arme)
+  const camos = this.profile?.data?.camos || {};
+  for (const id of Object.keys(this.viewModel?.models || {})) {
+    const camo = WEAPON_SKINS.find((s) => s.id === (camos[id] || 'skin_standard'));
+    this.viewModel?.applyWeaponFinish?.(id, camo?.color ?? null);
+  }
 };
 
 // ---------------------------------------------------------------------------
@@ -949,24 +1030,39 @@ StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
 // ---------------------------------------------------------------------------
 
 StrikeArenaGame.prototype._renderArmory = function () {
+  const prof = this.profile;
+  // Mémorise le focus manette pour le restaurer après reconstruction du DOM
+  const prevFocus = document.querySelector('.gp-focus');
+  let prevSel = null;
+  if (prevFocus) {
+    if (prevFocus.id) prevSel = `#${prevFocus.id}`;
+    else if (prevFocus.dataset.weapon) prevSel = `.wz-armory-item[data-weapon="${prevFocus.dataset.weapon}"]`;
+    else if (prevFocus.dataset.camo) prevSel = `.wz-camo-btn[data-camo="${prevFocus.dataset.camo}"]`;
+    else if (prevFocus.dataset.att) prevSel = `.wz-attach-btn[data-att="${prevFocus.dataset.att}"]`;
+  }
   const list = $('wz-armory-list');
   list.innerHTML = '';
   for (const id of ARMORY_IDS) {
     const w = WEAPONS[id];
     if (!w) continue;
+    const unlocked = prof.weaponUnlocked(id);
     const btn = document.createElement('button');
-    btn.className = `wz-armory-item${this._armorySelected === id ? ' active' : ''}`;
-    const lvl = this.profile?.weaponLevel(id) || 1;
-    btn.innerHTML = `<span>${w.name}</span><span class="slot">${w.slot === 1 ? 'PRINC.' : 'SEC.'} · N${lvl}</span>`;
+    btn.className = `wz-armory-item${this._armorySelected === id ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+    btn.dataset.weapon = id;
+    const lvl = prof.weaponLevel(id) || 1;
+    const req = weaponUnlockLevel(id);
+    btn.innerHTML = `<span>${w.name}${unlocked ? '' : ' 🔒'}</span><span class="slot">${unlocked ? `${w.slot === 1 ? 'PRINC.' : w.slot === 2 ? 'SEC.' : 'MÊLÉE'} · N${lvl}` : `NIV. ${req} REQUIS`}</span>`;
     btn.addEventListener('click', () => { this._armorySelected = id; this._renderArmory(); });
     list.appendChild(btn);
   }
 
   const w = WEAPONS[this._armorySelected];
   if (!w) return;
+  const unlocked = prof.weaponUnlocked(w.id);
+  const reqLevel = weaponUnlockLevel(w.id);
   const rpm = w.fireRate > 0 ? Math.round(60 / w.fireRate) : 0;
-  const weaponLevel = this.profile?.weaponLevel(w.id) || 1;
-  const wlp = this.profile?.weaponLevelProgress(w.id) || { level: 1, from: 0, to: 120, current: 0, ratio: 0 };
+  const weaponLevel = prof.weaponLevel(w.id) || 1;
+  const wlp = prof.weaponLevelProgress(w.id) || { level: 1, from: 0, to: 120, current: 0, ratio: 0 };
   const statRow = (label, val, max, display) => `
     <div class="wz-stat">
       <span>${label}</span>
@@ -974,9 +1070,9 @@ StrikeArenaGame.prototype._renderArmory = function () {
       <span class="wz-stat-val">${display ?? Math.round(val)}</span>
     </div>`;
 
-  // Accessoires montables sur cette arme
+  // Accessoires montables sur cette arme (débloqués par le niveau de l'arme)
   const slots = ATTACHMENTS_BY_CATEGORY[w.category] || [];
-  const loadout = this.profile?.data?.attachments?.[w.id] || [];
+  const loadout = prof.data.attachments?.[w.id] || [];
   const attachHtml = slots.length ? `
     <div class="wz-attachments">
       ${slots.map((slot) => `
@@ -984,7 +1080,7 @@ StrikeArenaGame.prototype._renderArmory = function () {
           <span class="wz-attach-slot">${ATTACHMENT_SLOTS[slot]}</span>
           <div class="wz-attach-list">
             ${Object.values(ATTACHMENTS).filter((a) => a.slot === slot).map((a) => {
-              const locked = weaponLevel < (a.unlockLevel || 1);
+              const locked = !unlocked || weaponLevel < (a.unlockLevel || 1);
               return `
               <button class="wz-mini-btn ghost wz-attach-btn${loadout.includes(a.id) ? ' active' : ''}" data-att="${a.id}"${locked ? ' disabled' : ''}>${a.name}${locked ? ` · Niv. ${a.unlockLevel}` : ''}</button>`;
             }).join('')}
@@ -992,15 +1088,49 @@ StrikeArenaGame.prototype._renderArmory = function () {
         </div>`).join('')}
     </div>` : '';
 
+  // Camouflages débloqués par le niveau de l'arme (XP)
+  const currentCamo = prof.getWeaponCamo(w.id);
+  const camoHtml = `
+    <div class="wz-camos">
+      <div class="wz-panel-label">CAMOUFLAGES (NIVEAU D’ARME)</div>
+      <div class="wz-camo-grid">
+        ${WEAPON_SKINS.map((s) => {
+          const camoOk = unlocked && prof.camoUnlocked(w.id, s.id);
+          const active = currentCamo === s.id;
+          const swatch = s.color != null ? '#' + new THREE.Color(s.color).getHexString() : '#8d9aa3';
+          return `<button class="wz-camo-btn${active ? ' active' : ''}${camoOk ? '' : ' locked'}" data-camo="${s.id}"${camoOk ? '' : ' disabled'}>
+            <span class="wz-camo-swatch" style="background:${swatch}"></span>
+            <span>${s.name}</span>
+            <small>${camoOk ? (active ? 'ÉQUIPÉ' : 'Niv. ' + s.unlockLevel) : `Niv. ${s.unlockLevel}`}</small>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+
+  // Boutons d'affectation au loadout actif
+  const activeSlot = prof.data.activeLoadout || 0;
+  const lo = prof.getActiveLoadout();
+  let equipHtml = '';
+  if (w.slot === 1) {
+    const isEq = lo.primary === w.id;
+    equipHtml = `<button id="wz-equip-primary" class="wz-mini-btn${isEq ? ' ghost' : ''}"${unlocked ? '' : ' disabled'}>${isEq ? 'ÉQUIPÉ EN PRINCIPALE' : `ÉQUIPER PRINCIPALE (SLOT ${activeSlot + 1})`}</button>`;
+  } else if (w.slot === 2) {
+    const isEq = lo.secondary === w.id;
+    equipHtml = `<button id="wz-equip-secondary" class="wz-mini-btn${isEq ? ' ghost' : ''}"${unlocked ? '' : ' disabled'}>${isEq ? 'ÉQUIPÉ EN SECONDAIRE' : `ÉQUIPER SECONDAIRE (SLOT ${activeSlot + 1})`}</button>`;
+  }
+  const lockHtml = unlocked ? '' : `<div class="wz-lock-banner">🔒 Débloquée au niveau joueur ${reqLevel} (vous êtes niveau ${prof.level})</div>`;
+
   $('wz-armory-detail').innerHTML = `
     <div class="wz-armory-sub">${w.category ? w.category.toUpperCase() : 'ARME'} • EMPLACEMENT ${w.slot}</div>
     <div class="wz-armory-name">${w.name}</div>
+    ${lockHtml}
     <div class="wz-weapon-level">
       <span>NIV. ${wlp.level}</span>
       <div class="wz-xpbar"><div class="wz-xpfill" style="width:${Math.round(wlp.ratio * 100)}%"></div></div>
       <span>${wlp.current - wlp.from} / ${wlp.to - wlp.from} XP</span>
     </div>
     <div id="wz-weapon-preview"></div>
+    <div class="wz-armory-actions">${equipHtml}</div>
     <div>
       ${statRow('DÉGÂTS', w.damage || 0, 100)}
       ${statRow('CADENCE', rpm, 700, `${rpm} c/min`)}
@@ -1008,6 +1138,7 @@ StrikeArenaGame.prototype._renderArmory = function () {
       ${statRow('RÉSERVE', w.reserveAmmo || 0, 120)}
       ${statRow('MOBILITÉ', w.moveSpeedMult || 1, 1.2, `${Math.round((w.moveSpeedMult || 1) * 100)}%`)}
     </div>
+    ${camoHtml}
     ${attachHtml}
     <button id="wz-open-range" class="wz-range-btn">▸ STAND DE TIR</button>`;
 
@@ -1015,12 +1146,38 @@ StrikeArenaGame.prototype._renderArmory = function () {
   for (const btn of document.querySelectorAll('#wz-armory-detail .wz-attach-btn')) {
     btn.addEventListener('click', () => this._toggleAttachment(w.id, btn.dataset.att));
   }
+  for (const btn of document.querySelectorAll('#wz-armory-detail .wz-camo-btn')) {
+    btn.addEventListener('click', () => {
+      if (prof.setWeaponCamo(w.id, btn.dataset.camo)) {
+        this.audio.playBuy();
+        this._applyEquippedCosmetics();
+        this._renderArmory();
+      }
+    });
+  }
+  $('wz-equip-primary')?.addEventListener('click', () => {
+    if (prof.setLoadoutWeapon(activeSlot, 'primary', w.id)) {
+      this.audio.playBuy();
+      this._renderArmory();
+    }
+  });
+  $('wz-equip-secondary')?.addEventListener('click', () => {
+    if (prof.setLoadoutWeapon(activeSlot, 'secondary', w.id)) {
+      this.audio.playBuy();
+      this._renderArmory();
+    }
+  });
 
-  // Aperçu 3D de l'arme sélectionnée
+  // Aperçu 3D de l'arme sélectionnée (avec son camouflage)
   const preview = $('wz-weapon-preview');
   if (preview) {
-    const url = this._renderWeaponThumb(this._armorySelected);
+    const camo = WEAPON_SKINS.find((s) => s.id === currentCamo);
+    const url = this._renderWeaponThumb(this._armorySelected, camo?.color ?? null);
     if (url) preview.style.backgroundImage = `url(${url})`;
+  }
+  if (prevSel) {
+    const el = document.querySelector(prevSel);
+    if (el) this._gpFocusEl(el);
   }
 };
 

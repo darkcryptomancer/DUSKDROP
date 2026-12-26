@@ -13,6 +13,7 @@ export class TacticalMap {
     this.colliders = []; // AABB {minX, maxX, minY, maxY, minZ, maxZ, tag, isCrate}
     this.ramps = []; // Rampes praticables : {minX,maxX,minZ,maxZ,axis,h0,h1}
     this.ladders = []; // Échelles grimpables : zone d'entrée + géométrie de montée
+    this.buyStations = []; // Boutiques en jeu (achat du largage de loadout)
     this.shootMeshes = []; // Meshes utilisés pour raycast balles
     this.radarWalls = []; // Pour dessin du radar 2D
     this._matCacheMap = new Map();
@@ -123,6 +124,7 @@ export class TacticalMap {
       this._buildCustomMap(this.mapId);
       this._applyMapTheme();
     }
+    this._buildBuyStations();
     this._bakeStatic();
     this._buildNavGraph();
     this.rebuildColliderGrid();

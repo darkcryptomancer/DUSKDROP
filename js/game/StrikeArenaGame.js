@@ -58,6 +58,8 @@ export class StrikeArenaGame {
     this.floatingTexts = []; // nombres de dégâts / XP au-dessus des ennemis
     this.grenades = [];
     this.mines = [];
+    this.loadoutDrops = [];
+    this.flares = [];
     this.shellCasings = [];
     this.keys = new Set();
     this.mouseDown = false;
@@ -122,6 +124,7 @@ export class StrikeArenaGame {
     this._botCtx = null;
     this._clearLoot?.();
     this._clearTempFX?.();
+    this._clearLoadoutDrops?.();
     this._clearBots?.();
     this.allActors = [this.player];
     if (this.playerShadow) this.playerShadow.visible = false;
@@ -256,6 +259,7 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       suicideHold: 0,
       reviveProgress: 0,
       secondLifeUsed: false,
+      perk: 'none',
       primaryId: null,
       pistolId: 'usp',
       activeId: 'usp',
@@ -393,9 +397,9 @@ StrikeArenaGame.prototype._loop = function (now) {
           this._renderRadar();
         }
       }
-    } else if (this.screen === 'buy') {
+    } else if (this.screen === 'buy' || this.screen === 'station') {
       this._handleGamepadMenus(dt);
-      // Les bots et timers continuent pendant l'achat
+      // Les bots et timers continuent pendant l'achat / la boutique
       this._updateTimers(dt);
       if (this.map?.updateShadowFocus && this.map.updateShadowFocus(this.player.pos)) {
         this.renderer.shadowMap.needsUpdate = true;

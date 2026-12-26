@@ -1,6 +1,7 @@
 // Profil joueur persistant (localStorage) : crédits, XP, inventaire, statistiques,
 // défis et passe de combat. Les crédits remplacent l'argent réel de la boutique.
 import { CHARACTER_MODEL_VARIANTS } from './assets.js';
+import { WEAPONS } from './config/weapons.js';
 
 export const STORAGE_KEY = 'strike_arena_profile_v1';
 
@@ -32,20 +33,83 @@ export const WEAPON_FINISHES = [
   { id: 'fin_standard', name: 'Standard', rarity: 'common', price: 0, color: null },
 ];
 
-// Skins d'armes achetables en boutique (appliqués à la vue première personne).
+// Camouflages d'armes (collection) : débloqués par le niveau de l'arme (XP),
+// comme dans Warzone. `unlockLevel` = niveau d'arme requis.
 export const WEAPON_SKINS = [
-  { id: 'skin_standard', name: 'Acier d’origine', rarity: 'common', price: 0, color: null },
-  { id: 'skin_desert', name: 'Sable', rarity: 'common', price: 250, color: 0xc9a86a },
-  { id: 'skin_urban', name: 'Urbain', rarity: 'common', price: 300, color: 0x6b7178 },
-  { id: 'skin_crimson', name: 'Cramoisi', rarity: 'rare', price: 550, color: 0xb23a32 },
-  { id: 'skin_navy', name: 'Marine', rarity: 'rare', price: 550, color: 0x2f5878 },
-  { id: 'skin_jungle', name: 'Jungle', rarity: 'rare', price: 600, color: 0x3f5a45 },
-  { id: 'skin_gold', name: 'Or massif', rarity: 'epic', price: 950, color: 0xd9b24a },
-  { id: 'skin_neon', name: 'Néon', rarity: 'epic', price: 1000, color: 0x7ee787 },
-  { id: 'skin_amethyst', name: 'Améthyste', rarity: 'epic', price: 950, color: 0xa06fd8 },
-  { id: 'skin_obsidian', name: 'Obsidienne', rarity: 'legendary', price: 1500, color: 0x1b1e22 },
-  { id: 'skin_blood', name: 'Sang séché', rarity: 'legendary', price: 1600, color: 0x7a1420 },
+  { id: 'skin_standard', name: 'Acier d’origine', rarity: 'common', price: 0, color: null, unlockLevel: 1 },
+  { id: 'skin_desert', name: 'Sable', rarity: 'common', price: 250, color: 0xc9a86a, unlockLevel: 2 },
+  { id: 'skin_urban', name: 'Urbain', rarity: 'common', price: 300, color: 0x6b7178, unlockLevel: 3 },
+  { id: 'skin_crimson', name: 'Cramoisi', rarity: 'rare', price: 550, color: 0xb23a32, unlockLevel: 4 },
+  { id: 'skin_navy', name: 'Marine', rarity: 'rare', price: 550, color: 0x2f5878, unlockLevel: 5 },
+  { id: 'skin_jungle', name: 'Jungle', rarity: 'rare', price: 600, color: 0x3f5a45, unlockLevel: 6 },
+  { id: 'skin_gold', name: 'Or massif', rarity: 'epic', price: 950, color: 0xd9b24a, unlockLevel: 7 },
+  { id: 'skin_neon', name: 'Néon', rarity: 'epic', price: 1000, color: 0x7ee787, unlockLevel: 8 },
+  { id: 'skin_amethyst', name: 'Améthyste', rarity: 'epic', price: 950, color: 0xa06fd8, unlockLevel: 9 },
+  { id: 'skin_obsidian', name: 'Obsidienne', rarity: 'legendary', price: 1500, color: 0x1b1e22, unlockLevel: 10 },
+  { id: 'skin_blood', name: 'Sang séché', rarity: 'legendary', price: 1600, color: 0x7a1420, unlockLevel: 11 },
 ];
+
+// Perks de loadout (façon Warzone), débloqués par le niveau joueur.
+export const PERKS = [
+  { id: 'none', name: 'Aucun', desc: 'Aucun bonus.', unlockLevel: 1 },
+  { id: 'vitality', name: 'Vitalité', desc: 'Régénération de vie plus rapide.', unlockLevel: 1 },
+  { id: 'ammo', name: 'Munitions', desc: '+30 % de réserve sur les armes du loadout.', unlockLevel: 2 },
+  { id: 'stealth', name: 'Discrétion', desc: 'Pas plus silencieux.', unlockLevel: 3 },
+];
+
+// Niveau joueur requis pour débloquer chaque arme dans la collection.
+// Au départ (niveau 1) : uniquement les armes de base (pistolets de départ,
+// MP5, AK-47, fusil à pompe, couteau). Le reste se débloque progressivement
+// avec l'expérience, comme dans Warzone.
+export const WEAPON_UNLOCK_LEVELS = {
+  // Niveau 1 — armes de base
+  knife: 1, usp: 1, glock: 1, mp5: 1, ak47: 1, shotgun: 1,
+  // Niveau 2
+  pistol_g19: 2, uzi: 2, ar_m4a1: 2, sg_870: 2,
+  // Niveau 3
+  pistol_m1911: 3, smg_mp9: 3, ar_aks74u: 3, sn_700: 3,
+  // Niveau 4
+  pistol_p226: 4, smg_mat49: 4, ar_m16a1: 4, sg_1897: 4,
+  // Niveau 5
+  deagle: 5, smg_ump45: 5, ar_m16a4: 5, sg_ithaca: 5,
+  // Niveau 6
+  rev_python: 6, ar_mk18: 6, bp_aug_a1: 6, sn_m24: 6, sg_sawedoff: 6,
+  // Niveau 7
+  rev_anaconda: 7, ar_xm177: 7, bp_aug_a3: 7, sn_awm: 7, sg_shortstock: 7,
+  // Niveau 8
+  rev_m629: 8, ar_g3a3: 8, bp_tavor: 8, sn_svd: 8, awp: 8,
+  // Niveau 9
+  rev_detective: 9, ar_fal: 9, sn_m82: 9,
+  // Niveau 10
+  rev_peacemaker: 10,
+};
+
+export function weaponUnlockLevel(id) {
+  if (WEAPON_UNLOCK_LEVELS[id] != null) return WEAPON_UNLOCK_LEVELS[id];
+  // Repli pour toute arme non listée : progression par prix
+  const w = WEAPONS[id];
+  if (!w) return 1;
+  const p = w.price || 0;
+  if (p <= 500) return 2;
+  if (p <= 1500) return 3;
+  if (p <= 2500) return 4;
+  if (p <= 3500) return 5;
+  if (p <= 4500) return 6;
+  return 7;
+}
+
+export const LOADOUT_SLOT_COUNT = 5;
+export function defaultLoadouts() {
+  return Array.from({ length: LOADOUT_SLOT_COUNT }, (_, i) => ({
+    name: `Loadout ${i + 1}`,
+    primary: i === 0 ? 'ak47' : null,
+    secondary: 'usp',
+    lethal: 'he',
+    tactical: 'flash',
+    plates: 2,
+    perk: 'none',
+  }));
+}
 
 // Réticules achetables (appliqués au HUD en jeu).
 export const RETICLES = [
@@ -109,7 +173,6 @@ export const OPERATOR_ITEMS = CHARACTER_MODEL_VARIANTS.map((variant) => {
 
 export const SHOP_ITEMS = [
   ...WEAPON_FINISHES.filter((f) => f.price > 0).map((f) => ({ ...f, type: 'finish' })),
-  ...WEAPON_SKINS.map((s) => ({ ...s, type: 'skin' })),
   ...RETICLES.map((r) => ({ ...r, type: 'reticle' })),
   ...BOOSTS,
   ...MAG_UPGRADES,
@@ -184,9 +247,12 @@ export class PlayerProfile {
       },
       stats: { matches: 0, wins: 0, kills: 0, headshots: 0, deaths: 0, coinsEarned: 0 },
       attachments: {}, // accessoires montés : { armeId: [accessoireId, ...] }
+      camos: {}, // camouflage par arme : { armeId: skinId }
       boosts: { xp2: 0, secondLife: 0 }, // boosts consommables achetés
-      loadout: { primary: null, pistol: 'usp' }, // armes de départ équipées
-      loadoutOwned: ['usp'], // armes débloquées pour le loadout
+      loadouts: defaultLoadouts(), // 5 loadouts façon Warzone
+      activeLoadout: 0,
+      loadout: { primary: null, pistol: 'usp' }, // ancien format (migration)
+      loadoutOwned: ['usp'],
       skinLibrary: [], // bibliothèque de skins (opérateurs favoris)
       claimedChallenges: [],
       claimedPass: [],
@@ -206,8 +272,22 @@ export class PlayerProfile {
         stats: { ...base.stats, ...(parsed.stats || {}) },
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         attachments: { ...base.attachments, ...(parsed.attachments || {}) },
+        camos: { ...base.camos, ...(parsed.camos || {}) },
         weaponXp: { ...base.weaponXp, ...(parsed.weaponXp || {}) },
         boosts: { ...base.boosts, ...(parsed.boosts || {}) },
+        loadouts: Array.isArray(parsed.loadouts) && parsed.loadouts.length
+          ? base.loadouts.map((def, i) => ({ ...def, ...(parsed.loadouts[i] || {}) }))
+          : (() => {
+              const list = base.loadouts;
+              if (parsed.loadout) {
+                list[0].primary = parsed.loadout.primary || list[0].primary;
+                list[0].secondary = parsed.loadout.pistol || list[0].secondary;
+              }
+              return list;
+            })(),
+        activeLoadout: Number.isInteger(parsed.activeLoadout)
+          ? Math.max(0, Math.min(LOADOUT_SLOT_COUNT - 1, parsed.activeLoadout))
+          : 0,
         loadout: { ...base.loadout, ...(parsed.loadout || {}) },
         loadoutOwned: Array.isArray(parsed.loadoutOwned) && parsed.loadoutOwned.length ? parsed.loadoutOwned : base.loadoutOwned,
         skinLibrary: Array.isArray(parsed.skinLibrary) ? parsed.skinLibrary : [],
@@ -348,20 +428,101 @@ export class PlayerProfile {
     return true;
   }
 
-  // Loadout : achat d'une arme de départ avec les crédits gagnés en jouant
-  buyLoadoutWeapon(id, price) {
-    this.data.loadoutOwned ||= ['usp'];
-    if (this.data.loadoutOwned.includes(id)) return false;
-    if (this.data.coins < price) return false;
-    this.data.coins -= price;
-    this.data.loadoutOwned.push(id);
+  // -------------------------------------------------------------------------
+  // Collection (façon Warzone) : armes et camouflages débloqués par l'XP
+  // -------------------------------------------------------------------------
+  weaponUnlockLevel(id) {
+    return weaponUnlockLevel(id);
+  }
+
+  weaponUnlocked(id) {
+    return this.level >= weaponUnlockLevel(id);
+  }
+
+  camoUnlockLevel(camoId) {
+    return WEAPON_SKINS.find((s) => s.id === camoId)?.unlockLevel || 1;
+  }
+
+  camoUnlocked(weaponId, camoId) {
+    return this.weaponLevel(weaponId) >= this.camoUnlockLevel(camoId);
+  }
+
+  getWeaponCamo(weaponId) {
+    return this.data.camos?.[weaponId] || 'skin_standard';
+  }
+
+  setWeaponCamo(weaponId, camoId) {
+    if (!WEAPON_SKINS.some((s) => s.id === camoId)) return false;
+    if (!this.camoUnlocked(weaponId, camoId)) return false;
+    this.data.camos ||= {};
+    this.data.camos[weaponId] = camoId;
     this.save();
     return true;
   }
 
-  setLoadout(primary, pistol) {
-    this.data.loadout = { primary: primary || null, pistol: pistol || 'usp' };
+  perkUnlocked(perkId) {
+    const perk = PERKS.find((p) => p.id === perkId);
+    return !!perk && this.level >= (perk.unlockLevel || 1);
+  }
+
+  // -------------------------------------------------------------------------
+  // Loadouts multiples (5 slots) : armes + équipement + perk
+  // -------------------------------------------------------------------------
+  getLoadout(index = this.data.activeLoadout || 0) {
+    this.data.loadouts ||= defaultLoadouts();
+    const i = Math.max(0, Math.min(LOADOUT_SLOT_COUNT - 1, index | 0));
+    if (!this.data.loadouts[i]) this.data.loadouts[i] = defaultLoadouts()[i];
+    return this.data.loadouts[i];
+  }
+
+  getActiveLoadout() {
+    return this.getLoadout(this.data.activeLoadout || 0);
+  }
+
+  setActiveLoadout(index) {
+    const i = Math.max(0, Math.min(LOADOUT_SLOT_COUNT - 1, index | 0));
+    this.data.activeLoadout = i;
     this.save();
+    return i;
+  }
+
+  setLoadoutWeapon(slotIndex, role, weaponId) {
+    const lo = this.getLoadout(slotIndex);
+    if (role !== 'primary' && role !== 'secondary') return false;
+    if (weaponId) {
+      const w = WEAPONS[weaponId];
+      if (!w) return false;
+      if (role === 'primary' && w.slot !== 1) return false;
+      if (role === 'secondary' && w.slot !== 2) return false;
+      if (!this.weaponUnlocked(weaponId)) return false;
+    }
+    lo[role] = weaponId || null;
+    this.save();
+    return true;
+  }
+
+  updateLoadout(slotIndex, patch = {}) {
+    const lo = this.getLoadout(slotIndex);
+    if ('lethal' in patch) {
+      const v = patch.lethal;
+      if (v === null || v === 'he' || v === 'mine') lo.lethal = v;
+    }
+    if ('tactical' in patch) {
+      const v = patch.tactical;
+      if (v === null || v === 'flash') lo.tactical = v;
+    }
+    if ('plates' in patch) {
+      lo.plates = Math.max(0, Math.min(3, patch.plates | 0));
+    }
+    if ('perk' in patch) {
+      const v = patch.perk;
+      if (PERKS.some((p) => p.id === v) && this.perkUnlocked(v)) lo.perk = v;
+    }
+    if ('name' in patch && typeof patch.name === 'string') {
+      lo.name = patch.name.slice(0, 20) || lo.name;
+    }
+    this.save();
+    return lo;
   }
 
   // Bibliothèque de skins (opérateurs favoris)

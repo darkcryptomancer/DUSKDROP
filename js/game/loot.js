@@ -1,7 +1,7 @@
 // Caisses de butin et ramassage d’armes
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
-import { WEAPONS, WEAPON_IDS, AMMO_TYPES } from '../core/config.js';
+import { WEAPONS, WEAPON_IDS, AMMO_TYPES, GAME_CONFIG } from '../core/config.js';
 import { addPart, mat } from '../entities/weapons/helpers.js';
 
   // -------------------------------------------------------------------------
@@ -357,8 +357,229 @@ StrikeArenaGame.prototype._clearLoot = function () {    for (const l of this.loo
     }
   };
 
+// ---------------------------------------------------------------------------
+// Largage de loadout (acheté en boutique) : fusée éclairante puis caisse
+// parachutée sur un point dégagé, à ouvrir avec E / X.
+// ---------------------------------------------------------------------------
+
+// Cherche un point de largage dégagé autour de origin : sol plat, hors
+// colliders (bâtiments, toits, caisses, boutique) et à distance des boutiques.
+StrikeArenaGame.prototype._findDropSpot = function (origin) {
+  const map = this.map;
+  const ox = origin?.x ?? this.player?.pos?.x ?? 0;
+  const oz = origin?.z ?? this.player?.pos?.z ?? 0;
+  const bounds = map?.bounds || { minX: -260, maxX: 260, minZ: -260, maxZ: 260 };
+  const stations = map?.buyStations || [];
+  const drops = this.loadoutDrops || [];
+  const isClear = (x, z) => {
+    if (x < bounds.minX + 4 || x > bounds.maxX - 4 || z < bounds.minZ + 4 || z > bounds.maxZ - 4) return false;
+    if ((map?.rampHeightAt?.(x, z) || 0) > 0.35) return false;
+    // Aucun collider (mur, toit, caisse, comptoir de boutique…) dans l'emprise
+    // de la caisse + une marge pour que le joueur puisse s'en approcher.
+    const cands = map?._collectCandidates?.(x - 1.4, x + 1.4, z - 1.4, z + 1.4, []) || [];
+    for (const c of cands) {
+      if (c.maxY <= 0.35) continue; // bordure basse franchissable
+      if (c.minX < x + 1.3 && c.maxX > x - 1.3 && c.minZ < z + 1.3 && c.maxZ > z - 1.3) return false;
+    }
+    for (const s of stations) {
+      if (Math.hypot(x - s.x, z - s.z) < 3.6) return false;
+    }
+    for (const d of drops) {
+      if (Math.hypot(x - d.pos.x, z - d.pos.z) < 3.0) return false;
+    }
+    return true;
+  };
+  // Direction préférée : à l'opposé de la boutique la plus proche, sinon
+  // devant le joueur, pour que la caisse tombe de son côté accessible.
+  let pref = this.player ? Math.atan2(-Math.cos(this.player.yaw), -Math.sin(this.player.yaw)) : 0;
+  let nearestStation = null;
+  let nearestD = Infinity;
+  for (const s of stations) {
+    const d = Math.hypot(ox - s.x, oz - s.z);
+    if (d < nearestD) { nearestD = d; nearestStation = s; }
+  }
+  if (nearestStation && nearestD < 8) {
+    pref = Math.atan2(oz - nearestStation.z, ox - nearestStation.x);
+  }
+  const radii = [3.5, 5, 6.5, 8, 10, 12, 15, 18, 22, 26];
+  const n = 16;
+  const angles = [];
+  for (let i = 0; i < n; i++) {
+    const off = (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI * 2 / n);
+    angles.push(pref + off);
+  }
+  for (const r of radii) {
+    for (const a of angles) {
+      const x = ox + Math.cos(a) * r;
+      const z = oz + Math.sin(a) * r;
+      if (isClear(x, z)) return { x, z, ground: 0 };
+    }
+  }
+  return { x: ox + Math.cos(pref) * 4, z: oz + Math.sin(pref) * 4, ground: 0 };
+};
+
+// Fusée éclairante (style Warzone) : lancée depuis le joueur, monte dans le
+// ciel puis déclenche le largage sur un point dégagé.
+StrikeArenaGame.prototype._launchFlare = function () {
+  const p = this.player;
+  const origin = p?.pos ? p.pos.clone() : new THREE.Vector3();
+  const start = new THREE.Vector3(origin.x, (origin.y || 0) + 1.2, origin.z);
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.16, 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0xff3b30 })
+  );
+  g.add(core);
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.42, 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0xff6b5e, transparent: true, opacity: 0.45, depthWrite: false })
+  );
+  g.add(halo);
+  const light = new THREE.PointLight(0xff3b30, 6, 38, 2);
+  g.add(light);
+  g.position.copy(start);
+  this.scene.add(g);
+  const yaw = p?.yaw || 0;
+  const flare = {
+    mesh: g,
+    halo,
+    light,
+    pos: start,
+    vel: new THREE.Vector3(-Math.sin(yaw) * 2.2, 17, -Math.cos(yaw) * 2.2),
+    origin: new THREE.Vector3(origin.x, 0, origin.z),
+    timer: 1.7,
+    trailAcc: 0,
+  };
+  (this.flares ||= []).push(flare);
+  this.audio.playRocketLaunch?.(0);
+  this._showBanner('FUSÉE ÉCLAIRANTE', 'Largage de loadout en approche…', 1.8);
+};
+
+StrikeArenaGame.prototype._updateFlares = function (dt) {
+  if (!this.flares || !this.flares.length) return;
+  for (let i = this.flares.length - 1; i >= 0; i--) {
+    const f = this.flares[i];
+    f.timer -= dt;
+    f.vel.y -= 9.8 * dt;
+    f.pos.addScaledVector(f.vel, dt);
+    f.mesh.position.copy(f.pos);
+    const pulse = 0.85 + Math.sin(this._lootTime * 30 + i) * 0.15;
+    f.halo.scale.setScalar(pulse);
+    f.light.intensity = 5 + Math.sin(this._lootTime * 24 + i) * 2;
+    f.trailAcc += dt;
+    if (f.trailAcc >= 0.05) {
+      f.trailAcc = 0;
+      this._spawnParticles(f.pos, 0xff4b3e, 1, 0.7);
+    }
+    if (f.timer <= 0) {
+      this.scene.remove(f.mesh);
+      f.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+      this.flares.splice(i, 1);
+      this._spawnLoadoutDrop(this._findDropSpot(f.origin));
+    }
+  }
+};
+
+StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos) {
+  const ground = pos.ground ?? 0;
+  const g = new THREE.Group();
+  const crateMat = new THREE.MeshStandardMaterial({ color: 0x3f4a32, roughness: 0.65, metalness: 0.25 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xd9b24a, roughness: 0.4, metalness: 0.5, emissive: 0x2e2308 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.8, 0.95), crateMat);
+  body.position.y = 0.4;
+  body.castShadow = true;
+  g.add(body);
+  for (const sx of [-0.38, 0.38]) {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.84, 0.98), trimMat);
+    strap.position.set(sx, 0.4, 0);
+    g.add(strap);
+  }
+  const light = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0x7ee787 })
+  );
+  light.position.set(0, 0.9, 0);
+  g.add(light);
+  const canopy = new THREE.Mesh(
+    new THREE.SphereGeometry(2.0, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x5c7454, roughness: 0.9, side: THREE.DoubleSide })
+  );
+  canopy.scale.set(1, 0.32, 1);
+  canopy.position.y = 2.6;
+  g.add(canopy);
+  // Balise verticale visible une fois la caisse au sol
+  const beacon = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.18, 14, 8, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x7ee787, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })
+  );
+  beacon.position.y = 7.2;
+  beacon.visible = false;
+  g.add(beacon);
+  const startY = ground + 55;
+  g.position.set(pos.x, startY, pos.z);
+  this.scene.add(g);
+  (this.loadoutDrops ||= []).push({
+    mesh: g,
+    canopy,
+    light,
+    beacon,
+    pos: new THREE.Vector3(pos.x, startY, pos.z),
+    ground,
+    landed: false,
+    speed: 9,
+  });
+  this._showBanner('LARGAGE DE LOADOUT', 'Caisse en approche — suivez le marqueur', 2.4);
+  this.audio.playParachuteOpened?.();
+};
+
+StrikeArenaGame.prototype._updateLoadoutDrops = function (dt) {
+  if (!this.loadoutDrops || !this.loadoutDrops.length) return;
+  for (const d of this.loadoutDrops) {
+    if (d.landed) continue;
+    d.pos.y -= d.speed * dt;
+    const ground = d.ground ?? 0;
+    if (d.pos.y <= ground) {
+      d.pos.y = ground;
+      d.landed = true;
+      d.canopy.visible = false;
+      if (d.beacon) d.beacon.visible = true;
+      d.mesh.position.copy(d.pos);
+      this._spawnParticles(new THREE.Vector3(d.pos.x, d.pos.y + 0.2, d.pos.z), 0xc2ab84, 12, 3.2);
+      this._showBanner('LOADOUT LARGUÉ', 'Ouvrez la caisse pour récupérer vos armes', 2.2);
+      this.audio.playParachuteLanding?.();
+    } else {
+      d.mesh.position.copy(d.pos);
+    }
+  }
+};
+
+StrikeArenaGame.prototype._openLoadoutDrop = function (drop) {
+  if (!drop || !drop.landed) return false;
+  const idx = this.loadoutDrops.indexOf(drop);
+  if (idx >= 0) this.loadoutDrops.splice(idx, 1);
+  this.scene.remove(drop.mesh);
+  drop.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+  this._applyLoadoutToPlayer(this.profile?.getActiveLoadout?.(), { announce: true });
+  return true;
+};
+
+StrikeArenaGame.prototype._clearLoadoutDrops = function () {
+  for (const d of this.loadoutDrops || []) {
+    this.scene.remove(d.mesh);
+    d.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+  }
+  this.loadoutDrops = [];
+  for (const f of this.flares || []) {
+    this.scene.remove(f.mesh);
+    f.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+  }
+  this.flares = [];
+};
+
 StrikeArenaGame.prototype._updateLoot = function (dt) {
     this._lootTime += dt;
+    this._updateFlares(dt);
+    this._updateLoadoutDrops(dt);
     for (const l of this.lootPickups) {
       if (!l.ring) continue;
       const t = this._lootTime + l.phase;
@@ -463,7 +684,10 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
     if (pickup.type === 'crate') {
       if (!this._openLootCrate(pickup, p.pos)) return false;
       const w = WEAPONS[pickup.weaponId];
-      this._showBanner('CAISSE OUVERTE', w ? `${w.name} au sol` : '', 1.5);
+      // Argent liquide trouvé dans la caisse (utilisable aux boutiques)
+      p.money = Math.min(GAME_CONFIG.maxMoney, (p.money || 0) + 200);
+      this._showBanner('CAISSE OUVERTE', `${w ? w.name + ' au sol' : ''} • +$200`, 1.5);
+      this._updateHUD();
       return true;
     }
 

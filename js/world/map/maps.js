@@ -160,6 +160,50 @@ TacticalMap.prototype._addWater = function (x, z, w, d) {
   this._addBox(x, 0.04, z, w, 0.05, d, 'water', { collide: false, castShadow: false, radar: false, shootable: false });
 };
 
+// Boutique en jeu (buy station) : petit comptoir avec écran vert et auvent.
+TacticalMap.prototype._addBuyStation = function (x, z, rotY = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 0.9), this.matCache.woodDark);
+  counter.position.y = 0.5;
+  counter.castShadow = true;
+  counter.receiveShadow = true;
+  g.add(counter);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.06), this.matCache.metalDark);
+  frame.position.set(0, 1.45, -0.14);
+  g.add(frame);
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.08), new THREE.MeshBasicMaterial({ color: 0x7ee787 }));
+  screen.position.set(0, 1.45, -0.1);
+  g.add(screen);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 1.4), this.matCache.awningBlue);
+  roof.position.set(0, 2.25, 0);
+  roof.castShadow = true;
+  g.add(roof);
+  for (const sx of [-1.05, 1.05]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.2, 0.1), this.matCache.metalDark);
+    post.position.set(sx, 1.1, 0.45);
+    g.add(post);
+  }
+  this.group.add(g);
+  this.colliders.push({
+    minX: x - 1.1, maxX: x + 1.1, minY: 0, maxY: 1.1,
+    minZ: z - 0.45, maxZ: z + 0.45, tag: 'shop', isCrate: false,
+  });
+  this._addSign('SHOP', x, 2.75, z - 0.55, Math.PI, 'rgba(20,60,40,0.94)', '#eafff2', '#7ee787', 0.35);
+  this.buyStations.push({ x, z, y: 0, pos: new THREE.Vector3(x, 0, z), mesh: g });
+};
+
+TacticalMap.prototype._buildBuyStations = function () {
+  const spots = {
+    sable: [[10, -14], [-60, 54], [104, 4], [-42, -118]],
+    neige: [[10, 50], [-70, 40], [70, 40], [10, -80]],
+    metropole: [[10, 10], [-70, 10], [70, -10], [10, 70]],
+    atoll: [[10, 50], [-60, 10], [60, 10], [10, -50]],
+  }[this.mapId] || [];
+  for (const [x, z] of spots) this._addBuyStation(x, z);
+};
+
 TacticalMap.prototype._buildCustomMap = function (mapId) {
   if (mapId === 'neige') this._buildMapNeige();
   else if (mapId === 'metropole') this._buildMapMetropole();

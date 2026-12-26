@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
-import { BOT_NAMES, BOT_PSEUDOS, DROP_CONFIG, GAME_CONFIG, WEAPONS } from '../core/config.js';
+import { BOT_NAMES, BOT_PSEUDOS, DROP_CONFIG, GAME_CONFIG, WEAPONS, applyAttachmentLoadout } from '../core/config.js';
 import { BotAgent } from '../entities/bots/index.js';
 import { t } from '../core/i18n.js';
-import { ITEM_BY_ID } from '../core/profile.js';
+import { ITEM_BY_ID, WEAPON_SKINS } from '../core/profile.js';
 
 // Écran de fin de match injecté au chargement (index.html reste minimal).
 const MATCH_END_MARKUP = `
@@ -53,24 +53,22 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     const isBR = this._isBRMode();
     const isDuo = this.mode === 'duo';
 
-    // Reset joueur : pistolet de base + loadout équipé (acheté avec les crédits)
+    // Reset joueur : pistolet de base + couteau (le loadout s'obtient via les
+    // boutiques en BR/Duo ; en 4v4 il est appliqué au début de la manche).
     this.player = this._createPlayerState();
     this.player.team = isBR ? 'BR' : 'CT';
     this.player.squadId = isDuo ? 0 : null;
     const prof = this.profile;
-    const ownedLo = prof?.data?.loadoutOwned || ['usp'];
-    const lo = prof?.data?.loadout || { primary: null, pistol: 'usp' };
-    const loPistol = WEAPONS[lo.pistol] && ownedLo.includes(lo.pistol) ? lo.pistol : 'usp';
-    const loPrimary = lo.primary && WEAPONS[lo.primary] && ownedLo.includes(lo.primary) ? lo.primary : null;
-    this.player.pistolId = loPistol;
-    this.player.primaryId = loPrimary;
-    this.player.activeId = loPrimary || loPistol;
+    // Applique les accessoires/camouflages de la collection aux stats des armes
+    applyAttachmentLoadout(prof?.data?.attachments || {}, prof?.magLevel?.() || 0);
+    this.player.pistolId = 'usp';
+    this.player.primaryId = null;
+    this.player.activeId = 'usp';
     this.player.lastId = 'knife';
-    this.player.ammo = {};
-    for (const id of [loPrimary, loPistol].filter(Boolean)) {
-      const w = WEAPONS[id];
-      if (w) this.player.ammo[id] = { mag: w.magSize, res: w.reserveAmmo };
-    }
+    this.player.ammo = { usp: { mag: WEAPONS.usp.magSize, res: WEAPONS.usp.reserveAmmo } };
+    this.player.perk = 'none';
+    // En BR/Duo, argent de départ suffisant pour tester/acheter un largage
+    this.player.money = isBR ? GAME_CONFIG.brStartMoney : GAME_CONFIG.startMoney;
     // Boosts consommables achetés en boutique (2X XP / seconde vie)
     this.activeBoosts = {
       xp2: !!prof?.consumeBoost?.('xp2'),
@@ -175,7 +173,7 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     if (tagCt) tagCt.textContent = isBR ? 'VOUS' : 'CT';
     if (tagT) tagT.textContent = isBR ? 'BOTS' : 'T';
     const moneyBlock = document.querySelector('.money-block');
-    if (moneyBlock) moneyBlock.style.display = isBR ? 'none' : '';
+    if (moneyBlock) moneyBlock.style.display = '';
 
     $('main-menu').classList.add('hidden');
     $('pause-menu').classList.add('hidden');
@@ -239,6 +237,7 @@ StrikeArenaGame.prototype._clearTempFX = function () {
     for (const s of this.shellCasings || []) this.scene.remove(s.mesh);
     this.shellCasings = [];
     this._clearCtfFlags?.();
+    this._clearLoadoutDrops?.();
     this._respawnQueue = [];
   };
 
@@ -380,6 +379,8 @@ StrikeArenaGame.prototype._startRound = function () {
       console.error('No CT spawns found on map');
       this._respawnPlayer(new THREE.Vector3(0, 0, -78)); // Fallback
     }
+    // En 4v4 (dm/ctf/tac), le joueur démarre avec son loadout actif
+    this._applyLoadoutToPlayer(this.profile?.getActiveLoadout?.());
 
     // 2. Spawn bots
     let EnemyTIndex = 0;
@@ -581,6 +582,55 @@ StrikeArenaGame.prototype._updateCtf = function (dt) {
     if (!p.carryingFlag) this._pickupFlag(p);
     else this._captureFlag(p);
   }
+};
+
+// Applique un loadout (façon Warzone) au joueur : armes + équipement + perk.
+// Utilisé au départ des modes 4v4 et à l'ouverture d'un largage de loadout.
+StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) {
+  const p = this.player;
+  const prof = this.profile;
+  if (!p || !loadout) return false;
+  const primaryId = loadout.primary && WEAPONS[loadout.primary] && prof?.weaponUnlocked?.(loadout.primary)
+    ? loadout.primary : null;
+  const secondaryId = loadout.secondary && WEAPONS[loadout.secondary] && prof?.weaponUnlocked?.(loadout.secondary)
+    ? loadout.secondary : 'usp';
+  p.primaryId = primaryId;
+  if (primaryId) {
+    const w = WEAPONS[primaryId];
+    p.ammo[primaryId] = { mag: w.magSize, res: w.reserveAmmo };
+  }
+  p.pistolId = secondaryId;
+  if (secondaryId) {
+    const w = WEAPONS[secondaryId];
+    p.ammo[secondaryId] = { mag: w.magSize, res: w.reserveAmmo };
+  }
+  p.heCount = loadout.lethal === 'he' ? 1 : 0;
+  p.mineCount = loadout.lethal === 'mine' ? 1 : 0;
+  p.flashCount = loadout.tactical === 'flash' ? 1 : 0;
+  p.plates = Math.max(0, Math.min(3, loadout.plates || 0));
+  p.perk = loadout.perk || 'none';
+  // Perk « Munitions » : +30 % de réserve sur les armes du loadout
+  if (p.perk === 'ammo') {
+    for (const id of [primaryId, secondaryId].filter(Boolean)) {
+      const st = p.ammo[id];
+      if (st) st.res = Math.round(st.res * 1.3);
+    }
+  }
+  // Camouflages de la collection
+  for (const id of [primaryId, secondaryId].filter(Boolean)) {
+    const camo = WEAPON_SKINS.find((s) => s.id === (prof?.data?.camos?.[id] || 'skin_standard'));
+    this.viewModel?.applyWeaponFinish?.(id, camo?.color ?? null);
+  }
+  this._equipWeapon(primaryId || secondaryId || 'knife');
+  if (opts.announce) {
+    const parts = [];
+    if (primaryId) parts.push(WEAPONS[primaryId].name);
+    if (secondaryId) parts.push(WEAPONS[secondaryId].name);
+    this._showBanner('LOADOUT RÉCUPÉRÉ', parts.join(' • ') || 'Équipement équipé', 2.2);
+    this.audio.playPickup?.();
+  }
+  this._updateHUD();
+  return true;
 };
 
 StrikeArenaGame.prototype._plantBomb = function (actor, siteId) {
@@ -987,6 +1037,7 @@ StrikeArenaGame.prototype._updateTimers = function (dt) {
           const sp = spawns.length ? spawns[Math.floor(Math.random() * spawns.length)].clone() : new THREE.Vector3(0, 0, a.team === 'CT' ? -79 : 81);
           if (a.isPlayer) {
             this._respawnPlayer(sp);
+            this._applyLoadoutToPlayer(this.profile?.getActiveLoadout?.());
             this._showBanner('RÉAPPARITION', 'En jeu !', 1.0);
           } else {
             a.respawn(sp);

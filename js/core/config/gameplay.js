@@ -9,6 +9,7 @@ export const GAME_CONFIG = {
   plateTime: 1.0, // pose d'une plaque d'armure (style Warzone)
   postRoundTime: 4.0,
   startMoney: 800,
+  brStartMoney: 3000, // argent de départ en Battle Royale / Duo (pour tester le largage de loadout)
   maxMoney: 16000,
   winReward: 3250,
   lossRewardBase: 1900,
