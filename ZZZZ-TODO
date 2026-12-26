@@ -6,7 +6,11 @@
 #   Validés : items 1 à 11 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie ; 11 — sons des armes identiques bots/joueur).
-#   Prochain : item 12 — IA des ennemis (couverture, fuite).
+#   En cours : item 12 — IA des ennemis : couverture (recherche d'un abri
+#     avec trajet/arrivée dégagés), fuite en course tactique et maintien à
+#     couvert quand blessé (< 40 % PV), sous le feu ou en rechargement,
+#     même sans ennemi en vue. À tester/valider.
+#   Prochain : item 13 — bots en parachute avec armes de base (pistolet/couteau).
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
 #   Validé : loadout façon Warzone.
@@ -27,7 +31,7 @@
 [x] - Plus de munitions qu'on peut porter (chargeurs amélioré à acheter en boutique)
 [x] - Type de munition par catégorie
 [x] - Les son des armes pareil pour le bots que pour le joueur
-[ ] - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
+[~] - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
 [ ] - Des bots encore en parachute on déjà des armes comme des shotgun ou fusil d'assaut alors qu'on atteri tous avec un pistolet et le couteau
 [ ] - Améliorer l'appuie de déclenchement ou rangement de parachute car il y a un temps de latence
 [ ] - Pouvoir utiliser le parachute quand on est au dessus des batiment les plus haut

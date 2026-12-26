@@ -142,6 +142,14 @@ BotAgent.prototype.update = function (dt, ctx) {
     if (this.hp < this.maxHp && this.timeSinceDamage >= GAME_CONFIG.healthRegenDelay) {
       this.hp = Math.min(this.maxHp, this.hp + GAME_CONFIG.healthRegenRate * dt);
     }
+    // Blessé (< 40 % PV) : le bot fuit et cherche un couvert, même sans ennemi en vue
+    const hurt = this.hp < this.maxHp * 0.4;
+    this.fleeing = hurt;
+    if (this.coverTimer > 0) {
+      this.coverTimer -= dt;
+      // Couvert terminé et plus blessé : on oublie l'ancien abri
+      if (this.coverTimer <= 0 && !hurt) this.coverPos = null;
+    }
 
     if (this.reloadTimer > 0) {
       this.reloadTimer -= dt;
@@ -317,20 +325,17 @@ BotAgent.prototype.update = function (dt, ctx) {
         let radial = 0;
         if (dist < preferred - 5) radial = -1;        // trop près : recule
         else if (dist > preferred + 10) radial = 1;   // trop loin : avance
-        const hurt = this.hp < this.maxHp * 0.4;
         const needCover = hurt || this.reloadTimer > 0 || this.suppressed > 0;
-        this.fleeing = hurt;
         if (needCover && this.coverTimer <= 0 && this.coverCooldown <= 0) {
           const cp = this._findCoverPoint(bestEnemy.entity.pos, bestEnemy.eye);
           if (cp) {
             this.coverPos = cp;
-            this.coverTimer = 2.6;
+            this.coverTimer = hurt ? 4.0 : 2.6;
             this.coverCooldown = 4.5;
           } else {
             this.coverCooldown = 1.2;
           }
         }
-        if (this.coverTimer > 0) this.coverTimer -= dt;
 
         const fwdX = Math.sin(this.yaw);
         const fwdZ = Math.cos(this.yaw);
@@ -519,6 +524,52 @@ BotAgent.prototype.update = function (dt, ctx) {
             moveX = dx / dist;
             moveZ = dz / dist;
             this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+          }
+        } else if (this.coverPos && (this.coverTimer > 0 || hurt)) {
+          // Repli / couvert sans ennemi en vue : termine sa course vers l'abri
+          // et y reste (au lieu de repartir en poursuite et de quitter le couvert).
+          const cdx = this.coverPos.x - this.pos.x;
+          const cdz = this.coverPos.z - this.pos.z;
+          const cd = Math.hypot(cdx, cdz);
+          if (cd > 0.9) {
+            moveX = cdx / cd;
+            moveZ = cdz / cd;
+            this.yaw = this._lerpAngle(this.yaw, Math.atan2(cdx, cdz), Math.min(1, dt * 9));
+            if (hurt) this.tacSprintActive = true;
+          } else {
+            // À couvert : reste plaqué et surveille la dernière position ennemie
+            if (this.lastKnownEnemyPos) {
+              const lx = this.lastKnownEnemyPos.x - this.pos.x;
+              const lz = this.lastKnownEnemyPos.z - this.pos.z;
+              if (Math.hypot(lx, lz) > 0.1) {
+                this.yaw = this._lerpAngle(this.yaw, Math.atan2(lx, lz), Math.min(1, dt * 4));
+              }
+            }
+            this.walkPhase = 0;
+          }
+          this.path = [];
+          this.targetNodeId = null;
+        } else if (hurt && this.lastKnownEnemyPos && this.coverCooldown <= 0) {
+          // Blessé sans couvert actif : cherche un abri par rapport à la dernière
+          // position connue de l'ennemi, puis y file en course tactique.
+          const threatEye = this._threatEyeTmp || (this._threatEyeTmp = new THREE.Vector3());
+          threatEye.set(this.lastKnownEnemyPos.x, this.lastKnownEnemyPos.y + 1.4, this.lastKnownEnemyPos.z);
+          const cp = this._findCoverPoint(this.lastKnownEnemyPos, threatEye);
+          if (cp) {
+            this.coverPos = cp;
+            this.coverTimer = 4.0;
+            this.coverCooldown = 5.0;
+            const cdx = cp.x - this.pos.x;
+            const cdz = cp.z - this.pos.z;
+            const cd = Math.hypot(cdx, cdz) || 1;
+            moveX = cdx / cd;
+            moveZ = cdz / cd;
+            this.yaw = this._lerpAngle(this.yaw, Math.atan2(cdx, cdz), Math.min(1, dt * 9));
+            this.tacSprintActive = true;
+            this.path = [];
+            this.targetNodeId = null;
+          } else {
+            this.coverCooldown = 1.2;
           }
         } else if (this.chaseTimer > 0 && this.lastKnownEnemyPos) {
           // Poursuite : rejoint la dernière position connue de l'ennemi
@@ -804,12 +855,27 @@ BotAgent.prototype._findCoverPoint = function (threatPos, threatEye) {
         const ang = (i / 10) * Math.PI * 2 + ring * 0.4;
         const cx = this.pos.x + Math.cos(ang) * radius;
         const cz = this.pos.z + Math.sin(ang) * radius;
-        // Accessible ? (pas dans un collider)
+        // Accessible ? (pas dans un collider, pas de mur ni d'obstacle bas sur le trajet)
         const dirX = cx - this.pos.x;
         const dirZ = cz - this.pos.z;
         const len = Math.hypot(dirX, dirZ) || 1;
-        const free = this.map.raycastColliders(from, { x: dirX / len, y: 0, z: dirZ / len }, len + 0.4);
-        if (free < len - 0.3) continue;
+        const dir = { x: dirX / len, y: 0, z: dirZ / len };
+        const freeEye = this.map.raycastColliders(from, dir, len + 0.4);
+        if (freeEye < len - 0.3) continue;
+        const fromWaist = { x: this.pos.x, y: this.pos.y + 0.55, z: this.pos.z };
+        const freeWaist = this.map.raycastColliders(fromWaist, dir, len + 0.4);
+        if (freeWaist < len - 0.3) continue;
+        // Point d'arrivée dégagé (marge du rayon du bot)
+        const nearCols = this.map._collectCandidates(cx - 0.5, cx + 0.5, cz - 0.5, cz + 0.5, []);
+        let blocked = false;
+        for (const c of nearCols) {
+          if (c.maxY <= this.pos.y + 0.35 || c.minY >= this.pos.y + 1.7) continue;
+          if (c.minX < cx + 0.45 && c.maxX > cx - 0.45 && c.minZ < cz + 0.45 && c.maxZ > cz - 0.45) {
+            blocked = true;
+            break;
+          }
+        }
+        if (blocked) continue;
         // Ligne de vue bloquée depuis ce point vers l'ennemi ?
         const candEye = { x: cx, y: eyeY, z: cz };
         if (this.map.hasLineOfSight(candEye, threatEye)) continue;
