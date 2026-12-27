@@ -23,6 +23,7 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     // Fin d'un éventuel largage en parachute / vol en avion
     this._clearPlaneRide();
     p.dropState = null;
+    p.dropGameplay = false;
     p.dropAlt = 0;
     p.dropCutCooldown = 0;
     p.dropCutBoost = 0;
@@ -258,10 +259,15 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
       this._startPlate();
     } else if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !e.repeat) {
       this._tryStartSlide();
-    } else if (e.code === 'Space' && this.player.onGround && this.phase !== 'buy') {
-      this.player.velY = GAME_CONFIG.jumpVelocity;
-      this.player.onGround = false;
-      this.audio.playJump();
+    } else if (e.code === 'Space' && !e.repeat && this.phase !== 'buy') {
+      if (this.player.onGround) {
+        this.player.velY = GAME_CONFIG.jumpVelocity;
+        this.player.onGround = false;
+        this.audio.playJump();
+      } else {
+        // En l'air hors largage initial : ouvrir la voile depuis un toit / une tour
+        this._tryDeployChute();
+      }
     }
   };
 
@@ -736,11 +742,15 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         else if (p.mineCount > 0) this._equipWeapon('mine');
       }
 
-      // A : saut | B : accroupi / glissade | L3 : sprint tactique (style Warzone)
-      if (this.gamepad.consumeBufferedPress(GP.A, 200) && p.onGround && this.phase !== 'buy') {
-        p.velY = GAME_CONFIG.jumpVelocity;
-        p.onGround = false;
-        this.audio.playJump();
+      // A : saut au sol, ouverture de la voile en l'air (toits / tours) | B : accroupi / glissade | L3 : sprint tactique
+      if (this.gamepad.consumeBufferedPress(GP.A, 200) && this.phase !== 'buy') {
+        if (p.onGround) {
+          p.velY = GAME_CONFIG.jumpVelocity;
+          p.onGround = false;
+          this.audio.playJump();
+        } else {
+          this._tryDeployChute();
+        }
       }
       if (this.gamepad.consumeBufferedPress(GP.B, 200)) {
         if (p.sprinting || p.tacticalSprint || p.tacSprintActive) {
@@ -1051,6 +1061,9 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       const vSteps = Math.max(1, Math.min(12, Math.ceil(fall / 0.35)));
       const vdt = dt / vSteps;
       const h = p.crouching ? 1.26 : GAME_CONFIG.playerHeight;
+      // État sol recalculé chaque frame : indispensable en quittant un toit /
+      // un rebord (sinon onGround reste true en l'air et bloque le parachute)
+      p.onGround = false;
       for (let s = 0; s < vSteps; s++) {
         p.pos.y += p.velY * vdt;
         this._clampWindowHeight(p);

@@ -921,6 +921,12 @@ StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, is
       if (p.dropState) {
         this._clearPlaneRide();
         p.dropState = null;
+        p.dropGameplay = false;
+        p.dropAlt = 0;
+        p.dropCutCooldown = 0;
+        p.dropCutBoost = 0;
+        p.dropVX = 0;
+        p.dropVZ = 0;
         if (this.canopyMesh) this.canopyMesh.visible = false;
         $('drop-hud').classList.add('hidden');
         $('weapon-strip').classList.remove('hidden');

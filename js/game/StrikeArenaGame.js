@@ -276,8 +276,10 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       defuseProgress: 0,
       spreadExtra: 0,
       timeSinceDamage: 0,
-      // Largage en parachute (Battle Royale) : null | 'freefall' | 'canopy'
+      // Largage en parachute (Battle Royale) : null | 'plane' | 'freefall' | 'canopy'
+      // dropGameplay : voile ouverte volontairement en cours de partie (toits)
       dropState: null,
+      dropGameplay: false,
       dropAlt: 0,
       dropCutCooldown: 0,
       dropCutBoost: 0,

@@ -3,7 +3,7 @@
 FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et des **assets graphiques, sonores et musicaux 100 % gratuits et libres de droit** (voir [ASSETS_CREDITS.md](ASSETS_CREDITS.md)).
 
 ## Modes de jeu (sélectionnables dans le menu)
-- **Battle Royale (FFA)** : 30 bots + vous en free-for-all sur toute la carte, **largués en parachute** à 190 m d'altitude façon Warzone : chute libre pilotée à la souris (piquer accélère la descente), `Espace` pour ouvrir la voile (ouverture automatique à 38 m au-dessus du sol ou des toits), `Espace` à nouveau pour la larguer (réponse immédiate, dégâts de chute progressifs), voile maniable avec accélération vers l'avant, ouverture et largage sans latence (frein instantané, reprise de chute accélérée, appui manette purgé aux transitions). Le joueur atterrit avec un **pistolet + couteau** ; les bots sont largués avec le **pistolet de base (Glock) uniquement** et ne peuvent ni tirer, ni changer d'arme, ni ramasser de butin tant qu'ils sont en parachute. Ouvrez les **caisses d'armes**, ramassez les armes/munitions/plaques au sol (y compris à l'intérieur des bâtiments) et les armes des ennemis éliminés. Une **zone de gaz** se referme progressivement. En cas de top 1 : animation de célébration + musique.
+- **Battle Royale (FFA)** : 30 bots + vous en free-for-all sur toute la carte, **largués en parachute** à 190 m d'altitude façon Warzone : chute libre pilotée à la souris (piquer accélère la descente), `Espace` pour ouvrir la voile (ouverture automatique à 38 m au-dessus de la surface réelle sur toute l'empreinte du joueur, toits et bâtiments les plus hauts compris, atterrissage possible sur les toits), `Espace` à nouveau pour la larguer (réponse immédiate, dégâts de chute progressifs), voile maniable avec accélération vers l'avant, ouverture et largage sans latence (frein instantané, reprise de chute accélérée, appui manette purgé aux transitions). Le joueur atterrit avec un **pistolet + couteau** ; les bots sont largués avec le **pistolet de base (Glock) uniquement** et ne peuvent ni tirer, ni changer d'arme, ni ramasser de butin tant qu'ils sont en parachute. Ouvrez les **caisses d'armes**, ramassez les armes/munitions/plaques au sol (y compris à l'intérieur des bâtiments) et les armes des ennemis éliminés. Une **zone de gaz** se referme progressivement. En cas de top 1 : animation de célébration + musique.
 - **Battle Royale Duo** : 15 binômes de 2 combattants (vous + votre coéquipier bot, contre 14 binômes adverses). Votre coéquipier vous suit en permanence (marqueur bleu visible à travers les murs), peut être réanimé et vous réanime si vous êtes à terre.
 - **Match à mort 4v4** (avec minimap) : première équipe à 30 éliminations, réapparition après 3 s.
 - **Capture de drapeau 4v4** (avec minimap) : volez le drapeau adverse et rapportez-le à votre base, première équipe à 3 captures.
@@ -54,6 +54,7 @@ FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et de
 - Tirer, recharger ou changer d'arme interrompt la visée ; elle reprend si le bouton est toujours maintenu après le rechargement.
 
 ## Santé & armure (style Warzone)
+- **Parachute en cours de partie** (tous modes) : sautez ou marchez depuis un toit / un bâtiment élevé et appuyez sur `Espace` / `A` en l'air pour ouvrir la voile (à partir de 4 m au-dessus de la surface sous le joueur) ; vous descendez et planez comme lors du largage initial, sans dégât à l'atterrissage. `Espace` / `A` à nouveau largue la voile et reprend la chute normale. Impossible sur un simple saut au sol ou sur le toit.
 - La vie remonte lentement (10 PV/s) après 5 s sans subir de dégâts.
 - L'armure absorbe les dégâts en premier, tant qu'elle n'est pas à 0 : la vie ne baisse que lorsque l'armure est vide.
 - L'armure ne se régénère jamais (elle est perdue à la mort).
@@ -80,7 +81,7 @@ Puis ouvrez `http://localhost:8080` dans votre navigateur (Chrome, Edge ou Firef
 | `Clic gauche` | Tirer / Lancer grenade / Coup de couteau |
 | `Clic droit` | Viser (ADS, maintenir) — pour toutes les armes ; lunette complète pour l'AWP |
 | `Ctrl` / `C` | S'accroupir (silencieux) — pendant un sprint : glissade |
-| `Espace` | Sauter — ou, en plein largage (Battle Royale) : ouvrir / larguer le parachute |
+| `Espace` | Sauter — en l'air (toits / bâtiments élevés, ou en plein largage Battle Royale) : ouvrir / larguer le parachute |
 | `R` | Recharger |
 | `V` | Poser une plaque d'armure (restaure 50 d'armure, en réserve jusqu'à 3) |
 | `G` (maintenir) | À terre : abandonner / se suicider |
@@ -103,7 +104,7 @@ Branchez votre manette (USB ou Bluetooth) et appuyez sur un bouton dans le navig
 | `LB` / `RB` (`L1` / `R1`) | Arme précédente / suivante |
 | `Croix directionnelle` | Haut: Principale • Droite: Pistolet • Bas: Couteau • Gauche: Grenades |
 | `X` / `Carré` | Recharger (ou ramasser caisse/arme, ou maintenir sur site / C4 pour planter / désamorcer) |
-| `A` / `Croix` | Sauter (ou valider dans les menus) — en plein largage : ouvrir / larguer le parachute |
+| `A` / `Croix` | Sauter (ou valider dans les menus) — en l'air / en plein largage : ouvrir / larguer le parachute |
 | `B` / `Rond` | S’accroupir (bascule) / Fermer un menu |
 | `L3` | Sprint tactique (style Warzone) |
 | `R3` | Carte tactique plein écran (ouvrir / fermer) |

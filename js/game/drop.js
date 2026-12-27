@@ -110,6 +110,7 @@ StrikeArenaGame.prototype._startDrop = function (spawnPos) {
   const ride = this._createPlaneRide();
   this._planeRide = ride;
   p.dropState = 'plane';
+  p.dropGameplay = false;
   p.dropAlt = cfg.startAltitude;
   p.dropCutCooldown = 0;
   p.dropCutBoost = 0;
@@ -248,12 +249,89 @@ StrikeArenaGame.prototype._updatePlaneRide = function (dt) {
   );
 };
 
+// Ouverture volontaire de la voile en cours de partie (saut d'un toit ou
+// chute d'un bâtiment élevé) : Espace / A en l'air, hors largage initial.
+// La hauteur mini évite d'ouvrir le parachute pour un simple saut au sol ou
+// sur le toit ; la surface est mesurée au centre du joueur pour pouvoir
+// sauter le long d'un mur de tour sans compter le toit voisin.
+StrikeArenaGame.prototype._tryDeployChute = function () {
+  const p = this.player;
+  const cfg = DROP_CONFIG;
+  if (!p || !p.alive || p.downed || p.dropState) return false;
+  if (this.screen !== 'playing' || this.phase === 'buy') return false;
+  if (p.onGround || p.climbLadder || p.mantleTimer > 0) return false;
+  const ground = Math.max(0, this.map.surfaceHeightAt(p.pos.x, p.pos.z, p.pos.y + 0.2));
+  const alt = p.pos.y - ground;
+  if (alt < cfg.manualDeployMinAltitude) return false;
+
+  p.dropState = 'canopy';
+  p.dropGameplay = true;
+  p.dropAlt = alt;
+  p.dropCutCooldown = 0;
+  p.dropCutBoost = 0;
+  // Conserve l'élan d'une glissade, sinon part dans la direction du regard
+  if (p.slideTimer > 0 && Math.hypot(p.slideVX || 0, p.slideVZ || 0) > 0.1) {
+    p.dropVX = p.slideVX;
+    p.dropVZ = p.slideVZ;
+  } else {
+    p.dropVX = -Math.sin(p.yaw) * cfg.chuteForwardSpeed * 0.5;
+    p.dropVZ = -Math.cos(p.yaw) * cfg.chuteForwardSpeed * 0.5;
+  }
+  p.slideTimer = 0;
+  p.slideVX = 0;
+  p.slideVZ = 0;
+  p.mantleTimer = 0;
+  p.climbLadder = null;
+  p.velY = Math.max(p.velY, -cfg.chuteFallSpeed);
+  p.onGround = false;
+  p.ads = false;
+  p.scoped = false;
+  p.crouching = false;
+  p.sprinting = false;
+  p.tacticalSprint = false;
+  p.tacSprintActive = false;
+
+  this._initCanopyVisual();
+  if (this.canopyMesh) this.canopyMesh.visible = true;
+  this.viewModel.setVisible(false);
+  $('scope-overlay').classList.add('hidden');
+  $('action-prompt').classList.add('hidden');
+  $('weapon-strip').classList.add('hidden');
+  $('ammo-panel').classList.add('hidden');
+  $('crosshair').classList.remove('hidden');
+  this.audio.playParachuteOpened();
+  this.gamepad.rumble?.(70, 0.2, 0.3);
+  this._setHudText('drop-hint', this._dropAirHint());
+  this.gamepad.clearBufferedPress?.(GP.A);
+  return true;
+};
+
 StrikeArenaGame.prototype._toggleParachute = function () {
   const p = this.player;
   if (!p.dropState) return;
   const cfg = DROP_CONFIG;
   if (p.dropState === 'plane') {
     this._jumpFromPlane(false);
+    return;
+  }
+  if (p.dropState === 'canopy' && p.dropGameplay) {
+    // Voile ouverte en cours de partie : Espace / A la largue et rend la main
+    // à la gravité / aux contrôles normaux (les dégâts de chute sanctionnent un largage trop bas).
+    p.dropState = null;
+    p.dropGameplay = false;
+    p.dropAlt = 0;
+    p.dropCutCooldown = 0;
+    p.dropCutBoost = 0;
+    p.dropVX = 0;
+    p.dropVZ = 0;
+    if (this.canopyMesh) this.canopyMesh.visible = false;
+    $('weapon-strip').classList.remove('hidden');
+    $('ammo-panel').classList.remove('hidden');
+    if (p.alive) this.viewModel.setVisible(true);
+    $('crosshair').classList.remove('hidden');
+    this.audio.playParachute(false);
+    this.gamepad.rumble?.(45, 0.12, 0.2);
+    this.gamepad.clearBufferedPress?.(GP.A);
     return;
   }
   if (p.dropState === 'freefall') {
@@ -312,9 +390,13 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
   if (p.dropState === 'freefall') this.audio.startWindLoop();
   else this.audio.stopWindLoop();
 
-  // Altitude au-dessus de la surface réelle (sol, toit, plateforme) : sert à
-  // l'ouverture automatique, au HUD et à la garde de largage volontaire.
-  const ground = Math.max(0, this.map.surfaceHeightAt(p.pos.x, p.pos.z, p.pos.y + 0.2));
+  // Altitude au-dessus de la surface réelle (sol, toit, plateforme), sur toute
+  // l'empreinte du joueur : sert à l'ouverture automatique, au HUD et à la
+  // garde de largage volontaire, y compris au-dessus des bâtiments les plus hauts.
+  const ground = Math.max(
+    0,
+    this.map.surfaceHeightAt(p.pos.x, p.pos.z, p.pos.y + 0.2, GAME_CONFIG.playerRadius)
+  );
   const alt = Math.max(0, p.pos.y - ground);
   p.dropAlt = alt;
 
@@ -325,6 +407,9 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
     // avec une petite mémoire d'appui pour une réponse immédiate.
     if (this.gamepad.consumeBufferedPress(GP.A, 180)) {
       this._toggleParachute();
+      // Voile en cours de partie larguée : _toggleParachute a rendu la main aux
+      // contrôles normaux, on ne poursuit pas la physique de largage cette frame.
+      if (!p.dropState) return;
     }
     if (this.gamepad.look.mag > 0) {
       const speedRad = this.gpSens;
@@ -401,9 +486,11 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
     if (alt < cfg.autoDeployAltitude && p.dropCutCooldown <= 0) this._toggleParachute();
   }
 
-  // Intégration verticale par petits pas pour ne pas traverser les toits à grande vitesse
+  // Intégration verticale par petits pas (≤ 0,2 m) pour ne pas traverser les
+  // toits à grande vitesse et rester dans la tolérance de pose (0,35 m) de
+  // resolvePosition, même sous voile sur les bâtiments les plus hauts.
   const fallDist = Math.abs(p.velY) * dt;
-  const steps = Math.max(1, Math.min(24, Math.ceil(fallDist / 1.2)));
+  const steps = Math.max(1, Math.min(24, Math.ceil(fallDist / 0.2)));
   const sdt = dt / steps;
   const impact = -p.velY;
   for (let i = 0; i < steps; i++) {
@@ -444,6 +531,7 @@ StrikeArenaGame.prototype._landDrop = function (impact) {
 
   this._clearPlaneRide();
   p.dropState = null;
+  p.dropGameplay = false;
   p.dropAlt = 0;
   p.dropCutCooldown = 0;
   p.dropCutBoost = 0;

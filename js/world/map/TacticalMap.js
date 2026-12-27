@@ -256,12 +256,32 @@ TacticalMap.prototype.rampHeightAt = function (x, z) {
 
   // Hauteur de la surface solide la plus haute sous (x, z) : toits, plateformes,
   // caisses et rampes. Sert à l'altitude réelle du parachute au-dessus des bâtiments.
-  TacticalMap.prototype.surfaceHeightAt = function (x, z, fromY = Infinity) {
+  // Un rayon > 0 échantillonne toute l'empreinte du joueur (bords de toit, acrotères).
+  TacticalMap.prototype.surfaceHeightAt = function (x, z, fromY = Infinity, radius = 0) {
     let h = this.rampHeightAt(x, z);
-    const cands = this._collectCandidates(x - 0.05, x + 0.05, z - 0.05, z + 0.05, []);
+    if (radius > 0) {
+      h = Math.max(
+        h,
+        this.rampHeightAt(x - radius, z),
+        this.rampHeightAt(x + radius, z),
+        this.rampHeightAt(x, z - radius),
+        this.rampHeightAt(x, z + radius)
+      );
+    }
+    const r = Math.max(0.05, radius);
+    const cands = this._collectCandidates(x - r, x + r, z - r, z + r, []);
     for (const c of cands) {
-      if (x < c.minX || x > c.maxX || z < c.minZ || z > c.maxZ) continue;
-      if (c.maxY <= fromY + 0.05 && c.maxY > h) h = c.maxY;
+      if (c.maxY <= h || c.maxY > fromY + 0.05) continue;
+      if (radius > 0) {
+        const closestX = Math.max(c.minX, Math.min(x, c.maxX));
+        const closestZ = Math.max(c.minZ, Math.min(z, c.maxZ));
+        const dx = x - closestX;
+        const dz = z - closestZ;
+        if (dx * dx + dz * dz > radius * radius) continue;
+      } else if (x < c.minX || x > c.maxX || z < c.minZ || z > c.maxZ) {
+        continue;
+      }
+      h = c.maxY;
     }
     return h;
   };

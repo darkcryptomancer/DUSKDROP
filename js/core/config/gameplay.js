@@ -58,6 +58,7 @@ export const DROP_CONFIG = {
   chuteFallSpeed: 7.5,    // descente sous voile
   chuteForwardSpeed: 13,  // avance sous voile
   chuteStrafe: 6,         // déplacement latéral sous voile
+  manualDeployMinAltitude: 4.0, // hauteur mini au-dessus de la surface pour ouvrir la voile en cours de partie (toits, tours)
   botDescentSpeed: 8,     // descente "parachute" simplifiée des bots
 };
 
