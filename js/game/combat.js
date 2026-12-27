@@ -7,8 +7,76 @@ import { tr } from '../core/i18n.js';
 import { mat } from '../entities/weapons/helpers.js';
 import { characterVoiceKind } from '../entities/bots/constants.js';
 import { BotAgent } from '../entities/bots/index.js';
-import { ITEM_BY_ID } from '../core/profile.js';
+import { ITEM_BY_ID, WEAPON_SHOP_SKINS } from '../core/profile.js';
 import { triggerWeaponSkinKillFx, triggerWeaponSkinKillSmiley, setWeaponSkinKillCount } from '../entities/weapons/weapon-skins.js';
+
+// ---------------------------------------------------------------------------
+// Loadout et skin d'arme des bots
+//   - Distribution : ~72 % sans skin, ~20 % skin commun, ~8 % skin rare.
+//   - En Battle Royale / Duo, les bots simulent un passage en boutique pour
+//     appeler leur largage de loadout, puis ouvrent la caisse pour récupérer
+//     leur arme principale (et son skin éventuel).
+// ---------------------------------------------------------------------------
+StrikeArenaGame.prototype._rollBotLoadoutSkin = function () {
+  const roll = Math.random();
+  let rarity = null;
+  if (roll < 0.08) rarity = 'rare';
+  else if (roll < 0.28) rarity = 'common';
+  if (!rarity) return null;
+  const pool = WEAPON_SHOP_SKINS.filter((s) => s.rarity === rarity);
+  if (!pool.length) return null;
+  return pool[Math.floor(Math.random() * pool.length)];
+};
+
+StrikeArenaGame.prototype._setupBotLoadout = function (bot, simulateDrop = false) {
+  if (!bot) return;
+  const primaries = Object.values(WEAPONS).filter((w) => w.slot === 1 && w.magSize > 0);
+  const w = primaries[Math.floor(Math.random() * primaries.length)] || WEAPONS.ak47;
+  bot.loadoutWeaponId = w.id;
+  bot.loadoutSkin = this._rollBotLoadoutSkin();
+  bot.loadoutDrop = null;
+  bot.loadoutDropPending = false;
+  bot.loadoutCallTimer = 0;
+  bot.loadoutStation = null;
+  bot.loadoutSeekTimer = 0;
+  bot.loadoutClaimTimer = 0;
+  if (simulateDrop) {
+    const isMate = this.mode === 'duo' && bot.squadId === 0;
+    bot.loadoutClaimed = false;
+    bot.loadoutState = isMate ? 'mate' : 'seek';
+    bot.loadoutDelay = 0.15 + Math.random() * 1.4;
+    bot.weaponSkin = null;
+    bot.setWeaponSkin?.(null);
+  } else {
+    bot.loadoutClaimed = true;
+    bot.loadoutState = 'done';
+    bot.weaponSkin = bot.loadoutSkin;
+    bot.setWeaponSkin?.(bot.loadoutSkin);
+  }
+};
+
+StrikeArenaGame.prototype._grantBotLoadout = function (bot) {
+  if (!bot || !bot.alive) return false;
+  const w = WEAPONS[bot.loadoutWeaponId];
+  if (!w) return false;
+  bot.weaponId = w.id;
+  bot.mag = w.magSize;
+  bot.reserve = w.reserveAmmo;
+  bot.reloadTimer = 0;
+  bot.burstLeft = 0;
+  bot.burstPause = 0;
+  bot.loadoutClaimed = true;
+  bot.loadoutState = 'done';
+  bot.loadoutDrop = null;
+  bot.loadoutDropPending = false;
+  bot.loadoutStation = null;
+  bot.loadoutSeekTimer = 0;
+  bot.loadoutClaimTimer = 0;
+  bot.weaponSkin = bot.loadoutSkin || null;
+  bot.setWeaponSkin?.(bot.weaponSkin);
+  bot._syncModelWeapon?.();
+  return true;
+};
 
 StrikeArenaGame.prototype._tryPlayerFire = function () {
     if (this.phase !== 'live') return;
@@ -1084,6 +1152,9 @@ StrikeArenaGame.prototype._botContext = function () {
       captureFlag: (bot) => this._captureFlag(bot),
       consumeLoot: (l) => this._consumeLootPickup(l),
       openCrate: (bot, crate) => this._openLootCrate(crate, bot.pos),
+      requestBotLoadoutDrop: (bot, station) => this._requestBotLoadoutDrop(bot, station),
+      claimBotLoadoutDrop: (bot, drop) => this._claimBotLoadoutDrop(bot, drop),
+      grantBotLoadout: (bot) => this._grantBotLoadout(bot),
       // Pass calling bot as second argument to getEnemies, allowing self-exclusion
       getEnemies: (team, caller) => this.getEnemies(team, caller),
       plantBomb: (bot, siteId) => this._plantBomb(bot, siteId),

@@ -5,6 +5,7 @@ import { ENEMY_GLB_WEAPONS, PACK_WEAPON_HOLDER, PACK_WEAPON_TRANSFORMS, WEAPON_M
 import { TEAMS, WEAPONS } from '../../core/config.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mat } from '../weapons/helpers.js';
+import { applyWeaponSkinToObject } from '../weapons/weapon-skins.js';
 
 // Nuances de peau variées pour les personnages du pack (matériau « Skin » d'origine très sombre)
 const SKIN_TONES = [0xf2c9a0, 0xe0ac69, 0xc68642, 0x9c6b3f, 0x6f4a2f, 0xf5d5b8];
@@ -252,16 +253,25 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
           this.gunPivot.position.set(0.26, 1.15, 0.35);
           this.group.add(this.gunPivot);
         }
-        // Armes clonées du personnage ennemi, placées dans la main
+        // Armes clonées du personnage ennemi, placées dans la main.
+        // Matériaux clonés par bot pour que les skins d'arme soient isolés.
+        this._weaponModelGroups = {};
         for (const [weaponName, tr] of Object.entries(PACK_WEAPON_TRANSFORMS)) {
           const src = models.enemy?.getObjectByName(weaponName);
           if (!src) continue;
           const weapon = src.clone(true);
+          weapon.traverse((o) => {
+            if (!o.isMesh || !o.material) return;
+            o.material = Array.isArray(o.material)
+              ? o.material.map((m) => m.clone())
+              : o.material.clone();
+          });
           weapon.position.fromArray(tr.pos);
           weapon.quaternion.fromArray(tr.quat);
           weapon.scale.fromArray(tr.scale);
           weapon.visible = false;
           this.gunPivot.add(weapon);
+          this._weaponModelGroups[weaponName] = weapon;
         }
       } else {
         this.gunPivot.position.set(0.26, 1.15, 0.35);
@@ -471,6 +481,16 @@ BotAgent.prototype._playAnim = function (name, loopOnce = false) {
     next.fadeIn(0.14).play();
     if (prev && prev !== next) prev.fadeOut(0.14);
     this.currentAnim = name;
+  };
+
+// Applique (ou retire avec null) un skin d'arme à toutes les armes montées
+// du bot (métal + chargeur/corps, bois/verre intacts, sans effets animés).
+BotAgent.prototype.setWeaponSkin = function (skin) {
+    this.weaponSkin = skin || null;
+    if (!this._weaponModelGroups) return;
+    for (const group of Object.values(this._weaponModelGroups)) {
+      applyWeaponSkinToObject(group, this.weaponSkin, { fx: false });
+    }
   };
 
 BotAgent.prototype._syncModelWeapon = function () {

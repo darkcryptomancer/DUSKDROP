@@ -73,6 +73,7 @@ StrikeArenaGame.prototype._renderRadar = function () {
       ctx.fillText('$', sx, sz + 0.5);
     }
     for (const d of this.loadoutDrops || []) {
+      if (d.botDrop) continue;
       const dx = (d.pos.x - px) * scale;
       const dz = (d.pos.z - pz) * scale;
       if (Math.hypot(dx, dz) > 80) continue;

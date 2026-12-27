@@ -143,6 +143,7 @@ StrikeArenaGame.prototype._renderTacMap = function () {
     ctx.fillText('$', sx, sz + 0.5);
   }
   for (const d of this.loadoutDrops || []) {
+    if (d.botDrop) continue;
     const dx = mx(d.pos.x);
     const dz = mz(d.pos.z);
     ctx.fillStyle = '#ffd75e';

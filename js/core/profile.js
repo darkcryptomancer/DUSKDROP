@@ -114,7 +114,7 @@ export const WEAPON_SHOP_SKINS = [
   {
     id: 'wskin_retro_gaming', type: 'skin', name: 'Rétro Gaming', rarity: 'epic', price: 1450,
     style: 'retro_gaming', color: 0x35e0ff,
-    desc: 'Pixel art rétro-gaming sur grille sombre : envahisseurs, fantômes, manettes, console portable, cœurs, étoiles et zigzags néon cyan et magenta sur les pièces métalliques et le chargeur.',
+    desc: 'Pixel art rétro-gaming sur grille sombre : envahisseurs, fantômes, manettes, console portable, cœurs, étoiles et zigzags néon cyan et magenta sur les pièces métalliques et le chargeur. De petits cœurs, étoiles et envahisseurs pixelisés flottent autour de l’arme.',
   },
   {
     id: 'wskin_gold', type: 'skin', name: 'Or brossé', rarity: 'legendary', price: 1900,

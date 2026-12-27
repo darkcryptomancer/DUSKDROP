@@ -118,6 +118,24 @@
 #   emplacement + réticule) et CAMOS (skins achetés + camouflages XP). Le
 #   rendu 3D se met à jour à chaque accessoire/skin choisi ; boutons retour,
 #   changer d'arme et stand de tir.
+#   Skins d'armes des bots : la plupart n'en ont pas (~72 %), un peu un skin
+#   commun (~20 %, Carbone), peu un skin rare (~8 %, Camouflage boisé / Sable /
+#   Camouflage neige) ; jamais épique/légendaire. En BR/Duo, avant de récupérer
+#   leur loadout les bots simulent un passage à la boutique la plus proche pour
+#   appeler un largage de loadout silencieux réservé au bot (fusée + caisse
+#   `botDrop`, invisible sur radar/tacmap, non ouvrable par le joueur), puis
+#   vont ouvrir la caisse pour équiper leur arme principale et son skin ; le
+#   coéquipier Duo reçoit son loadout quand le joueur ouvre le sien. Un bot à
+#   terre (agonie) ou réanimé conserve son arme et son skin. En 4v4 le skin est
+#   appliqué directement. Armes des bots : mêmes skins sur le corps (matières
+#   Grey/Grey2/DarkGrey/Black + LightGrey, bois/verre intacts), `vertexColors`
+#   désactivé pour que la texture ne soit pas assombrie.
+#   Animation Rétro Gaming : petits sprites pixel art 8×8 (envahisseurs, cœurs,
+#   étoiles, texture NearestFilter, sans rotation) qui flottent et scintillent
+#   autour de l'arme (pool de 8 sprites, couleurs cyan/magenta/jaune/vert).
+#   Écran Élite Sniper réduit (~44 % de sa largeur précédente) et recentré sur
+#   le flanc gauche du boîtier près de la culasse, incliné vers le joueur, avec
+#   patte de fixation allongée pour ne plus masquer l'arme.
 #   Effets animés des skins (pool de sprites par arme, sans allocation) :
 #     Horreur (arme démoniaque) = fumée noire + braises + sceaux
 #     démoniaques pentagrammes rougeoyants + lueur rouge vacillante ; Manga =
@@ -284,3 +302,7 @@
 [ ] - Mettre du texte avec bulle au dessus des bots avec pas mal de texte originaux en fonction du game, ne pas spammer par contre
 [ ] - Il faut rendre la boutique cher pour que les joueurs jouent longtemps pour les acheter
 [ ] - La rubrique profile doit avoir plus d'info et mieux habillée
+[ ] - Les bots ont différents niveaux en fonction de la difficulté des jeux
+[ ] - Ranger les sfx dans des sous dossiers par catégorie
+[ ] - le joueur est trop rapide
+[ ] - Impact de balles sur les objets plus réaliste (avec pull de destruction)

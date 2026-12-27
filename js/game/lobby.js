@@ -1499,6 +1499,7 @@ StrikeArenaGame.prototype._shopItemFacts = function (item, state = {}) {
       neon: 'Étincelles cyan, magenta et vertes autour de l’arme.',
       cyberpunk: 'Étincelles rose et cyan autour de l’arme ; à chaque élimination, un petit démon néon danse sur la culasse et la cible disparaît dans un rayon laser néon.',
       manga: 'Idéogrammes japonais (rêve, âme, vent, lune, fleur, dragon…) flottant autour de l’arme.',
+      retro_gaming: 'Petits cœurs, étoiles et envahisseurs pixelisés (style arcade 8-bit) qui flottent et scintillent autour de l’arme.',
     };
     if (fxLabels[item.style]) facts.push({ label: 'Effets animés', value: fxLabels[item.style] });
     if (item.voice) facts.push({ label: 'Arme possédée', value: 'Skin parlant avec voix démoniaques (pitch abaissé, growl, échos) en français ou en anglais selon la langue du jeu — « Je recharge ! », « Boum boum, t’es mort ! », « Plus de munitions ! » et « C’est parti ! ».' });

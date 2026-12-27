@@ -326,6 +326,9 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
       }
     }
 
+    // Modes 4v4 : les bots reçoivent aussi leur skin d'arme (commun/rare)
+    for (const bot of this.bots) this._setupBotLoadout(bot, false);
+
     this.allActors = [this.player, ...this.bots];
 
     // Ajustements HUD selon le mode
@@ -501,6 +504,9 @@ StrikeArenaGame.prototype._startRound = function () {
         // Largage en altitude : les bots n'ont que le pistolet de base (Glock)
         // et descendent sous parachute sans pouvoir s'équiper avant le sol.
         a.prepareParachuteDrop();
+        // Loadout simulé : chaque bot ira chercher son largage de loadout
+        // (avec un skin d'arme éventuel : la plupart aucun, peu commun, rare rare).
+        this._setupBotLoadout(a, true);
       }
 
       if (isDuo) {

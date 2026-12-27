@@ -314,7 +314,7 @@ StrikeArenaGame.prototype._tryWorldInteract = function () {
       }
     }
     for (const d of this.loadoutDrops || []) {
-      if (!d.landed) continue;
+      if (!d.landed || d.botDrop) continue;
       if (Math.hypot(p.pos.x - d.pos.x, p.pos.z - d.pos.z) < 2.8) {
         this._openLoadoutDrop(d);
         return true;
@@ -1212,7 +1212,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         promptText = `Boutique ${key} — appeler un largage de loadout`;
       } else {
         const drop = (this.loadoutDrops || []).find((d) =>
-          d.landed && Math.hypot(p.pos.x - d.pos.x, p.pos.z - d.pos.z) < 2.8);
+          d.landed && !d.botDrop && Math.hypot(p.pos.x - d.pos.x, p.pos.z - d.pos.z) < 2.8);
         if (drop) promptText = `Ouvrir le largage de loadout ${key}`;
       }
     }

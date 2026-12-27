@@ -500,10 +500,10 @@ StrikeArenaGame.prototype._findDropSpot = function (origin) {
 
 // Fusée éclairante (style Warzone) : lancée depuis le joueur, monte dans le
 // ciel puis déclenche le largage sur un point dégagé.
-StrikeArenaGame.prototype._launchFlare = function (loadout = null) {
+StrikeArenaGame.prototype._launchFlare = function (loadout = null, opts = {}) {
   const p = this.player;
   const chosenLoadout = loadout ? JSON.parse(JSON.stringify(loadout)) : null;
-  const origin = p?.pos ? p.pos.clone() : new THREE.Vector3();
+  const origin = opts.origin ? opts.origin.clone() : (p?.pos ? p.pos.clone() : new THREE.Vector3());
   const start = new THREE.Vector3(origin.x, (origin.y || 0) + 1.2, origin.z);
   const g = new THREE.Group();
   const core = new THREE.Mesh(
@@ -516,11 +516,14 @@ StrikeArenaGame.prototype._launchFlare = function (loadout = null) {
     new THREE.MeshBasicMaterial({ color: 0xff6b5e, transparent: true, opacity: 0.45, depthWrite: false })
   );
   g.add(halo);
-  const light = new THREE.PointLight(0xff3b30, 6, 38, 2);
-  g.add(light);
+  let light = null;
+  if (!opts.botOwner) {
+    light = new THREE.PointLight(0xff3b30, 6, 38, 2);
+    g.add(light);
+  }
   g.position.copy(start);
   this.scene.add(g);
-  const yaw = p?.yaw || 0;
+  const yaw = opts.yaw ?? p?.yaw ?? 0;
   const flare = {
     mesh: g,
     halo,
@@ -531,40 +534,55 @@ StrikeArenaGame.prototype._launchFlare = function (loadout = null) {
     timer: 1.7,
     trailAcc: 0,
     loadout: chosenLoadout,
+    botOwner: opts.botOwner || null,
   };
   (this.flares ||= []).push(flare);
-  this.audio.playRocketLaunch?.(0);
-  const loName = chosenLoadout?.name ? ` « ${chosenLoadout.name} »` : '';
-  this._showBanner('FUSÉE ÉCLAIRANTE', `Loadout${loName} en approche…`, 1.8);
+  if (!opts.silent) {
+    this.audio.playRocketLaunch?.(0);
+    const loName = chosenLoadout?.name ? ` « ${chosenLoadout.name} »` : '';
+    this._showBanner('FUSÉE ÉCLAIRANTE', `Loadout${loName} en approche…`, 1.8);
+  }
 };
 
 StrikeArenaGame.prototype._updateFlares = function (dt) {
   if (!this.flares || !this.flares.length) return;
   for (let i = this.flares.length - 1; i >= 0; i--) {
     const f = this.flares[i];
+    if (f.botOwner && !f.botOwner.alive) {
+      f.botOwner.loadoutDropPending = false;
+      this.scene.remove(f.mesh);
+      f.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+      this.flares.splice(i, 1);
+      continue;
+    }
     f.timer -= dt;
     f.vel.y -= 9.8 * dt;
     f.pos.addScaledVector(f.vel, dt);
     f.mesh.position.copy(f.pos);
     const pulse = 0.85 + Math.sin(this._lootTime * 30 + i) * 0.15;
     f.halo.scale.setScalar(pulse);
-    f.light.intensity = 5 + Math.sin(this._lootTime * 24 + i) * 2;
+    if (f.light) f.light.intensity = 5 + Math.sin(this._lootTime * 24 + i) * 2;
     f.trailAcc += dt;
     if (f.trailAcc >= 0.05) {
       f.trailAcc = 0;
-      this._spawnParticles(f.pos, 0xff4b3e, 1, 0.7);
+      if (!f.botOwner) this._spawnParticles(f.pos, 0xff4b3e, 1, 0.7);
     }
     if (f.timer <= 0) {
       this.scene.remove(f.mesh);
       f.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
       this.flares.splice(i, 1);
-      this._spawnLoadoutDrop(this._findDropSpot(f.origin), f.loadout || null);
+      if (f.botOwner && !f.botOwner.alive) {
+        f.botOwner.loadoutDropPending = false;
+        continue;
+      }
+      this._spawnLoadoutDrop(this._findDropSpot(f.origin), f.loadout || null, { botOwner: f.botOwner || null });
     }
   }
 };
 
-StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos, loadout = null) {
+StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos, loadout = null, opts = {}) {
   const ground = pos.ground ?? 0;
+  const botOwner = opts.botOwner || null;
   const g = new THREE.Group();
   const crateMat = new THREE.MeshStandardMaterial({ color: 0x3f4a32, roughness: 0.65, metalness: 0.25 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xd9b24a, roughness: 0.4, metalness: 0.5, emissive: 0x2e2308 });
@@ -598,10 +616,10 @@ StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos, loadout = null) {
   beacon.position.y = 7.2;
   beacon.visible = false;
   g.add(beacon);
-  const startY = ground + 55;
+  const startY = ground + (botOwner ? 36 : 55);
   g.position.set(pos.x, startY, pos.z);
   this.scene.add(g);
-  (this.loadoutDrops ||= []).push({
+  const drop = {
     mesh: g,
     canopy,
     light,
@@ -609,18 +627,32 @@ StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos, loadout = null) {
     pos: new THREE.Vector3(pos.x, startY, pos.z),
     ground,
     landed: false,
-    speed: 9,
+    speed: botOwner ? 11 : 9,
     loadout: loadout ? JSON.parse(JSON.stringify(loadout)) : null,
-  });
-  this._showBanner('LARGAGE DE LOADOUT', loadout?.name
-    ? `Loadout « ${loadout.name} » en approche — suivez le marqueur`
-    : 'Caisse en approche — suivez le marqueur', 2.4);
-  this.audio.playParachuteOpened?.();
+    botOwner,
+    botDrop: !!botOwner,
+  };
+  (this.loadoutDrops ||= []).push(drop);
+  if (botOwner) {
+    botOwner.loadoutDrop = drop;
+    botOwner.loadoutDropPending = false;
+    botOwner.loadoutCallTimer = 0;
+  } else {
+    this._showBanner('LARGAGE DE LOADOUT', loadout?.name
+      ? `Loadout « ${loadout.name} » en approche — suivez le marqueur`
+      : 'Caisse en approche — suivez le marqueur', 2.4);
+    this.audio.playParachuteOpened?.();
+  }
 };
 
 StrikeArenaGame.prototype._updateLoadoutDrops = function (dt) {
   if (!this.loadoutDrops || !this.loadoutDrops.length) return;
-  for (const d of this.loadoutDrops) {
+  for (let i = this.loadoutDrops.length - 1; i >= 0; i--) {
+    const d = this.loadoutDrops[i];
+    if (d.botOwner && !d.botOwner.alive) {
+      this._removeLoadoutDrop(d);
+      continue;
+    }
     if (d.landed) continue;
     d.pos.y -= d.speed * dt;
     const ground = d.ground ?? 0;
@@ -630,25 +662,58 @@ StrikeArenaGame.prototype._updateLoadoutDrops = function (dt) {
       d.canopy.visible = false;
       if (d.beacon) d.beacon.visible = true;
       d.mesh.position.copy(d.pos);
-      this._spawnParticles(new THREE.Vector3(d.pos.x, d.pos.y + 0.2, d.pos.z), 0xc2ab84, 12, 3.2);
-      this._showBanner('LOADOUT LARGUÉ', 'Ouvrez la caisse pour récupérer vos armes', 2.2);
-      this.audio.playParachuteLanding?.();
+      if (!d.botDrop) {
+        this._spawnParticles(new THREE.Vector3(d.pos.x, d.pos.y + 0.2, d.pos.z), 0xc2ab84, 12, 3.2);
+        this._showBanner('LOADOUT LARGUÉ', 'Ouvrez la caisse pour récupérer vos armes', 2.2);
+        this.audio.playParachuteLanding?.();
+      }
     } else {
       d.mesh.position.copy(d.pos);
     }
   }
 };
 
-StrikeArenaGame.prototype._openLoadoutDrop = function (drop) {
-  if (!drop || !drop.landed) return false;
-  const idx = this.loadoutDrops.indexOf(drop);
+StrikeArenaGame.prototype._removeLoadoutDrop = function (drop) {
+  if (!drop) return;
+  const idx = this.loadoutDrops ? this.loadoutDrops.indexOf(drop) : -1;
   if (idx >= 0) this.loadoutDrops.splice(idx, 1);
-  this.scene.remove(drop.mesh);
-  drop.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+  if (drop.mesh) {
+    this.scene.remove(drop.mesh);
+    drop.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+  }
+  if (drop.botOwner && drop.botOwner.loadoutDrop === drop) drop.botOwner.loadoutDrop = null;
+};
+
+StrikeArenaGame.prototype._requestBotLoadoutDrop = function (bot, station) {
+  if (!this._isBRMode() || !bot || !bot.alive || bot.loadoutDrop || bot.loadoutDropPending) return false;
+  bot.loadoutDropPending = true;
+  this._launchFlare(null, {
+    origin: bot.pos.clone(),
+    yaw: bot.yaw || 0,
+    silent: true,
+    botOwner: bot,
+  });
+  return true;
+};
+
+StrikeArenaGame.prototype._claimBotLoadoutDrop = function (bot, drop) {
+  if (!bot || !bot.alive || !drop || !drop.landed || drop.botOwner !== bot) return false;
+  this._removeLoadoutDrop(drop);
+  return this._grantBotLoadout(bot);
+};
+
+StrikeArenaGame.prototype._openLoadoutDrop = function (drop) {
+  if (!drop || !drop.landed || drop.botDrop) return false;
+  this._removeLoadoutDrop(drop);
   // La caisse contient le loadout choisi au moment de demander le largage
   // (à défaut, le loadout actif du profil).
   const loadout = drop.loadout || this.profile?.getActiveLoadout?.();
   this._applyLoadoutToPlayer(loadout, { announce: true });
+  // Duo : le coéquipier IA profite du même largage pour recevoir son loadout.
+  for (const b of this.bots || []) {
+    if (!b || b.isPlayer || !b.alive) continue;
+    if (b.loadoutState === 'mate' && b.squadId === this.player?.squadId) this._grantBotLoadout(b);
+  }
   return true;
 };
 
@@ -656,11 +721,13 @@ StrikeArenaGame.prototype._clearLoadoutDrops = function () {
   for (const d of this.loadoutDrops || []) {
     this.scene.remove(d.mesh);
     d.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+    if (d.botOwner && d.botOwner.loadoutDrop === d) d.botOwner.loadoutDrop = null;
   }
   this.loadoutDrops = [];
   for (const f of this.flares || []) {
     this.scene.remove(f.mesh);
     f.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+    if (f.botOwner) f.botOwner.loadoutDropPending = false;
   }
   this.flares = [];
 };

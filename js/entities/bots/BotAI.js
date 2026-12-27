@@ -92,6 +92,7 @@ BotAgent.prototype.update = function (dt, ctx) {
     }
 
     if (this.c4Pack) this.c4Pack.visible = this.hasBomb;
+    this._loadoutTarget = null;
 
     if (this.hitFlashTimer > 0) {
       this.hitFlashTimer -= dt;
@@ -331,6 +332,78 @@ BotAgent.prototype.update = function (dt, ctx) {
           continue;
         }
         ctx.consumeLoot(l);
+      }
+    }
+
+    // 1quater. Simulation du loadout (Battle Royale / Duo) : le bot se rend
+    // à une boutique, appelle son largage de loadout puis ouvre la caisse
+    // pour récupérer son arme principale et son skin éventuel.
+    const loadoutActive = (ctx.mode === 'br' || ctx.mode === 'duo') && this.onGround
+      && this.loadoutState && this.loadoutState !== 'done' && this.loadoutState !== 'none' && this.loadoutState !== 'mate';
+    if (loadoutActive) {
+      if (this.loadoutDelay > 0) {
+        this.loadoutDelay -= dt;
+      } else if (this.loadoutState === 'seek') {
+        this.loadoutSeekTimer += dt;
+        const stations = (this.map.buyStations || []).filter((s) => {
+          if (!ctx.zone) return true;
+          return Math.hypot(s.x - ctx.zone.center.x, s.z - ctx.zone.center.z) <= Math.max(0, ctx.zone.radius - 4);
+        });
+        let station = null;
+        let bestD = Infinity;
+        for (const s of stations) {
+          const d = Math.hypot(s.x - this.pos.x, s.z - this.pos.z);
+          if (d < bestD) { bestD = d; station = s; }
+        }
+        // Au bout de ~10 à 17 s sans atteindre la boutique (chemin bloqué,
+        // spawn éloigné), le bot simule l'appel radio de son largage depuis sa position.
+        const forceCall = this.loadoutSeekTimer >= 10 + (this.id % 7) * 1.1;
+        if (!station && !forceCall) {
+          this.loadoutState = 'done';
+        } else if (station && bestD <= 3.4 || forceCall) {
+          if (ctx.requestBotLoadoutDrop?.(this, station)) {
+            this.loadoutState = 'called';
+            this.loadoutCallTimer = 0;
+            this.loadoutStation = station && bestD <= 3.4 ? station : null;
+          } else {
+            this.loadoutDelay = 0.4;
+            this.loadoutSeekTimer = 10;
+          }
+        } else {
+          this._loadoutTarget = station;
+        }
+      } else if (this.loadoutState === 'called') {
+        this.loadoutCallTimer += dt;
+        const drop = this.loadoutDrop;
+        if (drop && drop.landed) {
+          this.loadoutState = 'claim';
+          this._loadoutTarget = drop.pos;
+        } else if (drop) {
+          this._loadoutTarget = drop.pos;
+        } else if (this.loadoutCallTimer > 20) {
+          this.loadoutState = 'seek';
+          this.loadoutDropPending = false;
+          this.loadoutStation = null;
+          this.loadoutSeekTimer = 10;
+        } else if (this.loadoutStation) {
+          this._loadoutTarget = this.loadoutStation;
+        }
+      } else if (this.loadoutState === 'claim') {
+        const drop = this.loadoutDrop;
+        if (!drop) {
+          this.loadoutState = 'seek';
+        } else if (drop.landed) {
+          this.loadoutClaimTimer += dt;
+          const d = Math.hypot(drop.pos.x - this.pos.x, drop.pos.z - this.pos.z);
+          if (d <= 2.6 || this.loadoutClaimTimer >= 10) {
+            if (ctx.claimBotLoadoutDrop?.(this, drop)) this._loadoutTarget = null;
+          } else {
+            this._loadoutTarget = drop.pos;
+          }
+        } else {
+          this.loadoutState = 'called';
+          this._loadoutTarget = drop.pos;
+        }
       }
     }
 
@@ -695,6 +768,30 @@ BotAgent.prototype.update = function (dt, ctx) {
               this.path = [new THREE.Vector3(ctx.playerPos.x, 0, ctx.playerPos.z)];
             }
           }
+        } else if (this._loadoutTarget) {
+          // Objectif loadout : boutique (appel du largage) ou caisse à ouvrir
+          const tgt = this._loadoutTarget;
+          const dx = tgt.x - this.pos.x;
+          const dz = tgt.z - this.pos.z;
+          const dist = Math.hypot(dx, dz) || 1;
+          if (dist < 12) {
+            if (dist > 0.6) {
+              moveX = dx / dist;
+              moveZ = dz / dist;
+              this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+            }
+            this.path = [];
+            this.targetNodeId = null;
+          } else {
+            const loadoutNode = this.map.getNearestNavNode(tgt);
+            if (this.targetNodeId !== loadoutNode || !this.path.length) {
+              this.targetNodeId = loadoutNode;
+              this.path = this.map.findPath(this.pos, loadoutNode);
+            }
+            if (this.path.length <= 1) {
+              this.path = [new THREE.Vector3(tgt.x, 0, tgt.z)];
+            }
+          }
         } else if (lootTarget) {
           // Va chercher le butin utile repéré
           const lootNode = this.map.getNearestNavNode(lootTarget.mesh.position);
@@ -955,8 +1052,10 @@ BotAgent.prototype.update = function (dt, ctx) {
             }
           }
           const tacMult = this.tacSprintActive ? 1.34 : 1;
+          // Objectif loadout : petit sprint pour rejoindre la boutique / la caisse
+          const loadoutRun = this._loadoutTarget && !this.enemyTarget ? 1.55 : 1;
           // La vitesse suit l'amplitude du vecteur : un strafe léger reste lent
-          const speedNow = this.speed * Math.min(1, len) * (this.blindTimer > 0 ? 0.55 : 1) * tacMult;
+          const speedNow = this.speed * Math.min(1, len) * (this.blindTimer > 0 ? 0.55 : 1) * tacMult * loadoutRun;
           const dirX = moveX / len;
           const dirZ = moveZ / len;
           // Déclenche une glissade si le bot sprinte et est sous le feu / au hasard

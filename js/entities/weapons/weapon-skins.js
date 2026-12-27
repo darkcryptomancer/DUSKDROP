@@ -193,19 +193,27 @@ function isSkinExcluded(o) {
 const SKINNABLE_MATERIALS = new Set([
   'Metal', 'DarkMetal', 'LightMetal', 'LightMetal2', 'Grey', 'MainLight',
   'Main', 'MainDark', 'Black', 'Black2', 'Green',
+  // Matières des armes du pack personnages (bots)
+  'Grey2', 'DarkGrey', 'LightGrey',
 ]);
 const NON_SKIN_MATERIALS = new Set(['Wood', 'DarkWood', 'Glass']);
+
+function meshSkinMatch(mesh) {
+  const names = [];
+  if (mesh.name) names.push(mesh.name);
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  for (const m of mats) if (m?.name) names.push(m.name);
+  if (names.some((n) => NON_SKIN_MATERIALS.has(n))) return false;
+  return names.some((n) => SKINNABLE_MATERIALS.has(n));
+}
 
 export function markWeaponSkinTargets(root) {
   if (!root) return;
   root.traverse((mesh) => {
     if (!mesh.isMesh || mesh.userData.skinEvaluated) return;
     mesh.userData.skinEvaluated = true;
-    const name = mesh.name;
-    mesh.userData.skinTarget = !!name
-      && !isSkinExcluded(mesh)
-      && !NON_SKIN_MATERIALS.has(name)
-      && SKINNABLE_MATERIALS.has(name)
+    mesh.userData.skinTarget = !isSkinExcluded(mesh)
+      && meshSkinMatch(mesh)
       && !!mesh.geometry?.attributes?.position;
   });
 }
@@ -278,6 +286,7 @@ function materialBase(m) {
       emissiveIntensity: m.emissiveIntensity ?? 1,
       roughness: m.roughness ?? 0.5,
       metalness: m.metalness ?? 0.5,
+      vertexColors: !!m.vertexColors,
     };
   }
   return m.userData.skinBase;
@@ -290,18 +299,20 @@ function restoreBase(m, base) {
   if (m.emissiveIntensity != null) m.emissiveIntensity = base.emissiveIntensity;
   if (m.roughness != null) m.roughness = base.roughness;
   if (m.metalness != null) m.metalness = base.metalness;
+  if (m.vertexColors != null) m.vertexColors = !!base.vertexColors;
 }
 
 function setMaterialSkin(mesh, m, skin) {
   const base = materialBase(m);
   const prevHadMap = !!m.map;
   const prevHadEmissiveMap = !!m.emissiveMap;
+  const prevVertexColors = !!m.vertexColors;
   m.userData.skinAnim = null;
   animatedMaterials.delete(m);
   if (!skin || (skin.color == null && !skin.style)) {
     restoreBase(m, base);
     m.emissiveMap = null;
-    if (prevHadMap !== !!base.hasMap || prevHadEmissiveMap) m.needsUpdate = true;
+    if (prevHadMap !== !!base.hasMap || prevHadEmissiveMap || prevVertexColors !== !!m.vertexColors) m.needsUpdate = true;
     return;
   }
   const style = skin.style || null;
@@ -317,6 +328,9 @@ function setMaterialSkin(mesh, m, skin) {
     m.map = tex;
     m.emissiveMap = useEmissiveMap ? tex : null;
     if (m.color) m.color.set(0xffffff);
+    // Les armes des bots utilisent des couleurs par sommet (COLOR_0) :
+    // on les désactive pour que la texture du skin ne soit pas assombrie.
+    if (m.vertexColors) m.vertexColors = false;
     m.roughness = isDiamond ? 0.16
       : isElite ? 0.28
       : isCyberpunk ? 0.38
@@ -371,13 +385,14 @@ function setMaterialSkin(mesh, m, skin) {
       };
       animatedMaterials.add(m);
     }
-    if (!prevHadMap || prevHadEmissiveMap !== useEmissiveMap) m.needsUpdate = true;
+    if (!prevHadMap || prevHadEmissiveMap !== useEmissiveMap || prevVertexColors !== !!m.vertexColors) m.needsUpdate = true;
     return;
   }
-  // Camouflage couleur (collection XP) : teinte les composants ciblés seulement
+  // Camouflage couleur (XP) : teinte les composants ciblés seulement
   const tint = new THREE.Color(skin.color);
   m.map = null;
   m.emissiveMap = null;
+  if (m.vertexColors) m.vertexColors = false;
   if (m.color) m.color.setHex(base.color).lerp(tint, 0.62);
   if (m.emissive) {
     m.emissive.copy(tint);
@@ -385,7 +400,7 @@ function setMaterialSkin(mesh, m, skin) {
   }
   if (m.roughness != null) m.roughness = base.roughness;
   if (m.metalness != null) m.metalness = base.metalness;
-  if (prevHadMap || prevHadEmissiveMap) m.needsUpdate = true;
+  if (prevHadMap || prevHadEmissiveMap || prevVertexColors !== !!m.vertexColors) m.needsUpdate = true;
 }
 
 // ---------------------------------------------------------------------------
@@ -503,6 +518,34 @@ const SKIN_FX = {
       },
     ],
   },
+  retro_gaming: {
+    layers: [
+      {
+        // Petits envahisseurs pixel qui montent le long de l'arme
+        texture: 'pixelInvader', blending: THREE.NormalBlending,
+        count: 2, rate: 0.45, life: [1.2, 1.9],
+        size: [0.045, 0.068], opacity: [0.55, 0.85], fadeIn: 0.12, fadeOutStart: 0.55,
+        rise: [0.045, 0.1], drift: 0.03, swirl: 0.012, spin: 0, upright: true, flicker: true,
+        colors: [0x35e0ff, 0xff4fd8, 0x7ee787],
+      },
+      {
+        // Cœurs pixelisés
+        texture: 'pixelHeart', blending: THREE.NormalBlending,
+        count: 3, rate: 0.7, life: [0.9, 1.5],
+        size: [0.032, 0.05], opacity: [0.65, 0.9], fadeIn: 0.12, fadeOutStart: 0.58,
+        rise: [0.04, 0.09], drift: 0.03, swirl: 0.015, spin: 0, upright: true, flicker: true,
+        colors: [0xff4fd8, 0xff6b6b, 0xffe14a],
+      },
+      {
+        // Étoiles pixelisées scintillantes
+        texture: 'pixelStar', blending: THREE.NormalBlending,
+        count: 3, rate: 0.9, life: [0.6, 1.1],
+        size: [0.024, 0.038], opacity: [0.65, 1.0], fadeIn: 0.08, fadeOutStart: 0.45,
+        rise: [0.05, 0.12], drift: 0.035, swirl: 0.015, spin: 0, upright: true, flicker: true,
+        colors: [0xffe14a, 0x35e0ff, 0xffffff],
+      },
+    ],
+  },
 };
 
 const fxTextureCache = new Map();
@@ -569,6 +612,48 @@ function getFxSpriteTexture(kind, glyph = '') {
     ctx.strokeText(glyph, size / 2, size / 2 + 2);
     ctx.fillStyle = '#ffffff';
     ctx.fillText(glyph, size / 2, size / 2 + 2);
+  } else if (kind === 'pixelHeart' || kind === 'pixelStar' || kind === 'pixelInvader') {
+    // Icônes pixel art rétro-gaming (8×8, blanc teinté par le sprite)
+    const ICONS = {
+      pixelHeart: [
+        '..XX.XX.',
+        '.XXXXXX.',
+        'XXXXXXXX',
+        'XXXXXXXX',
+        '.XXXXXX.',
+        '..XXXX..',
+        '...XX...',
+        '........',
+      ],
+      pixelStar: [
+        '...XX...',
+        '...XX...',
+        '..XXXX..',
+        'XXXXXXXX',
+        'XXXXXXXX',
+        '..XXXX..',
+        '...XX...',
+        '...XX...',
+      ],
+      pixelInvader: [
+        '..X..X..',
+        '...XX...',
+        '.XXXXXX.',
+        'XX.XX.XX',
+        'XXXXXXXX',
+        'X.XXXX.X',
+        'X.X..X.X',
+        '..X..X..',
+      ],
+    };
+    const rows = ICONS[kind];
+    const cell = size / 8;
+    ctx.fillStyle = '#ffffff';
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        if (rows[y][x] === 'X') ctx.fillRect(x * cell, y * cell, cell + 0.25, cell + 0.25);
+      }
+    }
   } else if (kind === 'smoke') {
     // Plusieurs bouffées douces superposées pour un panache irrégulier
     const rnd = seededRandom(909);
@@ -610,6 +695,12 @@ function getFxSpriteTexture(kind, glyph = '') {
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  if (kind === 'pixelHeart' || kind === 'pixelStar' || kind === 'pixelInvader') {
+    // Garde les pixels nets (pas de flou d'interpolation)
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+  }
   fxTextureCache.set(cacheKey, tex);
   return tex;
 }
@@ -715,12 +806,17 @@ function computeFxAnchors(root) {
     extent,
     // Point sur la culasse / partie supérieure du boîtier (pour le démon néon)
     boltPoint: new THREE.Vector3(center.x, box.max.y + sy * 0.02, center.z + sz * 0.1),
-    // Écran de compteur : collé sur le côté gauche du boîtier, près de la culasse
-    screenPoint: new THREE.Vector3(box.min.x - sx * 0.015, box.max.y - sy * 0.34, center.z + sz * 0.07),
+    // Écran de compteur : petit boîtier plaqué sur le côté gauche du boîtier,
+    // près de la culasse (le décalage latéral est ajusté dans ensureKillScreen).
+    screenPoint: new THREE.Vector3(
+      box.min.x - sx * 0.015 - extent * 0.03,
+      box.max.y - sy * 0.36,
+      center.z + sz * 0.12
+    ),
     screenSize: {
-      w: Math.max(0.07, extent * 0.17),
-      h: Math.max(0.04, extent * 0.1),
-      thick: Math.max(0.013, extent * 0.026),
+      w: Math.max(0.04, extent * 0.075),
+      h: Math.max(0.02, extent * 0.038),
+      thick: Math.max(0.006, extent * 0.011),
     },
     anchors: [
       new THREE.Vector3(center.x + sx * 0.06, box.max.y + sy * 0.03, center.z + sz * 0.1),
@@ -967,9 +1063,9 @@ function ensureKillScreen(ctrl) {
   const sp = ctrl.screenPoint;
   const group = new THREE.Group();
   group.name = 'weaponSkinKillScreen';
-  // Cadran orienté vers le joueur : normale pointant vers la caméra
-  // (arrière-gauche-haut du viewmodel), pas seulement sur le côté gauche.
-  const normal = new THREE.Vector3(-0.34, 0.3, 0.89).normalize();
+  // Cadran monté sur le flanc gauche, incliné vers le joueur (vue
+  // arrière-gauche de l'arme) sans traverser ni masquer le corps de l'arme.
+  const normal = new THREE.Vector3(-0.78, 0.20, 0.59).normalize();
   const up = new THREE.Vector3(0, 1, 0);
   const xAxis = new THREE.Vector3().crossVectors(up, normal).normalize();
   const yAxis = new THREE.Vector3().crossVectors(normal, xAxis).normalize();
@@ -983,9 +1079,11 @@ function ensureKillScreen(ctrl) {
   const frameMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85, emissive: 0x3a2a08, emissiveIntensity: 0.4 });
   const frame = new THREE.Mesh(frameGeo, frameMat);
   frame.position.z = -thick * 0.08;
-  const armGeo = new THREE.BoxGeometry(w * 0.14, h * 0.34, Math.max(thick * 1.2, ctrl.extent * 0.025));
+  // Patte de fixation suffisamment longue pour rejoindre le flanc de l'arme.
+  const armDepth = Math.max(thick * 2.5, ctrl.extent * 0.052);
+  const armGeo = new THREE.BoxGeometry(w * 0.14, h * 0.34, armDepth);
   const arm = new THREE.Mesh(armGeo, backMat);
-  arm.position.set(0, 0, -thick * 0.85);
+  arm.position.set(0, 0, -armDepth * 0.55);
   group.add(frame, back, arm);
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -1220,8 +1318,8 @@ function spawnFxSprite(ctrl, pool) {
   chosen.size0 = layer.size[0] * ext;
   chosen.size1 = layer.size[1] * ext * (0.85 + Math.random() * 0.35);
   chosen.opacity = r(layer.opacity[0], layer.opacity[1]);
-  chosen.rot = Math.random() * Math.PI * 2;
-  chosen.spin = (Math.random() - 0.5) * 2 * (layer.spin || 0);
+  chosen.rot = layer.upright ? 0 : Math.random() * Math.PI * 2;
+  chosen.spin = layer.upright ? 0 : (Math.random() - 0.5) * 2 * (layer.spin || 0);
   const spr = chosen.sprite;
   spr.position.set(
     anchor.x + (Math.random() - 0.5) * ext * 0.05,
@@ -1325,7 +1423,7 @@ export const WEAPON_VOICE_LINES = {
   empty: 'Plus de munitions !',
 };
 
-export function applyWeaponSkinToObject(root, skin) {
+export function applyWeaponSkinToObject(root, skin, opts = {}) {
   if (!root) return;
   if (typeof skin === 'number') skin = { color: skin };
   let hasMarks = false;
@@ -1338,7 +1436,11 @@ export function applyWeaponSkinToObject(root, skin) {
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const m of mats) if (m) setMaterialSkin(mesh, m, skin);
   });
-  syncWeaponSkinFx(root, skin);
+  if (opts.fx === false) {
+    removeForeignFxGroups(root);
+  } else {
+    syncWeaponSkinFx(root, skin);
+  }
 }
 
 export function updateWeaponSkinAnimations(dt) {

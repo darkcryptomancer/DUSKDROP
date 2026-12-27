@@ -111,6 +111,20 @@ export class BotAgent {
     this.reviveCooldown = 0;
     this.parachuting = false;
 
+    // Loadout simulé (Battle Royale / Duo) et skin d'arme du bot.
+    this.weaponSkin = null;
+    this.loadoutWeaponId = null;
+    this.loadoutSkin = null;
+    this.loadoutClaimed = false;
+    this.loadoutState = 'none'; // 'seek' | 'called' | 'claim' | 'mate' | 'done'
+    this.loadoutDrop = null;
+    this.loadoutDropPending = false;
+    this.loadoutDelay = 0;
+    this.loadoutCallTimer = 0;
+    this.loadoutStation = null;
+    this.loadoutSeekTimer = 0;
+    this.loadoutClaimTimer = 0;
+
     this._buildMesh(textures, models, modelAnimations);
     this._buildNameplate();
   }
