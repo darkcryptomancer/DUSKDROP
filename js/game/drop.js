@@ -23,35 +23,60 @@ StrikeArenaGame.prototype._initCanopyVisual = function () {
   this.camera.add(this.canopyMesh);
 };
 
-// Avion de largage (low-poly, nez vers +Z local)
+// Avion de largage : modèle GLB military-cargo-plane.glb (nez vers +Z local),
+// avec l'ancien avion low-poly conservé uniquement en secours si le GLB manque.
 StrikeArenaGame.prototype._ensurePlaneVisual = function () {
   if (this._planeMesh) return this._planeMesh;
   const g = new THREE.Group();
-  const body = new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.5, metalness: 0.3 });
-  const stripe = new THREE.MeshStandardMaterial({ color: 0x9c3a30, roughness: 0.6, metalness: 0.2 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x232a30, roughness: 0.55, metalness: 0.4 });
-  const add = (geo, mat, x, y, z, rx = 0) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.rotation.x = rx;
-    g.add(m);
-    return m;
-  };
-  add(new THREE.CylinderGeometry(1.45, 1.45, 13, 12), body, 0, 0, 0, Math.PI / 2);
-  add(new THREE.ConeGeometry(1.45, 3.2, 12), body, 0, 0, 8.1, Math.PI / 2);
-  add(new THREE.ConeGeometry(1.2, 2.6, 12), body, 0, 0.2, -7.8, -Math.PI / 2);
-  add(new THREE.BoxGeometry(19, 0.3, 3.2), body, 0, -0.2, -0.6);
-  add(new THREE.BoxGeometry(7.5, 0.24, 2.0), body, 0, 0.35, -6.6);
-  add(new THREE.BoxGeometry(0.32, 3.2, 2.6), stripe, 0, 1.9, -6.8);
-  add(new THREE.BoxGeometry(2.9, 0.22, 12.2), stripe, 0, 0.05, -0.4);
-  const props = [];
-  for (const sx of [-4.8, 4.8]) {
-    add(new THREE.CylinderGeometry(0.65, 0.65, 2.6, 10), dark, sx, -0.25, 0.8, Math.PI / 2);
-    const prop = add(new THREE.BoxGeometry(0.22, 3.0, 0.1), dark, sx, -0.25, 2.35);
-    props.push(prop);
+  const planeModelSrc = this.models?.military_cargo_plane;
+  if (planeModelSrc) {
+    const model = planeModelSrc.clone(true);
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+    });
+    const srcBox = new THREE.Box3().setFromObject(model);
+    const srcSize = srcBox.getSize(new THREE.Vector3());
+    // Le GLB est normalisé (~1,8 m de long) : on le cale à ~19 m de long
+    // pour conserver l'échelle de l'ancien avion (envergure ~20 m).
+    const scale = 19 / Math.max(0.001, srcSize.z);
+    model.scale.setScalar(scale);
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    model.position.x -= center.x;
+    model.position.y -= center.y;
+    model.position.z -= center.z;
+    g.add(model);
+    g.userData.props = [];
+  } else {
+    const body = new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.5, metalness: 0.3 });
+    const stripe = new THREE.MeshStandardMaterial({ color: 0x9c3a30, roughness: 0.6, metalness: 0.2 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x232a30, roughness: 0.55, metalness: 0.4 });
+    const add = (geo, mat, x, y, z, rx = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.rotation.x = rx;
+      g.add(m);
+      return m;
+    };
+    add(new THREE.CylinderGeometry(1.45, 1.45, 13, 12), body, 0, 0, 0, Math.PI / 2);
+    add(new THREE.ConeGeometry(1.45, 3.2, 12), body, 0, 0, 8.1, Math.PI / 2);
+    add(new THREE.ConeGeometry(1.2, 2.6, 12), body, 0, 0.2, -7.8, -Math.PI / 2);
+    add(new THREE.BoxGeometry(19, 0.3, 3.2), body, 0, -0.2, -0.6);
+    add(new THREE.BoxGeometry(7.5, 0.24, 2.0), body, 0, 0.35, -6.6);
+    add(new THREE.BoxGeometry(0.32, 3.2, 2.6), stripe, 0, 1.9, -6.8);
+    add(new THREE.BoxGeometry(2.9, 0.22, 12.2), stripe, 0, 0.05, -0.4);
+    const props = [];
+    for (const sx of [-4.8, 4.8]) {
+      add(new THREE.CylinderGeometry(0.65, 0.65, 2.6, 10), dark, sx, -0.25, 0.8, Math.PI / 2);
+      const prop = add(new THREE.BoxGeometry(0.22, 3.0, 0.1), dark, sx, -0.25, 2.35);
+      props.push(prop);
+    }
+    g.userData.props = props;
   }
   g.visible = false;
-  g.userData.props = props;
   this.scene.add(g);
   this._planeMesh = g;
   return g;

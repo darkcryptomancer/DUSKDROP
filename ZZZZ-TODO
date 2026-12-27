@@ -26,7 +26,7 @@
 #   Prochain : item 22 — Écran de fin de mission dynamique façon Warzone (stats, récompenses, déblocages + animation de victoire après top 1).
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
-#   Validé : loadout façon Warzone.
+#   Validé : loadout façon Warzone ; avion de transport military-cargo-plane.glb.
 #   En cours : système d'atouts (perks de base).
 #   Le reste : à faire.
 #
@@ -124,7 +124,7 @@
 [ ] - Animation d'élimination comme dans warzone (enchainement de coup de poignard, tir dans la tête etc)
 [ ] - Textures réelles (à chercher sur le web gratuit et libre de droit ) : camo, sable, forêt, arc en ciel. Même des texture animées comme dans warzone
 [ ] - Mettre la possibilité de jouer en plein écran
-[ ] - Implémenter l'avion military-cargo-plane.glb à la place de l'ancien
+[x] - Implémenter l'avion military-cargo-plane.glb à la place de l'ancien
 [ ] - Le pointer des ennemis proche du joueur, indiquer avec une flèche la direction qu'il prend
 [ ] - Le bot coéquipié dans duo doit être à une distance un peu plus grande que le joueur et doit ramasser armes, tirer sur les ennemis etc
 [ ] - Le bot coéquipié en duo peut me ranimer pareil pour moi
