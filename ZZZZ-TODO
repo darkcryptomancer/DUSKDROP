@@ -1,13 +1,14 @@
 # ============================================================
-# SUIVI SESSION — 26/12/2026 (mis à jour à chaque étape)
+# SUIVI SESSION — 27/12/2026 (mis à jour à chaque étape)
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 12 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#   Validés : items 1 à 13 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie ; 11 — sons des armes identiques bots/joueur ; 12 — IA
-#     couverture/fuite + repli dans les bâtiments).
-#   Prochain : item 13 — bots en parachute avec armes de base (pistolet/couteau).
+#     couverture/fuite + repli dans les bâtiments ; 13 — bots largués avec le
+#     pistolet de base uniquement et verrouillés pendant la descente).
+#   Prochain : item 14 — supprimer la latence d'ouverture/fermeture du parachute.
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
 #   Validé : loadout façon Warzone.
@@ -29,7 +30,7 @@
 [x] - Type de munition par catégorie
 [x] - Les son des armes pareil pour le bots que pour le joueur
 [x] - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
-[ ] - Des bots encore en parachute on déjà des armes comme des shotgun ou fusil d'assaut alors qu'on atteri tous avec un pistolet et le couteau
+[x] - Des bots encore en parachute on déjà des armes comme des shotgun ou fusil d'assaut alors qu'on atteri tous avec un pistolet et le couteau
 [ ] - Améliorer l'appuie de déclenchement ou rangement de parachute car il y a un temps de latence
 [ ] - Pouvoir utiliser le parachute quand on est au dessus des batiment les plus haut
 [ ] - Gestion des dégats de chute
@@ -95,3 +96,4 @@
 [ ] - Supprimer les fichiers audio wav
 [ ] - Système de contrat comme dans warzone
 [ ] - L'ouverture des portes doivent se déclencher avec une touche et rester ouverte. Possibilité de refermer la porte. On peux foncer dans une porte aussi pour l'ouvrir directement mais ça fait plus de bruit
+[ ] - Revoir l'animation des coups de couteau peu convaincante

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
-import { BOT_NAMES, BOT_PSEUDOS, DROP_CONFIG, GAME_CONFIG, WEAPONS, applyAttachmentLoadout, magUpgradeMult } from '../core/config.js';
+import { BOT_NAMES, BOT_PSEUDOS, GAME_CONFIG, WEAPONS, applyAttachmentLoadout, magUpgradeMult } from '../core/config.js';
 import { BotAgent } from '../entities/bots/index.js';
 import { t } from '../core/i18n.js';
 import { ITEM_BY_ID, WEAPON_SKINS } from '../core/profile.js';
@@ -324,16 +324,9 @@ StrikeArenaGame.prototype._startRound = function () {
           used.push(sp);
         }
         a.respawn(sp);
-        // Tout le monde atterrit avec un pistolet + couteau : les bots ne
-        // conservent aucune arme d'une manche précédente.
-        a.weaponId = 'glock';
-        a.mag = WEAPONS.glock.magSize;
-        a.reserve = WEAPONS.glock.reserveAmmo;
-        a._syncModelWeapon?.();
-        // Les bots sont largués en altitude et descendent sous "parachute"
-        a.pos.y = DROP_CONFIG.startAltitude * (0.55 + Math.random() * 0.45);
-        a.velY = -DROP_CONFIG.botDescentSpeed;
-        a.onGround = false;
+        // Largage en altitude : les bots n'ont que le pistolet de base (Glock)
+        // et descendent sous parachute sans pouvoir s'équiper avant le sol.
+        a.prepareParachuteDrop();
       }
 
       if (isDuo) {

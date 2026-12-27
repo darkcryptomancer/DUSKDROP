@@ -137,6 +137,36 @@ BotAgent.prototype.update = function (dt, ctx) {
       return;
     }
 
+    // Largage en parachute : descente verticale verrouillée jusqu'au sol.
+    // Tant que le bot est en l'air, il garde son pistolet de base : aucune
+    // détection, aucun tir, aucun ramassage de butin ni changement d'arme.
+    if (this.parachuting) {
+      const fall = Math.abs(this.velY) * dt;
+      const steps = Math.max(1, Math.min(24, Math.ceil(fall / 0.45)));
+      const sdt = dt / steps;
+      for (let s = 0; s < steps; s++) {
+        this.pos.y += this.velY * sdt;
+        const col = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+        if (col.onGround) {
+          this.pos.y = col.groundY;
+          this.parachuting = false;
+          this.onGround = true;
+          this.velY = 0;
+          break;
+        }
+      }
+      if (this.canopy) {
+        if (this.parachuting && !this.canopy.visible) ctx.playParachuteOpened?.(this);
+        this.canopy.visible = this.parachuting;
+      }
+      if (this.blobShadow) this.blobShadow.visible = false;
+      this.group.position.copy(this.pos);
+      this.group.rotation.set(0, this.yaw, 0);
+      this.walkPhase = 0;
+      this._playAnim('Idle');
+      return;
+    }
+
     // Régénération lente de la vie (style Warzone) après un délai sans dégât ; l'armure ne régénère pas
     this.timeSinceDamage += dt;
     if (this.hp < this.maxHp && this.timeSinceDamage >= GAME_CONFIG.healthRegenDelay) {

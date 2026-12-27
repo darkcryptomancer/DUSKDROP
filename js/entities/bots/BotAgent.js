@@ -1,6 +1,6 @@
 // Agent IA : état, dégâts et cycle de vie du bot
 import * as THREE from 'three';
-import { BUY_ORDER_BY_TEAM, DIFFICULTY_PRESETS, GAME_CONFIG, WEAPONS } from '../../core/config.js';
+import { BUY_ORDER_BY_TEAM, DIFFICULTY_PRESETS, DROP_CONFIG, GAME_CONFIG, WEAPONS } from '../../core/config.js';
 import { CHARACTER_MODEL_VARIANTS } from '../../core/assets.js';
 import { ENEMY_GLB_WEAPONS } from './constants.js';
 
@@ -99,6 +99,7 @@ export class BotAgent {
     this.downedTimer = 0;
     this.reviveProgress = 0;
     this.reviveCooldown = 0;
+    this.parachuting = false;
 
     this._buildMesh(textures, models, modelAnimations);
     this._buildNameplate();
@@ -148,6 +149,7 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.lastLastPos.copy(spawnPos);
     this.velY = 0;
     this.onGround = spawnPos.y <= 0.01;
+    this.parachuting = false;
     if (this.canopy) this.canopy.visible = false;
     this.yaw = Number.isFinite(spawnPos.x) && Number.isFinite(spawnPos.z)
       ? Math.atan2(-spawnPos.x, -spawnPos.z) // Face au centre de la carte
@@ -200,6 +202,45 @@ BotAgent.prototype.respawn = function (spawnPos) {
       this.currentAnim = null;
       this._playAnim('Idle');
     }
+  };
+
+// Largage en Battle Royale / Duo : impose le kit de départ (pistolet de base
+// uniquement, aucune arme conservée d'une manche précédente) et verrouille le
+// bot en descente sous parachute jusqu'à l'atterrissage (aucune détection,
+// aucun tir ni ramassage de butin pendant la chute).
+BotAgent.prototype.prepareParachuteDrop = function () {
+    this.weaponId = 'glock';
+    const w = WEAPONS.glock;
+    this.mag = w.magSize;
+    this.reserve = w.reserveAmmo;
+    this.reloadTimer = 0;
+    this.fireCooldown = 0.25;
+    this.burstLeft = 0;
+    this.burstPause = 0;
+    this.enemyTarget = null;
+    this._detectedEnemy = null;
+    this.lastKnownEnemyPos = null;
+    this.chaseTimer = 0;
+    this.seeEnemyTimer = 0;
+    this.suppressed = 0;
+    this.tacSprintActive = false;
+    this.slideTimer = 0;
+    this.coverTimer = 0;
+    this.coverPos = null;
+    this.coverPath = null;
+    this.path = [];
+    this.targetNodeId = null;
+    this._syncModelWeapon();
+    this.parachuting = true;
+    this.pos.y = DROP_CONFIG.startAltitude * (0.55 + Math.random() * 0.45);
+    this.lastPos.copy(this.pos);
+    this.lastLastPos.copy(this.pos);
+    this.velY = -DROP_CONFIG.botDescentSpeed;
+    this.onGround = false;
+    if (this.canopy) this.canopy.visible = false;
+    if (this.blobShadow) this.blobShadow.visible = false;
+    this.group.position.copy(this.pos);
+    this._playAnim?.('Idle');
   };
 
 BotAgent.prototype.buyForRound = function () {
@@ -273,6 +314,8 @@ BotAgent.prototype.takeDamage = function (amount, isHeadshot) {
         this.reviveProgress = 0;
         this.hp = 0;
         this.slideTimer = 0;
+        this.parachuting = false;
+        if (this.canopy) this.canopy.visible = false;
         this.tacSprintActive = false;
         this.enemyTarget = null;
         this._detectedEnemy = null;
@@ -304,6 +347,7 @@ BotAgent.prototype.die = function () {
     this.alive = false;
     this.downed = false;
     this.downedTimer = 0;
+    this.parachuting = false;
     if (this.nameplate) this.nameplate.visible = false;
     if (this.allyMarker) this.allyMarker.visible = false;
     this.deaths++;
