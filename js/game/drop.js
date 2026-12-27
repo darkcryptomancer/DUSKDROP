@@ -550,16 +550,15 @@ StrikeArenaGame.prototype._landDrop = function (impact) {
   if (wasCanopy) this.audio.playParachuteLanding();
 
   // Pas de dégâts sous voile ; la chute libre non freinée est punie progressivement
-  if (!wasCanopy && impact > 12) {
-    if (impact > 25) {
-      // Chute libre non freinée : élimination immédiate (pas d'agonie)
-      this._damagePlayer(999, null, { name: 'Chute libre' }, true);
-    } else {
-      this._damagePlayer(Math.round((impact - 12) * 5.5), null, { name: 'Atterrissage manqué' }, false);
-    }
+  if (!wasCanopy) {
+    this._applyFallDamage(impact, {
+      lethalName: 'Chute libre',
+      weaponName: 'Atterrissage manqué',
+      dust: false,
+    });
   }
 
-  if (p.alive) {
+  if (p.alive && !p.downed) {
     this.viewModel.setVisible(true);
     $('crosshair').classList.remove('hidden');
     this.audio.playFootstep('sand', null, 0.8);

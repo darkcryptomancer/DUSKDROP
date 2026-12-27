@@ -651,7 +651,8 @@ StrikeArenaGame.prototype._addKillFeed = function (killer, victim, weaponName, i
     div.className = `kf-item${isPlayerInvolved ? ' player-kill' : ''}`;
     const kCls = killer?.team === 'CT' ? 'kf-ct' : 'kf-t';
     const vCls = victim?.team === 'CT' ? 'kf-ct' : 'kf-t';
-    div.innerHTML = `<span class="${kCls}">${killer ? killer.name : 'C4'}</span><span class="kf-wpn">[${weaponName}]</span>${isHead ? '<span class="kf-hs">✦HS</span>' : ''}<span class="${vCls}">${victim.name}</span>`;
+    const killerLabel = killer ? killer.name : (weaponName === 'Bombe C4' ? 'C4' : tr('Environnement'));
+    div.innerHTML = `<span class="${kCls}">${killerLabel}</span><span class="kf-wpn">[${weaponName}]</span>${isHead ? '<span class="kf-hs">✦HS</span>' : ''}<span class="${vCls}">${victim.name}</span>`;
     kf.prepend(div);
     setTimeout(() => div.remove(), 6500);
     while (kf.children.length > 5) kf.lastChild.remove();
@@ -850,7 +851,35 @@ StrikeArenaGame.prototype._awardProgress = function (coins, xp) {
     if (this._refreshLobbyHeader) this._refreshLobbyHeader();
 };
 
-StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, isHead, sourcePos = null) {
+// Dégâts de chute communs (chute en cours de partie et largage non freiné).
+// impact = vitesse verticale d'impact en m/s. Retourne les dégâts appliqués.
+StrikeArenaGame.prototype._applyFallDamage = function (impact, opts = {}) {
+    const p = this.player;
+    if (!p || !p.alive || p.downed) return 0;
+    const cfg = GAME_CONFIG;
+    if (!(impact > cfg.fallSafeSpeed)) return 0;
+    const lethal = impact > cfg.fallLethalSpeed;
+    const weaponName = lethal
+      ? (opts.lethalName || 'Chute mortelle')
+      : (opts.weaponName || 'Chute');
+    const amount = lethal
+      ? 999
+      : Math.max(1, Math.round((impact - cfg.fallSafeSpeed) * cfg.fallDamagePerSpeed));
+    if (opts.dust !== false) {
+      this._spawnParticles(
+        new THREE.Vector3(p.pos.x, p.pos.y + 0.12, p.pos.z),
+        0xc2ab84,
+        lethal ? 14 : 7,
+        lethal ? 4.2 : 2.6
+      );
+    }
+    // Chute mortelle : élimination directe (isHead = false pour ne pas afficher
+    // de mention tête, forceLethal = true pour court-circuiter l'agonie BR).
+    this._damagePlayer(amount, null, { name: weaponName, killReward: 0 }, false, null, lethal);
+    return amount;
+  };
+
+StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, isHead, sourcePos = null, forceLethal = false) {
     const p = this.player;
     if (!p.alive) return;
     p.timeSinceDamage = 0;
@@ -887,8 +916,8 @@ StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, is
       return;
     }
     // Battle Royale / Duo : le joueur tombe à terre (agonie 10 s) avant d'être éliminé.
-    // Une élimination à la tête est immédiate.
-    if (p.hp <= 0 && this._isBRMode() && !p.downed && !isHead) {
+    // Une élimination à la tête ou une chute mortelle est immédiate.
+    if (p.hp <= 0 && this._isBRMode() && !p.downed && !isHead && !forceLethal) {
       p.downed = true;
       p.downedTimer = 10;
       p.downedBy = { attacker, weapon };

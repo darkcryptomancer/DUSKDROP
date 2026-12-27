@@ -55,6 +55,7 @@ FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et de
 
 ## Santé & armure (style Warzone)
 - **Parachute en cours de partie** (tous modes) : sautez ou marchez depuis un toit / un bâtiment élevé et appuyez sur `Espace` / `A` en l'air pour ouvrir la voile (à partir de 4 m au-dessus de la surface sous le joueur) ; vous descendez et planez comme lors du largage initial, sans dégât à l'atterrissage. `Espace` / `A` à nouveau largue la voile et reprend la chute normale. Impossible sur un simple saut au sol ou sur le toit.
+- **Dégâts de chute** : mesurés à la vitesse verticale d'impact. Jusqu'à 12 m/s (saut normal, petite marche) aucun dégât ; entre 12 et 25 m/s dégâts progressifs (5,5 PV par m/s au-dessus de 12, armure absorbée en premier, poussière + vignette/son d'impact) ; au-delà de 25 m/s (chute d'environ 14 m ou plus) élimination immédiate sans agonie (la « seconde vie » peut sauver une fois). Les mêmes seuils s'appliquent au largage libre non freiné ; la voile ouverte annule les dégâts.
 - La vie remonte lentement (10 PV/s) après 5 s sans subir de dégâts.
 - L'armure absorbe les dégâts en premier, tant qu'elle n'est pas à 0 : la vie ne baisse que lorsque l'armure est vide.
 - L'armure ne se régénère jamais (elle est perdue à la mort).

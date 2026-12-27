@@ -1064,15 +1064,23 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       // État sol recalculé chaque frame : indispensable en quittant un toit /
       // un rebord (sinon onGround reste true en l'air et bloque le parachute)
       p.onGround = false;
+      let fallImpact = 0;
       for (let s = 0; s < vSteps; s++) {
         p.pos.y += p.velY * vdt;
         this._clampWindowHeight(p);
         const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, h, p.velY);
         if (col.onGround) {
+          fallImpact = Math.max(0, -p.velY);
           p.velY = 0;
           p.onGround = true;
           break;
         }
+      }
+      // Dégâts de chute à l'atterrissage (sous voile, _landDrop court-circuite
+      // ce chemin ; un saut normal retombe à ~7,6 m/s < fallSafeSpeed = 12).
+      if (fallImpact > GAME_CONFIG.fallSafeSpeed) {
+        const dealt = this._applyFallDamage(fallImpact);
+        if (dealt > 0 && (!p.alive || p.downed)) return;
       }
     }
 

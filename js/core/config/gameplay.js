@@ -27,6 +27,12 @@ export const GAME_CONFIG = {
   playerHeight: 1.82,
   gravity: 22.0,
   jumpVelocity: 7.6,
+  // Dégâts de chute (hors voile ouverte) : vitesse verticale d'impact en m/s.
+  // En dessous de fallSafeSpeed : aucun dégât ; au-dessus de fallLethalSpeed :
+  // élimination immédiate (sans agonie) ; entre les deux : dégâts progressifs.
+  fallSafeSpeed: 12.0,
+  fallLethalSpeed: 25.0,
+  fallDamagePerSpeed: 5.5,
   // Déplacement style Warzone : course par défaut, sprint (Shift), sprint tactique (double Shift)
   // et marche tactique silencieuse (Alt). Virgule flottante pour autoriser la course analogique.
   runSpeed: 7.3,
