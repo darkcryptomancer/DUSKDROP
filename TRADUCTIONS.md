@@ -3,7 +3,7 @@
 Toutes les phrases utilisées par le jeu, prêtes à être générées en voix.
 Les textes entre accolades (`{kills}`, `{n}`…) sont des variables remplacées en jeu.
 
-## Répliques de l'annonceur vocal (18)
+## Répliques de l'annonceur vocal (27)
 
 | Français | Anglais |
 | --- | --- |
@@ -16,9 +16,18 @@ Les textes entre accolades (`{kills}`, `{n}`…) sont des variables remplacées 
 | Manche perdue. | Round lost. |
 | Vous êtes éliminé. | You are eliminated. |
 | La zone se referme. | The zone is closing. |
+| La zone se referme dans dix secondes. | The zone closes in ten seconds. |
+| Nouveau cercle sécurisé. | New safe circle. |
+| Cercle final. | Final circle. |
+| Vous êtes au bord du gaz. | You are at the edge of the gas. |
+| De retour dans la zone. | Back inside the zone. |
+| Gaz toxique. Dégâts accrus. | Toxic gas. Increased damage. |
+| Votre coéquipier est dans le gaz. | Your teammate is in the gas. |
 | Santé critique. | Critical health. |
 | Opération Sable II, éliminez tous les hostiles de la zone. | Operation Sable II, eliminate all hostiles in the zone. |
 | Nouvelle manche. Phase d'achat. | New round. Buy phase. |
+| Match à mort. Éliminez l'équipe adverse. | Team deathmatch. Eliminate the enemy team. |
+| Capturez le drapeau adverse. | Capture the enemy flag. |
 | C4 amorcée. | C4 planted. |
 | C4 désamorcée. | C4 defused. |
 | C4 détruite. | C4 destroyed. |

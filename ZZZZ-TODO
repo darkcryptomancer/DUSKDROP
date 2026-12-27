@@ -3,7 +3,7 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 16 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#   Validés : items 1 à 17 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie ; 11 — sons des armes identiques bots/joueur ; 12 — IA
 #     couverture/fuite + repli dans les bâtiments ; 13 — bots largués avec le
@@ -11,10 +11,11 @@
 #     ouverture / largage du parachute sans latence ; 15 — parachute utilisable
 #     en cours de partie depuis les toits / bâtiments élevés, avec altitude sur
 #     l'empreinte du joueur et onGround corrigé en quittant un rebord ; 16 —
-#     dégâts de chute progressifs/létaux unifiés en jeu et au largage libre).
-#   En cours : item 17 — générer les voix en français et anglais avec TTSMP3
-#     (français : French léa ; anglais : kimberley).
-#   Prochain : item 18 — bug de collision des bots qui tremblent devant un obstacle.
+#     dégâts de chute progressifs/létaux unifiés en jeu et au largage libre ; 17 —
+#     voix FR/EN TTSMP3 French léa / kimberley générées pour toutes les
+#     répliques de l'annonceur, manifeste OGG complet et générateur fiabilisé).
+#   En cours : item 18 — bug de collision des bots qui tremblent devant un obstacle.
+#   Prochain : item 19 — points plus gros sur la minimap des bots les plus proches.
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
 #   Validé : loadout façon Warzone.
@@ -40,8 +41,8 @@
 [x] - Améliorer l'appuie de déclenchement ou rangement de parachute car il y a un temps de latence
 [x] - Pouvoir utiliser le parachute quand on est au dessus des batiment les plus haut
 [x] - Gestion des dégats de chute
-[~] - Générer les voix en français et anglais avec TTSMP3 Français : French léa    Anglais : kimberley
-[ ] - bug de collision des bots qui tremblent devant un obstacles
+[x] - Générer les voix en français et anglais avec TTSMP3 Français : French léa    Anglais : kimberley
+[~] - bug de collision des bots qui tremblent devant un obstacles
 [ ] - Points plus gros sur la minimap des bots les plus proches
 [ ] - 4x4 avec minimap (match à mort, capture de drapeau, antiterroriste)
 [ ] - Tous les fichiers audios en ogg
