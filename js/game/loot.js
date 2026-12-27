@@ -122,6 +122,8 @@ const LOOT_CRATE_SPOTS = {
 };
 
 StrikeArenaGame.prototype._spawnLootCrates = function () {
+    // Arènes 4v4 compactes : loadout/achat fournis, pas de caisses ni butin au sol.
+    if (this.map?.arena) return;
     const spots = LOOT_CRATE_SPOTS[this.mapId] || LOOT_CRATE_SPOTS.sable;
     const pool = [...WEAPON_IDS];
     for (let i = pool.length - 1; i > 0; i--) {

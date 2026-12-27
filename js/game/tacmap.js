@@ -60,19 +60,26 @@ StrikeArenaGame.prototype._renderTacMap = function () {
   const mx = (x) => ox + (x - b.minX) * scale;
   const mz = (z) => oz + (z - b.minZ) * scale;
 
-  // Fond sable puis mer au sud
-  ctx.fillStyle = '#c9b28a';
+  // Fond de carte (couleur du thème ; mer au sud uniquement sur Sable II complète)
+  const arena = !!this.map.arena;
+  const bgColors = { sable: '#c9b28a', neige: '#d5e2ec', metropole: '#5d6470', atoll: '#d9c89b' };
+  ctx.fillStyle = bgColors[this.map.arenaId || this.mapId] || '#c9b28a';
   ctx.fillRect(0, 0, S, S);
-  ctx.fillStyle = '#3f7f96';
-  ctx.fillRect(0, mz(-150), S, S - mz(-150));
+  if (!arena && this.map.mapId === 'sable') {
+    ctx.fillStyle = '#3f7f96';
+    ctx.fillRect(0, mz(-150), S, S - mz(-150));
+  }
 
-  // Grille de 50 m
+  // Grille (16 m sur les arènes 4v4 compactes, 50 m sur les grandes cartes)
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.09)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let g = -200; g <= 200; g += 50) {
-    ctx.moveTo(mx(g), 0); ctx.lineTo(mx(g), S);
-    ctx.moveTo(0, mz(g)); ctx.lineTo(S, mz(g));
+  const gridStep = arena ? 16 : 50;
+  for (let gx = Math.ceil(b.minX / gridStep) * gridStep; gx <= b.maxX; gx += gridStep) {
+    ctx.moveTo(mx(gx), 0); ctx.lineTo(mx(gx), S);
+  }
+  for (let gz = Math.ceil(b.minZ / gridStep) * gridStep; gz <= b.maxZ; gz += gridStep) {
+    ctx.moveTo(0, mz(gz)); ctx.lineTo(S, mz(gz));
   }
   ctx.stroke();
 

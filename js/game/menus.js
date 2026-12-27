@@ -259,6 +259,12 @@ StrikeArenaGame.prototype._selectMode = function (mode) {
       const key = `mode.${this.mode}.desc`;
       desc.textContent = t(key);
     }
+    this._updateMapDesc?.();
+    // Bascule entre grande carte (BR/Duo) et arène compacte (4v4).
+    const wantArena = !this._isBRMode();
+    if (this.map && !!this.map.arena !== wantArena && this.textures && this.models) {
+      this._setMap(this.mapId || this.map.mapId);
+    }
   };
 
 StrikeArenaGame.prototype._onGamepadStatus = function (connected, name) {

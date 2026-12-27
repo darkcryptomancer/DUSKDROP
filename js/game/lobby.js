@@ -263,6 +263,7 @@ StrikeArenaGame.prototype._initLobby = function () {
   this._armorySelected = 'ak47';
   this._operatorFilter = 'all';
   this.mapId = this.mapId || 'sable';
+  this._updateMapDesc();
 
   for (const btn of document.querySelectorAll('#wz-nav .wz-nav-btn')) {
     btn.addEventListener('click', () => this._showLobbyTab(btn.dataset.tab));
@@ -282,19 +283,31 @@ StrikeArenaGame.prototype._selectMap = function (mapId) {
   for (const b of document.querySelectorAll('#map-group .seg-btn')) {
     b.classList.toggle('active', b.dataset.map === this.mapId);
   }
-  const desc = $('map-desc');
-  if (desc) {
-    const texts = {
-      sable: 'Sable II — ville côtière, plage, aéroport et collines.',
-      neige: 'Alpes de Givre — station de montagne enneigée, lacs gelés et refuges.',
-      metropole: 'Métropole — centre urbain dense, tours et quartiers d’affaires.',
-      atoll: 'Atoll Perdu — île tropicale, lagons, pontons et villages.',
-    };
-    desc.textContent = texts[this.mapId];
-  }
-  if (this.map && this.map.mapId !== this.mapId) {
+  this._updateMapDesc();
+  const wantArena = !this._isBRMode();
+  if (this.map && (this.map.mapId !== this.mapId || !!this.map.arena !== wantArena)) {
     this._setMap(this.mapId);
   }
+};
+
+StrikeArenaGame.prototype._updateMapDesc = function () {
+  const desc = $('map-desc');
+  if (!desc) return;
+  const arena = !this._isBRMode();
+  const fullTexts = {
+    sable: 'Sable II — ville côtière, plage, aéroport et collines.',
+    neige: 'Alpes de Givre — station de montagne enneigée, lacs gelés et refuges.',
+    metropole: 'Métropole — centre urbain dense, tours et quartiers d’affaires.',
+    atoll: 'Atoll Perdu — île tropicale, lagons, pontons et villages.',
+  };
+  const arenaTexts = {
+    sable: 'Sable II — arène 4v4 compacte : ruelles serrées, souk et atelier, aucune grande place.',
+    neige: 'Alpes de Givre — arène 4v4 compacte : ruelles enneigées entre refuges et chalets serrés.',
+    metropole: 'Métropole — arène 4v4 compacte : canyons urbains et ruelles très étroites.',
+    atoll: 'Atoll Perdu — arène 4v4 compacte : village tropical aux ruelles serrées.',
+  };
+  const key = this.mapId || 'sable';
+  desc.textContent = (arena ? arenaTexts : fullTexts)[key] || (arena ? arenaTexts.sable : fullTexts.sable);
 };
 
 // Sélecteur de langue (Paramètres + menu pause)
@@ -742,9 +755,46 @@ StrikeArenaGame.prototype._renderModelThumb = function (object, opts = {}) {
 
 StrikeArenaGame.prototype._getCharacterClips = function () {
   if (this._charClipsCache) return this._charClipsCache;
-  this._charClipsCache = Object.values(this.modelAnimations || {}).find((clips) => clips && clips.length) || [];
+  const entries = Object.entries(this.modelAnimations || {});
+  // Les variantes du pack de personnages partagent leur propre squelette :
+  // privilégier leurs clips plutôt que ceux des ennemis (os de doigts différents).
+  const charEntry = entries.find(([key, clips]) => key.startsWith('char_') && clips && clips.length);
+  this._charClipsCache = (charEntry ? charEntry[1] : entries.find(([, clips]) => clips && clips.length)?.[1]) || [];
   return this._charClipsCache;
 };
+
+// Retire d'un clip les pistes dont le nœud cible n'existe pas dans le modèle cloné
+// (évite les avertissements THREE.PropertyBinding "No target node found for track").
+function filterClipForRoot(clip, root) {
+  if (!clip?.tracks?.length) return null;
+  const names = new Set();
+  root.traverse((o) => {
+    if (!o.name) return;
+    names.add(o.name);
+    names.add(THREE.PropertyBinding.sanitizeNodeName(o.name));
+  });
+  const tracks = clip.tracks.filter((track) => {
+    try {
+      const nodeName = THREE.PropertyBinding.parseTrackName(track.name).nodeName;
+      if (!nodeName) return false;
+      if (names.has(nodeName) || names.has(THREE.PropertyBinding.sanitizeNodeName(nodeName))) return true;
+      if (nodeName.includes('/')) {
+        let node = root;
+        for (const part of nodeName.split('/')) {
+          node = node?.getObjectByName(part);
+          if (!node) return false;
+        }
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  });
+  if (!tracks.length) return null;
+  if (tracks.length === clip.tracks.length) return clip;
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
 
 StrikeArenaGame.prototype._renderCharacterThumb = function (variant) {
   const src = this.models?.[variant];
@@ -753,7 +803,8 @@ StrikeArenaGame.prototype._renderCharacterThumb = function (variant) {
     const clone = cloneSkinned(src);
     // Pose d'attente pour un rendu vivant
     const clips = this._getCharacterClips();
-    const idle = clips.find((c) => c.name === 'Idle');
+    const idleSrc = clips.find((c) => c.name === 'Idle');
+    const idle = idleSrc ? filterClipForRoot(idleSrc, clone) : null;
     let mixer = null;
     if (idle) {
       mixer = new THREE.AnimationMixer(clone);

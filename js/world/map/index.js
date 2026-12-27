@@ -13,6 +13,7 @@ import './zones/districts.js';
 import './zones/outer.js';
 import './zones/civic.js';
 import './maps.js';
+import './arenas.js';
 import './nav.js';
 import './optimize.js';
 

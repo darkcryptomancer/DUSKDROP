@@ -10,6 +10,7 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     const p = this.player;
     p.alive = true;
     p.hp = 100;
+    p.armor = 0;
     p.pos.copy(spawnPos);
     p.velY = 0;
     p.onGround = true;

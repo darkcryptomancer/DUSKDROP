@@ -22,6 +22,51 @@ function freezeClipAt(clip, time, name) {
   return new THREE.AnimationClip(name, 0.001, tracks);
 }
 
+// Retire d'un clip les pistes dont le nœud cible n'existe pas dans le modèle
+// cloné (squelettes différents selon les variantes) pour éviter les avertissements
+// THREE.PropertyBinding "No target node found for track".
+const _modelClipsCache = new WeakMap();
+function filterClipForRoot(clip, root) {
+  if (!clip?.tracks?.length) return null;
+  const names = new Set();
+  root.traverse((o) => {
+    if (!o.name) return;
+    names.add(o.name);
+    names.add(THREE.PropertyBinding.sanitizeNodeName(o.name));
+  });
+  const tracks = clip.tracks.filter((track) => {
+    try {
+      const nodeName = THREE.PropertyBinding.parseTrackName(track.name).nodeName;
+      if (!nodeName) return false;
+      if (names.has(nodeName) || names.has(THREE.PropertyBinding.sanitizeNodeName(nodeName))) return true;
+      if (nodeName.includes('/')) {
+        let node = root;
+        for (const part of nodeName.split('/')) {
+          node = node?.getObjectByName(part);
+          if (!node) return false;
+        }
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  });
+  if (!tracks.length) return null;
+  if (tracks.length === clip.tracks.length) return clip;
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
+
+function modelClipsFor(clips, root) {
+  if (!clips || !clips.length) return [];
+  let cached = _modelClipsCache.get(clips);
+  if (!cached) {
+    cached = clips.map((clip) => filterClipForRoot(clip, root)).filter(Boolean);
+    _modelClipsCache.set(clips, cached);
+  }
+  return cached;
+}
+
 // Position de la bouche dans le repère de l'os Head, déduite du visage du modèle.
 // Le matériau Face du pack ne contient que les deux grands yeux : la bouche est
 // placée sous ceux-ci, collée à la surface du crâne (matériau Skin).
@@ -159,7 +204,7 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
       this.group.add(this.characterModel);
 
       // Animations natives du GLB (Idle, Run_Gun, Walk_Shoot, Death...)
-      const clips = modelAnimations?.[variantKey] || [];
+      const clips = modelClipsFor(modelAnimations?.[variantKey] || [], this.characterModel);
       if (clips.length > 0) {
         this.mixer = new THREE.AnimationMixer(this.characterModel);
         for (const clip of clips) {

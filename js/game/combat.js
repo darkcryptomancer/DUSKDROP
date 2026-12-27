@@ -749,7 +749,7 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       // Match à mort / Capture de drapeau : réapparition après 3 secondes
       if (this.mode === 'dm' || this.mode === 'ctf') {
         this._respawnQueue ||= [];
-        this._respawnQueue.push({ actor: p, timer: 3.0 });
+        this._respawnQueue.push({ actor: this.player, timer: 3.0 });
         this._showBanner('ÉLIMINÉ', 'Réapparition dans 3 secondes…', 2.2);
         this._updateHUD();
         return;

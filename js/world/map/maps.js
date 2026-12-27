@@ -195,13 +195,13 @@ TacticalMap.prototype._addBuyStation = function (x, z, rotY = 0) {
 };
 
 TacticalMap.prototype._buildBuyStations = function () {
-  const spots = {
+  const spots = this.buyStationSpots || {
     sable: [[10, -14], [-60, 54], [104, 4], [-42, -118]],
     neige: [[10, 50], [-70, 40], [70, 40], [10, -80]],
     metropole: [[10, 10], [-70, 10], [70, -10], [10, 70]],
     atoll: [[10, 50], [-60, 10], [60, 10], [10, -50]],
   }[this.mapId] || [];
-  for (const [x, z] of spots) this._addBuyStation(x, z);
+  for (const s of spots) this._addBuyStation(s[0], s[1], s[2] || 0);
 };
 
 TacticalMap.prototype._buildCustomMap = function (mapId) {

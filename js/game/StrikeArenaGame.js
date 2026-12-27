@@ -111,8 +111,9 @@ export class StrikeArenaGame {
   }
 }
 
-  // Change de carte (menu principal) : reconstruit la scène avec le preset choisi
-  StrikeArenaGame.prototype._setMap = function (mapId) {
+  // Change de carte (menu principal) : reconstruit la scène avec le preset choisi.
+  // En mode 4v4 (dm/ctf/tac), utilise l'arène compacte du thème ; sinon la grande carte.
+  StrikeArenaGame.prototype._setMap = function (mapId, options = {}) {
     if (!this.textures || !this.models) return;
     const old = this.map;
     if (old) {
@@ -120,7 +121,7 @@ export class StrikeArenaGame {
       for (const o of old._sceneObjects || []) this.scene.remove(o);
     }
     this.mapId = mapId || 'sable';
-    this.map = new TacticalMap(this.scene, this.textures, this.models, this.mapId);
+    this.map = new TacticalMap(this.scene, this.textures, this.models, this.mapId, { arena: !this._isBRMode() });
     this._botCtx = null;
     this._clearLoot?.();
     this._clearTempFX?.();
@@ -129,7 +130,7 @@ export class StrikeArenaGame {
     this.allActors = [this.player];
     if (this.playerShadow) this.playerShadow.visible = false;
     if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
-    this._showLobbyTab?.(this._lobbyTab || 'play');
+    if (options.refreshLobby !== false) this._showLobbyTab?.(this._lobbyTab || 'play');
   };
 
   // Helpers
@@ -184,7 +185,7 @@ StrikeArenaGame.prototype._boot = async function () {
     this._itemArtCache?.clear?.();
     this._refreshLobbyHeader?.();
 
-    this.map = new TacticalMap(this.scene, this.textures, this.models, this.mapId || 'sable');
+    this.map = new TacticalMap(this.scene, this.textures, this.models, this.mapId || 'sable', { arena: !this._isBRMode() });
 
     // Caméra de menu panoramique
     this.camera.position.set(22, 16, 20);

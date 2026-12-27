@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 
 export class TacticalMap {
-  constructor(scene, textures, models = null, mapId = 'sable') {
+  constructor(scene, textures, models = null, mapId = 'sable', options = {}) {
     this.scene = scene;
     this.textures = textures;
     this.models = models || {};
     this.mapId = mapId || 'sable';
+    this.arena = !!options.arena; // variante 4v4 compacte (dm / ctf / tac)
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
@@ -105,7 +106,11 @@ export class TacticalMap {
 
     this._initMaterials();
     this._buildSkyAndLighting();
-    if (this.mapId === 'sable') {
+    if (this.arena) {
+      // Arène compacte 4v4 dédiée au thème choisi (ruelles serrées, pas de grandes places)
+      this._buildArena4v4(this.mapId);
+      this._applyMapTheme();
+    } else if (this.mapId === 'sable') {
       // Carte historique Sable II : ville, plage, aéroport, collines, anneau extérieur
       this._buildGroundAndStreets();
       this._buildBuildings();
@@ -124,6 +129,7 @@ export class TacticalMap {
       this._buildCustomMap(this.mapId);
       this._applyMapTheme();
     }
+    this._addMissingSpawnZones();
     this._buildBuyStations();
     this._bakeStatic();
     this._buildNavGraph();
@@ -145,6 +151,37 @@ TacticalMap.prototype.updateShadowFocus = function (pos) {
     this.sun.target.updateMatrixWorld();
     return true;
   };
+
+// Zones "Spawn CT" / "Spawn T" : déjà définies sur Sable II, ajoutées ici
+// aux cartes personnalisées à partir de leurs points de spawn (indispensable
+// pour la phase d'achat du mode Antiterroriste sur toutes les cartes).
+TacticalMap.prototype._addMissingSpawnZones = function () {
+  const ensure = (team, name) => {
+    if (this.zones.some((z) => z.name === name)) return;
+    const pts = this.spawns?.[team] || [];
+    if (!pts.length) return;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const p of pts) {
+      minX = Math.min(minX, p.x);
+      maxX = Math.max(maxX, p.x);
+      minZ = Math.min(minZ, p.z);
+      maxZ = Math.max(maxZ, p.z);
+    }
+    const pad = 8;
+    this.zones.unshift({
+      name,
+      minX: minX - pad,
+      maxX: maxX + pad,
+      minZ: minZ - pad,
+      maxZ: maxZ + pad,
+    });
+  };
+  ensure('CT', 'Spawn CT');
+  ensure('T', 'Spawn T');
+};
 
 TacticalMap.prototype.getZoneName = function (pos) {
     for (const z of this.zones) {

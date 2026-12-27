@@ -29,6 +29,11 @@ document.body.insertAdjacentHTML('beforeend', MATCH_END_MARKUP);
 
 StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.lastStartedWithGamepad = fromGamepad;
+    // Les modes 4v4 utilisent l'arène compacte du thème sélectionné.
+    const wantArena = !this._isBRMode();
+    if (this.map && !!this.map.arena !== wantArena && this.textures && this.models) {
+      this._setMap(this.mapId || this.map.mapId, { refreshLobby: false });
+    }
     this._disposeVictoryScene?.();
     this._pendingEndInfo = null;
     this.audio.ensureContext();
@@ -352,6 +357,8 @@ StrikeArenaGame.prototype._startRound = function () {
     if (isRoundMode) {
       this.phase = 'buy';
       this.phaseTimer = GAME_CONFIG.buyTime;
+      // Site C4 visé par les terroristes, alterné à chaque manche
+      this.roundSiteTarget = Math.random() < 0.5 ? 'A' : 'B';
       this.announcer.say('Nouvelle manche. Phase d’achat.', { interrupt: true });
     } else {
       this.phase = 'live';
@@ -474,8 +481,17 @@ StrikeArenaGame.prototype._clearCtfFlags = function () {
 
 StrikeArenaGame.prototype._setupCtf = function () {
   this._clearCtfFlags();
-  const ctHome = new THREE.Vector3(0, 0, -79);
-  const tHome = new THREE.Vector3(0, 0, 81);
+  // Bases des drapeaux centrées sur les spawns CT / T de la carte courante
+  // (Sable II ≈ (0,-79) / (0,81), mais aussi valable sur les 3 cartes custom).
+  const avgSpawn = (points, fx, fz) => {
+    if (!points || !points.length) return new THREE.Vector3(fx, 0, fz);
+    let x = 0;
+    let z = 0;
+    for (const p of points) { x += p.x; z += p.z; }
+    return new THREE.Vector3(x / points.length, 0, z / points.length);
+  };
+  const ctHome = avgSpawn(this.map?.spawns?.CT, 0, -79);
+  const tHome = avgSpawn(this.map?.spawns?.T, 0, 81);
   const ctMesh = this._makeFlagMesh(0x3b7ec2);
   const tMesh = this._makeFlagMesh(0xc44b32);
   ctMesh.position.copy(ctHome);

@@ -3,35 +3,68 @@ import * as THREE from 'three';
 import { BotAgent } from './BotAgent.js';
 import { DROP_CONFIG, GAME_CONFIG, WEAPONS } from '../../core/config.js';
 
-BotAgent.prototype._chooseObjectiveNode = function (ctx) {
-    if (ctx.bombState.planted) {
-      return ctx.bombState.siteId === 'A' ? 'site_a' : 'site_b';
+// Nœud de navigation le plus proche d'un site C4 de la carte courante
+BotAgent.prototype._siteNavNode = function (siteId) {
+    const sites = this.map?.bombSites || [];
+    const site = sites.find((s) => s.id === siteId) || sites[0];
+    if (!site) return this.map?.getNearestNavNode?.(this.pos) || null;
+    return this.map.getNearestNavNode(site.center);
+};
+
+// Nœuds de navigation proches d'un site C4 (pour disperser les bots autour)
+BotAgent.prototype._nearSiteNavNodes = function (siteId, radius = 30) {
+    const sites = this.map?.bombSites || [];
+    const site = sites.find((s) => s.id === siteId) || sites[0];
+    if (!site) return [];
+    const ids = (this.map.navNodes || [])
+      .filter((n) => Math.hypot(n.x - site.center.x, n.z - site.center.z) <= radius)
+      .map((n) => n.id);
+    if (!ids.length) {
+      const nearest = this.map.getNearestNavNode(site.center);
+      if (nearest) ids.push(nearest);
     }
-    // Battle Royale : les bots se dispersent sur toute la grande carte (villes, plage, aéroport, collines)
+    return ids;
+};
+
+BotAgent.prototype._chooseObjectiveNode = function (ctx) {
+    const pickFrom = (list) => list[Math.floor(Math.random() * list.length)];
+    if (ctx.bombState.planted) {
+      return this._siteNavNode(ctx.bombState.siteId);
+    }
+    // POI de la carte courante, filtrés sur le graphe de navigation réel
+    const mapPois = (ctx.poiNodes || []).filter((id) => this.map.navMap?.has(id));
+    const roamPool = mapPois.length ? mapPois : (this.map.navNodes || []).map((n) => n.id);
+    // Battle Royale : les bots se dispersent sur toute la carte (villes, plage, aéroport, collines)
     if (ctx.mode === 'br' || ctx.mode === 'duo' || this.team === 'BR') {
-      const list = ctx.poiNodes && ctx.poiNodes.length ? ctx.poiNodes : ['site_a', 'site_b', 'mid_north'];
-      let pick = list[Math.floor(Math.random() * list.length)];
-      if (pick === this.targetNodeId && list.length > 1) {
-        pick = list[(list.indexOf(pick) + 1) % list.length];
+      if (!roamPool.length) return this.map.getNearestNavNode(this.pos);
+      let pick = pickFrom(roamPool);
+      if (pick === this.targetNodeId && roamPool.length > 1) {
+        pick = roamPool[(roamPool.indexOf(pick) + 1) % roamPool.length];
       }
       return pick;
     }
-    if (this.team === 'T') {
-      if (this.hasBomb) {
-        return ctx.roundSiteTarget === 'A' ? 'site_a' : 'site_b';
+    if (ctx.mode === 'tac') {
+      // Antiterroriste : sites C4 résolus via le graphe de navigation de la carte
+      // courante (les ids diffèrent entre Sable II et les cartes personnalisées).
+      const targetSite = ctx.roundSiteTarget === 'A' ? 'A' : 'B';
+      if (this.team === 'T') {
+        if (this.hasBomb) return this._siteNavNode(targetSite);
+        const pool = this._nearSiteNavNodes(targetSite);
+        return pickFrom(pool.length ? pool : [this._siteNavNode(targetSite)]);
       }
-      const pools =
-        ctx.roundSiteTarget === 'A'
-          ? ['site_a', 'site_a_front', 'short_a', 'mid_doors', 'long_mid']
-          : ['site_b', 'b_tun_north', 'mid_west', 'site_b_back'];
-      return pools[Math.floor(Math.random() * pools.length)];
-    } else {
-      // CT : couvre A, Mid ou B
+      // CT : répartit la défense sur les deux sites
       const slot = this.id % 3;
-      if (slot === 0) return Math.random() < 0.7 ? 'site_a' : 'long_mid';
-      if (slot === 1) return Math.random() < 0.7 ? 'site_b' : 'b_tun_north';
-      return Math.random() < 0.65 ? 'mid_north' : 'short_a';
+      const site = slot === 1 ? (targetSite === 'A' ? 'B' : 'A') : targetSite;
+      const pool = this._nearSiteNavNodes(site);
+      return pickFrom(pool.length ? pool : [this._siteNavNode(site)]);
     }
+    // Match à mort / Capture de drapeau : patrouille sur les POI de la carte
+    if (!roamPool.length) return this.map.getNearestNavNode(this.pos);
+    let pick = pickFrom(roamPool);
+    if (pick === this.targetNodeId && roamPool.length > 1) {
+      pick = roamPool[(roamPool.indexOf(pick) + 1) % roamPool.length];
+    }
+    return pick;
   };
 
 BotAgent.prototype.update = function (dt, ctx) {
@@ -507,12 +540,24 @@ BotAgent.prototype.update = function (dt, ctx) {
             const dz = own.home.z - this.pos.z;
             const d = Math.hypot(dx, dz) || 1;
             if (d < 3.0) ctx.captureFlag?.(this);
-            moveX = dx / d;
-            moveZ = dz / d;
-            this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
             this.tacSprintActive = true;
-            this.path = [];
-            this.targetNodeId = null;
+            const directDist = this.map?.arena ? 10 : 28;
+            if (d < directDist) {
+              moveX = dx / d;
+              moveZ = dz / d;
+              this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+              this.path = [];
+              this.targetNodeId = null;
+            } else {
+              // Loin de la base : passe par le graphe de navigation pour
+              // contourner les bâtiments au lieu de foncer en ligne droite.
+              const homeNode = this.map.getNearestNavNode({ x: own.home.x, z: own.home.z });
+              if (this.targetNodeId !== homeNode || !this.path.length) {
+                this.targetNodeId = homeNode;
+                this.path = this.map.findPath(this.pos, homeNode);
+              }
+              if (this.path.length <= 1) this.path = [new THREE.Vector3(own.home.x, 0, own.home.z)];
+            }
           } else {
             const tx = enemy.pos.x;
             const tz = enemy.pos.z;
@@ -520,7 +565,8 @@ BotAgent.prototype.update = function (dt, ctx) {
             const dz = tz - this.pos.z;
             const d = Math.hypot(dx, dz) || 1;
             if (d < 2.0) ctx.pickupFlag?.(this);
-            if (d < 32) {
+            const approachDist = this.map?.arena ? 12 : 32;
+            if (d < approachDist) {
               moveX = dx / d;
               moveZ = dz / d;
               this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
@@ -666,9 +712,12 @@ BotAgent.prototype.update = function (dt, ctx) {
               this.targetNodeId = bombNode;
               this.path = this.map.findPath(this.pos, bombNode);
             }
-          } else if (ctx.bombState.planted && this.targetNodeId !== (ctx.bombState.siteId === 'A' ? 'site_a' : 'site_b')) {
-            this.targetNodeId = ctx.bombState.siteId === 'A' ? 'site_a' : 'site_b';
-            this.path = this.map.findPath(this.pos, this.targetNodeId);
+          } else if (ctx.bombState.planted) {
+            const bombNode = this._siteNavNode(ctx.bombState.siteId);
+            if (this.targetNodeId !== bombNode || !this.path.length) {
+              this.targetNodeId = bombNode;
+              this.path = this.map.findPath(this.pos, bombNode);
+            }
           } else if (this.holdTimer > 0) {
             // Pause sur place : le bot observe les environs avant de repartir
             this.holdTimer = Math.max(0, this.holdTimer - dt);
