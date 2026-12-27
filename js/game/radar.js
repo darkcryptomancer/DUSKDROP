@@ -142,17 +142,23 @@ StrikeArenaGame.prototype._renderRadar = function () {
       const color = isAlly ? '#5ca9e6'
         : isBR && b._tintColor ? `#${b._tintColor().toString(16).padStart(6, '0')}`
         : '#ef5350';
-      // Points plus gros pour les bots les plus proches du joueur
+      // Points plus gros pour les bots les plus proches du joueur : distance
+      // horizontale (celle lisible sur la minimap) et décroissance quadratique
+      // sur 32 m pour un contraste net entre proche et lointain.
       const edge = Math.hypot(bx, bz) >= 77.5;
-      const near = Math.max(0, 1 - dist / 55);
-      const radius = (edge ? 2.6 : 3.6) + near * near * 3.6;
+      const dist2d = Math.hypot(b.pos.x - px, b.pos.z - pz);
+      const near = Math.max(0, 1 - dist2d / 32);
+      const radius = edge ? 2.6 : 3.4 + near * near * 5.2;
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(bx, bz, radius, 0, Math.PI * 2);
       ctx.fill();
-      if (near > 0.55 && !isAlly) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      if (!edge && near > 0.5) {
+        // Halo autour des bots proches pour les repérer d'un coup d'œil
+        ctx.strokeStyle = isAlly ? 'rgba(190,225,255,0.75)' : 'rgba(255,255,255,0.8)';
         ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(bx, bz, radius + 1.2, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
