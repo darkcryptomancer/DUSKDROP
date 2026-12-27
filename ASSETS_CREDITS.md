@@ -24,6 +24,18 @@ Source : **Quaternius** via **Touhid-HZ/shooter-asset-library** — https://gith
 - `assets/models/props/toon/` — **Quaternius Toon Shooter Game Kit** (32 modèles glTF, textures intégrées) : conteneurs, caisses, cartons, palettes, planches, sacs de sable, barrières, benne, lampadaire, cônes, barils, jerricans, bouteille de gaz, pneus, débris, épave, tank, structure toon, arbres toon, canalisations, château d'eau, sofa
 - Textures des kits Kenney d'origine (CC0 1.0, kenney.nl) placées dans les sous-dossiers `Textures/` correspondants.
 
+### Environnement Quaternius — refonte des cartes (CC0 1.0 — Domaine Public)
+Source : **Quaternius** (quaternius.com), conversions GLB/WebP dans `assets/models/env/` (229 modèles) :
+- `assets/models/env/buildings/ultimate/` — **Ultimate Textured Buildings Pack** (déc. 2019, CC0) : 26 bâtiments finis déclinés en variantes de palettes (`__a/__b/__c/__d`) + pièces modulaires (`AC_Unit`, `AC_Unitx4`, `Balcony`, conduits, enseignes Bakery/Barbershop/Bookshop/Hardware/Pharmacy/Casino). Pack source récupéré via OpenGameArt (miroir du ZIP officiel) ; conversion Blender FBX → GLB avec atlas de palette 32×32 intégré en WebP ; métriques de façade générées dans `js/core/env-building-metrics.js`.
+- `assets/models/env/buildings/classic/` — **Buildings Pack** (janv. 2019, CC0) : Bank, Hospital, Shop, Flat, Flat2, House 1–5 (textures/palettes `Hotel.png`, `HouseTexture1-4.png`), via OpenGameArt.
+- `assets/models/env/buildings/farm/` — **Farm Buildings Pack** (sept. 2018, CC0) : Barn, BigBarn, SmallBarn, OpenBarn, Silo, Silo_House, ChickenCoop, Windmill, TowerWindmill, WaterTower, Well, Fence, Fence2 (couleurs plates), via miroir GitHub `Papyszoo/CC0-Public-Domain-Models`.
+- `assets/models/env/vehicles/cars/` — **Cars Pack** (nov. 2018, CC0) : Cop, NormalCar1/2, SportsCar, SportsCar2, SUV, Taxi (7 modèles).
+- `assets/models/env/vehicles/transport/` — **Public Transport Pack** (févr. 2017, CC0) : Ambulance, Bus, SchoolBus, Train, Taxi, 2 vélos, cône, feu, 3 panneaux ; conversion Blender FBX → GLB avec couleurs par matériau (via OpenGameArt).
+- `assets/models/env/nature/` — **Ultimate Nature Pack** (juin 2019, CC0) : 56 modèles (palmiers, arbres communs/bouleaux/pins, variantes automne/neige/morts, buissons, cactus, fleurs, herbes, plantes, rochers, souches, rondins, nénuphar) via OpenGameArt.
+- `assets/models/env/interior/` — **Ultimate House Interior Pack** (juin 2020, CC0) : 48 modèles (canapés, fauteuils, tables, chaises, bibliothèques/étagères, cuisine, lits, chevets, tapis, cheminée, plantes, salle de bain, hottes, lampes) via OpenGameArt.
+- `assets/models/env/props/` — `container.glb`, `streetlight.glb`, `tire_stack.glb` : props neutres générés en Blender (CC0) pour remplacer les anciens conteneurs/lampadaires/pneus toon.
+- Les anciens modèles `toon_*` (Toon Shooter Game Kit), `q_*` (Stylized Nature), `bld_*` (Kenney City Kit), voitures Kenney et palmiers/arbres/cactus ne sont plus chargés par le jeu : leurs clés sont redirigées vers les nouveaux modèles Quaternius dans `js/core/env-assets.js` et `js/core/assets.js`.
+
 ## Textures PBR 3D (CC0 1.0 — Domaine Public)
 Source : **Poly Haven** — https://polyhaven.com/textures
 - `assets/textures/wall_plaster.jpg` — *Beige Wall 001* (`beige_wall_001`)

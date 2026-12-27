@@ -3,6 +3,7 @@ import { TacticalMap } from './TacticalMap.js';
 import './materials.js';
 import './structures.js';
 import './props.js';
+import './building-kit.js';
 import './ground.js';
 import './zones/beach.js';
 import './zones/airport.js';

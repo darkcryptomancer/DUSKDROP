@@ -39,7 +39,7 @@ TacticalMap.prototype._buildTwoStory = function (cx, cz, w, d, matKey, groundOpe
   const slabTop = fh + 0.25;
 
   // Rez-de-chaussée (pas de plafond ni de toit : la dalle fait office de plafond)
-  this._roomShell(cx, cz, w, d, fh, matKey, groundOpenings, { roof: false, ceiling: false, floor: true, tag: opts.tag });
+  this._roomShell(cx, cz, w, d, fh, matKey, groundOpenings, { roof: false, ceiling: false, floor: true, tag: opts.tag, noKitShell: true });
 
   // Escalier le long du mur est
   const sx0 = x1 - 4.2;
@@ -61,10 +61,14 @@ TacticalMap.prototype._buildTwoStory = function (cx, cz, w, d, matKey, groundOpe
 
   // Étage supérieur + toit
   this._roomShell(cx, cz, w, d, fh, matKey, upperOpenings, {
-    baseY: slabTop, roof: true, floor: false, ceiling: true, tag: opts.tag,
+    baseY: slabTop, roof: true, floor: false, ceiling: true, tag: opts.tag, noKitShell: true,
   });
 
-  return { x0, x1, z0, z1, fh, slabTop, roofY: slabTop + fh + 0.3, t };
+  const roofTop = slabTop + fh + 0.3;
+  // Une seule coque Quaternius pour tout le bâtiment à étage (hauteur totale)
+  this._addEnvBuildingShell?.(cx, cz, w, d, roofTop, groundOpenings, { ...opts, baseY: 0, twoStory: true });
+
+  return { x0, x1, z0, z1, fh, slabTop, roofY: roofTop, t };
 };
 
 TacticalMap.prototype._buildCivicZone = function () {

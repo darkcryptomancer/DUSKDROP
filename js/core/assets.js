@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { ENV_MODEL_PATHS, ENV_LEGACY_ALIASES } from './env-assets.js';
 
 const TEXTURE_LIST = [
   'wall_plaster',
@@ -224,7 +225,43 @@ const PROP_MODEL_PATHS = {
   fac_cog_a: 'kit/factory-cog-a.glb', fac_cog_b: 'kit/factory-cog-b.glb', fac_cog_c: 'kit/factory-cog-c.glb',
   fac_pipe: 'kit/factory-pipe-large.glb', fac_hopper: 'kit/factory-hopper-square.glb',
 };
+// Anciens bâtiments Kenney (bld_*) → bâtiments Quaternius (Ultimate Buildings).
+const BLD_ENV_GROUPS = [
+  ['bld_shop_', [
+    'env_bld_1story_sign__a', 'env_bld_2story_sign__a', 'env_bld_2story_balcony__a',
+    'env_bld_2story_2__a', 'env_bld_2story_center__a', 'env_bld_1story_roundroof__a',
+    'env_bld_2story_columns__a', 'env_bld_2story_slim__b', 'env_bld_2story_sign__b',
+    'env_bld_1story__a', 'env_bld_2story_roundroof__a', 'env_bld_2story_double__a',
+    'env_bld_3story_small__b', 'env_bld_2story_gableroof__a',
+  ]],
+  ['bld_tower_', [
+    'env_bld_6story_stack__b', 'env_bld_6story_stack__a', 'env_bld_4story_wide_2doors__b',
+    'env_bld_4story_center__b', 'env_bld_4story__b',
+  ]],
+  ['bld_factory_', [
+    'env_bld_2story_wide__a', 'env_bld_2story_wide_2doors__b', 'env_bld_2story_sidehouse__b',
+    'env_bld_2story_stairs__a', 'env_bld_4story_wide_2doors__a', 'env_bld_2story_double__b',
+    'env_bld_2story_wide__b', 'env_bld_2story_sidehouse__a',
+  ]],
+  ['bld_house_', [
+    'env_bld_1story_gableroof__a', 'env_bld_1story_roundroof__a', 'env_bld_2story_gableroof__b',
+    'env_bld_1story_gableroof__b', 'env_bld_2story_roundroof__a', 'env_bld_1story_sign__b',
+    'env_bld_2story_gableroof__a', 'env_bld_2story_sidehouse__a', 'env_bld_1story__b',
+    'env_bld_2story__b',
+  ]],
+];
+const ENV_PROP_ALIASES = { ...ENV_LEGACY_ALIASES };
+for (const [prefix, list] of BLD_ENV_GROUPS) {
+  let idx = 0;
+  for (const key of Object.keys(PROP_MODEL_PATHS)) {
+    if (key.startsWith(prefix)) ENV_PROP_ALIASES[key] = list[idx++ % list.length];
+  }
+}
+// Les anciens GLB redirigés ne sont plus chargés.
+for (const legacyKey of Object.keys(ENV_PROP_ALIASES)) delete PROP_MODEL_PATHS[legacyKey];
+
 const PROP_MODEL_LIST = Object.keys(PROP_MODEL_PATHS);
+const ENV_MODEL_LIST = Object.keys(ENV_MODEL_PATHS);
 
 export const ASSETS_CREDITS = {
   textures: [
@@ -256,7 +293,7 @@ export async function loadAllAssets(onProgress) {
   const gltfLoader = new GLTFLoader();
   const assets = { textures: {}, models: {}, modelAnimations: {} };
   let loaded = 0;
-  const total = TEXTURE_LIST.length + MODEL_LIST.length + PROP_MODEL_LIST.length;
+  const total = TEXTURE_LIST.length + MODEL_LIST.length + PROP_MODEL_LIST.length + ENV_MODEL_LIST.length;
 
   const textureJobs = TEXTURE_LIST.map((key) => {
     const isNormal = key.endsWith('_normal');
@@ -320,9 +357,15 @@ export async function loadAllAssets(onProgress) {
   const modelJobs = [
     ...MODEL_LIST.map((key) => loadModel(key, `assets/models/${MODEL_PATHS[key]}`)),
     ...PROP_MODEL_LIST.map((key) => loadModel(key, `assets/models/props/${PROP_MODEL_PATHS[key]}`)),
+    ...ENV_MODEL_LIST.map((key) => loadModel(key, `assets/models/env/${ENV_MODEL_PATHS[key]}`)),
   ];
 
   await Promise.all([...textureJobs, ...modelJobs]);
+
+  // Redirige les anciennes clés (toon/Kenney) vers les nouveaux assets Quaternius.
+  for (const [legacyKey, targetKey] of Object.entries(ENV_PROP_ALIASES)) {
+    if (assets.models[targetKey]) assets.models[legacyKey] = assets.models[targetKey];
+  }
 
   // Le squelette est commun à tous les personnages du pack : on partage les clips
   // du seul fichier complet entre toutes les variantes.

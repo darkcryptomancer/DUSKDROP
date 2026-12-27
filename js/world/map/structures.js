@@ -276,6 +276,14 @@ TacticalMap.prototype._roomShell = function (cx, cz, w, d, h, matKey, openings =
       this._addBox(x0 - oh + pt / 2, py, cz, pt, ph, d + 0.5, roofMat, { radar: false });
       this._addBox(x1 + oh - pt / 2, py, cz, pt, ph, d + 0.5, roofMat, { radar: false });
     }
+    // Coque extérieure Quaternius (le volume intérieur/visite reste inchangé)
+    if (!opts.noKitShell) {
+      this._addEnvBuildingShell?.(cx, cz, w, d, baseY + h + 0.3, openings, { ...opts, baseY, matKey });
+    }
+    // Mobilier Quaternius à l'intérieur (hors arènes pour ne pas gêner les couloirs)
+    if (opts.noFurnish !== true) {
+      this._envFurnishRoom?.(cx, cz, w, d, baseY, openings, opts);
+    }
     return { x0, x1, z0, z1 };
   };
 
@@ -286,7 +294,7 @@ TacticalMap.prototype._roomShell = function (cx, cz, w, d, h, matKey, openings =
     const rail = 0.06;
     const wallHalf = 0.175; // demi-épaisseur standard des murs de _roomShell
     const standoff = 0.55; // distance mur / joueur pendant la montée
-    const visOff = wallHalf + 0.12; // plan visuel de l'échelle contre la façade
+    const visOff = wallHalf + 0.42; // plan visuel de l'échelle contre la façade (coque Quaternius)
     const topY = roofY + 0.5; // bascule au-dessus de l'acrotère
     const railTop = roofY + 0.62;
 
@@ -345,7 +353,8 @@ TacticalMap.prototype._addSign = function (text, x, y, z, rotY, bg, fg, border, 
       new THREE.PlaneGeometry(3.4 * scale, 1.7 * scale),
       new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     );
-    mesh.position.set(x, y, z);
+    // Décalé vers l'extérieur pour rester visible devant la coque Quaternius.
+    mesh.position.set(x + Math.sin(rotY) * 0.56, y, z + Math.cos(rotY) * 0.56);
     mesh.rotation.y = rotY;
     mesh.userData.sign = true;
     this.group.add(mesh);

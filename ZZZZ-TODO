@@ -45,6 +45,14 @@
 #   En cours : système d'atouts (perks de base).
 #   Le reste : à faire.
 #
+# REFONTE ENVIRONNEMENT (demande utilisateur hors 50 points, validée)
+#   229 modèles Quaternius convertis en GLB (assets/models/env/) : Ultimate
+#   Buildings Pack (façades tuilées sur tous les bâtiments des 4 cartes + 4
+#   arènes, découpe géométrique des portes et fenêtres), Buildings Pack, Farm
+#   Buildings (props fermiers), Cars Pack, Public Transport, Ultimate Nature
+#   (56 modèles), Ultimate House Interior (48 meubles), props neutres.
+#   Anciens assets toon/Kenney redirigés et plus chargés.
+#
 # Légende : [x] validé, [~] en cours / à valider, [ ] pas encore revu.
 # ============================================================
 
@@ -150,3 +158,5 @@
 [ ] - 40 Bots en BR au lieu de 30
 [ ] - quand ils sont en prachutes, les bots s'éparpillent plus, il doivent s'orienter pendant le vol et parfois se remettre en chute libre et relancer le parachute. Aucun ne meurt lors du saut en parachute par contre
 [ ] - faire de vraies image pour les cartes de visite
+[ ] - Améliorer le HUD dans le style warzone
+[ ] - Faire si possible sans perdre de performance des plus grandes maps

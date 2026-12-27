@@ -131,6 +131,7 @@ export class TacticalMap {
     }
     this._addMissingSpawnZones();
     this._buildBuyStations();
+    this._addEnvDecorPass?.();
     this._bakeStatic();
     this._buildNavGraph();
     this.rebuildColliderGrid();

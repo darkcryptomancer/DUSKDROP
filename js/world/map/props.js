@@ -124,8 +124,9 @@ TacticalMap.prototype._addProp = function (key, x, z, opts = {}) {
   };
 
 TacticalMap.prototype._addModelCar = function (key, x, z, alongX = false, baseY = 0) {
+    const isBus = key === 'car_truck';
     return this._addProp(key, x, z, {
-      baseY, rotY: alongX ? Math.PI / 2 : 0, targetH: 1.55, tag: 'car', surface: 'metal',
+      baseY, rotY: alongX ? Math.PI / 2 : 0, targetH: isBus ? 2.55 : 1.55, tag: 'car', surface: 'metal',
     });
   };
 
@@ -219,6 +220,16 @@ TacticalMap.prototype._addMark = function (x, z, w, d, matKey = 'markWhite') {
   };
 
 TacticalMap.prototype._addCar = function (x, z, alongX, paintKey = 'carRed') {
+    // Véhicules Quaternius (Cars Pack) selon la teinte demandée
+    const envCar = {
+      carRed: 'env_car_sports_car', carBlue: 'env_car_normal_car1', carWhite: 'env_car_normal_car2',
+      carGrey: 'env_car_suv', carRust: 'env_car_sports_car2', carGreen: 'env_car_normal_car1',
+    }[paintKey] || 'env_car_normal_car1';
+    if (this.models?.[envCar]) {
+      return this._addProp(envCar, x, z, {
+        rotY: alongX ? Math.PI / 2 : 0, targetH: 1.55, tag: 'car', surface: 'metal',
+      });
+    }
     const L = 4.2;
     const W = 1.9;
     const opts = { tag: 'car', radar: false };
