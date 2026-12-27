@@ -378,13 +378,23 @@ TacticalMap.prototype.rampHeightAt = function (x, z) {
     return best;
   };
 
-  // Résolution collision cylindre vs AABB + rampes (mouvement fluide + saut sur caisses)
+  // Résolution collision cylindre vs AABB + rampes (mouvement fluide + saut sur caisses).
+  // Retourne aussi la normale de poussée horizontale (hit/hitNX/hitNZ) pour que
+  // les bots puissent glisser le long des obstacles sans trembler.
 TacticalMap.prototype.resolvePosition = function (pos, radius, height, velocityY) {
     let onGround = false;
     let groundY = 0;
+    let pushX = 0;
+    let pushZ = 0;
 
-    pos.x = Math.max(this.bounds.minX + radius, Math.min(this.bounds.maxX - radius, pos.x));
-    pos.z = Math.max(this.bounds.minZ + radius, Math.min(this.bounds.maxZ - radius, pos.z));
+    const minX = this.bounds.minX + radius;
+    const maxX = this.bounds.maxX - radius;
+    const minZ = this.bounds.minZ + radius;
+    const maxZ = this.bounds.maxZ - radius;
+    if (pos.x < minX) { pushX += minX - pos.x; pos.x = minX; }
+    else if (pos.x > maxX) { pushX += maxX - pos.x; pos.x = maxX; }
+    if (pos.z < minZ) { pushZ += minZ - pos.z; pos.z = minZ; }
+    else if (pos.z > maxZ) { pushZ += maxZ - pos.z; pos.z = maxZ; }
 
     const rampY = this.rampHeightAt(pos.x, pos.z);
     const cands = this._collectCandidates(
@@ -418,18 +428,26 @@ TacticalMap.prototype.resolvePosition = function (pos, radius, height, velocityY
       const dist = Math.sqrt(distSq);
       if (dist > 0.0001) {
         const push = radius - dist;
-        pos.x += (dx / dist) * push;
-        pos.z += (dz / dist) * push;
+        const px = (dx / dist) * push;
+        const pz = (dz / dist) * push;
+        pos.x += px;
+        pos.z += pz;
+        pushX += px;
+        pushZ += pz;
       } else {
         const left = pos.x - c.minX;
         const right = c.maxX - pos.x;
         const front = pos.z - c.minZ;
         const back = c.maxZ - pos.z;
         const m = Math.min(left, right, front, back);
+        const ox = pos.x;
+        const oz = pos.z;
         if (m === left) pos.x = c.minX - radius;
         else if (m === right) pos.x = c.maxX + radius;
         else if (m === front) pos.z = c.minZ - radius;
         else pos.z = c.maxZ + radius;
+        pushX += pos.x - ox;
+        pushZ += pos.z - oz;
       }
     }
 
@@ -448,7 +466,14 @@ TacticalMap.prototype.resolvePosition = function (pos, radius, height, velocityY
       onGround = true;
     }
 
-    return { onGround, groundY };
+    const pushLen = Math.hypot(pushX, pushZ);
+    return {
+      onGround,
+      groundY,
+      hit: pushLen > 1e-6,
+      hitNX: pushLen > 1e-6 ? pushX / pushLen : 0,
+      hitNZ: pushLen > 1e-6 ? pushZ / pushLen : 0,
+    };
   };
 
   // Test de ligne de vue rapide (segment vs AABB) pour les bots
@@ -498,6 +523,17 @@ TacticalMap.prototype.hasLineOfSight = function (from, to) {
       if (tmin > 0.02 && tmin < 0.98) return false;
     }
     return true;
+  };
+
+  // Teste si un point (x, y, z) est à l'intérieur d'un collider (AABB) —
+  // utilisé par les bots pour repérer le bout d'un mur / une ouverture.
+TacticalMap.prototype.pointBlocked = function (x, y, z) {
+    const cands = this._collectCandidates(x - 0.05, x + 0.05, z - 0.05, z + 0.05, []);
+    for (const c of cands) {
+      if (y < c.minY || y > c.maxY) continue;
+      if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) return true;
+    }
+    return false;
   };
 
   // Distance du premier obstacle solide le long d'un rayon (pour les tirs bots)

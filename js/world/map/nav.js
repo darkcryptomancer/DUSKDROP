@@ -240,9 +240,72 @@ TacticalMap.prototype.getNearestNavNode = function (pos) {
     return best;
   };
 
+// Vérifie qu'un bot peut marcher en ligne droite jusqu'à (tx, tz) sans
+// rencontrer d'obstacle plein (murs, caisses, véhicules…). Le segment est
+// testé contre les AABB élargies du rayon du bot, sur la tranche du corps.
+TacticalMap.prototype.isWalkClear = function (fromPos, tx, tz, radius = 0.42, feetClearance = 0.35) {
+    const dx = tx - fromPos.x;
+    const dz = tz - fromPos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.05) return true;
+    const y0 = fromPos.y || 0;
+    const feet = y0 + feetClearance;
+    const head = y0 + 1.65;
+    const r = Math.max(0.05, radius - 0.05); // tolérance : un bot collé à un mur reste valide
+    const cands = this._segmentCandidates(fromPos.x, fromPos.z, tx, tz);
+    for (const c of cands) {
+      if (c.maxY <= feet || c.minY >= head) continue; // sol, plafond ou obstacle bas hors gabarit
+      const minX = c.minX - r;
+      const maxX = c.maxX + r;
+      const minZ = c.minZ - r;
+      const maxZ = c.maxZ + r;
+      let tmin = 0;
+      let tmax = 1;
+      if (Math.abs(dx) < 1e-6) {
+        if (fromPos.x < minX || fromPos.x > maxX) continue;
+      } else {
+        let t1 = (minX - fromPos.x) / dx;
+        let t2 = (maxX - fromPos.x) / dx;
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        tmin = Math.max(tmin, t1);
+        tmax = Math.min(tmax, t2);
+        if (tmin > tmax) continue;
+      }
+      if (Math.abs(dz) < 1e-6) {
+        if (fromPos.z < minZ || fromPos.z > maxZ) continue;
+      } else {
+        let t1 = (minZ - fromPos.z) / dz;
+        let t2 = (maxZ - fromPos.z) / dz;
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        tmin = Math.max(tmin, t1);
+        tmax = Math.min(tmax, t2);
+        if (tmin > tmax) continue;
+      }
+      return false;
+    }
+    return true;
+  };
+
 TacticalMap.prototype.findPath = function (fromPos, targetNodeId) {
-    const startId = this.getNearestNavNode(fromPos);
-    if (!startId || !this.navMap.has(targetNodeId)) return [];
+    if (!this.navMap.has(targetNodeId)) return [];
+    // Nœud de départ : le plus proche peut se trouver de l'autre côté d'un
+    // mur (le bot fonçait alors droit dans l'obstacle). On prend le nœud le
+    // plus proche réellement accessible à pied en ligne droite.
+    let startId = this.getNearestNavNode(fromPos);
+    if (!startId) return [];
+    const startNode = this.navMap.get(startId);
+    if (!this.isWalkClear(fromPos, startNode.x, startNode.z, 0.42)) {
+      const ranked = this.navNodes
+        .map((n) => ({ id: n.id, d2: (n.x - fromPos.x) ** 2 + (n.z - fromPos.z) ** 2 }))
+        .sort((a, b) => a.d2 - b.d2);
+      for (const cand of ranked) {
+        const n = this.navMap.get(cand.id);
+        if (n && this.isWalkClear(fromPos, n.x, n.z, 0.42)) {
+          startId = cand.id;
+          break;
+        }
+      }
+    }
     if (startId === targetNodeId) {
       const n = this.navMap.get(targetNodeId);
       return [new THREE.Vector3(n.x, 0, n.z)];

@@ -335,6 +335,8 @@ BotAgent.prototype.update = function (dt, ctx) {
     // 3. Mouvement tactique
     let moveX = 0;
     let moveZ = 0;
+    const frameStartX = this.pos.x;
+    const frameStartZ = this.pos.z;
 
     if (!busyWithBomb) {
       const rushingToRevive = ctx.mode === 'duo' && this.squadId != null &&
@@ -689,7 +691,7 @@ BotAgent.prototype.update = function (dt, ctx) {
           const dx = wp.x - this.pos.x;
           const dz = wp.z - this.pos.z;
           const dist = Math.hypot(dx, dz);
-          if (dist < 1.8) {
+          if (dist < 0.8) {
             this.path.shift();
             // Arrivé à destination : pause d'observation avant de repartir
             if (!this.path.length && this.holdTimer <= 0) {
@@ -706,56 +708,176 @@ BotAgent.prototype.update = function (dt, ctx) {
       }
 
       // Anti-blocage : sauter par-dessus un muret bas, sinon glisser le long de
-      // l'obstacle dans une direction tenue (fini le tremblement devant un mur).
+      // l'obstacle (côté tenu) tant que le passage n'est pas réellement libéré.
       const movedDist = Math.hypot(this.pos.x - this.lastLastPos.x, this.pos.z - this.lastLastPos.z);
-      const moving = Math.hypot(moveX, moveZ) > 0.05;
+      const wantLen = Math.hypot(moveX, moveZ);
+      const movedSpeed = movedDist / Math.max(dt, 1e-4);
+      const expectedSpeed = this.speed * Math.max(0.12, Math.min(1, wantLen)) * (this.blindTimer > 0 ? 0.55 : 1);
+      const blockedNow = wantLen > 0.25 && movedSpeed < expectedSpeed * 0.22;
+      const fx = wantLen > 0.05 ? moveX / wantLen : 0;
+      const fz = wantLen > 0.05 ? moveZ / wantLen : 0;
+      const hitWall = !!(this._wallHit && (this._wallNX || this._wallNZ));
+      const pushingWall = hitWall && wantLen > 0.25 && fx * this._wallNX + fz * this._wallNZ < -0.06;
+      const WALL_SLIDE_GRACE = 0.14;
       this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
+      this.wallMemoryTimer = Math.max(0, (this.wallMemoryTimer || 0) - dt);
+
+      let gliding = false;
+      let gx = 0;
+      let gz = 0;
 
       if (this.avoidTimer > 0) {
-        this.avoidTimer -= dt;
-        // Contournement : direction perpendiculaire mémorisée + légère avancée
-        moveX = this.avoidDirX * 0.92 + moveX * 0.25;
-        moveZ = this.avoidDirZ * 0.92 + moveZ * 0.25;
-      } else if (moving && movedDist < 0.018) {
-        this.stuckTimer += dt;
+        // Glissement en cours : contact mural retrouvé → on prolonge et on
+        // épouse la nouvelle face (angle de mur, coin) en gardant le sens de
+        // marche ; plus de contact pendant la grâce → l'obstacle est passé.
+        if (hitWall) {
+          if (this.wallNX * this._wallNX + this.wallNZ * this._wallNZ < 0.88) {
+            const oldTx = -this.wallNZ * this.wallSide;
+            const oldTz = this.wallNX * this.wallSide;
+            const newTx = -this._wallNZ;
+            const newTz = this._wallNX;
+            if (oldTx * newTx + oldTz * newTz < 0) this.wallSide = -this.wallSide;
+            this.wallNX = this._wallNX;
+            this.wallNZ = this._wallNZ;
+          }
+          this.avoidTimer = WALL_SLIDE_GRACE;
+          this.wallMemoryTimer = 0.9;
+        } else {
+          this.avoidTimer -= dt;
+        }
+        const pushDot = fx * this.wallNX + fz * this.wallNZ;
+        if (wantLen <= 0.25 || (this.enemyTarget && pushDot > 0.12)) {
+          this.avoidTimer = 0; // cap libéré : reprise de la marche normale
+        } else {
+          if (this.avoidTimer <= 0) {
+            // Plus de contact depuis la grâce : on ne reprend le cap que si la
+            // suite du trajet est réellement praticable ; sinon on finit de
+            // longer le mur / d'arrondir le coin (évite de re-foncer dedans).
+            this.avoidTimer = this._glideExitClear(fx, fz) ? 0 : 0.1;
+          }
+          if (this.avoidTimer > 0) {
+            const tx = -this.wallNZ * this.wallSide;
+            const tz = this.wallNX * this.wallSide;
+            // Contact : légère pression vers la face pour rester plaqué.
+            // Sans contact (bout de mur / coin convexe) : on recourbe franchement
+            // vers l'obstacle pour épouser le contour au lieu de filer tout droit.
+            const inward = hitWall ? 0.05 : 0.6;
+            gx = tx - this.wallNX * inward;
+            gz = tz - this.wallNZ * inward;
+            const gl = Math.hypot(gx, gz) || 1;
+            gx /= gl;
+            gz /= gl;
+            this.avoidDirX = tx;
+            this.avoidDirZ = tz;
+            gliding = true;
+          }
+        }
+      }
 
-        // Obstacle bas devant (bloque aux jambes mais pas au torse) : on saute par-dessus
-        if (this.stuckTimer > 0.12 && this.onGround && this.jumpCooldown <= 0) {
-          const len = Math.hypot(moveX, moveZ) || 1;
-          const dir = { x: moveX / len, y: 0, z: moveZ / len };
-          const lowHit = this.map.raycastColliders({ x: this.pos.x, y: this.pos.y + 0.35, z: this.pos.z }, dir, 1.0) < 1.0;
-          const highHit = this.map.raycastColliders({ x: this.pos.x, y: this.pos.y + 1.5, z: this.pos.z }, dir, 1.0) < 1.0;
+      const memSameWall = hitWall && this.wallMemoryTimer > 0 &&
+        this.wallNX * this._wallNX + this.wallNZ * this._wallNZ > 0.6;
+
+      if (!gliding && this.avoidTimer <= 0 && this.onGround && wantLen > 0.25 && (pushingWall || blockedNow)) {
+        // Obstacle devant : laisse une fraction de seconde pour sauter un
+        // muret bas, sinon démarre le contournement le long de la face.
+        this.stuckTimer += dt;
+        // Recontact du même mur juste après l'avoir quitté (angle) : on
+        // enchaîne le contournement sans à-coup ni changement de côté.
+        if (memSameWall && this.stuckTimer < 0.2) this.stuckTimer = 0.2;
+        let hopped = false;
+        if (this.jumpCooldown <= 0 && this.stuckTimer > 0.08) {
+          const lowHit = this.map.raycastColliders({ x: this.pos.x, y: this.pos.y + 0.35, z: this.pos.z }, { x: fx, y: 0, z: fz }, 1.0) < 1.0;
+          const highHit = lowHit && this.map.raycastColliders({ x: this.pos.x, y: this.pos.y + 1.5, z: this.pos.z }, { x: fx, y: 0, z: fz }, 0.95) < 0.95;
           if (lowHit && !highHit) {
             this.velY = GAME_CONFIG.jumpVelocity;
             this.onGround = false;
             this.jumpCooldown = 1.1;
             this.stuckTimer = 0;
+            hopped = true;
           }
         }
-
-        if (this.stuckTimer > 0.32) {
+        if (!hopped && this.stuckTimer > 0.1) {
           this.stuckTimer = 0;
-          this.avoidTimer = 1.15;
-          // Choisit le côté le plus dégagé (raycast à ±65° autour de la direction voulue)
-          const len = Math.hypot(moveX, moveZ) || 1;
-          const fx = moveX / len;
-          const fz = moveZ / len;
-          const probe = (sx, sz) => this.map.raycastColliders(
-            { x: this.pos.x, y: this.pos.y + 0.9, z: this.pos.z }, { x: sx, y: 0, z: sz }, 2.6
-          );
-          const lx = -fz, lz = fx; // gauche
-          const freeL = probe(lx * 0.85 + fx * 0.5, lz * 0.85 + fz * 0.5);
-          const freeR = probe(-lx * 0.85 + fx * 0.5, -lz * 0.85 + fz * 0.5);
-          let side = freeR >= freeL ? -1 : 1;
-          if (Math.abs(freeR - freeL) < 0.25) side = this.strafeDir;
-          this.strafeDir = side;
-          this.avoidDirX = lx * side;
-          this.avoidDirZ = lz * side;
+          let nx = hitWall ? this._wallNX : -fx;
+          let nz = hitWall ? this._wallNZ : -fz;
+          const nl = Math.hypot(nx, nz) || 1;
+          nx /= nl;
+          nz /= nl;
+          const tx = -nz;
+          const tz = nx; // tangente côté +1
+          const along = fx * tx + fz * tz;
+          let side;
+          if (memSameWall) {
+            side = this.wallSide || 1;
+          } else if (Math.abs(along) > 0.2) {
+            // Approche oblique : on continue dans le sens naturel du cap
+            side = along > 0 ? 1 : -1;
+          } else {
+            // Face à face : côté le plus court pour trouver le bout du mur
+            // (ou une ouverture), sinon le plus dégagé, sinon le côté tenu.
+            const probe = (sx, sz) => this.map.raycastColliders(
+              { x: this.pos.x, y: this.pos.y + 0.9, z: this.pos.z }, { x: sx, y: 0, z: sz }, 2.6
+            );
+            const freePlus = probe(tx * 0.85 + fx * 0.5, tz * 0.85 + fz * 0.5);
+            const freeMinus = probe(-tx * 0.85 + fx * 0.5, -tz * 0.85 + fz * 0.5);
+            const sampleY = this.pos.y + 0.9;
+            const wallEnd = (sx, sz) => {
+              for (let d = 0.8; d <= 8; d += 0.8) {
+                if (!this.map.pointBlocked(this.pos.x + sx * d - nx * 0.55, sampleY, this.pos.z + sz * d - nz * 0.55)) return d;
+              }
+              return 8;
+            };
+            const endPlus = wallEnd(tx, tz);
+            const endMinus = wallEnd(-tx, -tz);
+            if (endPlus < endMinus - 0.4) side = 1;
+            else if (endMinus < endPlus - 0.4) side = -1;
+            else if (Math.abs(freePlus - freeMinus) > 0.3) side = freePlus > freeMinus ? 1 : -1;
+            else side = this.wallSide || this.strafeDir || 1;
+          }
+          this.wallNX = nx;
+          this.wallNZ = nz;
+          this.wallSide = side;
+          this.avoidDirX = tx * side;
+          this.avoidDirZ = tz * side;
+          this.avoidTimer = WALL_SLIDE_GRACE;
+          this.wallMemoryTimer = 0.9;
+          gx = tx * side - nx * 0.05;
+          gz = tz * side - nz * 0.05;
+          const gl = Math.hypot(gx, gz) || 1;
+          gx /= gl;
+          gz /= gl;
+          gliding = true;
         }
-      } else {
-        this.stuckTimer = Math.max(0, this.stuckTimer - dt * 2);
+      } else if (!gliding) {
+        this.stuckTimer = Math.max(0, this.stuckTimer - dt * 3);
+      }
+
+      if (gliding) {
+        const scale = Math.min(1, wantLen);
+        moveX = gx * scale;
+        moveZ = gz * scale;
+        if (!this.enemyTarget) {
+          this.yaw = this._lerpAngle(this.yaw, Math.atan2(gx, gz), Math.min(1, dt * 9));
+        }
       }
       this.lastLastPos.copy(this.pos);
+
+      // Anti-blocage lourd : toujours bloqué après plus d'une seconde de
+      // contournement → on inverse le sens et on recalcule le chemin.
+      if (blockedNow) this.longStuck = (this.longStuck || 0) + dt;
+      else this.longStuck = Math.max(0, (this.longStuck || 0) - dt * 2.5);
+      if (this.longStuck > 1.4) {
+        this.longStuck = 0;
+        this.avoidTimer = 0;
+        this.stuckTimer = 0;
+        this.wallSide = -(this.wallSide || this.strafeDir || 1);
+        if (!this.enemyTarget) {
+          // Navigation : oublie le chemin courant pour repartir sur une nouvelle route
+          this.path = [];
+          this.targetNodeId = null;
+          this.coverPath = null;
+        }
+      }
 
       // Glissade (slide) : déclenchée sous le feu ou en course, comme le joueur
       if (this.slideTimer > 0) {
@@ -804,28 +926,14 @@ BotAgent.prototype.update = function (dt, ctx) {
           this.stepTimer -= dt;
           if (this.stepTimer <= 0) {
             this.stepTimer = this.tacSprintActive ? 0.3 : 0.42;
-            if (this.onGround) ctx.playBotFootstep(this);
+            // Pas de bruit de pas si le bot pousse contre un mur sans avancer
+            if (this.onGround && movedSpeed > 0.35) ctx.playBotFootstep(this);
           }
         } else {
           this.walkPhase = 0;
         }
       }
 
-      // Anti-blocage lourd : toujours bloqué après plusieurs contournements → nouveau chemin
-      if (this.pos.distanceTo(this.lastPos) < 0.012 && moving && this.avoidTimer <= 0) {
-        this.longStuck = (this.longStuck || 0) + dt;
-        if (this.longStuck > 2.2) {
-          this.longStuck = 0;
-          this.targetNodeId = this._chooseObjectiveNode(ctx);
-          this.path = this.map.findPath(this.pos, this.targetNodeId);
-          this.avoidTimer = 0.8;
-          this.avoidDirX = Math.cos(this.yaw + Math.PI / 2) * this.strafeDir;
-          this.avoidDirZ = -Math.sin(this.yaw + Math.PI / 2) * this.strafeDir;
-        }
-      } else {
-        this.longStuck = Math.max(0, (this.longStuck || 0) - dt * 2);
-      }
-      this.lastPos.copy(this.pos);
     } else {
       // Immobile pendant la pose / le désamorçage : pas d'animation de course
       this.walkPhase = 0;
@@ -839,12 +947,30 @@ BotAgent.prototype.update = function (dt, ctx) {
     const fall = Math.abs(this.velY) * dt;
     const steps = Math.max(1, Math.min(8, Math.ceil(fall / 0.45)));
     const sdt = dt / steps;
+    let wallHit = false;
+    let wallNX = 0;
+    let wallNZ = 0;
     for (let s = 0; s < steps; s++) {
       this.pos.y += this.velY * sdt;
       const col = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+      if (col.hit) {
+        wallHit = true;
+        wallNX += col.hitNX;
+        wallNZ += col.hitNZ;
+      }
       this.onGround = col.onGround;
       if (col.onGround) { this.velY = 0; break; }
     }
+    this._wallHit = wallHit;
+    const wallLen = Math.hypot(wallNX, wallNZ);
+    if (wallHit && wallLen > 1e-6) {
+      this._wallNX = wallNX / wallLen;
+      this._wallNZ = wallNZ / wallLen;
+    }
+    // Vitesse réellement parcourue après collisions (évite l'animation de course
+    // sur place quand le bot est plaqué contre un obstacle)
+    const actualSpeed = Math.hypot(this.pos.x - frameStartX, this.pos.z - frameStartZ) / Math.max(dt, 1e-4);
+    if (actualSpeed < 0.06 && this.slideTimer <= 0) this.walkPhase = 0;
     if (this.canopy) {
       const showCanopy = !this.onGround && this.pos.y > 1.0;
       if (showCanopy && !this.canopy.visible && this.velY < 0) ctx.playParachuteOpened?.(this);
@@ -883,6 +1009,38 @@ BotAgent.prototype.update = function (dt, ctx) {
       this.allyMarker.visible = this.alive && !this.downed;
       this.allyMarker.position.y = 2.75 + Math.sin(performance.now() * 0.004) * 0.08;
     }
+  };
+
+// Le bot peut-il quitter le contournement d'obstacle ? Vrai si le trajet
+// reprend vers la cible sans obstacle plein devant ; les petits obstacles
+// sautables sont ignorés (ils seront sautés au contact).
+BotAgent.prototype._glideExitClear = function (fx, fz) {
+    const RADIUS = 0.42;
+    const HOP_CLEARANCE = 1.35;
+    if (this.enemyTarget) {
+      return this.map.isWalkClear(this.pos, this.pos.x + fx * 2.2, this.pos.z + fz * 2.2, RADIUS, HOP_CLEARANCE);
+    }
+    let tx = null;
+    let tz = null;
+    if (this.path.length > 0) {
+      tx = this.path[0].x;
+      tz = this.path[0].z;
+    } else if (this.coverPath && this.coverPath.length) {
+      tx = this.coverPath[0].x;
+      tz = this.coverPath[0].z;
+    } else if (this.coverPos) {
+      tx = this.coverPos.x;
+      tz = this.coverPos.z;
+    } else if (this.chaseTimer > 0 && this.lastKnownEnemyPos) {
+      tx = this.lastKnownEnemyPos.x;
+      tz = this.lastKnownEnemyPos.z;
+    }
+    if (tx === null) {
+      // Suivi / repli direct sans waypoint : contrôle court devant soi.
+      tx = this.pos.x + fx * 3.0;
+      tz = this.pos.z + fz * 3.0;
+    }
+    return this.map.isWalkClear(this.pos, tx, tz, RADIUS, HOP_CLEARANCE);
   };
 
 // Cherche un point de couverture proche : un endroit accessible d'où la ligne
@@ -945,14 +1103,14 @@ BotAgent.prototype._coverMoveDir = function () {
       let dx = wp.x - this.pos.x;
       let dz = wp.z - this.pos.z;
       let d = Math.hypot(dx, dz);
-      while (d < 1.1 && this.coverPath.length > 1) {
+      while (d < 0.8 && this.coverPath.length > 1) {
         this.coverPath.shift();
         wp = this.coverPath[0];
         dx = wp.x - this.pos.x;
         dz = wp.z - this.pos.z;
         d = Math.hypot(dx, dz);
       }
-      if (this.coverPath.length === 1 && d < 0.9) {
+      if (this.coverPath.length === 1 && d < 0.75) {
         this.coverPath = null;
       } else if (d > 0.05) {
         return { x: dx / d, z: dz / d };
