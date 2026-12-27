@@ -46,6 +46,17 @@ Source : **Poly Haven** — https://polyhaven.com/textures
 - `assets/textures/crate_wood.jpg` + `_normal.jpg` — *Wooden Planks* (`wooden_planks`)
 - `assets/textures/door_metal.jpg` + `_normal.jpg` — *Rusty Corrugated Iron* (`rusty_corrugated_iron`)
 - `assets/textures/metal_plate.jpg` — *Metal Plate 02* (`metal_plate_02`)
+- `assets/textures/weapon_skin_sand.webp` — *Coast Sand 01* (`coast_sand_01`), texture réelle convertie en WebP 512×512 pour le skin d'arme « Sable »
+- `assets/textures/weapon_skin_forest.webp` — *Forest Leaves 02* (`forest_leaves_02`), texture réelle convertie en WebP 512×512 pour le skin d'arme « Forêt »
+- `assets/textures/weapon_skin_jungle.webp` — texture camouflage boisé fournie par l'utilisateur pour le skin d'arme « Camouflage jungle »
+- `assets/textures/weapon_skin_snow.webp` — texture camouflage neige fournie par l'utilisateur pour le skin d'arme « Camouflage neige »
+- `assets/textures/weapon_skin_manga.webp` — texture planches manga fournie par l'utilisateur pour le skin d'arme « Manga »
+- `assets/textures/weapon_skin_cyberpunk.webp` — texture néon cyberpunk fournie par l'utilisateur pour le skin d'arme « Cyberpunk »
+- `assets/textures/weapon_skin_sakura.webp` — texture cerisiers/pagode fournie par l'utilisateur pour le skin d'arme « Sakura »
+- `assets/textures/weapon_gold_skin.webp` — texture or brossé fournie par l'utilisateur pour le skin d'arme « Or brossé »
+- `assets/textures/weapon_skin_diamond.webp` — texture diamant étincelant fournie par l'utilisateur pour le skin d'arme « Diamant étincelant »
+- `assets/textures/weapon_skin_elite_commando.webp` — texture élite carbone/or fournie par l'utilisateur pour le skin d'arme « Élite Commando » (déblocage tryhard : niveau 10, 150 éliminations, 40 tirs à la tête, 5 victoires)
+- `assets/textures/weapon_skin_elite_sniper.webp` — texture élite marbre/or fournie par l'utilisateur pour le skin d'arme « Élite Sniper » (déblocage tryhard : niveau 12, 200 éliminations, 80 tirs à la tête, 6 victoires) (les skins Carbone/Camouflage boisé/Néon tactique/Arc-en-ciel animé sont générés par canvas dans `js/entities/weapons/weapon-skins.js`)
 
 ## Effets Sonores (SFX) — CC BY 4.0
 Source : **vinish.dev — Free Sound Effects** (https://vinish.dev/free-sound-effects) — Licence : **Creative Commons Attribution 4.0 (CC BY 4.0)**

@@ -4,7 +4,6 @@ import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
 import { GAME_CONFIG, WEAPONS, AMMO_TYPES } from '../core/config.js';
 import { GP } from '../core/gamepad.js';
-import { WEAPON_SKINS } from '../core/profile.js';
 
 StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     const p = this.player;
@@ -144,9 +143,11 @@ StrikeArenaGame.prototype._equipWeapon = function (id) {
     if (this.screen === 'playing') $('crosshair').classList.remove('hidden');
     this.viewModel.setWeapon(id);
     this.viewModel.setVisible(true);
-    // Camouflage de la collection pour cette arme
-    const camo = WEAPON_SKINS.find((s) => s.id === (this.profile?.data?.camos?.[id] || 'skin_standard'));
-    this.viewModel.applyWeaponFinish?.(id, camo?.color ?? null);
+    // Skin boutique uniquement si l'arme vient du loadout actif ; les armes
+    // ramassées / le pistolet de début gardent seulement leur camouflage XP.
+    const inLoadout = !!this.player?.loadoutWeaponIds?.has(id);
+    const skin = this.profile?.weaponSkinFor?.(id, { loadout: inLoadout }) ?? null;
+    this.viewModel.applyWeaponSkin?.(id, skin);
     this._updateHUD();
   };
 

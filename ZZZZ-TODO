@@ -3,7 +3,7 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 22 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#   Validés : items 1 à 24 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie ; 11 — sons des armes identiques bots/joueur ; 12 — IA
 #     couverture/fuite + repli dans les bâtiments ; 13 — bots largués avec le
@@ -29,15 +29,69 @@
 #     spinner mobile + passage de niveau joueur/arme, carte d'arme, déblocages
 #     précis armes/composants/camouflages/atouts/passe/défis), scène de victoire
 #     Top 1 solo et Duo avec joueur(s) célébrant, son de victoire
-#     Joyful_crowd_cheering.ogg).
-#   En cours : item 23 — Réticules différents achetables comme composants
-#     (6 styles : standard, point rouge, croix fine, cercle tactique, chevron,
-#     holographique) : achat en crédits dans la boutique (réticule global) et
-#     dans l'armurerie comme composant de visée par arme (profil.reticles,
-#     weaponReticle/setWeaponReticle), application au HUD et à la lunette des
-#     snipers avec formes dynamiques selon la dispersion — en attente de
-#     validation utilisateur avant commit/push.
-#   Prochain : item 24 — Skin d'armes à acheter dans la boutique (voir notes utilisateur).
+#     Joyful_crowd_cheering.ogg) ; 23 — réticules différents achetables comme
+#     composants (6 styles : standard, point rouge, croix fine, cercle
+#     tactique, chevron, holographique) : achat en crédits dans la boutique
+#     (réticule global) et dans l'armurerie comme composant de visée par arme
+#     (profil.reticles, weaponReticle/setWeaponReticle), application au HUD et
+#     à la lunette des snipers avec formes dynamiques selon la dispersion.
+#   24 — Skins d'armes achetables dans la boutique :
+#     15 skins (Carbone, Camouflage boisé, Sable, Forêt, Camouflage jungle,
+#     Camouflage neige, Manga, Cyberpunk, Sakura, Or brossé, Diamant
+#     étincelant, Élite Commando, Élite Sniper, Néon tactique, Arc-en-ciel
+#     animé), achat en
+#     crédits + équipement global (filtre SKINS D'ARME). Le skin boutique ne s'applique qu'aux armes
+#     du loadout actif (primaire/secondaire suivies par player.loadoutWeaponIds
+#     dans _applyLoadoutToPlayer, remises à zéro au largage BR, au ramassage
+#     d'arme au sol et à l'achat en partie) ; jamais au pistolet de départ, au
+#     butin ni aux armes achetées (ceux-ci gardent seulement leur camouflage
+#     XP propre). Les skins repeignent les pièces métalliques (Metal/DarkMetal/
+#     LightMetal/LightMetal2/Grey/MainLight) ET les chargeurs (composants
+#     connexes détectés et découpés dans un mesh dédié : chargeurs courbes
+#     AK/Tavor, boîtes de précision, chargeurs/embases M16, embouts PM) ; le
+#     bois, le plastique (crosses, poignées, garde-mains), le verre, les mains
+#     et les accessoires restent inchangés, via
+#     js/entities/weapons/weapon-skins.js ; UV box mapping par face (axe
+#     dominant, échelle uniforme 0,8) pour éviter l'effet étiré ; textures
+#     réelles/illustrées pour sable, forêt, jungle, neige, manga, cyberpunk,
+#     sakura, or, diamant, Élite Commando, Élite Sniper ; carbone, camouflage et
+#     néon/arc-en-ciel procéduraux animés ; descriptions boutique sans noms de
+#     fichiers ni mentions de crédits ; aperçus 3D
+#     boutique, armurerie et écran de fin. Les deux skins Élite sont
+#     « tryhard » : déblocage par prérequis (niveau joueur + statistiques
+#     kills/tirs à la tête/victoires suivis en direct : Élite Commando niv. 10,
+#     150 élim., 40 têtes, 5 victoires, 6000 cr ; Élite Sniper niv. 12, 200
+#     élim., 80 têtes, 6 victoires, 7500 cr) via
+#     profile.shopItemRequirementState/shopItemUnlocked et bouton VERROUILLÉ
+#     tant que les prérequis ne sont pas remplis. Personnalisation par arme :
+#     profil.weaponSkins ({ armeId: skinId | 'none' }) + setWeaponShopSkin /
+#     getWeaponShopSkin / clearWeaponShopSkin / resetWeaponSkinCustomization ;
+#     le skin équipé en boutique sert de skin par défaut aux armes du loadout
+#     (équiper en boutique conserve les choix individuels), les skins achetés
+#     sont sélectionnables arme par arme dans la collection (boutons « Par
+#     défaut » et « Aucun skin »), permettant deux skins différents par arme
+#     (ex. AK-47 et pistolet). Collection (armurerie)
+#     refaite façon Warzone : filtres par catégorie (fusils, PM, pistolets,
+#     revolvers, pompes, snipers, mêlée) + liste compacte, fiche d'arme avec
+#     aperçu 3D, stats, niveau d'arme et bouton d'équipement loadout, puis
+#     onglets SKINS & CAMOS (skins achetés avec vignettes + camouflages XP),
+#     ACCESSOIRES et RÉTICULE + bouton stand de tir. Loadout refait dans le
+#     même esprit : liste des 5 loadouts à gauche, fiches d'emplacements à
+#     droite (arme principale/secondaire avec aperçu 3D et skin actif,
+#     létal, tactique, plaques, perk) et sélecteur visuel en grille au clic
+#     (plus de <select>) ; les fusils snipers sont autorisés en arme
+#     secondaire (profile.canEquipLoadoutRole : slot 2 ou sniper slot 1,
+#     section dédiée dans le choix secondaire, deux boutons d'équipement
+#     principale/secondaire dans la collection pour les snipers). Fiche boutique : clic sur un
+#     article (ou bouton DÉTAILS) -> page de présentation (art, rareté, prix,
+#     état, faits, prérequis, achat/équipement) et aperçu 3D interactif pour
+#     les skins d'arme (glisser = pivoter, molette = zoomer, double-clic =
+#     réinitialiser, puces pour changer d'arme AK-47/M4A1/AWP/MP5/USP ; B
+#     manette / Échap referment). Notes utilisateur liées (couleurs partielles
+#     + textures réelles/animées) traitées dans le même lot — validé et commité.
+#   Prochain : item 25 — Achat de boost (2X xp, seconde vie).
+#   Nouvelle demande : au largage de loadout en jeu, laisser le joueur choisir
+#   son loadout comme dans Warzone.
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
 #   Validé : loadout façon Warzone ; avion de transport military-cargo-plane.glb ;
@@ -78,8 +132,8 @@
 [x] - 4x4 avec minimap (match à mort, capture de drapeau, antiterroriste)
 [x] - Tous les fichiers audios en ogg et supprimer les fichiers wav inutiles (à la corbeille pas supprimer complètement on ne sait jamais)
 [x] - Ecran de fin de mission dynamique comme warzone avec expérience, argent gagné, arme, composant débloqués, stats etc et après top un si il y a le cas montrer une animation de victoire (regarder les notes utilisateurs en plus)
-[~] - Réticules différents (à acheter en composant)
-[ ] - Skin d'armes à acheter dans la boutique (voir dans les notes en plus de l'utilisateur pour les skins d'arme)
+[x] - Réticules différents (à acheter en composant)
+[x] - Skin d'armes à acheter dans la boutique (voir dans les notes en plus de l'utilisateur pour les skins d'arme)
 [ ] - Achat de boost (2X xp, seconde vie)
 [ ] - En mode duo il faut que le bot coéquipié me suive tout le temps et soit visible
 [ ] - mise en place de glissade même pour les bots
@@ -141,18 +195,18 @@
 [ ] - Le menu hub doit avoir le même design que la première page (dark et orange avec les même police) pour harmoniser le tout
 [ ] - Refaire toutes les animations des bots pour que ce soit plus naturel presque humain
 [ ] - Refonte complète du stand de tir pour ressemble à celui de warzone les cibles doivent avoit la texture target-practice-texture.webp
-[ ] - Les couleurs de skin d'arme ne doivent pas peindre complètement l'arme, seulement quelques composants
+[x] - Les couleurs de skin d'arme ne doivent pas peindre complètement l'arme, seulement quelques composants
 [ ] - Un rubrique about et how to play dans le menu
 [ ] - Reconfiguration possible des touches du clavier et des manettes
 [ ] - Animation d'élimination comme dans warzone (enchainement de coup de poignard, tir dans la tête etc)
-[ ] - Textures réelles (à chercher sur le web gratuit et libre de droit ) pour les armes : camo, sable, forêt, arc en ciel. Même des texture animées comme dans warzone
+[x] - Textures réelles (à chercher sur le web gratuit et libre de droit ) pour les armes : camo, sable, forêt, arc en ciel. Même des texture animées comme dans warzone
 [ ] - Mettre la possibilité de jouer en plein écran
 [x] - Implémenter l'avion military-cargo-plane.glb à la place de l'ancien
 [ ] - Le pointer des ennemis proche du joueur, indiquer avec une flèche la direction qu'il prend
 [ ] - Le bot coéquipié dans duo doit être à une distance un peu plus grande que le joueur et doit ramasser armes, tirer sur les ennemis etc
 [ ] - Le bot coéquipié en duo peut me ranimer pareil pour moi
 [ ] - Les images toutes en webp
-[ ] - Composants à acheter (silencieux, lunettes etc)
+[ ] - Composants à acheter dans la boutique (silencieux, lunettes, viseur laser etc)
 [ ] - En mode duo Met en bas à droite les pseudo, la vie et les plaque etc comme dans warzone
 [ ] - Tous les opérateurs sont achetables dans la boutique sauf celui de base
 [ ] - 40 Bots en BR au lieu de 30

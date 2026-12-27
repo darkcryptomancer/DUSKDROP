@@ -415,7 +415,9 @@ StrikeArenaGame.prototype._renderBuyMenu = function () {
       primaries.appendChild(
         makeBtn(w.name, w.price, desc, owned, this.player.money >= w.price, () => {
           this.player.money -= w.price;
+          if (this.player.primaryId) this.player.loadoutWeaponIds?.delete(this.player.primaryId);
           this.player.primaryId = id;
+          this.player.loadoutWeaponIds?.delete(id); // arme achetée en partie = pas le loadout
           this.player.ammo[id] = { mag: w.magSize, res: w.reserveAmmo };
           this._equipWeapon(id);
         })
@@ -431,7 +433,9 @@ StrikeArenaGame.prototype._renderBuyMenu = function () {
       pistols.appendChild(
         makeBtn(w.name, w.price, desc, owned, this.player.money >= w.price, () => {
           this.player.money -= w.price;
+          if (this.player.pistolId) this.player.loadoutWeaponIds?.delete(this.player.pistolId);
           this.player.pistolId = id;
+          this.player.loadoutWeaponIds?.delete(id); // arme achetée en partie = pas le loadout
           this.player.ammo[id] = { mag: w.magSize, res: w.reserveAmmo };
           this._equipWeapon(id);
         })
@@ -691,6 +695,11 @@ StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
     }
 
     if (this.screen === 'menu') {
+      // Fiche boutique ouverte : B referme la fiche (retour à la grille)
+      if (this._shopDetailItem && gp.consumeBufferedPress(GP.B, 220)) {
+        this._closeShopDetail({ restoreFocus: true });
+        return;
+      }
       // LB / RB : changer d'onglet de la caserne
       const tabs = Array.from(document.querySelectorAll('#wz-nav .wz-nav-btn')).map((b) => b.dataset.tab);
       const curTab = Math.max(0, tabs.indexOf(this._lobbyTab || 'play'));

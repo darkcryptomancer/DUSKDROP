@@ -49,6 +49,90 @@ export const WEAPON_SKINS = [
   { id: 'skin_blood', name: 'Sang séché', rarity: 'legendary', price: 1600, color: 0x7a1420, unlockLevel: 11 },
 ];
 
+// Skins d'armes achetables en crédits dans la boutique. Appliqués uniquement
+// sur certains composants de l'arme (crosse, garde-main, poignée, chargeur…).
+export const WEAPON_SHOP_SKINS = [
+  {
+    id: 'wskin_carbon', type: 'skin', name: 'Carbone', rarity: 'common', price: 650,
+    style: 'carbon', color: 0x343a40,
+    desc: 'Tissage carbone sombre et nervuré sur les pièces métalliques et le chargeur de l’arme.',
+  },
+  {
+    id: 'wskin_camo', type: 'skin', name: 'Camouflage boisé', rarity: 'rare', price: 900,
+    style: 'camo', color: 0x5b6245,
+    desc: 'Camouflage boisé vert et brun pour les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_sand', type: 'skin', name: 'Sable', rarity: 'rare', price: 850,
+    style: 'sand', color: 0xc9a86a,
+    desc: 'Finition sable fin et granuleux sur les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_forest', type: 'skin', name: 'Forêt', rarity: 'epic', price: 1200,
+    style: 'forest', color: 0x3f5a45,
+    desc: 'Motif forestier dense, feuillages et sous-bois, sur les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_jungle', type: 'skin', name: 'Camouflage jungle', rarity: 'epic', price: 1150,
+    style: 'jungle', color: 0x4a5a2e,
+    desc: 'Camouflage tropical vert, brun et sable pour les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_snow', type: 'skin', name: 'Camouflage neige', rarity: 'rare', price: 950,
+    style: 'snow', color: 0x9aa6b2,
+    desc: 'Camouflage hivernal noir, gris et blanc sur les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_manga', type: 'skin', name: 'Manga', rarity: 'epic', price: 1300,
+    style: 'manga', color: 0xd94a3a,
+    desc: 'Planches manga noir, blanc et rouge sur les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_cyberpunk', type: 'skin', name: 'Cyberpunk', rarity: 'epic', price: 1400,
+    style: 'cyberpunk', color: 0xff3fa4,
+    desc: 'Néons rose et cyan, cité futuriste et démon stylisé sur les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_sakura', type: 'skin', name: 'Sakura', rarity: 'epic', price: 1350,
+    style: 'sakura', color: 0xf2a6c0,
+    desc: 'Cerisiers en fleurs, montagne enneigée et pagode sous une lune rose sur les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_gold', type: 'skin', name: 'Or brossé', rarity: 'legendary', price: 1900,
+    style: 'gold', color: 0xd9a72c,
+    desc: 'Finition or brossé éclatante sur les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_diamond', type: 'skin', name: 'Diamant étincelant', rarity: 'legendary', price: 2200,
+    style: 'diamond', color: 0xcfe8ff,
+    desc: 'Éclats de diamant scintillants avec reflets lumineux sur les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_elite_commando', type: 'skin', name: 'Élite Commando', rarity: 'legendary', price: 6000,
+    style: 'elite_commando', color: 0xd4af37,
+    unlockLevel: 10,
+    unlockStats: { kills: 150, headshots: 40, wins: 5 },
+    desc: 'Skin d’élite carbone et or orné d’un emblème commando, réservé aux joueurs d’élite.',
+  },
+  {
+    id: 'wskin_elite_sniper', type: 'skin', name: 'Élite Sniper', rarity: 'legendary', price: 7500,
+    style: 'elite_sniper', color: 0xd4af37,
+    unlockLevel: 12,
+    unlockStats: { kills: 200, headshots: 80, wins: 6 },
+    desc: 'Skin d’élite marbre noir et or orné d’un emblème de tireur d’élite, réservé aux meilleurs snipers.',
+  },
+  {
+    id: 'wskin_neon', type: 'skin', name: 'Néon tactique', rarity: 'epic', price: 1400,
+    style: 'neon', animated: true, color: 0x35e0ff,
+    desc: 'Circuits néon cyan et magenta animés, défilants et pulsants sur les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_rainbow', type: 'skin', name: 'Arc-en-ciel animé', rarity: 'legendary', price: 1800,
+    style: 'rainbow', animated: true, color: 0xff6bd6,
+    desc: 'Dégradé arc-en-ciel lumineux et défilant sur les pièces métalliques et le chargeur.',
+  },
+];
+
 // Perks de loadout (façon Warzone), débloqués par le niveau joueur.
 export const PERKS = [
   { id: 'none', name: 'Aucun', desc: 'Aucun bonus.', unlockLevel: 1 },
@@ -173,6 +257,7 @@ export const OPERATOR_ITEMS = CHARACTER_MODEL_VARIANTS.map((variant) => {
 
 export const SHOP_ITEMS = [
   ...WEAPON_FINISHES.filter((f) => f.price > 0).map((f) => ({ ...f, type: 'finish' })),
+  ...WEAPON_SHOP_SKINS,
   ...RETICLES.map((r) => ({ ...r, type: 'reticle' })),
   ...BOOSTS,
   ...MAG_UPGRADES,
@@ -248,6 +333,7 @@ export class PlayerProfile {
       stats: { matches: 0, wins: 0, kills: 0, headshots: 0, deaths: 0, coinsEarned: 0 },
       attachments: {}, // accessoires montés : { armeId: [accessoireId, ...] }
       camos: {}, // camouflage par arme : { armeId: skinId }
+      weaponSkins: {}, // skin boutique choisi par arme en armurerie : { armeId: skinId | 'none' }
       reticles: {}, // réticule acheté comme composant par arme : { armeId: reticleId }
       boosts: { xp2: 0, secondLife: 0 }, // boosts consommables achetés
       loadouts: defaultLoadouts(), // 5 loadouts façon Warzone
@@ -274,6 +360,7 @@ export class PlayerProfile {
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         attachments: { ...base.attachments, ...(parsed.attachments || {}) },
         camos: { ...base.camos, ...(parsed.camos || {}) },
+        weaponSkins: { ...base.weaponSkins, ...(parsed.weaponSkins || {}) },
         reticles: { ...base.reticles, ...(parsed.reticles || {}) },
         weaponXp: { ...base.weaponXp, ...(parsed.weaponXp || {}) },
         boosts: { ...base.boosts, ...(parsed.boosts || {}) },
@@ -378,10 +465,39 @@ export class PlayerProfile {
     return this.data.equipped[type] || null;
   }
 
+  // Prérequis « tryhard » d'un article boutique (niveau joueur + statistiques).
+  shopItemRequirementState(item) {
+    const list = [];
+    if (!item) return list;
+    if (item.unlockLevel) {
+      const cur = this.level;
+      list.push({
+        key: 'level', label: `Niveau ${item.unlockLevel}`,
+        current: Math.min(cur, item.unlockLevel), raw: cur, goal: item.unlockLevel, ok: cur >= item.unlockLevel,
+      });
+    }
+    if (item.unlockStats) {
+      const labels = { kills: 'Éliminations', headshots: 'Tirs à la tête', wins: 'Victoires', matches: 'Parties' };
+      for (const [stat, goal] of Object.entries(item.unlockStats)) {
+        const cur = this.data.stats?.[stat] || 0;
+        list.push({
+          key: stat, label: labels[stat] || stat,
+          current: Math.min(cur, goal), raw: cur, goal, ok: cur >= goal,
+        });
+      }
+    }
+    return list;
+  }
+
+  shopItemUnlocked(item) {
+    return this.shopItemRequirementState(item).every((r) => r.ok);
+  }
+
   buy(id) {
     const item = ITEM_BY_ID.get(id);
     if (!item || this.data.coins < item.price) return false;
     if (item.requires && !this.owns(item.requires)) return false;
+    if (!this.shopItemUnlocked(item)) return false;
     if (item.type === 'boost') {
       // Boost consommable : stocké puis consommé au début de la partie suivante
       this.data.coins -= item.price;
@@ -408,6 +524,9 @@ export class PlayerProfile {
       : item.type === 'mag' ? 'mag' : null;
     if (!slot) return false;
     this.data.equipped[slot] = id;
+    // Équiper un skin en boutique en fait le skin par défaut des armes du
+    // loadout ; les choix individuels par arme (armurerie) sont conservés pour
+    // pouvoir avoir des skins différents sur chaque arme.
     this.save();
     return true;
   }
@@ -478,13 +597,97 @@ export class PlayerProfile {
     return this.data.camos?.[weaponId] || 'skin_standard';
   }
 
+  // Skin boutique sélectionné pour une arme en armurerie ('none' = aucun skin
+  // boutique volontairement, null = pas de choix individuel).
+  getWeaponShopSkin(weaponId) {
+    const per = this.data.weaponSkins?.[weaponId];
+    if (per === 'none') return 'none';
+    if (!per) return null;
+    const s = WEAPON_SHOP_SKINS.find((sk) => sk.id === per);
+    return s && this.owns(s.id) ? s : null;
+  }
+
+  setWeaponShopSkin(weaponId, skinId) {
+    if (!weaponId || !WEAPONS[weaponId]) return false;
+    this.data.weaponSkins ||= {};
+    if (!skinId || skinId === 'none') {
+      this.data.weaponSkins[weaponId] = 'none';
+      this.save();
+      return true;
+    }
+    const s = WEAPON_SHOP_SKINS.find((sk) => sk.id === skinId);
+    if (!s || !this.owns(s.id)) return false;
+    this.data.weaponSkins[weaponId] = s.id;
+    this.save();
+    return true;
+  }
+
+  clearWeaponShopSkin(weaponId) {
+    if (this.data.weaponSkins && weaponId in this.data.weaponSkins) {
+      delete this.data.weaponSkins[weaponId];
+      this.save();
+    }
+  }
+
+  // Réinitialise la personnalisation d'une arme : elle réutilise le skin
+  // boutique par défaut du loadout (ou standard) et son camouflage standard.
+  resetWeaponSkinCustomization(weaponId) {
+    if (!weaponId || !WEAPONS[weaponId]) return false;
+    this.data.camos ||= {};
+    this.data.camos[weaponId] = 'skin_standard';
+    if (this.data.weaponSkins) delete this.data.weaponSkins[weaponId];
+    this.save();
+    return true;
+  }
+
   setWeaponCamo(weaponId, camoId) {
     if (!WEAPON_SKINS.some((s) => s.id === camoId)) return false;
     if (!this.camoUnlocked(weaponId, camoId)) return false;
     this.data.camos ||= {};
     this.data.camos[weaponId] = camoId;
+    // Choisir un camouflage XP en armurerie reprend la main sur le skin
+    // boutique pour cette arme uniquement (sans toucher au skin global).
+    this.data.weaponSkins ||= {};
+    this.data.weaponSkins[weaponId] = 'none';
     this.save();
     return true;
+  }
+
+  // Camouflage XP propre à l'arme (sans le skin boutique global).
+  weaponCamoFor(weaponId) {
+    const camoId = this.data.camos?.[weaponId] || 'skin_standard';
+    if (camoId !== 'skin_standard') {
+      const camo = WEAPON_SKINS.find((s) => s.id === camoId);
+      if (camo) return camo;
+    }
+    return WEAPON_SKINS.find((s) => s.id === 'skin_standard') || null;
+  }
+
+  // L'arme fait-elle partie du loadout actif (primaire ou secondaire) ?
+  weaponInActiveLoadout(weaponId) {
+    const lo = this.getActiveLoadout?.();
+    return !!lo && (lo.primary === weaponId || lo.secondary === weaponId);
+  }
+
+  // Skin effectif d'une arme : le skin boutique équipé ne s'applique qu'aux
+  // armes du loadout (`opts.loadout` !== false). Les autres armes (butin,
+  // pistolet de début de largage, armes achetées en partie) gardent seulement
+  // leur camouflage XP propre (standard par défaut = aucun skin).
+  weaponSkinFor(weaponId, opts = {}) {
+    if (opts.loadout !== false) {
+      // 1) skin boutique choisi individuellement pour cette arme en armurerie
+      const per = this.data.weaponSkins?.[weaponId];
+      if (per === 'none') return this.weaponCamoFor(weaponId);
+      if (per) {
+        const perSkin = WEAPON_SHOP_SKINS.find((s) => s.id === per);
+        if (perSkin && this.owns(perSkin.id)) return perSkin;
+      }
+      // 2) sinon skin boutique équipé globalement en boutique
+      const shopId = this.data.equipped?.skin;
+      const shopSkin = WEAPON_SHOP_SKINS.find((s) => s.id === shopId);
+      if (shopSkin && this.owns(shopSkin.id)) return shopSkin;
+    }
+    return this.weaponCamoFor(weaponId);
   }
 
   perkUnlocked(perkId) {
@@ -513,14 +716,21 @@ export class PlayerProfile {
     return i;
   }
 
+  // Une arme peut-elle occuper ce rôle du loadout ? Les fusils snipers
+  // (catégorie sniper) sont autorisés en arme principale ET secondaire.
+  canEquipLoadoutRole(weaponId, role) {
+    const w = WEAPONS[weaponId];
+    if (!w) return false;
+    if (role === 'primary') return w.slot === 1;
+    if (role === 'secondary') return w.slot === 2 || (w.slot === 1 && w.category === 'sniper');
+    return false;
+  }
+
   setLoadoutWeapon(slotIndex, role, weaponId) {
     const lo = this.getLoadout(slotIndex);
     if (role !== 'primary' && role !== 'secondary') return false;
     if (weaponId) {
-      const w = WEAPONS[weaponId];
-      if (!w) return false;
-      if (role === 'primary' && w.slot !== 1) return false;
-      if (role === 'secondary' && w.slot !== 2) return false;
+      if (!this.canEquipLoadoutRole(weaponId, role)) return false;
       if (!this.weaponUnlocked(weaponId)) return false;
     }
     lo[role] = weaponId || null;

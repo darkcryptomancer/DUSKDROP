@@ -8,6 +8,7 @@ import { Announcer } from '../core/voice.js';
 import { PlayerProfile } from '../core/profile.js';
 import { applyI18n, setLanguage, tr } from '../core/i18n.js';
 import { WeaponViewModel } from '../entities/weapons/index.js';
+import { preloadWeaponSkinTextures } from '../entities/weapons/weapon-skins.js';
 import { $ } from '../ui/dom.js';
 import { TacticalMap } from '../world/map/index.js';
 
@@ -180,6 +181,11 @@ StrikeArenaGame.prototype._boot = async function () {
     this.modelAnimations = assets.modelAnimations;
 
     this.viewModel.applyLoadedModels(this.models);
+    // Textures réelles des skins d'arme (sable, forêt, or) avant les vignettes
+    await Promise.race([
+      preloadWeaponSkinTextures(),
+      new Promise((r) => setTimeout(r, 1500)),
+    ]);
     this._applyEquippedCosmetics();
     // Les vignettes 3D peuvent maintenant être rendues avec les vrais modèles
     this._itemArtCache?.clear?.();
@@ -263,6 +269,9 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       perk: 'none',
       primaryId: null,
       pistolId: 'usp',
+      // Armes réellement issues du loadout actif (seules à porter le skin
+      // boutique équipé) ; vide au largage BR tant que le loadout n'est pas pris.
+      loadoutWeaponIds: new Set(),
       activeId: 'usp',
       lastId: 'knife',
       heCount: 0,

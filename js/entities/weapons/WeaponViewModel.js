@@ -1,5 +1,6 @@
 // Vue à la première personne : placement, recul, balayage et rechargement
 import * as THREE from 'three';
+import { applyWeaponSkinToObject, updateWeaponSkinAnimations } from './weapon-skins.js';
 
 // Texture d'éclair de bouche (canvas) : halo chaud et, optionnellement, rayons.
 function makeFlashTexture(withSpikes) {
@@ -146,14 +147,21 @@ WeaponViewModel.prototype._tintWeaponGroup = function (group, colorHex) {
     });
   };
 
-// Applique une finition colorée à toutes les armes (null = couleurs d'origine).
+// Applique le skin/la finition aux composants ciblés de toutes les armes.
 WeaponViewModel.prototype.applyFinish = function (colorHex) {
-    for (const group of Object.values(this.models)) this._tintWeaponGroup(group, colorHex);
+    const skin = colorHex != null ? { color: colorHex } : null;
+    for (const group of Object.values(this.models)) applyWeaponSkinToObject(group, skin);
   };
 
-// Applique un camouflage à une seule arme (collection / loadout).
-WeaponViewModel.prototype.applyWeaponFinish = function (weaponId, colorHex) {
-    this._tintWeaponGroup(this.models[weaponId], colorHex);
+// Applique un skin (objet { style, color, animated } ou couleur seule) à une arme.
+// Les composants ciblés reçoivent le skin, le reste garde son matériau d'origine.
+WeaponViewModel.prototype.applyWeaponFinish = function (weaponId, skinOrColor) {
+    const skin = typeof skinOrColor === 'number' ? { color: skinOrColor } : skinOrColor;
+    applyWeaponSkinToObject(this.models[weaponId], skin);
+  };
+
+WeaponViewModel.prototype.applyWeaponSkin = function (weaponId, skin) {
+    applyWeaponSkinToObject(this.models[weaponId], skin);
   };
 
 WeaponViewModel.prototype.triggerFire = function (isKnife = false) {
@@ -183,6 +191,7 @@ WeaponViewModel.prototype.addSway = function (dx, dy) {
   };
 
 WeaponViewModel.prototype.update = function (dt, moveSpeedNorm, adsTarget = false) {
+    updateWeaponSkinAnimations(dt);
     this.recoilZ = THREE.MathUtils.lerp(this.recoilZ, 0, Math.min(1, dt * 16));
     this.recoilPitch = THREE.MathUtils.lerp(this.recoilPitch, 0, Math.min(1, dt * 14));
     this.swayX = THREE.MathUtils.lerp(this.swayX, 0, Math.min(1, dt * 10));

@@ -4,6 +4,7 @@ import { WeaponViewModel } from './WeaponViewModel.js';
 import { ENEMY_GLB_WEAPONS } from '../bots/constants.js';
 import { WEAPONS, ATTACHMENTS } from '../../core/config.js';
 import { addPart, mat } from './helpers.js';
+import { markWeaponSkinTargets } from './weapon-skins.js';
 
 // Armes Quaternius Guns50 : les maquettes ont déjà leurs couleurs de matériaux
 // (bois, acier...), mais très sombres et métalliques. On les éclaircit et on
@@ -68,6 +69,9 @@ WeaponViewModel.prototype.applyLoadedModels = function (models) {
         this.muzzleOffsets[id] = new THREE.Vector3(0, 0.02, -0.58);
       }
     }
+
+    // Détermine les composants ciblés par les skins d'arme (jamais les mains)
+    for (const group of Object.values(this.models)) markWeaponSkinTargets(group);
 
     // Réapplique l'arme active pour positionner le flash sur la nouvelle bouche
     if (this.activeId) this.setWeapon(this.activeId);

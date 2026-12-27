@@ -837,15 +837,19 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
       if (p.primaryId) {
         const old = p.ammo[p.primaryId];
         this._spawnWeaponLoot(p.primaryId, old?.mag ?? 0, old?.res ?? 0, swapPos);
+        p.loadoutWeaponIds?.delete(p.primaryId);
       }
       p.primaryId = w.id;
+      p.loadoutWeaponIds?.delete(w.id); // arme ramassée = pas une arme du loadout
       p.ammo[w.id] = newAmmo;
     } else {
       if (p.pistolId && p.pistolId !== w.id) {
         const old = p.ammo[p.pistolId];
         this._spawnWeaponLoot(p.pistolId, old?.mag ?? 0, old?.res ?? 0, swapPos);
       }
+      p.loadoutWeaponIds?.delete(p.pistolId);
       p.pistolId = w.id;
+      p.loadoutWeaponIds?.delete(w.id);
       p.ammo[w.id] = newAmmo;
     }
 

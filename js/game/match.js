@@ -759,8 +759,9 @@ StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) 
   if (!p || !loadout) return false;
   const primaryId = loadout.primary && WEAPONS[loadout.primary] && prof?.weaponUnlocked?.(loadout.primary)
     ? loadout.primary : null;
-  const secondaryId = loadout.secondary && WEAPONS[loadout.secondary] && prof?.weaponUnlocked?.(loadout.secondary)
-    ? loadout.secondary : 'usp';
+  const requestedSecondary = loadout.secondary && WEAPONS[loadout.secondary] && prof?.weaponUnlocked?.(loadout.secondary)
+    ? loadout.secondary : null;
+  const secondaryId = requestedSecondary || 'usp';
   // Chargeur amélioré (boutique) : uniquement sur les armes du loadout.
   // maxMag / maxRes mémorisent les capacités améliorées pour les rechargements,
   // réapparitions et caisses de munitions ; le butin garde les stats de base.
@@ -795,10 +796,13 @@ StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) 
       }
     }
   }
-  // Camouflages de la collection
+  // Seules les armes explicitement issues du loadout peuvent porter le skin
+  // boutique équipé (le pistolet de secours 'usp' non choisi reste sans skin).
+  p.loadoutWeaponIds = new Set([primaryId, requestedSecondary].filter(Boolean));
+  // Skins d'arme (boutique, loadout uniquement) et camouflages XP de collection
   for (const id of [primaryId, secondaryId].filter(Boolean)) {
-    const camo = WEAPON_SKINS.find((s) => s.id === (prof?.data?.camos?.[id] || 'skin_standard'));
-    this.viewModel?.applyWeaponFinish?.(id, camo?.color ?? null);
+    const inLoadout = p.loadoutWeaponIds.has(id);
+    this.viewModel?.applyWeaponSkin?.(id, prof?.weaponSkinFor?.(id, { loadout: inLoadout }) ?? null);
   }
   this._equipWeapon(primaryId || secondaryId || 'knife');
   if (opts.announce) {
@@ -1154,14 +1158,16 @@ StrikeArenaGame.prototype._computeMatchWeapon = function (before, after) {
     const id = weapon.id || weaponId;
     const xpBefore = before?.weaponXp?.[id] ?? 0;
     const xpAfter = after?.weaponXp?.[id] ?? xpBefore;
-    const camoId = this.profile?.data?.camos?.[id] || 'skin_standard';
-    const camo = WEAPON_SKINS.find((s) => s.id === camoId) || null;
+    const inLoadout = this.player?.loadoutWeaponIds
+      ? this.player.loadoutWeaponIds.has(id)
+      : (this.profile?.weaponInActiveLoadout?.(id) ?? false);
+    const camo = this.profile?.weaponSkinFor?.(id, { loadout: inLoadout }) || null;
     let art = null;
     try {
       this._endWeaponArtCache ||= new Map();
-      const key = `${id}|${camoId}`;
+      const key = `${id}|${inLoadout ? 'L' : 'N'}|${camo?.id || 'skin_standard'}`;
       if (!this._endWeaponArtCache.has(key)) {
-        const url = typeof this._renderWeaponThumb === 'function' ? this._renderWeaponThumb(id, camo?.color ?? null) : null;
+        const url = typeof this._renderWeaponThumb === 'function' ? this._renderWeaponThumb(id, camo) : null;
         this._endWeaponArtCache.set(key, url || null);
       }
       art = this._endWeaponArtCache.get(key);
