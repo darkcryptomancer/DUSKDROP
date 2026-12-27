@@ -3,7 +3,7 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 18 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#   Validés : items 1 à 19 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie ; 11 — sons des armes identiques bots/joueur ; 12 — IA
 #     couverture/fuite + repli dans les bâtiments ; 13 — bots largués avec le
@@ -15,9 +15,11 @@
 #     voix FR/EN TTSMP3 French léa / kimberley générées pour toutes les
 #     répliques de l'annonceur, manifeste OGG complet et générateur fiabilisé ; 18 —
 #     anti-blocage bots par glissement mural (normale de collision, côté tenu,
-#     saut des murets bas, nœud de départ de chemin accessible)).
-#   En cours : item 19 — points plus gros sur la minimap des bots les plus proches.
-#   Prochain : item 20 — 4x4 avec minimap (match à mort, capture de drapeau, antiterroriste).
+#     saut des murets bas, nœud de départ de chemin accessible) ; 19 — points
+#     plus gros sur la minimap des bots les plus proches (distance horizontale,
+#     rayon quadratique sur 32 m + halo des bots proches)).
+#   En cours : item 20 — 4x4 avec minimap (match à mort, capture de drapeau, antiterroriste).
+#   Prochain : item 21 — Tous les fichiers audios en ogg.
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
 #   Validé : loadout façon Warzone.
@@ -45,12 +47,12 @@
 [x] - Gestion des dégats de chute
 [x] - Générer les voix en français et anglais avec TTSMP3 Français : French léa    Anglais : kimberley
 [x] - bug de collision des bots qui tremblent devant un obstacles
-[~] - Points plus gros sur la minimap des bots les plus proches
-[ ] - 4x4 avec minimap (match à mort, capture de drapeau, antiterroriste)
-[ ] - Tous les fichiers audios en ogg
-[ ] - Ecran de fin de mission dynamique comme warzone avec expérience, argent gagné, arme, composant débloqués, stats etc après top un si il y a le cas
+[x] - Points plus gros sur la minimap des bots les plus proches
+[~] - 4x4 avec minimap (match à mort, capture de drapeau, antiterroriste)
+[ ] - Tous les fichiers audios en ogg et supprimer les fichiers wav inutiles (à la corbeille pas supprimer complètement on ne sait jamais)
+[ ] - Ecran de fin de mission dynamique comme warzone avec expérience, argent gagné, arme, composant débloqués, stats etc et après top un si il y a le cas montrer une animation de victoire (regarder les notes utilisateurs en plus)
 [ ] - Réticules différents (à acheter en composant)
-[ ] - Skin d'armes à acheter dans la boutique
+[ ] - Skin d'armes à acheter dans la boutique (voir dans les notes en plus de l'utilisateur pour les skins d'arme)
 [ ] - Achat de boost (2X xp, seconde vie)
 [ ] - En mode duo il faut que le bot coéquipié me suive tout le temps et soit visible
 [ ] - mise en place de glissade même pour les bots
@@ -117,3 +119,6 @@
 [ ] - Reconfiguration possible des touches du clavier et des manettes
 [ ] - Animation d'élimination comme dans warzone (enchainement de coup de poignard, tir dans la tête etc)
 [ ] - Textures réelles (à chercher sur le web gratuit et libre de droit ) : camo, sable, forêt, arc en ciel. Même des texture animées comme dans warzone
+[ ] - Mettre la possibilité de jouer en plein écran
+[ ] - Trouver un design modèle glb de l'avion gratuit et libre de droit
+[ ] - Le pointer des ennemis proche du joueur, indiquer avec une flèche la direction qu'il prend
