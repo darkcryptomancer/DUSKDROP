@@ -82,7 +82,7 @@ BotAgent.prototype.update = function (dt, ctx) {
     }
 
     if (!this.alive) {
-      if (!this.actions.Death && this.deathTimer > 0 && this.deathTimer < 0.6) {
+      if (!this.neonDisintegration && !this.actions.Death && this.deathTimer > 0 && this.deathTimer < 0.6) {
         this.deathTimer += dt;
         const p = Math.min(1, this.deathTimer / 0.38);
         this.group.rotation.x = -p * (Math.PI / 2);

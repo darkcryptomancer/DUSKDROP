@@ -11,6 +11,8 @@ const SKIN_TEXTURE_URLS = {
   manga: 'assets/textures/weapon_skin_manga.webp',
   cyberpunk: 'assets/textures/weapon_skin_cyberpunk.webp',
   sakura: 'assets/textures/weapon_skin_sakura.webp',
+  horror: 'assets/textures/weapon_skin_horror.webp',
+  retro_gaming: 'assets/textures/weapon_skin_retro-gaming.webp',
   gold: 'assets/textures/weapon_gold_skin.webp',
   diamond: 'assets/textures/weapon_skin_diamond.webp',
   elite_commando: 'assets/textures/weapon_skin_elite_commando.webp',
@@ -185,211 +187,27 @@ function isSkinExcluded(o) {
   return false;
 }
 
-// Matières entièrement métalliques des maquettes Guns50 (peintes en entier) ;
-// le bois (DarkWood, Wood), le plastique/polymère (Black, Black2, Green, Main,
-// MainDark), le verre (Glass), les crosses, poignées et garde-mains restent
-// intacts. Exception : les composants « chargeur » de Black/Main/MainDark sont
-// détectés par leur géométrie (composants connexes) et détachés dans un mesh
-// dédié pour recevoir le skin sans repeindre le plastique autour.
-const FULL_SKIN_MATERIALS = new Set(['Metal', 'DarkMetal', 'LightMetal', 'LightMetal2', 'Grey', 'MainLight']);
-const PARTIAL_SKIN_MATERIALS = new Set(['Black', 'Main', 'MainDark']);
-
-// Règles de sélection d'un composant connexe = chargeur (boîte englobante en
-// unités locales du modèle, +X vers la bouche).
-function isMagazineComponent(materialName, bb) {
-  const w = bb.maxX - bb.minX;
-  const h = bb.maxY - bb.minY;
-  const d = bb.maxZ - bb.minZ;
-  const cx = (bb.minX + bb.maxX) / 2;
-  if (materialName === 'Black') {
-    // Chargeurs courbes/boîtes (AK, Tavor) : grands et descendants.
-    const largeMag = w >= 0.6 && w <= 1.05 && h >= 0.85 && d <= 0.2 && bb.minY <= -0.4;
-    // Chargeurs courts de précision (Remington, AWM, M24, SVD, M82).
-    const boxMag = w >= 0.48 && w <= 0.56 && h >= 0.2 && h <= 0.3 && d <= 0.14 && bb.minY < 0.06 && bb.maxY < 0.34;
-    // Embouts de chargeur des PM (UMP-45, MP5).
-    const smgTip = w >= 0.27 && w <= 0.37 && h >= 0.12 && h <= 0.24 && bb.maxY <= -0.5;
-    return largeMag || boxMag || smgTip;
-  }
-  if (materialName === 'Main') {
-    // Chargeurs M16/M4/Mk18/XM177.
-    return bb.minY <= -0.3 && h >= 0.5 && w <= 0.62 && d <= 0.2 && cx > 0.2;
-  }
-  if (materialName === 'MainDark') {
-    // Embases de chargeur M16/M4/Mk18 (les poignées pistolets des bullpups,
-    // hautes de 0.83, sont exclues par h <= 0.5).
-    return bb.minY <= -0.4 && h <= 0.5 && w <= 0.6 && cx > 0.2;
-  }
-  return false;
-}
-
-function analyzeGeometryComponents(geo) {
-  const pos = geo.attributes.position;
-  const index = geo.index ? geo.index.array : null;
-  const vertCount = pos.count;
-  const triCount = index ? Math.floor(index.length / 3) : Math.floor(vertCount / 3);
-  const weld = new Map();
-  const weldId = new Int32Array(vertCount);
-  for (let i = 0; i < vertCount; i++) {
-    const key = `${Math.round(pos.getX(i) * 1000)}|${Math.round(pos.getY(i) * 1000)}|${Math.round(pos.getZ(i) * 1000)}`;
-    let id = weld.get(key);
-    if (id === undefined) { id = weld.size; weld.set(key, id); }
-    weldId[i] = id;
-  }
-  const parent = new Int32Array(weld.size);
-  for (let i = 0; i < parent.length; i++) parent[i] = i;
-  const find = (a) => {
-    while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; }
-    return a;
-  };
-  const union = (a, b) => {
-    const ra = find(a), rb = find(b);
-    if (ra !== rb) parent[rb] = ra;
-  };
-  const vAt = (t, k) => (index ? index[t * 3 + k] : t * 3 + k);
-  for (let t = 0; t < triCount; t++) {
-    const a = weldId[vAt(t, 0)], b = weldId[vAt(t, 1)], c = weldId[vAt(t, 2)];
-    union(a, b); union(b, c);
-  }
-  const rootToComp = new Map();
-  const comps = [];
-  const triComp = new Int32Array(triCount);
-  for (let t = 0; t < triCount; t++) {
-    const v0 = vAt(t, 0);
-    const root = find(weldId[v0]);
-    let ci = rootToComp.get(root);
-    if (ci === undefined) {
-      ci = comps.length;
-      rootToComp.set(root, ci);
-      comps.push({ minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity });
-    }
-    triComp[t] = ci;
-    const bb = comps[ci];
-    for (let k = 0; k < 3; k++) {
-      const v = vAt(t, k);
-      const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
-      if (x < bb.minX) bb.minX = x;
-      if (x > bb.maxX) bb.maxX = x;
-      if (y < bb.minY) bb.minY = y;
-      if (y > bb.maxY) bb.maxY = y;
-      if (z < bb.minZ) bb.minZ = z;
-      if (z > bb.maxZ) bb.maxZ = z;
-    }
-  }
-  return { comps, triComp };
-}
-
-// Construit une géométrie non indexée avec UV box mapping pour un sous-ensemble
-// de triangles (utilisé pour détacher un chargeur dans son propre mesh).
-function buildBoxUVGeometry(geo, triList) {
-  const pos = geo.attributes.position;
-  const norm = geo.attributes.normal;
-  const index = geo.index ? geo.index.array : null;
-  const vAt = (t, k) => (index ? index[t * 3 + k] : t * 3 + k);
-  const n = triList.length * 3;
-  const positions = new Float32Array(n * 3);
-  const normals = norm ? new Float32Array(n * 3) : null;
-  const uvs = new Float32Array(n * 2);
-  const S = SKIN_UV_SCALE;
-  let o = 0;
-  for (const t of triList) {
-    const va = vAt(t, 0), vb = vAt(t, 1), vc = vAt(t, 2);
-    const x0 = pos.getX(va), y0 = pos.getY(va), z0 = pos.getZ(va);
-    const x1 = pos.getX(vb), y1 = pos.getY(vb), z1 = pos.getZ(vb);
-    const x2 = pos.getX(vc), y2 = pos.getY(vc), z2 = pos.getZ(vc);
-    const nx = (y1 - y0) * (z2 - z0) - (z1 - z0) * (y2 - y0);
-    const ny = (z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0);
-    const nz = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
-    const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
-    for (let k = 0; k < 3; k++) {
-      const v = k === 0 ? va : k === 1 ? vb : vc;
-      const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
-      const p = o * 3;
-      positions[p] = x; positions[p + 1] = y; positions[p + 2] = z;
-      if (normals) {
-        normals[p] = norm.getX(v); normals[p + 1] = norm.getY(v); normals[p + 2] = norm.getZ(v);
-      }
-      let u, vv;
-      if (ay >= ax && ay >= az) {
-        u = x * (ny >= 0 ? 1 : -1) * S; vv = z * S;
-      } else if (ax >= az) {
-        u = z * (nx >= 0 ? -1 : 1) * S; vv = y * S;
-      } else {
-        u = x * (nz >= 0 ? 1 : -1) * S; vv = y * S;
-      }
-      uvs[o * 2] = u; uvs[o * 2 + 1] = vv;
-      o++;
-    }
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  if (normals) out.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-  out.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  out.computeBoundingBox();
-  out.computeBoundingSphere();
-  return out;
-}
+// Pièces de l'arme qui reçoivent le skin : tout le corps (métal, polymère,
+// boîtier, crosse, garde-main, poignée, chargeur...). Restent intacts : le bois
+// (Wood/DarkWood), le verre (Glass), les mains et les accessoires.
+const SKINNABLE_MATERIALS = new Set([
+  'Metal', 'DarkMetal', 'LightMetal', 'LightMetal2', 'Grey', 'MainLight',
+  'Main', 'MainDark', 'Black', 'Black2', 'Green',
+]);
+const NON_SKIN_MATERIALS = new Set(['Wood', 'DarkWood', 'Glass']);
 
 export function markWeaponSkinTargets(root) {
   if (!root) return;
-  const meshes = [];
-  root.traverse((o) => {
-    if (o.isMesh && !o.userData.skinEvaluated) meshes.push(o);
-  });
-  for (const mesh of meshes) {
+  root.traverse((mesh) => {
+    if (!mesh.isMesh || mesh.userData.skinEvaluated) return;
     mesh.userData.skinEvaluated = true;
-    if (isSkinExcluded(mesh) || !mesh.name) {
-      mesh.userData.skinTarget = false;
-      continue;
-    }
-    if (FULL_SKIN_MATERIALS.has(mesh.name)) {
-      mesh.userData.skinTarget = true;
-      continue;
-    }
-    if (!PARTIAL_SKIN_MATERIALS.has(mesh.name) || !mesh.geometry?.attributes?.position) {
-      mesh.userData.skinTarget = false;
-      continue;
-    }
-    const analysis = analyzeGeometryComponents(mesh.geometry);
-    const selected = new Set();
-    for (let ci = 0; ci < analysis.comps.length; ci++) {
-      if (isMagazineComponent(mesh.name, analysis.comps[ci])) selected.add(ci);
-    }
-    const triCount = analysis.triComp.length;
-    const selTris = [];
-    const restTris = [];
-    for (let t = 0; t < triCount; t++) {
-      if (selected.has(analysis.triComp[t])) selTris.push(t);
-      else restTris.push(t);
-    }
-    if (!selTris.length) {
-      mesh.userData.skinTarget = false;
-      continue;
-    }
-    if (!restTris.length) {
-      mesh.userData.skinTarget = true;
-      continue;
-    }
-    // Découpe : le mesh d'origine garde le corps (plastique/bois), un mesh
-    // frère dédié reçoit uniquement le chargeur à texturer.
-    const srcGeo = mesh.geometry;
-    const restGeo = buildBoxUVGeometry(srcGeo, restTris);
-    const skinGeo = buildBoxUVGeometry(srcGeo, selTris);
-    mesh.geometry = restGeo;
-    mesh.userData.skinTarget = false;
-    const skinMat = Array.isArray(mesh.material) ? mesh.material.map((m) => m.clone()) : mesh.material.clone();
-    const skinMesh = new THREE.Mesh(skinGeo, skinMat);
-    skinMesh.name = mesh.name;
-    skinMesh.position.copy(mesh.position);
-    skinMesh.quaternion.copy(mesh.quaternion);
-    skinMesh.scale.copy(mesh.scale);
-    skinMesh.castShadow = mesh.castShadow;
-    skinMesh.receiveShadow = mesh.receiveShadow;
-    skinMesh.frustumCulled = mesh.frustumCulled;
-    skinMesh.renderOrder = mesh.renderOrder;
-    skinMesh.visible = mesh.visible;
-    skinMesh.userData = { ...mesh.userData, skinTarget: true, skinEvaluated: true, skinPart: 'magazine' };
-    if (mesh.parent) mesh.parent.add(skinMesh);
-  }
+    const name = mesh.name;
+    mesh.userData.skinTarget = !!name
+      && !isSkinExcluded(mesh)
+      && !NON_SKIN_MATERIALS.has(name)
+      && SKINNABLE_MATERIALS.has(name)
+      && !!mesh.geometry?.attributes?.position;
+  });
 }
 
 // Projection de texture par face (box mapping sur l'axe dominant de la normale)
@@ -407,7 +225,9 @@ function ensureWeaponUVs(mesh) {
     if (mesh.geometry !== cached) mesh.geometry = cached;
     return;
   }
-  if (srcGeo.attributes.uv) return;
+  // Toujours régénérer des UV de box mapping : certains modèles (M16/Mk18/
+  // XM177) embarquent des UV inutilisables qui empêchaient la texture de
+  // s'afficher sur le corps de l'arme.
   const geo = srcGeo.index ? srcGeo.toNonIndexed() : srcGeo.clone();
   const pos = geo.attributes.position;
   const uv = new Float32Array(pos.count * 2);
@@ -491,7 +311,9 @@ function setMaterialSkin(mesh, m, skin) {
     const isDiamond = style === 'diamond';
     const isElite = style === 'elite_commando' || style === 'elite_sniper';
     const isCyberpunk = style === 'cyberpunk';
-    const useEmissiveMap = isDiamond || isElite || isCyberpunk;
+    const isHorror = style === 'horror';
+    const isRetro = style === 'retro_gaming';
+    const useEmissiveMap = isDiamond || isElite || isCyberpunk || isHorror || isRetro;
     m.map = tex;
     m.emissiveMap = useEmissiveMap ? tex : null;
     if (m.color) m.color.set(0xffffff);
@@ -499,10 +321,10 @@ function setMaterialSkin(mesh, m, skin) {
       : isElite ? 0.28
       : isCyberpunk ? 0.38
       : style === 'gold' ? 0.3
-      : (style === 'manga' || style === 'sakura') ? 0.48
+      : (style === 'manga' || style === 'sakura' || style === 'horror' || isRetro) ? 0.48
       : (style === 'neon' || style === 'rainbow') ? 0.34 : 0.52;
     m.metalness = (style === 'sand' || style === 'forest' || style === 'jungle' || style === 'snow' || style === 'camo') ? 0.06
-      : (style === 'manga' || style === 'sakura' || isCyberpunk) ? 0.14
+      : (style === 'manga' || style === 'sakura' || style === 'horror' || style === 'retro_gaming' || isCyberpunk) ? 0.14
       : isDiamond ? 0.55 : isElite ? 0.45 : style === 'gold' ? 0.4 : 0.22;
     if (m.emissive) {
       const glow = skin.animated || style === 'neon' || style === 'rainbow';
@@ -518,6 +340,14 @@ function setMaterialSkin(mesh, m, skin) {
         // Néons rose/cyan lumineux
         m.emissive.setHex(0x8a5f9a);
         m.emissiveIntensity = 0.32;
+      } else if (isHorror) {
+        // Lueur rouge démoniaque vacillante sur le sang et les runes
+        m.emissive.setHex(0x9e1a10);
+        m.emissiveIntensity = 0.18;
+      } else if (isRetro) {
+        // Néons cyan/magenta rétro légèrement lumineux
+        m.emissive.setHex(0x6a45b8);
+        m.emissiveIntensity = 0.24;
       } else if (glow) {
         m.emissive.set(skin.color != null ? skin.color : 0x88aaff);
         m.emissiveIntensity = style === 'neon' ? 0.42 : 0.24;
@@ -529,12 +359,15 @@ function setMaterialSkin(mesh, m, skin) {
         m.emissiveIntensity = 0;
       }
     }
-    if (skin.animated) {
+    if (skin.animated || isHorror) {
+      const isAnimated = !!skin.animated || style === 'neon' || style === 'rainbow';
       m.userData.skinAnim = {
         style,
-        speed: style === 'rainbow' ? 0.16 : 0.1,
-        pulse: style === 'neon',
-        phase: 0,
+        speed: isAnimated ? (style === 'rainbow' ? 0.16 : 0.1) : 0,
+        pulse: isAnimated ? style === 'neon' : true,
+        pulseBase: isHorror ? 0.19 : 0.36,
+        pulseAmp: isHorror ? 0.12 : 0.16,
+        phase: isHorror ? 1.7 : 0,
       };
       animatedMaterials.add(m);
     }
@@ -555,6 +388,943 @@ function setMaterialSkin(mesh, m, skin) {
   if (prevHadMap || prevHadEmissiveMap) m.needsUpdate = true;
 }
 
+// ---------------------------------------------------------------------------
+// Effets animés des skins d'arme : panaches de fumée noire et braises sur
+// « Horreur », éclats dorés sur Or/Élite, étincelles sur Diamant/Néon/
+// Cyberpunk. Sprites en pool (comme le pool de particules de destruction) :
+// aucune allocation pendant les tirs, uniquement sur le modèle d'arme.
+// ---------------------------------------------------------------------------
+const SKIN_FX = {
+  horror: {
+    layers: [
+      {
+        texture: 'smoke', blending: THREE.NormalBlending,
+        count: 13, rate: 7, life: [1.1, 1.9],
+        size: [0.13, 0.42], opacity: [0.5, 0.78], fadeIn: 0.12, fadeOutStart: 0.32,
+        rise: [0.12, 0.26], drift: 0.055, swirl: 0.035, spin: 0.6,
+        colors: [0x0f0f0f, 0x1c1515, 0x2f1b18, 0x34100c],
+      },
+      {
+        texture: 'ember', blending: THREE.AdditiveBlending,
+        count: 6, rate: 2.2, life: [0.45, 0.9],
+        size: [0.02, 0.05], opacity: [0.8, 1.0], fadeIn: 0.05, fadeOutStart: 0.45,
+        rise: [0.18, 0.38], drift: 0.09, swirl: 0.06, flicker: true, spin: 1.4,
+        colors: [0xff6a2a, 0xd72f18, 0xffb066],
+      },
+      {
+        // Sceaux démoniaques rougeoyants qui flottent dans la fumée
+        texture: 'demonRune', blending: THREE.AdditiveBlending,
+        count: 3, rate: 0.55, life: [1.8, 2.8],
+        size: [0.16, 0.28], opacity: [0.35, 0.6], fadeIn: 0.22, fadeOutStart: 0.45,
+        rise: [0.015, 0.05], drift: 0.02, swirl: 0.03, spin: 0.45,
+        colors: [0xff2e14, 0xff5a22, 0xd9160c],
+      },
+    ],
+  },
+  gold: {
+    layers: [
+      {
+        texture: 'spark', blending: THREE.AdditiveBlending,
+        count: 5, rate: 2.4, life: [0.3, 0.65],
+        size: [0.02, 0.062], opacity: [0.45, 0.9], fadeIn: 0.08, fadeOutStart: 0.4,
+        rise: [0.05, 0.14], drift: 0.06, swirl: 0.02, flicker: true, spin: 1.0,
+        colors: [0xffe7a0, 0xffc857, 0xfff3cf],
+      },
+    ],
+  },
+  diamond: {
+    layers: [
+      {
+        texture: 'spark', blending: THREE.AdditiveBlending,
+        count: 6, rate: 3.0, life: [0.28, 0.55],
+        size: [0.015, 0.05], opacity: [0.55, 1.0], fadeIn: 0.06, fadeOutStart: 0.42,
+        rise: [0.03, 0.11], drift: 0.07, swirl: 0.02, flicker: true, spin: 1.3,
+        colors: [0xffffff, 0xc4f1ff, 0x9fdcff],
+      },
+    ],
+  },
+  elite_commando: {
+    layers: [
+      {
+        texture: 'spark', blending: THREE.AdditiveBlending,
+        count: 5, rate: 2.1, life: [0.35, 0.7],
+        size: [0.015, 0.046], opacity: [0.5, 0.9], fadeIn: 0.08, fadeOutStart: 0.4,
+        rise: [0.05, 0.15], drift: 0.05, swirl: 0.02, flicker: true, spin: 1.0,
+        colors: [0xffd36a, 0xffb43c, 0xfff0b8],
+      },
+    ],
+  },
+  elite_sniper: {
+    killScreen: true,
+    layers: [
+      {
+        texture: 'spark', blending: THREE.AdditiveBlending,
+        count: 5, rate: 1.9, life: [0.4, 0.8],
+        size: [0.015, 0.042], opacity: [0.45, 0.85], fadeIn: 0.08, fadeOutStart: 0.4,
+        rise: [0.04, 0.13], drift: 0.045, swirl: 0.02, flicker: true, spin: 0.8,
+        colors: [0xffe9b0, 0xd9b45a, 0xffffff],
+      },
+    ],
+  },
+  neon: {
+    layers: [
+      {
+        texture: 'spark', blending: THREE.AdditiveBlending,
+        count: 4, rate: 2.0, life: [0.25, 0.5],
+        size: [0.012, 0.036], opacity: [0.45, 0.85], fadeIn: 0.05, fadeOutStart: 0.4,
+        rise: [0.05, 0.14], drift: 0.07, swirl: 0.03, flicker: true, spin: 1.6,
+        colors: [0x35e0ff, 0xff45d4, 0x7ee787],
+      },
+    ],
+  },
+  cyberpunk: {
+    killDance: true,
+    layers: [
+      {
+        texture: 'spark', blending: THREE.AdditiveBlending,
+        count: 4, rate: 1.8, life: [0.25, 0.55],
+        size: [0.012, 0.036], opacity: [0.45, 0.85], fadeIn: 0.05, fadeOutStart: 0.4,
+        rise: [0.04, 0.12], drift: 0.06, swirl: 0.03, flicker: true, spin: 1.2,
+        colors: [0xff3fa4, 0x35e0ff, 0x7ef0ff],
+      },
+    ],
+  },
+  manga: {
+    layers: [
+      {
+        texture: 'mangaGlyph',
+        // Idéogrammes positifs / neutres uniquement (aucun terme blessant)
+        glyphs: ['夢', '魂', '風', '月', '花', '龍', '刃', '光', '星', '心', '空', '桜'],
+        blending: THREE.NormalBlending,
+        count: 8, rate: 1.5, life: [1.3, 2.4],
+        size: [0.085, 0.16], opacity: [0.7, 0.95], fadeIn: 0.18, fadeOutStart: 0.55,
+        rise: [0.025, 0.07], drift: 0.04, swirl: 0.05, spin: 0.35,
+        colors: [0xffffff],
+      },
+    ],
+  },
+};
+
+const fxTextureCache = new Map();
+const fxControllers = new WeakMap();
+const fxRootRefs = new Set();
+let fxTime = 0;
+
+function getFxSpriteTexture(kind, glyph = '') {
+  const cacheKey = kind === 'mangaGlyph' ? `manga:${glyph}` : kind;
+  if (fxTextureCache.has(cacheKey)) return fxTextureCache.get(cacheKey);
+  if (typeof document === 'undefined') return null;
+  const size = kind === 'demonRune' ? 96 : (kind === 'smoke' || kind === 'mangaGlyph' ? 64 : 32);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.clearRect(0, 0, size, size);
+  if (kind === 'demonRune') {
+    const c = size / 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = 10;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(c, c, 35, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(c, c, 28, 0, Math.PI * 2);
+    ctx.stroke();
+    // Pentagramme démoniaque
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i <= 5; i++) {
+      const a = -Math.PI / 2 + i * (Math.PI * 4 / 5);
+      const x = c + Math.cos(a) * 29;
+      const y = c + Math.sin(a) * 29;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // Points runiques autour du cercle
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4 + Math.PI / 8;
+      const x = c + Math.cos(a) * 41;
+      const y = c + Math.sin(a) * 41;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+  } else if (kind === 'mangaGlyph') {
+    // Idéogramme style lettrage manga : contour noir épais + intérieur blanc
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 40px "Yu Gothic", "Yu Gothic UI", "MS Gothic", "Meiryo", "Noto Sans JP", "Hiragino Sans", sans-serif';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#0a0a0a';
+    ctx.strokeText(glyph, size / 2, size / 2 + 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(glyph, size / 2, size / 2 + 2);
+  } else if (kind === 'smoke') {
+    // Plusieurs bouffées douces superposées pour un panache irrégulier
+    const rnd = seededRandom(909);
+    for (let i = 0; i < 9; i++) {
+      const cx = size * (0.32 + rnd() * 0.36);
+      const cy = size * (0.32 + rnd() * 0.36);
+      const r = size * (0.22 + rnd() * 0.22);
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      const a = 0.24 + rnd() * 0.22;
+      g.addColorStop(0, `rgba(255,255,255,${a})`);
+      g.addColorStop(0.55, `rgba(255,255,255,${a * 0.45})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+    }
+  } else if (kind === 'ember') {
+    const c = size / 2;
+    const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.85)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  } else {
+    // Éclat en croix (spark)
+    const c = size / 2;
+    const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.25, 'rgba(255,255,255,0.65)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, c); ctx.lineTo(size, c);
+    ctx.moveTo(c, 0); ctx.lineTo(c, size);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  fxTextureCache.set(cacheKey, tex);
+  return tex;
+}
+
+function isFxVisible(root) {
+  for (let o = root; o; o = o.parent) {
+    if (o.visible === false) return false;
+  }
+  return true;
+}
+
+function removeForeignFxGroups(root) {
+  for (let i = root.children.length - 1; i >= 0; i--) {
+    const ch = root.children[i];
+    if (ch.userData?.weaponSkinFxGroup) root.remove(ch);
+  }
+}
+
+function removeFxController(root) {
+  const ctrl = fxControllers.get(root);
+  if (!ctrl) return;
+  fxControllers.delete(root);
+  if (ctrl.ref) fxRootRefs.delete(ctrl.ref);
+  if (ctrl.pools) {
+    for (const pool of ctrl.pools) {
+      for (const p of pool.sprites) {
+        try { p.mat.dispose?.(); } catch { /* ignore */ }
+      }
+    }
+  }
+  if (ctrl.dancer) {
+    for (const m of ctrl.dancer.mats) {
+      try { m.dispose?.(); } catch { /* ignore */ }
+    }
+    ctrl.dancer.group?.traverse?.((o) => { try { o.geometry?.dispose?.(); } catch { /* ignore */ } });
+  }
+  if (ctrl.killScreen) {
+    const s = ctrl.killScreen;
+    if (s.ref) killScreenRefs.delete(s.ref);
+    try { s.tex?.dispose?.(); s.mat?.dispose?.(); s.backMat?.dispose?.(); s.frameMat?.dispose?.(); } catch { /* ignore */ }
+    for (const g of s.geos || []) { try { g.dispose?.(); } catch { /* ignore */ } }
+  }
+  ctrl.group?.removeFromParent?.();
+}
+
+function syncWeaponSkinFx(root, skin) {
+  const key = skin?.fx || skin?.style || null;
+  const def = key && SKIN_FX[key] ? SKIN_FX[key] : null;
+  const prev = fxControllers.get(root);
+  if (!def) {
+    if (prev) removeFxController(root);
+    removeForeignFxGroups(root);
+    return;
+  }
+  if (prev && prev.key === key) return;
+  if (prev) removeFxController(root);
+  removeForeignFxGroups(root);
+  const group = new THREE.Group();
+  group.name = 'weaponSkinFx';
+  group.userData.weaponSkinFxGroup = true;
+  root.add(group);
+  const ctrl = {
+    key, def, root, group,
+    pools: null, anchors: null, extent: 1,
+    ref: typeof WeakRef === 'function' ? new WeakRef(root) : null,
+  };
+  fxControllers.set(root, ctrl);
+  if (ctrl.ref) fxRootRefs.add(ctrl.ref);
+  // Écran de compteur de kills (skin Élite Sniper) créé dès l'application
+  // pour apparaître aussi dans les aperçus / vignettes statiques.
+  if (def.killScreen) ensureKillScreen(ctrl);
+}
+
+function computeFxAnchors(root) {
+  const box = new THREE.Box3();
+  const tmp = new THREE.Box3();
+  const mat = new THREE.Matrix4();
+  const invRoot = new THREE.Matrix4();
+  let found = false;
+  try {
+    root.updateWorldMatrix(true, true);
+    invRoot.copy(root.matrixWorld).invert();
+    root.traverse((o) => {
+      if (!o.isMesh || !o.userData?.skinTarget || !o.geometry) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox?.();
+      const bb = o.geometry.boundingBox;
+      if (!bb || bb.isEmpty()) return;
+      mat.multiplyMatrices(invRoot, o.matrixWorld);
+      tmp.copy(bb).applyMatrix4(mat);
+      box.union(tmp);
+      found = true;
+    });
+  } catch { found = false; }
+  if (!found || box.isEmpty()) {
+    try { box.setFromObject(root); } catch { /* ignore */ }
+  }
+  if (box.isEmpty()) box.set(new THREE.Vector3(-0.1, 0, -0.3), new THREE.Vector3(0.1, 0.15, 0.1));
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const sx = Math.max(size.x, 0.04), sy = Math.max(size.y, 0.04), sz = Math.max(size.z, 0.04);
+  const extent = Math.max(sx, sy, sz, 0.2);
+  return {
+    extent,
+    // Point sur la culasse / partie supérieure du boîtier (pour le démon néon)
+    boltPoint: new THREE.Vector3(center.x, box.max.y + sy * 0.02, center.z + sz * 0.1),
+    // Écran de compteur : collé sur le côté gauche du boîtier, près de la culasse
+    screenPoint: new THREE.Vector3(box.min.x - sx * 0.015, box.max.y - sy * 0.34, center.z + sz * 0.07),
+    screenSize: {
+      w: Math.max(0.07, extent * 0.17),
+      h: Math.max(0.04, extent * 0.1),
+      thick: Math.max(0.013, extent * 0.026),
+    },
+    anchors: [
+      new THREE.Vector3(center.x + sx * 0.06, box.max.y + sy * 0.03, center.z + sz * 0.1),
+      new THREE.Vector3(center.x - sx * 0.12, box.max.y + sy * 0.02, center.z - sz * 0.12),
+      new THREE.Vector3(center.x + sx * 0.44, box.max.y - sy * 0.04, center.z - sz * 0.02),
+    ],
+  };
+}
+
+function ensureFxGeometry(ctrl) {
+  if (ctrl.anchors) return;
+  const geo = computeFxAnchors(ctrl.root);
+  ctrl.anchors = geo.anchors;
+  ctrl.extent = geo.extent;
+  ctrl.boltPoint = geo.boltPoint;
+  ctrl.screenPoint = geo.screenPoint;
+  ctrl.screenSize = geo.screenSize;
+}
+
+// Compteur de kills affiché sur l'écran du skin Élite Sniper.
+let weaponKillCount = 0;
+const killScreenRefs = new Set();
+
+export function setWeaponSkinKillCount(count) {
+  const next = Math.max(0, Math.floor(Number(count) || 0));
+  if (next === weaponKillCount) return;
+  weaponKillCount = next;
+  for (const ref of Array.from(killScreenRefs)) {
+    const screen = ref.deref?.();
+    if (!screen) { killScreenRefs.delete(ref); continue; }
+    drawKillScreen(screen);
+  }
+}
+
+// Affiche temporairement un smiley animé sur l'écran du skin Élite Sniper
+// (à la place du compteur), puis l'écran revient au nombre de kills.
+export function triggerWeaponSkinKillSmiley(duration = 1.7) {
+  const dur = Math.max(0.4, Number(duration) || 1.7);
+  let any = false;
+  for (const ref of Array.from(killScreenRefs)) {
+    const screen = ref.deref?.();
+    if (!screen) { killScreenRefs.delete(ref); continue; }
+    screen.smiley = dur;
+    screen.smileyTotal = dur;
+    drawKillScreen(screen);
+    any = true;
+  }
+  return any;
+}
+
+function updateKillScreenAnimations(dt) {
+  if (!killScreenRefs.size) return;
+  for (const ref of Array.from(killScreenRefs)) {
+    const screen = ref.deref?.();
+    if (!screen) { killScreenRefs.delete(ref); continue; }
+    if (!(screen.smiley > 0)) continue;
+    screen.smiley = Math.max(0, screen.smiley - dt);
+    drawKillScreen(screen);
+  }
+}
+
+function drawKillScreen(screen) {
+  const ctx = screen.ctx;
+  const W = screen.w, H = screen.h;
+  if (!ctx) return;
+  ctx.clearRect(0, 0, W, H);
+  const rr = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+  rr(2, 2, W - 4, H - 4, 14);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0b1116');
+  bg.addColorStop(1, '#04070a');
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.save();
+  rr(2, 2, W - 4, H - 4, 14);
+  ctx.clip();
+  // Halo doré + scanlines
+  const glow = ctx.createRadialGradient(W / 2, H * 0.64, 4, W / 2, H * 0.64, W * 0.56);
+  glow.addColorStop(0, 'rgba(255,196,80,0.2)');
+  glow.addColorStop(1, 'rgba(255,196,80,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,0.035)';
+  for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+  // Bandeau titre
+  ctx.fillStyle = 'rgba(212,175,55,0.14)';
+  ctx.fillRect(10, 10, W - 20, 27);
+  ctx.strokeStyle = 'rgba(232,199,106,0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(28, 23.5); ctx.lineTo(84, 23.5);
+  ctx.moveTo(W - 84, 23.5); ctx.lineTo(W - 28, 23.5);
+  ctx.stroke();
+  ctx.fillStyle = '#e8c76a';
+  ctx.font = '800 17px "Bahnschrift", "Segoe UI", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('KILLS', W / 2, 24);
+  // Coins dorés
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 3;
+  for (const [x, y, sx, sy] of [[1, 1, 1, 1], [W - 1, 1, -1, 1], [1, H - 1, 1, -1], [W - 1, H - 1, -1, -1]]) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + sy * 24);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x + sx * 24, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+  if (screen.smiley > 0) {
+    const total = screen.smileyTotal || 1.7;
+    drawKillScreenSmiley(ctx, W, H, Math.max(0, total - screen.smiley), total);
+  } else {
+    drawKillScreenNumber(ctx, W, H);
+  }
+  // Petit voyant actif
+  ctx.fillStyle = '#ff3b30';
+  ctx.beginPath();
+  ctx.arc(20, 23.5, 4, 0, Math.PI * 2);
+  ctx.fill();
+  if (screen.tex) screen.tex.needsUpdate = true;
+}
+
+function drawKillScreenNumber(ctx, W, H) {
+  // Nombre de kills (or brossé lumineux)
+  const txt = String(weaponKillCount);
+  const size = txt.length >= 6 ? 38 : txt.length === 5 ? 46 : txt.length === 4 ? 54 : 68;
+  ctx.font = `900 ${size}px "Bahnschrift", "Segoe UI", Arial, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,190,70,0.85)';
+  ctx.shadowBlur = 16;
+  const grad = ctx.createLinearGradient(0, 46, 0, 112);
+  grad.addColorStop(0, '#fff6d8');
+  grad.addColorStop(0.55, '#ffd36a');
+  grad.addColorStop(1, '#d3921f');
+  ctx.fillStyle = grad;
+  ctx.fillText(txt, W / 2, 80);
+  ctx.restore();
+}
+
+function drawKillScreenSmiley(ctx, W, H, elapsed, total) {
+  const fadeIn = Math.min(1, elapsed / 0.16);
+  const fadeOut = Math.min(1, Math.max(0, (total - elapsed) / 0.2));
+  const alpha = Math.min(fadeIn, fadeOut * 4);
+  const pop = 0.72 + 0.28 * Math.min(1, elapsed / 0.16);
+  const bounce = Math.abs(Math.sin(elapsed * 10)) * 5;
+  const cx = W / 2;
+  const cy = 79 - bounce;
+  const R = 35;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(Math.sin(elapsed * 9) * 0.08);
+  const squash = Math.sin(elapsed * 14) * 0.035;
+  ctx.scale(pop * (1 + squash), pop * (1 - squash));
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  // Visage jaune/or lumineux
+  ctx.shadowColor = 'rgba(255,205,90,0.95)';
+  ctx.shadowBlur = 20;
+  const faceGrad = ctx.createRadialGradient(-R * 0.32, -R * 0.36, 3, 0, 0, R * 1.12);
+  faceGrad.addColorStop(0, '#fff7cc');
+  faceGrad.addColorStop(0.42, '#ffd95a');
+  faceGrad.addColorStop(1, '#e29a1a');
+  ctx.fillStyle = faceGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#2a1c06';
+  ctx.stroke();
+  // Yeux (clignement + clin d'œil complice)
+  const blink = (elapsed % 0.95) > 0.82;
+  const wink = elapsed > 0.62 && elapsed < 0.95;
+  const drawEye = (ex, ey, closed) => {
+    ctx.strokeStyle = '#2a1c06';
+    ctx.lineCap = 'round';
+    if (closed) {
+      ctx.beginPath();
+      ctx.arc(ex, ey + 2, 7, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#2a1c06';
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 4.6, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.beginPath();
+      ctx.arc(ex - 1.4, ey - 2.4, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+  drawEye(-13, -7, blink);
+  drawEye(13, -7, blink || wink);
+  // Grand sourire
+  ctx.strokeStyle = '#2a1c06';
+  ctx.lineWidth = 5.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(0, 4, 23, Math.PI * 0.14, Math.PI * 0.86);
+  ctx.stroke();
+  ctx.restore();
+  // Petites étincelles autour du smiley
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  const tw = elapsed * 6;
+  for (let i = 0; i < 5; i++) {
+    const a = tw + (i / 5) * Math.PI * 2;
+    const rad = 50 + Math.sin(tw * 1.7 + i) * 5;
+    const sx = cx + Math.cos(a) * rad;
+    const sy = cy + Math.sin(a) * rad * 0.62;
+    const sr = 3.5 + Math.sin(tw * 2.3 + i * 1.7) * 1.6;
+    ctx.fillStyle = i % 2 === 0 ? '#fff3b0' : '#ffd45a';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - sr * 2);
+    ctx.lineTo(sx + sr * 0.55, sy - sr * 0.55);
+    ctx.lineTo(sx + sr * 2, sy);
+    ctx.lineTo(sx + sr * 0.55, sy + sr * 0.55);
+    ctx.lineTo(sx, sy + sr * 2);
+    ctx.lineTo(sx - sr * 0.55, sy + sr * 0.55);
+    ctx.lineTo(sx - sr * 2, sy);
+    ctx.lineTo(sx - sr * 0.55, sy - sr * 0.55);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function ensureKillScreen(ctrl) {
+  if (ctrl.killScreen) return ctrl.killScreen;
+  if (typeof document === 'undefined') return null;
+  ensureFxGeometry(ctrl);
+  const { w, h, thick } = ctrl.screenSize;
+  const sp = ctrl.screenPoint;
+  const group = new THREE.Group();
+  group.name = 'weaponSkinKillScreen';
+  // Cadran orienté vers le joueur : normale pointant vers la caméra
+  // (arrière-gauche-haut du viewmodel), pas seulement sur le côté gauche.
+  const normal = new THREE.Vector3(-0.34, 0.3, 0.89).normalize();
+  const up = new THREE.Vector3(0, 1, 0);
+  const xAxis = new THREE.Vector3().crossVectors(up, normal).normalize();
+  const yAxis = new THREE.Vector3().crossVectors(normal, xAxis).normalize();
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, yAxis, normal));
+  group.position.copy(sp).addScaledVector(normal, thick * 0.75 + ctrl.extent * 0.005);
+  // Boîtier + cadre doré (face avant sur +Z local) + patte de fixation
+  const backGeo = new THREE.BoxGeometry(w * 1.06, h * 1.14, thick);
+  const backMat = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.42, metalness: 0.75 });
+  const back = new THREE.Mesh(backGeo, backMat);
+  const frameGeo = new THREE.BoxGeometry(w * 1.17, h * 1.26, thick * 0.82);
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85, emissive: 0x3a2a08, emissiveIntensity: 0.4 });
+  const frame = new THREE.Mesh(frameGeo, frameMat);
+  frame.position.z = -thick * 0.08;
+  const armGeo = new THREE.BoxGeometry(w * 0.14, h * 0.34, Math.max(thick * 1.2, ctrl.extent * 0.025));
+  const arm = new THREE.Mesh(armGeo, backMat);
+  arm.position.set(0, 0, -thick * 0.85);
+  group.add(frame, back, arm);
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({ map: tex });
+  mat.toneMapped = false;
+  const screenGeo = new THREE.PlaneGeometry(w, h);
+  const plane = new THREE.Mesh(screenGeo, mat);
+  plane.position.set(0, 0, thick * 0.5 + 0.0015);
+  plane.renderOrder = 2;
+  group.add(plane);
+  ctrl.group.add(group);
+  const screen = {
+    group, ctx, tex, mat, backMat, frameMat,
+    w: canvas.width, h: canvas.height,
+    geos: [backGeo, frameGeo, armGeo, screenGeo],
+  };
+  screen.ref = typeof WeakRef === 'function' ? new WeakRef(screen) : null;
+  drawKillScreen(screen);
+  ctrl.killScreen = screen;
+  if (screen.ref) killScreenRefs.add(screen.ref);
+  return screen;
+}
+
+function buildFxPool(ctrl) {
+  if (ctrl.pools) return;
+  ensureFxGeometry(ctrl);
+  ctrl.pools = ctrl.def.layers.map((layer) => {
+    const sprites = [];
+    for (let i = 0; i < layer.count; i++) {
+      const tex = layer.glyphs
+        ? getFxSpriteTexture('mangaGlyph', layer.glyphs[i % layer.glyphs.length])
+        : getFxSpriteTexture(layer.texture);
+      if (!tex) break;
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        depthTest: true,
+        blending: layer.blending ?? THREE.NormalBlending,
+        rotation: 0,
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.visible = false;
+      sprite.frustumCulled = false;
+      sprite.renderOrder = 6;
+      ctrl.group.add(sprite);
+      sprites.push({
+        sprite, mat, active: false, life: 0, maxLife: 1,
+        vx: 0, vy: 0, vz: 0, size0: 0.04, size1: 0.1, opacity: 0.4,
+        rot: 0, spin: 0, swirlAmp: 0, swirlPhase: 0,
+      });
+    }
+    return { layer, sprites, acc: 0, cursor: 0 };
+  });
+}
+
+function deactivateFxPool(ctrl) {
+  if (!ctrl) return;
+  if (ctrl.dancer?.group) ctrl.dancer.group.visible = false;
+  if (!ctrl.pools) return;
+  for (const pool of ctrl.pools) {
+    pool.acc = 0;
+    for (const p of pool.sprites) {
+      p.active = false;
+      p.sprite.visible = false;
+      p.mat.opacity = 0;
+    }
+  }
+}
+
+// Petit démon néon (skin Cyberpunk) qui danse sur la culasse à chaque kill.
+function ensureFxDancer(ctrl) {
+  if (ctrl.dancer) return ctrl.dancer;
+  const group = new THREE.Group();
+  group.name = 'weaponSkinDancer';
+  group.visible = false;
+  const mats = [];
+  const mkMat = (hex) => {
+    const m = new THREE.MeshBasicMaterial({ color: hex });
+    mats.push(m);
+    return m;
+  };
+  const bodyMat = mkMat(0x35e0ff);
+  const accentMat = mkMat(0xff3fa4);
+  const legMat = mkMat(0x9d5cff);
+  const hornMat = mkMat(0xffe45c);
+  const eyeMat = mkMat(0xffffff);
+
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.34, 6), bodyMat);
+  body.position.y = 0.5;
+  group.add(body);
+
+  const head = new THREE.Group();
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), accentMat);
+  skull.position.y = 0.82;
+  head.add(skull);
+  const eyeGeo = new THREE.SphereGeometry(0.028, 6, 5);
+  const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeL.position.set(-0.055, 0.85, 0.135);
+  const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeR.position.set(0.055, 0.85, 0.135);
+  head.add(eyeL, eyeR);
+  const hornGeo = new THREE.ConeGeometry(0.045, 0.17, 6);
+  const hornL = new THREE.Mesh(hornGeo, hornMat);
+  hornL.position.set(-0.095, 0.98, 0);
+  hornL.rotation.z = 0.35;
+  const hornR = new THREE.Mesh(hornGeo, hornMat);
+  hornR.position.set(0.095, 0.98, 0);
+  hornR.rotation.z = -0.35;
+  head.add(hornL, hornR);
+  group.add(head);
+
+  const limbGeo = new THREE.BoxGeometry(0.07, 0.26, 0.07);
+  limbGeo.translate(0, -0.13, 0);
+  const armL = new THREE.Group();
+  armL.position.set(-0.17, 0.64, 0);
+  armL.add(new THREE.Mesh(limbGeo, bodyMat));
+  const armR = new THREE.Group();
+  armR.position.set(0.17, 0.64, 0);
+  armR.add(new THREE.Mesh(limbGeo, bodyMat));
+  group.add(armL, armR);
+
+  const legGeo = new THREE.BoxGeometry(0.085, 0.28, 0.085);
+  legGeo.translate(0, -0.14, 0);
+  const legL = new THREE.Group();
+  legL.position.set(-0.075, 0.33, 0);
+  legL.add(new THREE.Mesh(legGeo, legMat));
+  const legR = new THREE.Group();
+  legR.position.set(0.075, 0.33, 0);
+  legR.add(new THREE.Mesh(legGeo, legMat));
+  group.add(legL, legR);
+
+  // Halo néon additif autour du personnage
+  let glow = null;
+  const glowTex = getFxSpriteTexture('ember');
+  if (glowTex) {
+    const glowMat = new THREE.SpriteMaterial({
+      map: glowTex,
+      color: 0x35e0ff,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    mats.push(glowMat);
+    glow = new THREE.Sprite(glowMat);
+    glow.position.set(0, 0.55, 0);
+    glow.scale.set(1.5, 1.5, 1);
+    group.add(glow);
+  }
+  ctrl.group.add(group);
+  ctrl.dancer = {
+    group, bodyMat, accentMat, legMat, hornMat, eyeMat, glow,
+    armL, armR, legL, legR, head,
+    time: 0, duration: 0, baseY: 0, style: 0, mats,
+  };
+  return ctrl.dancer;
+}
+
+function updateFxDancer(ctrl, dt, now) {
+  const d = ctrl.dancer;
+  if (!d || !d.group.visible) return;
+  d.time += dt;
+  const t = d.time / d.duration;
+  if (t >= 1) {
+    d.group.visible = false;
+    return;
+  }
+  const ext = ctrl.extent;
+  const intro = Math.min(1, d.time / 0.14);
+  const outro = Math.min(1, (1 - t) / 0.14);
+  const pop = Math.min(intro, outro);
+  const beat = d.time * 11 + d.style * 1.7;
+  d.group.scale.setScalar(ext * 0.26 * (0.78 + 0.22 * pop));
+  d.group.position.y = d.baseY + Math.abs(Math.sin(beat)) * ext * 0.055;
+  d.group.rotation.z = Math.sin(beat) * 0.22;
+  d.group.rotation.y = Math.sin(d.time * 5 + d.style) * 0.45;
+  d.group.rotation.x = Math.sin(beat * 0.5) * 0.1;
+  // Bras levés en alternance (danse), jambes qui sautillent, tête qui dodeline
+  d.armL.rotation.z = -0.4 - (0.5 + 0.5 * Math.sin(beat)) * 1.9;
+  d.armR.rotation.z = 0.4 + (0.5 + 0.5 * Math.sin(beat + Math.PI)) * 1.9;
+  d.armL.rotation.x = Math.sin(beat * 0.5) * 0.45;
+  d.armR.rotation.x = -Math.sin(beat * 0.5) * 0.45;
+  d.legL.rotation.z = Math.sin(beat) * 0.35;
+  d.legR.rotation.z = -Math.sin(beat) * 0.35;
+  d.legL.rotation.x = Math.cos(beat) * 0.3;
+  d.legR.rotation.x = -Math.cos(beat) * 0.3;
+  d.head.rotation.z = Math.sin(beat * 2) * 0.25;
+  const hue = (now * 0.55 + d.style * 0.25) % 1;
+  d.bodyMat.color.setHSL(hue, 1, 0.6);
+  d.accentMat.color.setHSL((hue + 0.35) % 1, 1, 0.62);
+  d.legMat.color.setHSL((hue + 0.68) % 1, 1, 0.6);
+  d.hornMat.color.setHSL((hue + 0.12) % 1, 1, 0.68);
+  if (d.glow) {
+    d.glow.material.color.setHSL(hue, 1, 0.6);
+    d.glow.material.opacity = 0.28 + 0.14 * Math.sin(beat);
+  }
+}
+
+function spawnFxSprite(ctrl, pool) {
+  const layer = pool.layer;
+  const sprites = pool.sprites;
+  if (!sprites.length) return;
+  let chosen = null;
+  for (let i = 0; i < sprites.length; i++) {
+    const idx = (pool.cursor + i) % sprites.length;
+    if (!sprites[idx].active) {
+      chosen = sprites[idx];
+      pool.cursor = (idx + 1) % sprites.length;
+      break;
+    }
+  }
+  if (!chosen) return; // pool saturé : la fumée s'éclaircit naturellement
+  const anchor = ctrl.anchors[Math.floor(Math.random() * ctrl.anchors.length)];
+  const ext = ctrl.extent;
+  const r = (a, b) => a + Math.random() * (b - a);
+  chosen.active = true;
+  chosen.life = 0;
+  chosen.maxLife = r(layer.life[0], layer.life[1]);
+  chosen.vx = (Math.random() - 0.5) * 2 * (layer.drift || 0) * ext;
+  chosen.vy = r(layer.rise[0], layer.rise[1]) * ext;
+  chosen.vz = (Math.random() - 0.5) * 2 * (layer.drift || 0) * ext;
+  chosen.swirlAmp = (layer.swirl || 0) * ext;
+  chosen.swirlPhase = Math.random() * Math.PI * 2;
+  chosen.size0 = layer.size[0] * ext;
+  chosen.size1 = layer.size[1] * ext * (0.85 + Math.random() * 0.35);
+  chosen.opacity = r(layer.opacity[0], layer.opacity[1]);
+  chosen.rot = Math.random() * Math.PI * 2;
+  chosen.spin = (Math.random() - 0.5) * 2 * (layer.spin || 0);
+  const spr = chosen.sprite;
+  spr.position.set(
+    anchor.x + (Math.random() - 0.5) * ext * 0.05,
+    anchor.y + (Math.random() - 0.5) * ext * 0.03,
+    anchor.z + (Math.random() - 0.5) * ext * 0.05
+  );
+  spr.scale.set(chosen.size0, chosen.size0, 1);
+  spr.visible = true;
+  chosen.mat.color.setHex(layer.colors[Math.floor(Math.random() * layer.colors.length)]);
+  chosen.mat.opacity = 0;
+  chosen.mat.rotation = chosen.rot;
+}
+
+function updateFxController(ctrl, dt, now) {
+  if (!isFxVisible(ctrl.root)) {
+    deactivateFxPool(ctrl);
+    return;
+  }
+  buildFxPool(ctrl);
+  const step = Math.min(dt, 0.12);
+  for (const pool of ctrl.pools) {
+    const layer = pool.layer;
+    if (pool.sprites.length) {
+      pool.acc = Math.min(pool.acc + step * layer.rate, 3);
+      let guard = 0;
+      while (pool.acc >= 1 && guard++ < 5) {
+        pool.acc -= 1;
+        spawnFxSprite(ctrl, pool);
+      }
+    }
+    for (const p of pool.sprites) {
+      if (!p.active) continue;
+      p.life += step;
+      const t = p.life / p.maxLife;
+      if (t >= 1) {
+        p.active = false;
+        p.sprite.visible = false;
+        p.mat.opacity = 0;
+        continue;
+      }
+      const spr = p.sprite;
+      spr.position.x += (p.vx + Math.sin(now * 2.4 + p.swirlPhase) * p.swirlAmp) * step;
+      spr.position.y += p.vy * step;
+      spr.position.z += (p.vz + Math.cos(now * 2.1 + p.swirlPhase) * p.swirlAmp * 0.6) * step;
+      const grow = 1 - (1 - t) * (1 - t);
+      const scale = p.size0 + (p.size1 - p.size0) * grow;
+      spr.scale.set(scale, scale, 1);
+      const fadeIn = Math.min(1, t / (layer.fadeIn || 0.1));
+      const fadeStart = layer.fadeOutStart ?? 0.35;
+      let fadeOut = 1;
+      if (t > fadeStart) {
+        const u = (t - fadeStart) / (1 - fadeStart);
+        fadeOut = 1 - u * u * (3 - 2 * u);
+      }
+      let alpha = p.opacity * fadeIn * fadeOut;
+      if (layer.flicker) alpha *= 0.72 + 0.28 * Math.sin(now * 22 + p.swirlPhase);
+      p.mat.opacity = Math.max(0, Math.min(1, alpha));
+      p.mat.rotation = p.rot + p.spin * p.life;
+    }
+  }
+  if (ctrl.dancer?.group.visible) updateFxDancer(ctrl, step, now);
+}
+
+// Déclenche l'animation de kill d'un skin (démon néon qui danse sur la
+// culasse pour Cyberpunk). À appeler sur le modèle d'arme équipé.
+export function triggerWeaponSkinKillFx(root, skin) {
+  if (!root) return false;
+  const ctrl = fxControllers.get(root);
+  if (!ctrl || !ctrl.def?.killDance) return false;
+  buildFxPool(ctrl);
+  const bolt = ctrl.boltPoint || ctrl.anchors?.[0] || new THREE.Vector3();
+  const ext = ctrl.extent;
+  const dancer = ensureFxDancer(ctrl);
+  dancer.baseY = bolt.y + ext * 0.005;
+  dancer.group.position.set(bolt.x, dancer.baseY, bolt.z);
+  dancer.group.scale.setScalar(ext * 0.26);
+  dancer.group.visible = true;
+  dancer.time = 0;
+  dancer.duration = 2.15;
+  dancer.style = (dancer.style + 1) % 3;
+  return true;
+}
+
+function updateWeaponSkinFx(dt) {
+  if (!fxRootRefs.size) return;
+  fxTime += Math.min(dt, 0.25);
+  for (const ref of Array.from(fxRootRefs)) {
+    const root = ref.deref?.();
+    if (!root) { fxRootRefs.delete(ref); continue; }
+    const ctrl = fxControllers.get(root);
+    if (!ctrl) { fxRootRefs.delete(ref); continue; }
+    updateFxController(ctrl, dt, fxTime);
+  }
+}
+
+// Répliques des skins d'arme parlants (textes FR sources, traduits par i18n).
+export const WEAPON_VOICE_LINES = {
+  equip: "C'est parti !",
+  reload: 'Je recharge !',
+  kill: "Boum boum, t'es mort !",
+  empty: 'Plus de munitions !',
+};
+
 export function applyWeaponSkinToObject(root, skin) {
   if (!root) return;
   if (typeof skin === 'number') skin = { color: skin };
@@ -568,19 +1338,24 @@ export function applyWeaponSkinToObject(root, skin) {
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const m of mats) if (m) setMaterialSkin(mesh, m, skin);
   });
+  syncWeaponSkinFx(root, skin);
 }
 
 export function updateWeaponSkinAnimations(dt) {
-  if (!(dt > 0) || !animatedMaterials.size) return;
+  if (!(dt > 0)) return;
   animTime += dt;
   for (const m of animatedMaterials) {
     const anim = m.userData.skinAnim;
     if (!anim || !m.map) continue;
-    m.map.offset.x = (m.map.offset.x + dt * anim.speed) % 1;
+    if (anim.speed) m.map.offset.x = (m.map.offset.x + dt * anim.speed) % 1;
     if (anim.pulse && m.emissive) {
-      m.emissiveIntensity = 0.36 + Math.sin(animTime * 4 + anim.phase) * 0.16;
+      const base = anim.pulseBase ?? 0.36;
+      const amp = anim.pulseAmp ?? 0.16;
+      m.emissiveIntensity = base + Math.sin(animTime * 4 + (anim.phase || 0)) * amp;
     }
   }
+  updateWeaponSkinFx(dt);
+  updateKillScreenAnimations(dt);
 }
 
 export function resetWeaponSkinAnimationState() {

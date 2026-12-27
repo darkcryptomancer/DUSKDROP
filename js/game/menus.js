@@ -5,6 +5,7 @@ import { ASSETS_CREDITS } from '../core/assets.js';
 import { GP } from '../core/gamepad.js';
 import { UTILITY_ITEMS, WEAPONS, GAME_CONFIG } from '../core/config.js';
 import { t } from '../core/i18n.js';
+import { LOADOUT_SLOT_COUNT, PERKS } from '../core/profile.js';
 
 // Markup des menus injecté au chargement : index.html ne garde que l'essentiel.
 const MENUS_MARKUP = `
@@ -85,8 +86,18 @@ const MENUS_MARKUP = `
         </div>
       </div>
       <div id="station-list" class="buy-list station-list"></div>
+      <div id="station-loadout-pick" class="hidden">
+        <div class="station-lo-head">
+          <div>
+            <div class="station-lo-title">CHOISIR LE LOADOUT À LARGUER</div>
+            <div id="station-lo-hint" class="station-lo-hint">Sélectionnez le loadout que contiendra la caisse parachutée.</div>
+          </div>
+          <button id="btn-station-loadout-back" class="btn-secondary small">← Retour</button>
+        </div>
+        <div id="station-loadout-list" class="station-lo-list"></div>
+      </div>
       <div class="buy-footer">
-        <span class="buy-tip">Clavier : <b>Échap</b> fermer • Manette : <b>D-Pad</b> choisir, <b>A</b> acheter, <b>B</b> fermer</span>
+        <span id="station-footer-tip" class="buy-tip">Clavier : <b>Échap</b> fermer • Manette : <b>D-Pad</b> choisir, <b>A</b> acheter, <b>B</b> fermer</span>
         <button id="btn-close-station" class="btn-secondary small">Fermer</button>
       </div>
     </div>
@@ -185,7 +196,8 @@ StrikeArenaGame.prototype._bindUI = function () {
     $('btn-rematch').addEventListener('click', () => this.startNewMatch());
     $('btn-end-menu').addEventListener('click', () => this._returnToMenu());
     $('btn-close-buy').addEventListener('click', () => this._closeBuyMenu());
-    $('btn-close-station')?.addEventListener('click', () => this._closeStationMenu());
+    $('btn-close-station')?.addEventListener('click', () => this._closeStationMenu(false, true));
+    $('btn-station-loadout-back')?.addEventListener('click', () => this._cancelStationLoadoutPick());
 
     // Contrôles clavier
     window.addEventListener('keydown', (e) => this._onKeyDown(e));
@@ -584,6 +596,7 @@ StrikeArenaGame.prototype._openStationMenu = function (station) {
     this.aimHeld = false;
     this.player.ads = false;
     this.gpBuyIndex = 0;
+    this._stationPickingLoadout = false;
     this._exitLock();
     this._renderStationMenu();
     if (this.gamepad.isRecentlyActive()) this._updateStationFocus();
@@ -592,8 +605,14 @@ StrikeArenaGame.prototype._openStationMenu = function (station) {
     $('scope-overlay').classList.add('hidden');
   };
 
-StrikeArenaGame.prototype._closeStationMenu = function (fromGamepad = false) {
+StrikeArenaGame.prototype._closeStationMenu = function (fromGamepad = false, force = false) {
     if (this.screen !== 'station') return;
+    // Dans le choix du loadout du largage, Échap / B revient d'abord à la boutique.
+    if (!force && this._stationPickingLoadout) {
+      this._cancelStationLoadoutPick(fromGamepad);
+      return;
+    }
+    this._stationPickingLoadout = false;
     $('station-menu').classList.add('hidden');
     this.screen = 'playing';
     this.activeStation = null;
@@ -601,8 +620,12 @@ StrikeArenaGame.prototype._closeStationMenu = function (fromGamepad = false) {
     if (!fromGamepad) this._requestLock();
   };
 
+StrikeArenaGame.prototype._stationFocusSelector = function () {
+    return this._stationPickingLoadout ? '#station-loadout-pick .buy-item' : '#station-list .buy-item';
+  };
+
 StrikeArenaGame.prototype._updateStationFocus = function () {
-    const items = Array.from(document.querySelectorAll('#station-menu .buy-item'));
+    const items = Array.from(document.querySelectorAll(this._stationFocusSelector()));
     if (!items.length) return;
     this.gpBuyIndex = Math.max(0, Math.min(items.length - 1, this.gpBuyIndex));
     items.forEach((el, idx) => el.classList.toggle('gp-focus', idx === this.gpBuyIndex));
@@ -611,7 +634,18 @@ StrikeArenaGame.prototype._updateStationFocus = function () {
 StrikeArenaGame.prototype._renderStationMenu = function () {
     const p = this.player;
     $('station-money').textContent = `$${p.money}`;
+    const picking = !!this._stationPickingLoadout;
     const list = $('station-list');
+    list.classList.toggle('hidden', picking);
+    $('station-loadout-pick').classList.toggle('hidden', !picking);
+    $('station-footer-tip').innerHTML = picking
+      ? 'Clavier : <b>Échap</b> retour à la boutique • Manette : <b>D-Pad</b> choisir, <b>A</b> larguer, <b>B</b> retour'
+      : 'Clavier : <b>Échap</b> fermer • Manette : <b>D-Pad</b> choisir, <b>A</b> acheter, <b>B</b> fermer';
+    if (picking) {
+      this._renderStationLoadoutPick();
+      return;
+    }
+    $('station-note').textContent = 'Dépensez l’argent gagné pendant la partie';
     list.innerHTML = '';
     const makeBtn = (title, price, desc, canBuy, onClick) => {
       const btn = document.createElement('button');
@@ -629,9 +663,9 @@ StrikeArenaGame.prototype._renderStationMenu = function () {
     const money = p.money || 0;
     list.appendChild(makeBtn(
       'LARGAGE DE LOADOUT', 2500,
-      'Appelle une caisse parachutée avec votre loadout actif (armes, équipement, perk).',
+      'Choisissez l’un de vos 5 loadouts : une caisse parachutée le contient (armes, équipement, perk).',
       money >= 2500,
-      () => this._buyStationItem('loadout')
+      () => this._openStationLoadoutPick()
     ));
     list.appendChild(makeBtn(
       'PLAQUES D’ARMURE ×2', 400,
@@ -648,14 +682,93 @@ StrikeArenaGame.prototype._renderStationMenu = function () {
     if (this.gamepad.isRecentlyActive()) this._updateStationFocus();
   };
 
+StrikeArenaGame.prototype._loadoutKitSummary = function (lo) {
+    const lethal = lo?.lethal === 'he' ? 'Grenade HE' : lo?.lethal === 'mine' ? 'Mine de proximité' : 'Aucun létal';
+    const tactical = lo?.tactical === 'flash' ? 'Flashbang' : 'Aucun tactique';
+    const count = Math.max(0, Math.min(3, lo?.plates || 0));
+    const plates = `${count} plaque${count > 1 ? 's' : ''}`;
+    const perk = PERKS.find((x) => x.id === lo?.perk)?.name || 'Aucun';
+    return { lethal, tactical, plates, perk };
+  };
+
+// Choix du loadout à larguer (comme dans Warzone) : liste des 5 loadouts,
+// un clic sur un loadout paie le largage et lance la fusée avec ce loadout.
+StrikeArenaGame.prototype._openStationLoadoutPick = function () {
+    const p = this.player;
+    if (this.screen !== 'station' || !p) return;
+    if ((p.money || 0) < 2500) return;
+    this._stationPickingLoadout = true;
+    this.gpBuyIndex = Math.max(0, Math.min(LOADOUT_SLOT_COUNT - 1, this.profile?.data?.activeLoadout || 0));
+    this._renderStationMenu();
+  };
+
+StrikeArenaGame.prototype._cancelStationLoadoutPick = function (fromGamepad = false) {
+    if (!this._stationPickingLoadout) return;
+    this._stationPickingLoadout = false;
+    this.gpBuyIndex = 0;
+    this._renderStationMenu();
+    if (fromGamepad) this._updateStationFocus();
+  };
+
+StrikeArenaGame.prototype._renderStationLoadoutPick = function () {
+    const p = this.player;
+    const prof = this.profile;
+    const canAfford = (p.money || 0) >= 2500;
+    const activeIdx = prof?.data?.activeLoadout || 0;
+    $('station-note').textContent = canAfford
+      ? 'Choisissez le loadout à larguer — 2 500 $'
+      : 'Choisissez le loadout à larguer — fonds insuffisants (2 500 $ requis)';
+    $('station-lo-hint').textContent = 'Sélectionnez le loadout que contiendra la caisse parachutée.';
+    const list = $('station-loadout-list');
+    list.innerHTML = '';
+    for (let i = 0; i < LOADOUT_SLOT_COUNT; i++) {
+      const lo = prof.getLoadout(i);
+      const primary = lo.primary && WEAPONS[lo.primary] ? WEAPONS[lo.primary].name : 'Aucune';
+      const secondary = lo.secondary && WEAPONS[lo.secondary] ? WEAPONS[lo.secondary].name : 'USP par défaut';
+      const kit = this._loadoutKitSummary(lo);
+      const btn = document.createElement('button');
+      btn.className = `buy-item station-lo-item${canAfford ? '' : ' disabled'}`;
+      btn.dataset.loIndex = String(i);
+      btn.disabled = !canAfford;
+      btn.innerHTML = `
+        <span class="lo-num">${i + 1}</span>
+        <span class="lo-main">
+          <span class="lo-name">${lo.name || `Loadout ${i + 1}`}${i === activeIdx ? '<span class="lo-active">ACTIF</span>' : ''}</span>
+          <span class="lo-kit"><b>Principale :</b> ${primary} · <b>Secondaire :</b> ${secondary}</span>
+          <span class="lo-kit">${kit.lethal} · ${kit.tactical} · ${kit.plates} · Perk : ${kit.perk}</span>
+        </span>
+        <span class="lo-go">2 500 $<small>LARGUER ▸</small></span>`;
+      if (canAfford) {
+        btn.addEventListener('click', () => {
+          this.audio.playBuy();
+          this._confirmStationLoadout(i);
+        });
+      }
+      list.appendChild(btn);
+    }
+    if (this.gamepad.isRecentlyActive()) this._updateStationFocus();
+  };
+
+StrikeArenaGame.prototype._confirmStationLoadout = function (index) {
+    const p = this.player;
+    const prof = this.profile;
+    if (this.screen !== 'station' || !p || !prof) return;
+    if ((p.money || 0) < 2500) return;
+    const lo = prof.getLoadout(index);
+    if (!lo) return;
+    const snapshot = JSON.parse(JSON.stringify(lo));
+    p.money -= 2500;
+    this._closeStationMenu(this.gamepad.isRecentlyActive(), true);
+    this._launchFlare(snapshot);
+    this._updateHUD();
+  };
+
 StrikeArenaGame.prototype._buyStationItem = function (id) {
     const p = this.player;
     const money = p.money || 0;
     if (id === 'loadout') {
-      if (money < 2500) return;
-      p.money -= 2500;
-      this._closeStationMenu(this.gamepad.isRecentlyActive());
-      this._launchFlare();
+      this._openStationLoadoutPick();
+      return;
     } else if (id === 'plates') {
       if (money < 400 || (p.plates || 0) >= 3) return;
       p.money -= 400;
@@ -812,7 +925,7 @@ StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
         this._closeStationMenu(true);
         return;
       }
-      const items = Array.from(document.querySelectorAll('#station-menu .buy-item'));
+      const items = Array.from(document.querySelectorAll(this._stationFocusSelector()));
       if (!items.length) return;
       let move = 0;
       if (gp.consumeBufferedPress(GP.DPAD_DOWN, 180) || gp.consumeBufferedPress(GP.DPAD_RIGHT, 180)) move = 1;
@@ -830,7 +943,7 @@ StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
         if (el && !el.classList.contains('disabled')) {
           el.click();
           gp.rumble(55, 0.2, 0.35);
-          this._updateStationFocus();
+          if (this.screen === 'station') this._updateStationFocus();
         }
       }
     } else if (this.screen === 'buy') {

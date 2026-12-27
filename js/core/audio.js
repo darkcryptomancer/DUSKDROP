@@ -41,6 +41,9 @@ const SFX_URLS = {
   armor_plate: 'assets/sfx/armor_plate.ogg',
   flashbang: 'assets/sfx/flashbang.ogg',
   victory_crowd: 'assets/sfx/Joyful_crowd_cheering.ogg',
+  laser_death_cyberpunk_skin: 'assets/sfx/laser_death_cyberpunk_skin.ogg',
+  bot_bullet_hit: 'assets/sfx/bot_bullet_hit.ogg',
+  demon_laugh_bot_death: 'assets/sfx/demon_laugh_bot_death.ogg',
 
   // Un son par arme (fichiers fournis dans assets/sfx/, nommés d'après l'arme)
   ak_47_shot: 'assets/sfx/ak_47_shot.ogg',
@@ -648,6 +651,57 @@ export class AudioEngine {
       rate: 0.94 + Math.random() * 0.12,
       pan,
     });
+  }
+
+  // Mort laser d'un bot désintégré par le skin Cyberpunk
+  playLaserDeathCyberpunk(spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 95)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    const ok = this._playBuffer('laser_death_cyberpunk_skin', {
+      volume: Math.min(1, gain * 0.95),
+      rate: 0.97 + Math.random() * 0.06,
+      pan,
+    });
+    if (!ok) {
+      this._playTone(1500, 180, 0.45, 0.22 * gain, 'sawtooth');
+      this._playTone(900, 110, 0.55, 0.16 * gain, 'square', 0.05);
+    }
+  }
+
+  // Rire démoniaque du skin Horreur lors de l'élimination d'un bot
+  playDemonLaughBotDeath(spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 85)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    const ok = this._playBuffer('demon_laugh_bot_death', {
+      volume: Math.min(1, gain * 0.95),
+      rate: 0.94 + Math.random() * 0.1,
+      pan,
+    });
+    if (!ok) {
+      this._playTone(220, 90, 0.3, 0.2 * gain, 'sawtooth');
+      this._playTone(180, 70, 0.35, 0.16 * gain, 'square', 0.15);
+    }
+  }
+
+  // Balle qui touche un bot (spatialisé au point d'impact)
+  playBotBulletHit(spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 70)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    const ok = this._playBuffer('bot_bullet_hit', {
+      volume: Math.min(0.95, gain * 0.85),
+      rate: 0.95 + Math.random() * 0.1,
+      pan,
+    });
+    if (!ok) this._playNoiseBurst(0.08, 700, 0.25 * gain, pan, 'bandpass');
   }
 
   // Impact de balle sur du métal

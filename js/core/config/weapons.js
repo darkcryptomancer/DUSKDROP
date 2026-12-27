@@ -248,11 +248,56 @@ export const WEAPONS = {
     adsFov: 60,
     sound: 'knife',
     teams: ['CT', 'T'],
+    desc: 'Baïonnette légère et silencieuse pour les corps à corps rapides ; mobilité maximale.',
   },
 };
 
+// Description courte de chaque arme (affichée dans le loadout, avec les specs).
+const WEAPON_DESCRIPTIONS = {
+  ak47: 'Fusil d’assaut robuste et polyvalent, apprécié pour sa puissance de feu à moyenne portée.',
+  ar_m4a1: 'Fusil d’assaut équilibré au recul maîtrisé, fiable à courte et moyenne distance.',
+  ar_aks74u: 'Fusil compact à cadence élevée, parfait pour les combats rapprochés et les petits espaces.',
+  ar_g3a3: 'Fusil de bataille lourd et précis, délivrant de gros dégâts à longue portée.',
+  ar_fal: 'Fusil puissant, redoutable à moyenne et longue portée.',
+  ar_m16a1: 'Fusil d’assaut classique, stable et précis pour un tir soutenu.',
+  ar_m16a4: 'Évolution moderne du M16, polyvalente et précise à moyenne distance.',
+  ar_mk18: 'Carabine courte et agile, idéale pour les engagements rapides.',
+  ar_xm177: 'Carabine compacte à cadence rapide, efficace en assaut rapproché.',
+  bp_aug_a1: 'Fusil bullpup compact au tir précis, bon compromis entre mobilité et puissance.',
+  bp_aug_a3: 'Bullpup moderne modulable, équilibré entre cadence, précision et mobilité.',
+  bp_tavor: 'Bullpup fiable et stable, polyvalent sur toutes les distances moyennes.',
+  uzi: 'Pistolet-mitrailleur très rapide à la gâchette, conçu pour le combat rapproché.',
+  smg_mp9: 'PM moderne ultra-compact, grande cadence et excellente mobilité.',
+  smg_mat49: 'PM robuste au chargeur généreux, efficace à courte portée.',
+  smg_ump45: 'PM équilibré et contrôlable, polyvalent à courte et moyenne distance.',
+  mp5: 'Pistolet-mitrailleur de référence, précis et maniable au tir soutenu.',
+  glock: 'Pistolet fiable et léger, cadence rapide et chargeur généreux.',
+  usp: 'Pistolet précis et maniable, idéal en secours ou en tir ajusté.',
+  pistol_g19: 'Pistolet compact polyvalent, bon équilibre entre cadence et contrôle.',
+  pistol_m1911: 'Pistolet lourd à forte puissance d’arrêt, précis mais à cadence lente.',
+  pistol_p226: 'Pistolet fiable et équilibré, confortable à moyenne portée.',
+  deagle: 'Pistolet au calibre puissant, dégâts élevés mais recul marqué.',
+  rev_python: 'Revolver précis et puissant, redoutable entre de bonnes mains.',
+  rev_anaconda: 'Revolver lourd au très fort impact, pour les tirs posés.',
+  rev_m629: 'Revolver robuste et puissant, bon compromis entre puissance et précision.',
+  rev_detective: 'Petit revolver discret et léger, rapide à dégainer.',
+  rev_peacemaker: 'Revolver classique à la cadence posée, précis et puissant.',
+  shotgun: 'Fusil à pompe robuste, dévastateur à courte portée.',
+  sg_870: 'Fusil à pompe éprouvé, fiable et régulier au combat rapproché.',
+  sg_1897: 'Fusil à pompe à levier rapide, redoutable dans les espaces serrés.',
+  sg_ithaca: 'Fusil à pompe maniable, équilibré pour le combat rapproché.',
+  sg_sawedoff: 'Fusil à canon scié très compact, dégâts massifs à bout portant.',
+  sg_shortstock: 'Fusil à pompe compact, efficace pour nettoyer les pièces.',
+  awp: 'Fusil de précision emblématique, dégâts dévastateurs à longue portée.',
+  sn_700: 'Fusil de précision classique, précis et fiable à longue distance.',
+  sn_awm: 'Fusil de précision lourd haut de gamme, puissance maximale à longue portée.',
+  sn_m24: 'Fusil de précision équilibré, redoutable sur les grandes distances.',
+  sn_svd: 'Fusil de précision semi-automatique, cadence rapide pour un sniper.',
+  sn_m82: 'Fusil anti-matériel au calibre .50, dégâts extrêmes et portée maximale.',
+};
+
 for (const [id, name, family, model, stats] of GUN_CATALOG) {
-  WEAPONS[id] = { ...GUN_BASES[family], ...stats, id, name, model };
+  WEAPONS[id] = { ...GUN_BASES[family], ...stats, id, name, model, desc: WEAPON_DESCRIPTIONS[id] || '' };
 }
 
 // Toutes les armes à feu du catalogue (ordre d'affichage de l'armurerie / du butin)

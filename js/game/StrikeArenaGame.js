@@ -8,7 +8,7 @@ import { Announcer } from '../core/voice.js';
 import { PlayerProfile } from '../core/profile.js';
 import { applyI18n, setLanguage, tr } from '../core/i18n.js';
 import { WeaponViewModel } from '../entities/weapons/index.js';
-import { preloadWeaponSkinTextures } from '../entities/weapons/weapon-skins.js';
+import { preloadWeaponSkinTextures, setWeaponSkinKillCount } from '../entities/weapons/weapon-skins.js';
 import { $ } from '../ui/dom.js';
 import { TacticalMap } from '../world/map/index.js';
 
@@ -18,6 +18,7 @@ export class StrikeArenaGame {
     this.audio = new AudioEngine();
     // Profil persistant : crédits, XP, inventaire, statistiques (localStorage)
     this.profile = new PlayerProfile();
+    setWeaponSkinKillCount(this.profile.stats.kills || 0);
     // Anglais par défaut, français en option (Paramètres)
     setLanguage(this.profile.data.language || 'en');
     this.raycaster = new THREE.Raycaster();
@@ -103,6 +104,8 @@ export class StrikeArenaGame {
     // Les annonces vocales passent par le dictionnaire de langue
     const announce = this.announcer.say.bind(this.announcer);
     this.announcer.say = (text, opts) => announce(tr(text), opts);
+    const announceWeapon = this.announcer.sayWeapon.bind(this.announcer);
+    this.announcer.sayWeapon = (text, opts) => announceWeapon(tr(text), opts);
 
     this._initRenderer();
     this._bindUI();

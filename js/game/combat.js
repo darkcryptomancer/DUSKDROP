@@ -8,6 +8,7 @@ import { mat } from '../entities/weapons/helpers.js';
 import { characterVoiceKind } from '../entities/bots/constants.js';
 import { BotAgent } from '../entities/bots/index.js';
 import { ITEM_BY_ID } from '../core/profile.js';
+import { triggerWeaponSkinKillFx, triggerWeaponSkinKillSmiley, setWeaponSkinKillCount } from '../entities/weapons/weapon-skins.js';
 
 StrikeArenaGame.prototype._tryPlayerFire = function () {
     if (this.phase !== 'live') return;
@@ -34,6 +35,7 @@ StrikeArenaGame.prototype._tryPlayerFire = function () {
       this.audio.playEmptyClick();
       p.fireCooldown = 0.25;
       if (st && st.res > 0) this._startReload();
+      else this._playTalkingWeaponLine?.('empty', w.id);
       return;
     }
 
@@ -137,6 +139,8 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSprea
           const dmg = Math.round(w.damage * (isHead ? w.headshotMult : 1));
           if (this.matchStats) { this.matchStats.hits++; this.matchStats.damage += dmg; }
           const killed = bot.takeDamage(dmg, isHead);
+          if (!killed && bot.downed && !bot.downedBy) bot.downedBy = { attacker: p, weapon: w };
+          this.audio.playBotBulletHit?.({ pos: hit.point, ...this._getListenerInfo() });
           this._spawnParticles(hit.point, 0xc93030, 7, 3.2);
           this._spawnFloatingText(hit.point, `${dmg}`, isHead ? '#ff5a4a' : '#ffffff', { yOffset: 0.5, life: 0.65, scale: isHead ? 1.1 : 0.85 });
           this.audio.playHit(isHead);
@@ -670,10 +674,13 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
     this._addKillFeed(killer, victim, weapon.name, isHead);
 
     // Carrière : éliminations du joueur et morts
+    let cyberpunkKill = false;
+    let horrorKill = false;
     if (this.profile) {
       if (killer && killer.isPlayer && victim !== killer) {
         if (this.matchStats && isHead) this.matchStats.headshots++;
         this.profile.recordKill(!!isHead);
+        setWeaponSkinKillCount(this.profile.stats.kills || 0);
         const xpGain = isHead ? 40 : 25;
         this._awardProgress(isHead ? 18 : 12, xpGain, isHead ? 'Éliminations à la tête' : 'Éliminations');
         // XP d'arme : fait monter le niveau de l'arme utilisée (débloque les accessoires)
@@ -681,12 +688,49 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
         // Retour visuel au-dessus de la victime, façon Warzone
         this._spawnFloatingText(victim.pos, `+${xpGain} XP`, '#ffd75e', { yOffset: 2.5, life: 1.25, scale: 1.15 });
         this._showKillConfirm(victim, weapon, isHead, xpGain);
+        // Skin d'arme parlant : réplique d'élimination si l'arme active parle
+        const activeW = WEAPONS[this.player.activeId];
+        if (activeW && (weapon === activeW || weapon?.id === activeW.id)) {
+          this._playTalkingWeaponLine?.('kill', activeW.id);
+          // Effets de kill du skin (démon néon sur la culasse + désintégration laser)
+          const inLoadout = !!this.player.loadoutWeaponIds?.has(activeW.id);
+          const activeSkin = this.profile?.weaponSkinFor?.(activeW.id, { loadout: inLoadout }) ?? null;
+          if (activeSkin) triggerWeaponSkinKillFx(this.viewModel?.models?.[activeW.id], activeSkin);
+          if (activeSkin?.style === 'elite_sniper') triggerWeaponSkinKillSmiley?.(1.7);
+          if (activeSkin?.style === 'cyberpunk' && !victim.isPlayer) {
+            cyberpunkKill = this._playCyberpunkBotDeath(victim) || cyberpunkKill;
+          }
+          if (activeSkin?.style === 'horror' && !victim.isPlayer) {
+            this.audio.playDemonLaughBotDeath?.({ pos: victim.pos, ...this._getListenerInfo() });
+            horrorKill = true;
+          }
+        }
       }
       if (victim.isPlayer) this.profile.recordDeath();
     }
+    // En Battle Royale/Duo, un bot mis à terre par le joueur puis qui meurt
+    // de ses blessures (killer = null) déclenche les effets de kill du skin
+    // qui l'a mis à terre (rire Horreur, smiley Élite Sniper, mort laser Cyberpunk).
+    if (this.profile && !victim.isPlayer && !killer && victim.downedBy?.attacker?.isPlayer) {
+      const srcW = victim.downedBy.weapon;
+      const wid = srcW?.id;
+      if (wid && WEAPONS[wid]) {
+        const inLoadout = !!this.player.loadoutWeaponIds?.has(wid);
+        const skin = this.profile.weaponSkinFor?.(wid, { loadout: inLoadout }) ?? null;
+        if (skin?.style === 'horror') {
+          this.audio.playDemonLaughBotDeath?.({ pos: victim.pos, ...this._getListenerInfo() });
+          horrorKill = true;
+        }
+        if (skin?.style === 'elite_sniper') triggerWeaponSkinKillSmiley?.(1.7);
+        if (skin?.style === 'cyberpunk') {
+          cyberpunkKill = this._playCyberpunkBotDeath(victim) || cyberpunkKill;
+        }
+      }
+    }
 
     // Cri de mort des bots (voix féminine / masculine / monstre selon le personnage)
-    if (!victim.isPlayer && victim.modelVariant) {
+    // Remplacé par le son laser du skin Cyberpunk lors d'une désintégration néon.
+    if (!victim.isPlayer && victim.modelVariant && !cyberpunkKill && !horrorKill) {
       this.audio.playBotDeath(characterVoiceKind(victim.modelVariant), {
         pos: victim.pos,
         ...this._getListenerInfo(),
@@ -1172,7 +1216,122 @@ StrikeArenaGame.prototype._spawnFloatingText = function (pos, text, color = '#ff
   this.floatingTexts.push({ sprite, life, maxLife: life, vy: opts.vy || 1.15 });
 };
 
+// ---------------------------------------------------------------------------
+// Mort « néon » des bots éliminés avec le skin Cyberpunk : rayon de lumière
+// vertical, anneau au sol, particules du pool de destruction et dissolution
+// du bot (étiré puis effacé dans le rayon).
+// ---------------------------------------------------------------------------
+StrikeArenaGame.prototype._getNeonBeamAssets = function () {
+    if (this._neonBeamAssets) return this._neonBeamAssets;
+    const beamGeo = new THREE.CylinderGeometry(0.62, 0.95, 8.5, 18, 1, true);
+    beamGeo.translate(0, 4.25, 0);
+    const coreGeo = new THREE.CylinderGeometry(0.24, 0.36, 8.5, 12, 1, true);
+    coreGeo.translate(0, 4.25, 0);
+    const ringGeo = new THREE.RingGeometry(0.45, 1.15, 32);
+    ringGeo.rotateX(-Math.PI / 2);
+    this._neonBeamAssets = { beamGeo, coreGeo, ringGeo };
+    return this._neonBeamAssets;
+  };
+
+StrikeArenaGame.prototype._playCyberpunkBotDeath = function (victim) {
+    if (!victim || victim.isPlayer || !victim.group) return false;
+    const pos = victim.pos ? victim.pos.clone() : victim.group.position.clone();
+    this.audio.playLaserDeathCyberpunk?.({
+      pos,
+      ...this._getListenerInfo(),
+    });
+    if (victim.nameplate) victim.nameplate.visible = false;
+    if (victim.allyMarker) victim.allyMarker.visible = false;
+    victim.neonDisintegration = true;
+    (this._neonDeaths ||= []).push({
+      bot: victim,
+      t: 0,
+      dur: 0.48,
+      basePos: pos.clone(),
+      baseYaw: victim.yaw || 0,
+    });
+    // Rayon de lumière néon : cylindre extérieur cyan + cœur rose + anneau sol
+    const assets = this._getNeonBeamAssets();
+    const group = new THREE.Group();
+    group.position.set(pos.x, pos.y + 0.03, pos.z);
+    const matBeam = new THREE.MeshBasicMaterial({
+      color: 0x35e0ff, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    const matCore = new THREE.MeshBasicMaterial({
+      color: 0xff4fd8, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    const matRing = new THREE.MeshBasicMaterial({
+      color: 0xff3fa4, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    const beam = new THREE.Mesh(assets.beamGeo, matBeam);
+    const core = new THREE.Mesh(assets.coreGeo, matCore);
+    const ring = new THREE.Mesh(assets.ringGeo, matRing);
+    ring.position.y = 0.05;
+    group.add(beam, core, ring);
+    this.scene.add(group);
+    (this._neonBeams ||= []).push({ group, matBeam, matCore, matRing, beam, core, ring, t: 0, dur: 0.95, pos });
+    // Éclats néon (pool de particules partagé avec la destruction)
+    this._spawnParticles(new THREE.Vector3(pos.x, pos.y + 0.9, pos.z), 0x35e0ff, 14, 3.0);
+    this._spawnParticles(new THREE.Vector3(pos.x, pos.y + 1.25, pos.z), 0xff3fa4, 10, 3.4);
+    this._spawnParticles(new THREE.Vector3(pos.x, pos.y + 0.45, pos.z), 0xffffff, 8, 2.6);
+    return true;
+  };
+
+StrikeArenaGame.prototype._updateNeonDeathFx = function (dt) {
+    if (this._neonDeaths?.length) {
+      for (let i = this._neonDeaths.length - 1; i >= 0; i--) {
+        const d = this._neonDeaths[i];
+        const bot = d.bot;
+        d.t += dt;
+        const k = Math.min(1, d.t / d.dur);
+        if (!bot?.group) {
+          this._neonDeaths.splice(i, 1);
+          continue;
+        }
+        bot.group.visible = true;
+        const shrink = Math.max(0.02, 1 - k * 0.98);
+        bot.group.position.set(d.basePos.x, d.basePos.y + k * 0.85, d.basePos.z);
+        bot.group.rotation.set(0, d.baseYaw + k * k * 7.5, 0);
+        bot.group.scale.set(shrink, 1 + k * 1.35, shrink);
+        if (k >= 1) {
+          bot.group.visible = false;
+          bot.group.scale.set(1, 1, 1);
+          bot.neonDisintegration = false;
+          this._neonDeaths.splice(i, 1);
+        }
+      }
+    }
+    if (this._neonBeams?.length) {
+      for (let i = this._neonBeams.length - 1; i >= 0; i--) {
+        const b = this._neonBeams[i];
+        b.t += dt;
+        const k = Math.min(1, b.t / b.dur);
+        const flash = Math.min(1, k / 0.12);
+        const alpha = flash * Math.pow(1 - k, 1.6);
+        b.matBeam.opacity = alpha * 0.55;
+        b.matCore.opacity = alpha * 0.9;
+        b.matRing.opacity = alpha * 0.85;
+        const grow = 0.55 + flash * 0.65 + k * 0.55;
+        b.beam.scale.set(grow, 1, grow);
+        b.core.scale.set(0.7 + k * 0.35, 1 + Math.min(0.4, flash * 0.4), 0.7 + k * 0.35);
+        b.ring.scale.setScalar(0.7 + k * 2.1);
+        b.group.rotation.y += dt * 2.6;
+        if (k >= 1) {
+          this.scene.remove(b.group);
+          b.matBeam.dispose();
+          b.matCore.dispose();
+          b.matRing.dispose();
+          this._neonBeams.splice(i, 1);
+        }
+      }
+    }
+  };
+
 StrikeArenaGame.prototype._updateFX = function (dt) {
+    this._updateNeonDeathFx(dt);
     this._updateShellCasings(dt);
     for (let i = this.tracers.length - 1; i >= 0; i--) {
       const t = this.tracers[i];

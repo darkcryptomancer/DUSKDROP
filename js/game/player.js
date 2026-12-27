@@ -4,6 +4,7 @@ import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
 import { GAME_CONFIG, WEAPONS, AMMO_TYPES } from '../core/config.js';
 import { GP } from '../core/gamepad.js';
+import { WEAPON_VOICE_LINES } from '../entities/weapons/weapon-skins.js';
 
 StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     const p = this.player;
@@ -126,7 +127,33 @@ StrikeArenaGame.prototype._clampWindowHeight = function (p) {
     }
   };
 
+// Skin d'arme parlant : joue la réplique FR/EN adaptée à la langue en cours
+// (canal vocal dédié, sans couper l'annonceur de partie).
+StrikeArenaGame.prototype._playTalkingWeaponLine = function (event, weaponId = this.player?.activeId, opts = {}) {
+    const text = WEAPON_VOICE_LINES[event];
+    if (!text || !weaponId || !this.player || this.screen !== 'playing') return false;
+    const inLoadout = !!this.player.loadoutWeaponIds?.has(weaponId);
+    const skin = this.profile?.weaponSkinFor?.(weaponId, { loadout: inLoadout }) ?? null;
+    if (!skin?.voice) return false;
+    if (!this.announcer?.enabled || typeof this.announcer.sayWeapon !== 'function') return false;
+    const defaults = {
+      equip: { cooldown: 2600, delay: 90 },
+      reload: { cooldown: 1600 },
+      kill: { cooldown: 1400, delay: 420 },
+      empty: { cooldown: 2200 },
+    }[event] || {};
+    this.announcer.sayWeapon(text, {
+      key: `weapon_${event}`,
+      rate: 1.0,
+      volume: 0.95,
+      ...defaults,
+      ...opts,
+    });
+    return true;
+  };
+
 StrikeArenaGame.prototype._equipWeapon = function (id) {
+    const prevId = this.player.activeId;
     if (id === 'he' && this.player.heCount <= 0) return;
     if (id === 'flash' && this.player.flashCount <= 0) return;
     if (id === 'mine' && this.player.mineCount <= 0) return;
@@ -148,6 +175,7 @@ StrikeArenaGame.prototype._equipWeapon = function (id) {
     const inLoadout = !!this.player?.loadoutWeaponIds?.has(id);
     const skin = this.profile?.weaponSkinFor?.(id, { loadout: inLoadout }) ?? null;
     this.viewModel.applyWeaponSkin?.(id, skin);
+    if (prevId && prevId !== id) this._playTalkingWeaponLine?.('equip', id);
     this._updateHUD();
   };
 
@@ -388,6 +416,7 @@ StrikeArenaGame.prototype._startReload = function () {
     this.viewModel.setVisible(true);
     this.viewModel.triggerReload(w.reloadTime);
     this.audio.playReload(w.category);
+    this._playTalkingWeaponLine?.('reload', w.id);
   };
 
 StrikeArenaGame.prototype._tryStartTacticalSprint = function (source = 'key') {

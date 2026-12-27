@@ -1,4 +1,4 @@
-// Caserne style Warzone : navigation, boutique, armurerie (aperçu 3D + stand de tir),
+// Caserne style Warzone : navigation, boutique, loadout (vue 3D arme : composants + camos),
 // opérateurs, profil, passe de combat et défis.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -12,9 +12,9 @@ import { applyI18n, getLanguage, setLanguage } from '../core/i18n.js';
 import {
   RARITIES, SHOP_ITEMS, ITEM_BY_ID, CHALLENGES, PASS_TIERS,
   OPERATOR_ITEMS, WEAPON_SKINS, WEAPON_SHOP_SKINS, RETICLES, BOOSTS, MAG_UPGRADES,
-  PERKS, LOADOUT_SLOT_COUNT, weaponUnlockLevel,
+  PERKS, LOADOUT_SLOT_COUNT, weaponUnlockLevel, ADMIN_ACCESS_CODE,
 } from '../core/profile.js';
-import { applyWeaponSkinToObject, updateWeaponSkinAnimations } from '../entities/weapons/weapon-skins.js';
+import { applyWeaponSkinToObject, updateWeaponSkinAnimations, setWeaponSkinKillCount } from '../entities/weapons/weapon-skins.js';
 
 // Markup de la caserne injecté au chargement (index.html reste minimal).
 const MAIN_MENU_MARKUP = `
@@ -29,8 +29,9 @@ const MAIN_MENU_MARKUP = `
         <div class="wz-playerchip">
           <div id="wz-avatar" class="wz-avatar">OP</div>
           <div class="wz-playerinfo">
-            <div id="wz-playername" class="wz-playername">Opérateur</div>
+            <div id="wz-playername" class="wz-playername">Invité</div>
             <div class="wz-levelrow">
+              <span id="wz-role-badge" class="wz-role-badge guest hidden">INVITÉ</span>
               <span id="wz-level" class="wz-level">NIV. 1</span>
               <div class="wz-xpbar"><div id="wz-xpfill" class="wz-xpfill"></div></div>
             </div>
@@ -47,7 +48,6 @@ const MAIN_MENU_MARKUP = `
           <button class="wz-nav-btn active" data-tab="play"><span class="wz-nav-ico">▶</span><span>JOUER</span></button>
           <button class="wz-nav-btn" data-tab="loadout"><span class="wz-nav-ico">▤</span><span>LOADOUT</span></button>
           <button class="wz-nav-btn" data-tab="shop"><span class="wz-nav-ico">◈</span><span>BOUTIQUE</span></button>
-          <button class="wz-nav-btn" data-tab="armory"><span class="wz-nav-ico">⌖</span><span>COLLECTION</span></button>
           <button class="wz-nav-btn" data-tab="operators"><span class="wz-nav-ico">☗</span><span>OPÉRATEURS</span></button>
           <button class="wz-nav-btn" data-tab="profile"><span class="wz-nav-ico">▣</span><span>PROFIL</span></button>
           <button class="wz-nav-btn" data-tab="pass"><span class="wz-nav-ico">✦</span><span>PASSE DE COMBAT</span></button>
@@ -139,21 +139,6 @@ const MAIN_MENU_MARKUP = `
             <div id="wz-loadout-tab" class="wz-loadout-tab"></div>
           </section>
 
-          <!-- COLLECTION (armes à pimper : accessoires + camouflages par XP) -->
-          <section id="wz-tab-armory" class="wz-tab hidden">
-            <div class="wz-tab-head">
-              <span class="wz-tab-kicker">COLLECTION</span>
-              <h2 class="wz-tab-title">ARSENAL &amp; PERSONNALISATION</h2>
-            </div>
-            <div class="wz-armory">
-              <aside class="wz-armory-side">
-                <div id="wz-armory-cats" class="wz-armory-cats"></div>
-                <div id="wz-armory-list" class="wz-armory-list"></div>
-              </aside>
-              <div id="wz-armory-detail" class="wz-armory-detail"></div>
-            </div>
-          </section>
-
           <!-- OPÉRATEURS -->
           <section id="wz-tab-operators" class="wz-tab hidden">
             <div class="wz-tab-head">
@@ -198,6 +183,21 @@ const MAIN_MENU_MARKUP = `
               <h2 class="wz-tab-title">RÉGLAGES</h2>
             </div>
             <div class="wz-play-grid">
+              <div class="wz-panel wz-profile-switch">
+                <div class="wz-panel-label">PROFILS</div>
+                <div id="wz-profile-current" class="wz-muted">Profil actuel : Invité</div>
+                <div class="seg-group wz-seg" id="profile-group">
+                  <button class="seg-btn" data-profile="guest">Invité</button>
+                  <button class="seg-btn" data-profile="admin">Administrateur ★</button>
+                </div>
+                <div id="wz-admin-lock" class="wz-admin-lock hidden">
+                  <input id="wz-admin-code" class="wz-name-input" type="password" maxlength="32" placeholder="Code administrateur" autocomplete="off" />
+                  <button id="wz-admin-unlock" class="wz-mini-btn">DÉVERROUILLER</button>
+                </div>
+                <div id="wz-admin-msg" class="wz-muted"></div>
+                <div class="wz-muted">Le profil administrateur possède tout l’arsenal et la boutique gratuitement (accès illimité). Les autres profils sont des invités.</div>
+                <div class="wz-admin-code-mark">Code administrateur : <b>${ADMIN_ACCESS_CODE}</b></div>
+              </div>
               <div class="wz-panel">
                 <div class="wz-panel-label">LANGUE</div>
                 <div class="seg-group wz-seg" id="lang-group">
@@ -247,7 +247,7 @@ const MAIN_MENU_MARKUP = `
         </div>
       </footer>
 
-      <!-- Stand de tir (armurerie) -->
+      <!-- Stand de tir (loadout) -->
       <div id="wz-range-overlay" class="wz-range-overlay hidden">
         <div class="wz-range-head">
           <div id="wz-range-title" class="wz-range-title">STAND DE TIR</div>
@@ -268,7 +268,6 @@ const MAIN_MENU_MARKUP = `
 `;
 document.body.insertAdjacentHTML('beforeend', MAIN_MENU_MARKUP);
 
-const ARMORY_IDS = [...WEAPON_IDS, 'knife'];
 const fmtCoins = (n) => Math.round(n).toLocaleString('fr-FR');
 const barPct = (v, max) => `${Math.max(5, Math.min(100, (v / max) * 100))}%`;
 const TYPE_LABEL = {
@@ -280,10 +279,10 @@ const TYPE_GLYPH = { finish: '⌖', card: '▤', operator: '☗', skin: '✦', r
 StrikeArenaGame.prototype._initLobby = function () {
   this._lobbyTab = 'play';
   this._shopFilter = 'all';
-  this._armorySelected = 'ak47';
-  this._armoryCat = 'all';
-  this._armoryTab = 'skins';
   this._loadoutEditSlot = null;
+  this._loadoutPimpWeapon = null;
+  this._loadoutPimpSlot = null;
+  this._loadoutPimpTab = 'attachments';
   this._operatorFilter = 'all';
   this.mapId = this.mapId || 'sable';
   this._updateMapDesc();
@@ -297,6 +296,7 @@ StrikeArenaGame.prototype._initLobby = function () {
   $('wz-range-close')?.addEventListener('click', () => this._closeRange());
   $('wz-shop-back')?.addEventListener('click', () => this._closeShopDetail({ restoreFocus: true }));
   this._bindLanguageUI();
+  this._bindProfileUI();
   this._showLobbyTab('play');
   this._refreshLobbyHeader();
 };
@@ -359,10 +359,74 @@ StrikeArenaGame.prototype._bindLanguageUI = function () {
   sync();
 };
 
+// Profils : Invité (progression normale) / Administrateur (accès gratuit à
+// tout le panel de la boutique, protégé par code à chaque nouvelle session).
+StrikeArenaGame.prototype._bindProfileUI = function () {
+  const sync = () => {
+    const prof = this.profile;
+    const admin = prof.isAdmin();
+    for (const b of document.querySelectorAll('#profile-group [data-profile]')) {
+      b.classList.toggle('active', b.dataset.profile === (admin ? 'admin' : 'guest'));
+    }
+    const cur = $('wz-profile-current');
+    if (cur) cur.textContent = `Profil actuel : ${admin ? 'Administrateur — boutique gratuite' : 'Invité'}`;
+    if (admin) $('wz-admin-lock')?.classList.add('hidden');
+    const msg = $('wz-admin-msg');
+    if (msg) msg.textContent = admin ? 'Mode administrateur actif : tout l’arsenal et la boutique sont gratuits.' : '';
+    this._refreshLobbyHeader?.();
+  };
+  const finishSwitch = () => {
+    this._applyEquippedCosmetics?.();
+    this._showLobbyTab(this._lobbyTab || 'settings');
+    sync();
+  };
+  const loginAdmin = () => {
+    const msg = $('wz-admin-msg');
+    if (this.profile.isAdmin()) return;
+    const code = $('wz-admin-code')?.value || '';
+    if (!this.profile.switchRole('admin', { code })) {
+      if (msg) msg.textContent = 'Code administrateur incorrect.';
+      $('wz-admin-code')?.focus?.();
+      $('wz-admin-code')?.select?.();
+      return;
+    }
+    if ($('wz-admin-code')) $('wz-admin-code').value = '';
+    finishSwitch();
+  };
+  for (const b of document.querySelectorAll('#profile-group [data-profile]')) {
+    b.addEventListener('click', () => {
+      const role = b.dataset.profile;
+      if (role === 'guest') {
+        if (!this.profile.isAdmin()) { sync(); return; }
+        if (this.profile.switchRole('guest')) finishSwitch();
+        return;
+      }
+      if (this.profile.isAdmin()) return;
+      $('wz-admin-lock')?.classList.remove('hidden');
+      const msg = $('wz-admin-msg');
+      if (msg) msg.textContent = 'Entrez le code administrateur pour déverrouiller ce profil.';
+      $('wz-admin-code')?.focus?.();
+    });
+  }
+  $('wz-admin-unlock')?.addEventListener('click', loginAdmin);
+  $('wz-admin-code')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); loginAdmin(); }
+  });
+  sync();
+};
+
 StrikeArenaGame.prototype._refreshLobbyHeader = function () {
   const prof = this.profile;
   if (!prof) return;
-  $('wz-coins').textContent = fmtCoins(prof.coins);
+  const admin = prof.isAdmin();
+  $('wz-coins').textContent = admin ? '∞' : fmtCoins(prof.coins);
+  const badge = $('wz-role-badge');
+  if (badge) {
+    badge.textContent = admin ? 'ADMIN' : 'INVITÉ';
+    badge.classList.toggle('admin', admin);
+    badge.classList.toggle('guest', !admin);
+    badge.classList.remove('hidden');
+  }
   $('wz-level').textContent = `NIV. ${prof.level}`;
   $('wz-xpfill').style.width = `${Math.round(prof.levelProgress().ratio * 100)}%`;
   $('wz-playername').textContent = prof.data.name;
@@ -387,7 +451,12 @@ StrikeArenaGame.prototype._refreshLobbyHeader = function () {
 StrikeArenaGame.prototype._showLobbyTab = function (tab) {
   if (this._shopDetailItem) this._closeShopDetail({ silent: true });
   const tabChanged = this._lobbyTab !== tab;
-  if (tab !== 'loadout') this._loadoutEditSlot = null;
+  if (tab !== 'loadout') {
+    this._loadoutEditSlot = null;
+    this._loadoutPimpWeapon = null;
+    this._loadoutPimpSlot = null;
+    this._stopLoadoutViewer?.();
+  }
   this._lobbyTab = tab;
   for (const b of document.querySelectorAll('#wz-nav .wz-nav-btn')) {
     b.classList.toggle('active', b.dataset.tab === tab);
@@ -398,7 +467,6 @@ StrikeArenaGame.prototype._showLobbyTab = function (tab) {
   if (tab === 'play') this._renderPlayTab();
   else if (tab === 'loadout') this._renderLoadoutTab();
   else if (tab === 'shop') this._renderShop();
-  else if (tab === 'armory') this._renderArmory();
   else if (tab === 'operators') this._renderOperators();
   else if (tab === 'profile') this._renderProfile();
   else if (tab === 'pass') this._renderPass();
@@ -431,17 +499,15 @@ StrikeArenaGame.prototype._renderPlayTab = function () {
     </div>
     <div class="wz-loadout-actions">
       <button id="wz-open-loadout" class="wz-mini-btn">MODIFIER LE LOADOUT</button>
-      <button id="wz-open-collection" class="wz-mini-btn ghost">OUVRIR LA COLLECTION</button>
     </div>`;
   $('wz-open-loadout')?.addEventListener('click', () => this._showLobbyTab('loadout'));
-  $('wz-open-collection')?.addEventListener('click', () => this._showLobbyTab('armory'));
 };
 
 // Onglet LOADOUT : 5 slots façon Warzone (armes + équipement + perk)
 // ---------------------------------------------------------------------------
-// Loadout (façon Warzone, clair et rapide comme la collection) : liste des 5
-// loadouts à gauche, fiches d'emplacements à droite et sélecteur visuel en
-// grille (armes avec aperçu 3D, équipements, plaques, perks).
+// Loadout (façon Warzone) : liste des 5 loadouts à gauche, fiches
+// d'emplacements à droite (armes avec aperçu 3D), sélecteur visuel en grille
+// (armes, équipements, plaques, perks) et vue arme 3D (composants + camos).
 // ---------------------------------------------------------------------------
 const LOADOUT_CAT_LABELS = {
   rifle: 'FUSIL', smg: 'PM', pistol: 'PISTOLET', revolver: 'REVOLVER',
@@ -472,19 +538,26 @@ StrikeArenaGame.prototype._renderLoadoutTab = function () {
   let prevSel = null;
   if (prevFocus) {
     if (prevFocus.id) prevSel = `#${prevFocus.id}`;
+    else if (prevFocus.dataset.loChange) prevSel = `.wz-lo-change-btn[data-lo-change="${prevFocus.dataset.loChange}"]`;
     else if (prevFocus.dataset.loSlot) prevSel = `.wz-lo-card[data-lo-slot="${prevFocus.dataset.loSlot}"]`;
     else if (prevFocus.dataset.loOption != null) prevSel = `.wz-lo-option[data-lo-option="${prevFocus.dataset.loOption}"]`;
     else if (prevFocus.dataset.slot != null) prevSel = `.wz-loadout-slot[data-slot="${prevFocus.dataset.slot}"]`;
+    else if (prevFocus.dataset.lotab) prevSel = `.wz-loadout-tab[data-lotab="${prevFocus.dataset.lotab}"]`;
   }
   const active = prof.data.activeLoadout || 0;
   const lo = prof.getActiveLoadout();
-  const edit = this._loadoutEditSlot && LOADOUT_SLOT_LABELS[this._loadoutEditSlot] ? this._loadoutEditSlot : null;
+  const pimpW = this._loadoutPimpWeapon && WEAPONS[this._loadoutPimpWeapon] ? WEAPONS[this._loadoutPimpWeapon] : null;
+  if (!pimpW) {
+    this._loadoutPimpWeapon = null;
+    this._loadoutPimpSlot = null;
+  }
+  const edit = !pimpW && this._loadoutEditSlot && LOADOUT_SLOT_LABELS[this._loadoutEditSlot] ? this._loadoutEditSlot : null;
   if (!edit) this._loadoutEditSlot = null;
 
   const categoryOf = (id) => {
     const w = WEAPONS[id];
     if (!w) return 'arme';
-    return LOADOUT_CAT_LABELS[this._armoryCategoryOf(w)] || w.category || 'ARME';
+    return LOADOUT_CAT_LABELS[this._weaponCategoryOf(w)] || w.category || 'ARME';
   };
   const skinLabelOf = (id) => {
     const skin = prof.weaponSkinFor(id, { loadout: true });
@@ -494,7 +567,7 @@ StrikeArenaGame.prototype._renderLoadoutTab = function () {
   const tacticalLabel = lo.tactical === 'flash' ? 'Flashbang' : 'Aucun';
   const perkObj = PERKS.find((p) => p.id === lo.perk) || PERKS[0];
 
-  // Liste des 5 loadouts (colonne gauche, comme les catégories de la collection)
+  // Liste des 5 loadouts (colonne gauche)
   const slotBtns = Array.from({ length: LOADOUT_SLOT_COUNT }, (_, i) => {
     const l = prof.getLoadout(i);
     const p = l.primary ? WEAPONS[l.primary]?.name : '—';
@@ -506,27 +579,62 @@ StrikeArenaGame.prototype._renderLoadoutTab = function () {
     </button>`;
   }).join('');
 
+  // --- Vue arme du loadout (façon Warzone : 3D + onglets COMPOSANTS / CAMOS) ---
+  if (pimpW) {
+    root.innerHTML = `
+      <div class="wz-loadout-layout">
+        <aside class="wz-loadout-side">
+          <div class="wz-loadout-side-title">VOS LOADOUTS</div>
+          <div class="wz-loadout-slots">${slotBtns}</div>
+        </aside>
+        <div class="wz-loadout-editor wz-loadout-weapon-view">
+          <div id="wz-loadout-pimp-detail" class="wz-loadout-weapon-detail"></div>
+        </div>
+      </div>`;
+    for (const b of root.querySelectorAll('.wz-loadout-slot')) {
+      b.addEventListener('click', () => {
+        this._stopLoadoutViewer();
+        this._loadoutPimpWeapon = null;
+        this._loadoutPimpSlot = null;
+        this._loadoutEditSlot = null;
+        prof.setActiveLoadout(parseInt(b.dataset.slot, 10));
+        this._renderLoadoutTab();
+        this._refreshLobbyHeader();
+      });
+    }
+    this._renderLoadoutWeaponView();
+    if (prevSel) {
+      const el = root.querySelector(prevSel);
+      if (el) this._gpFocusEl(el);
+    }
+    return;
+  }
+  this._stopLoadoutViewer();
+
   const primaryW = lo.primary ? WEAPONS[lo.primary] : null;
   const secondaryW = lo.secondary ? WEAPONS[lo.secondary] : null;
   const cardHtml = (key, value, sub, opts = {}) => `
-    <button class="wz-lo-card${edit === key ? ' active' : ''}" data-lo-slot="${key}">
-      <span class="wz-lo-card-label">${LOADOUT_SLOT_LABELS[key]}</span>
-      ${opts.art ? `<span class="wz-lo-card-art" style="background-image:url(${opts.art})"></span>` : ''}
-      <span class="wz-lo-card-value">${value}</span>
-      <span class="wz-lo-card-sub">${sub}</span>
-      ${opts.skin ? `<span class="wz-lo-card-skin">Skin : ${opts.skin}</span>` : ''}
-      <span class="wz-lo-card-edit">${edit === key ? 'CHOIX OUVERT' : 'MODIFIER ▸'}</span>
-    </button>`;
+    <div class="wz-lo-card-wrap">
+      <button class="wz-lo-card${edit === key ? ' active' : ''}" data-lo-slot="${key}">
+        <span class="wz-lo-card-label">${LOADOUT_SLOT_LABELS[key]}</span>
+        ${opts.art ? `<span class="wz-lo-card-art" style="background-image:url(${opts.art})"></span>` : ''}
+        <span class="wz-lo-card-value">${value}</span>
+        <span class="wz-lo-card-sub">${sub}</span>
+        ${opts.skin ? `<span class="wz-lo-card-skin">Skin : ${opts.skin}</span>` : ''}
+        <span class="wz-lo-card-edit">${edit === key ? 'CHOIX OUVERT' : opts.weaponId ? 'VOIR EN 3D ▸' : 'MODIFIER ▸'}</span>
+      </button>
+      ${opts.weaponId ? `<button type="button" class="wz-lo-change-btn" data-lo-change="${key}" title="Changer d'arme">CHANGER</button>` : ''}
+    </div>`;
 
   const primaryArt = primaryW ? this._getLoadoutWeaponArt(primaryW.id) : null;
   const secondaryArt = secondaryW ? this._getLoadoutWeaponArt(secondaryW.id) : null;
   const cardsHtml = [
     cardHtml('primary', primaryW ? primaryW.name : 'Aucune', primaryW
       ? `${categoryOf(primaryW.id)} · Niv. ${prof.weaponLevel(primaryW.id)}`
-      : 'Choisir une arme principale', { art: primaryArt, skin: primaryW ? skinLabelOf(primaryW.id) : null }),
+      : 'Choisir une arme principale', { art: primaryArt, skin: primaryW ? skinLabelOf(primaryW.id) : null, weaponId: primaryW?.id }),
     cardHtml('secondary', secondaryW ? secondaryW.name : 'Aucune', secondaryW
       ? `${categoryOf(secondaryW.id)} · Niv. ${prof.weaponLevel(secondaryW.id)}`
-      : 'Pistolet USP par défaut en jeu', { art: secondaryArt, skin: secondaryW ? skinLabelOf(secondaryW.id) : null }),
+      : 'Pistolet USP par défaut en jeu', { art: secondaryArt, skin: secondaryW ? skinLabelOf(secondaryW.id) : null, weaponId: secondaryW?.id }),
     cardHtml('lethal', lethalLabel, lo.lethal === 'he'
       ? 'Grenade explosive à lancer'
       : lo.lethal === 'mine' ? 'Mine de proximité à poser' : 'Aucun équipement létal'),
@@ -554,7 +662,7 @@ StrikeArenaGame.prototype._renderLoadoutTab = function () {
       const addWeaponOption = (w) => {
         const unlocked = prof.weaponUnlocked(w.id);
         const isActive = lo[role] === w.id;
-        const cat = LOADOUT_CAT_LABELS[this._armoryCategoryOf(w)] || (w.category || 'ARME').toUpperCase();
+        const cat = LOADOUT_CAT_LABELS[this._weaponCategoryOf(w)] || (w.category || 'ARME').toUpperCase();
         const sub = unlocked
           ? `${cat} · Niv. ${prof.weaponLevel(w.id)} · Skin : ${skinLabelOf(w.id)}`
           : `Niv. ${weaponUnlockLevel(w.id)} joueur requis`;
@@ -621,10 +729,9 @@ StrikeArenaGame.prototype._renderLoadoutTab = function () {
         <div class="wz-loadout-editor-head">
           <div>
             <div class="wz-panel-label">LOADOUT ${active + 1} — ${lo.name || `Loadout ${active + 1}`}</div>
-            <p class="wz-muted">Cliquez sur un emplacement pour choisir facilement votre arme, votre équipement ou votre perk. Ce loadout est appelé via les boutiques en partie (largage de loadout).</p>
+            <p class="wz-muted">Cliquez sur un emplacement pour choisir votre arme, votre équipement ou votre perk. Cliquez sur une <b>arme équipée</b> pour ouvrir sa vue 3D : onglets <b>Composants</b> et <b>Camos</b>.</p>
             <p class="wz-muted wz-gp-hint">Manette : A pour ouvrir un choix ou sélectionner, B pour fermer le choix.</p>
           </div>
-          <button id="wz-loadout-collection" class="wz-mini-btn ghost">PIMPER LES ARMES (COLLECTION)</button>
         </div>
         ${pickerHtml}
         <div class="wz-lo-grid">${cardsHtml}</div>
@@ -639,10 +746,28 @@ StrikeArenaGame.prototype._renderLoadoutTab = function () {
       this._refreshLobbyHeader();
     });
   }
-  $('wz-loadout-collection')?.addEventListener('click', () => this._showLobbyTab('armory'));
+  for (const btn of root.querySelectorAll('.wz-lo-change-btn')) {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const slot = btn.dataset.loChange;
+      if (slot !== 'primary' && slot !== 'secondary') return;
+      this._loadoutPimpWeapon = null;
+      this._loadoutPimpSlot = null;
+      this._loadoutEditSlot = slot;
+      this._renderLoadoutTab();
+    });
+  }
   for (const card of root.querySelectorAll('.wz-lo-card')) {
     card.addEventListener('click', () => {
       const key = card.dataset.loSlot;
+      if ((key === 'primary' || key === 'secondary') && lo[key] && WEAPONS[lo[key]]) {
+        this._loadoutPimpSlot = key;
+        this._loadoutPimpWeapon = lo[key];
+        this._loadoutPimpTab = 'attachments';
+        this._loadoutEditSlot = null;
+        this._renderLoadoutTab();
+        return;
+      }
       this._loadoutEditSlot = this._loadoutEditSlot === key ? null : key;
       this._renderLoadoutTab();
     });
@@ -994,7 +1119,7 @@ StrikeArenaGame.prototype._makeWeaponPreviewClone = function (weaponId, skin) {
   if (!src) return null;
   try {
     const clone = src.clone(true);
-    // Retire les bras / mains simulés : la boutique et l'armurerie ne doivent
+    // Retire les bras / mains simulés : la boutique et le loadout ne doivent
     // afficher que l'arme (et le cadrage ne doit pas être décalé par les bras).
     const handParts = [];
     clone.traverse((o) => { if (o.userData?.handPart) handParts.push(o); });
@@ -1182,7 +1307,11 @@ StrikeArenaGame.prototype._makeItemCard = function (item) {
   card.tabIndex = 0;
   card.style.setProperty('--rarity', rarity.color);
 
-  const canAfford = this.profile.coins >= item.price;
+  const isAdmin = this.profile.isAdmin();
+  const canAfford = isAdmin || this.profile.coins >= item.price;
+  const priceHtml = isAdmin
+    ? '<span class="wz-price wz-price-admin">GRATUIT</span>'
+    : `<span class="wz-price"><span class="wz-coin"></span>${fmtCoins(item.price)}</span>`;
   const art = this._getItemArt(item);
   const stock = isBoost ? (this.profile.data.boosts?.[item.boost] || 0) : 0;
   const reqs = this._shopItemRequirements(item);
@@ -1190,7 +1319,7 @@ StrikeArenaGame.prototype._makeItemCard = function (item) {
   const lockedByReq = (item.requires && !this.profile.owns(item.requires)) || unmetReqs.length > 0;
   let footer;
   if (isBoost) {
-    footer = `<span class="wz-price"><span class="wz-coin"></span>${fmtCoins(item.price)}</span>
+    footer = `${priceHtml}
        <button class="wz-mini-btn" data-act="buy" ${canAfford ? '' : 'disabled'}>${canAfford ? `ACHETER${stock ? ` (×${stock})` : ''}` : 'CRÉDITS'}</button>`;
   } else if (owned) {
     footer = isUpgrade
@@ -1199,7 +1328,7 @@ StrikeArenaGame.prototype._makeItemCard = function (item) {
         ? '<span class="wz-tag">ÉQUIPÉ</span>'
         : '<button class="wz-mini-btn ghost" data-act="equip">ÉQUIPER</button>';
   } else {
-    footer = `<span class="wz-price"><span class="wz-coin"></span>${fmtCoins(item.price)}</span>
+    footer = `${priceHtml}
        <button class="wz-mini-btn" data-act="buy" ${canAfford && !lockedByReq ? '' : 'disabled'}>${lockedByReq ? 'VERROUILLÉ' : canAfford ? 'ACHETER' : 'CRÉDITS'}</button>`;
   }
 
@@ -1348,6 +1477,8 @@ StrikeArenaGame.prototype._shopItemFacts = function (item, state = {}) {
       manga: 'Planches illustrées noir, blanc et rouge.',
       cyberpunk: 'Néons rose et cyan sur fond sombre, cité futuriste et démon stylisé.',
       sakura: 'Cerisiers en fleurs, montagne enneigée et pagode sous une lune rose.',
+      horror: 'Crâne, barbelés, mains ensanglantées et griffures sur un béton sombre.',
+      retro_gaming: 'Pixel art rétro-gaming sur grille sombre : envahisseurs, fantômes, manettes, console portable, cœurs, étoiles et zigzags néon cyan et magenta.',
       gold: 'Reflets métalliques dorés et brossés.',
       diamond: 'Éclats cristallins scintillants avec reflets lumineux.',
       elite_commando: 'Carbone noir et or avec emblème commando et liserés dorés lumineux.',
@@ -1359,10 +1490,22 @@ StrikeArenaGame.prototype._shopItemFacts = function (item, state = {}) {
     };
     facts.push({ label: 'Type', value: 'Skin d’arme — appliqué aux pièces métalliques et au chargeur uniquement (bois, plastique/crosses/poignées, verre, mains et accessoires conservés).' });
     if (texLabels[item.style]) facts.push({ label: 'Texture', value: texLabels[item.style] });
-    facts.push({ label: 'Application', value: 'Équipé dans la boutique, il sert de skin par défaut aux armes métalliques de votre loadout actif qui n’ont pas de skin individuel ; dans la collection (armurerie), choisissez un skin différent pour chaque arme achetée (par ex. AK-47 et pistolet). Jamais appliqué au pistolet de début, au butin ni aux armes achetées en partie.' });
+    const fxLabels = {
+      horror: 'Fumée noire en particules, braises rouge sombre et sceaux démoniaques rougeoyants autour de l’arme ; lueur rouge démoniaque vacillante sur le sang.',
+      gold: 'Éclats dorés scintillants autour de l’arme.',
+      diamond: 'Étincelles blanches et bleutées autour de l’arme.',
+      elite_commando: 'Braises dorées discrètes autour de l’arme.',
+      elite_sniper: 'Braises dorées discrètes autour de l’arme ; petit écran doré collé à gauche de la culasse affichant le nombre d’éliminations, avec un smiley souriant animé à chaque élimination avant de revenir au compteur.',
+      neon: 'Étincelles cyan, magenta et vertes autour de l’arme.',
+      cyberpunk: 'Étincelles rose et cyan autour de l’arme ; à chaque élimination, un petit démon néon danse sur la culasse et la cible disparaît dans un rayon laser néon.',
+      manga: 'Idéogrammes japonais (rêve, âme, vent, lune, fleur, dragon…) flottant autour de l’arme.',
+    };
+    if (fxLabels[item.style]) facts.push({ label: 'Effets animés', value: fxLabels[item.style] });
+    if (item.voice) facts.push({ label: 'Arme possédée', value: 'Skin parlant avec voix démoniaques (pitch abaissé, growl, échos) en français ou en anglais selon la langue du jeu — « Je recharge ! », « Boum boum, t’es mort ! », « Plus de munitions ! » et « C’est parti ! ».' });
+    facts.push({ label: 'Application', value: 'Équipé dans la boutique, il sert de skin par défaut aux armes métalliques de votre loadout actif qui n’ont pas de skin individuel ; dans le loadout, cliquez sur une arme équipée puis ouvrez l’onglet Camos pour choisir un skin différent pour chaque arme achetée (par ex. AK-47 et pistolet). Jamais appliqué au pistolet de début, au butin ni aux armes achetées en partie.' });
   } else if (item.type === 'reticle') {
     facts.push({ label: 'Type', value: 'Réticule dynamique — les formes s’écartent selon la dispersion.' });
-    facts.push({ label: 'Utilisation', value: 'Réticule global en boutique + composant de visée par arme dans l’armurerie.' });
+    facts.push({ label: 'Utilisation', value: 'Réticule global en boutique + composant de visée par arme dans le loadout (vue 3D de l’arme, onglet Composants).' });
   } else if (item.type === 'boost') {
     facts.push({ label: 'Stock actuel', value: `${state.stock || 0} utilisation${(state.stock || 0) > 1 ? 's' : ''}` });
     facts.push({ label: 'Consommation', value: 'Utilisé automatiquement au début de la prochaine partie.' });
@@ -1432,9 +1575,13 @@ StrikeArenaGame.prototype._renderShopDetail = function () {
 
   const isBoost = item.type === 'boost';
   const isUpgrade = item.type === 'mag';
+  const isAdmin = prof.isAdmin();
   const owned = !isBoost && prof.owns(item.id);
   const equipped = owned && (isUpgrade || this._equippedSlotFor(item));
-  const canAfford = prof.coins >= item.price;
+  const canAfford = isAdmin || prof.coins >= item.price;
+  const detailPriceHtml = isAdmin
+    ? '<span class="wz-price wz-price-admin">GRATUIT</span>'
+    : `<span class="wz-price wz-shop-detail-price"><span class="wz-coin"></span>${fmtCoins(item.price)}</span>`;
   const reqs = this._shopItemRequirements(item);
   const lockedByReq = (item.requires && !prof.owns(item.requires)) || reqs.some((r) => !r.ok);
   const stock = isBoost ? (prof.data.boosts?.[item.boost] || 0) : 0;
@@ -1469,7 +1616,7 @@ StrikeArenaGame.prototype._renderShopDetail = function () {
     <h3 class="wz-shop-detail-name">${item.name}</h3>
     <div class="wz-shop-detail-rarity"></div>
     <div class="wz-shop-detail-actions">
-      ${!owned || isBoost ? `<span class="wz-price wz-shop-detail-price"><span class="wz-coin"></span>${fmtCoins(item.price)}</span>` : `<span class="wz-tag owned">${isUpgrade ? 'PERMANENT' : 'POSSÉDÉ'}</span>`}
+      ${!owned || isBoost ? detailPriceHtml : `<span class="wz-tag owned">${isUpgrade ? 'PERMANENT' : 'POSSÉDÉ'}</span>`}
       <div class="wz-shop-detail-buttons">${libHtml}${actionHtml}</div>
     </div>
     ${item.desc ? `<p class="wz-shop-detail-desc">${item.desc}</p>` : ''}
@@ -1503,83 +1650,87 @@ StrikeArenaGame.prototype._renderShopDetail = function () {
   }
 };
 
+StrikeArenaGame.prototype._createWeaponViewer = function (canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x3d443d, 1.8));
+  const key = new THREE.DirectionalLight(0xfff2d8, 2.2);
+  key.position.set(1.6, 2.4, 1.8);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x9fc4ff, 1.5);
+  rim.position.set(-1.8, 0.8, -1.4);
+  scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.7);
+  fill.position.set(-0.6, -1.2, 1.5);
+  scene.add(fill);
+  const camera = new THREE.PerspectiveCamera(30, 1.2, 0.01, 20);
+  const pivot = new THREE.Group();
+  pivot.rotation.order = 'YXZ';
+  scene.add(pivot);
+  const viewer = {
+    renderer, scene, camera, pivot, canvas,
+    model: null, item: null, weaponId: null, modelKey: null,
+    rotY: Math.PI / 2 + 0.35, rotX: 0.14, zoom: 1, cameraDist: 1.95,
+    dragging: false, lastX: 0, lastY: 0,
+    raf: 0, lastTime: 0, width: 0, height: 0,
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!viewer.item) return;
+    viewer.dragging = true;
+    viewer.lastX = e.clientX;
+    viewer.lastY = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* tactile */ }
+    canvas.classList.add('dragging');
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!viewer.dragging || !viewer.item) return;
+    const dx = e.clientX - viewer.lastX;
+    const dy = e.clientY - viewer.lastY;
+    viewer.lastX = e.clientX;
+    viewer.lastY = e.clientY;
+    viewer.rotY += dx * 0.012;
+    viewer.rotX = Math.max(-1.15, Math.min(1.15, viewer.rotX + dy * 0.009));
+  });
+  const endDrag = (e) => {
+    if (!viewer.dragging) return;
+    viewer.dragging = false;
+    canvas.classList.remove('dragging');
+    try { if (e?.pointerId != null) canvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('lostpointercapture', () => {
+    viewer.dragging = false;
+    canvas.classList.remove('dragging');
+  });
+  canvas.addEventListener('wheel', (e) => {
+    if (!viewer.item) return;
+    e.preventDefault();
+    viewer.zoom = Math.max(0.65, Math.min(2.2, viewer.zoom * (e.deltaY > 0 ? 0.9 : 1.1)));
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => {
+    if (!viewer.item) return;
+    viewer.rotY = Math.PI / 2 + 0.35;
+    viewer.rotX = 0.14;
+    viewer.zoom = 1;
+  });
+  return viewer;
+};
+
 StrikeArenaGame.prototype._ensureShopViewer = function () {
   if (this._shopViewer) return this._shopViewer;
   const canvas = $('wz-shop-3d');
   if (!canvas) return null;
   try {
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(1);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x3d443d, 1.8));
-    const key = new THREE.DirectionalLight(0xfff2d8, 2.2);
-    key.position.set(1.6, 2.4, 1.8);
-    scene.add(key);
-    const rim = new THREE.DirectionalLight(0x9fc4ff, 1.5);
-    rim.position.set(-1.8, 0.8, -1.4);
-    scene.add(rim);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.7);
-    fill.position.set(-0.6, -1.2, 1.5);
-    scene.add(fill);
-    const camera = new THREE.PerspectiveCamera(30, 1.2, 0.01, 20);
-    const pivot = new THREE.Group();
-    pivot.rotation.order = 'YXZ';
-    scene.add(pivot);
-    const viewer = {
-      renderer, scene, camera, pivot, canvas,
-      model: null, item: null, weaponId: null,
-      rotY: Math.PI / 2 + 0.35, rotX: 0.14, zoom: 1,
-      dragging: false, lastX: 0, lastY: 0,
-      raf: 0, lastTime: 0, width: 0, height: 0,
-    };
-    canvas.addEventListener('pointerdown', (e) => {
-      if (!viewer.item) return;
-      viewer.dragging = true;
-      viewer.lastX = e.clientX;
-      viewer.lastY = e.clientY;
-      try { canvas.setPointerCapture(e.pointerId); } catch { /* tactile */ }
-      canvas.classList.add('dragging');
-      e.preventDefault();
-    });
-    canvas.addEventListener('pointermove', (e) => {
-      if (!viewer.dragging || !viewer.item) return;
-      const dx = e.clientX - viewer.lastX;
-      const dy = e.clientY - viewer.lastY;
-      viewer.lastX = e.clientX;
-      viewer.lastY = e.clientY;
-      viewer.rotY += dx * 0.012;
-      viewer.rotX = Math.max(-1.15, Math.min(1.15, viewer.rotX + dy * 0.009));
-    });
-    const endDrag = (e) => {
-      if (!viewer.dragging) return;
-      viewer.dragging = false;
-      canvas.classList.remove('dragging');
-      try { if (e?.pointerId != null) canvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
-    };
-    canvas.addEventListener('pointerup', endDrag);
-    canvas.addEventListener('pointercancel', endDrag);
-    canvas.addEventListener('lostpointercapture', () => {
-      viewer.dragging = false;
-      canvas.classList.remove('dragging');
-    });
-    canvas.addEventListener('wheel', (e) => {
-      if (!viewer.item) return;
-      e.preventDefault();
-      viewer.zoom = Math.max(0.65, Math.min(2.2, viewer.zoom * (e.deltaY > 0 ? 0.9 : 1.1)));
-    }, { passive: false });
-    canvas.addEventListener('dblclick', () => {
-      if (!viewer.item) return;
-      viewer.rotY = Math.PI / 2 + 0.35;
-      viewer.rotX = 0.14;
-      viewer.zoom = 1;
-    });
-    this._shopViewer = viewer;
+    this._shopViewer = this._createWeaponViewer(canvas);
     this._shopViewerResize = () => this._resizeShopViewer();
     window.addEventListener('resize', this._shopViewerResize);
-    return viewer;
+    return this._shopViewer;
   } catch (err) {
     console.warn('Aperçu 3D boutique indisponible :', err);
     this._shopViewer = null;
@@ -1587,15 +1738,33 @@ StrikeArenaGame.prototype._ensureShopViewer = function () {
   }
 };
 
-StrikeArenaGame.prototype._resizeShopViewer = function () {
-  const v = this._shopViewer;
+StrikeArenaGame.prototype._ensureLoadoutViewer = function () {
+  if (this._loadoutViewer) return this._loadoutViewer;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.id = 'wz-loadout-3d';
+    canvas.className = 'wz-loadout-3d';
+    this._loadoutViewer = this._createWeaponViewer(canvas);
+    this._loadoutViewer.cameraDist = 1.55;
+    this._loadoutViewerResize = () => this._resizeLoadoutViewer();
+    window.addEventListener('resize', this._loadoutViewerResize);
+    return this._loadoutViewer;
+  } catch (err) {
+    console.warn('Aperçu 3D du loadout indisponible :', err);
+    this._loadoutViewer = null;
+    return null;
+  }
+};
+
+StrikeArenaGame.prototype._resizeWeaponViewer = function (v) {
   if (!v) return;
   const canvas = v.canvas;
+  if (!canvas.isConnected) return;
   if (canvas.classList.contains('hidden')) return;
   const rect = canvas.getBoundingClientRect();
+  if (rect.width < 1 || rect.height < 1) return;
   const w = Math.max(2, Math.round(rect.width));
   const h = Math.max(2, Math.round(rect.height));
-  if (!w || !h) return;
   if (v.width !== w || v.height !== h) {
     v.width = w;
     v.height = h;
@@ -1605,12 +1774,18 @@ StrikeArenaGame.prototype._resizeShopViewer = function () {
   }
 };
 
-StrikeArenaGame.prototype._setShopViewerModel = function (item, weaponId) {
-  const v = this._ensureShopViewer();
+StrikeArenaGame.prototype._resizeShopViewer = function () {
+  this._resizeWeaponViewer(this._shopViewer);
+};
+
+StrikeArenaGame.prototype._resizeLoadoutViewer = function () {
+  this._resizeWeaponViewer(this._loadoutViewer);
+};
+
+StrikeArenaGame.prototype._setWeaponViewerModel = function (v, skin, weaponId, modelKey) {
   if (!v) return false;
-  if (v.item === item && v.weaponId === weaponId && v.model) return true;
-  const skin = item.type === 'skin' ? item : { color: item.color ?? null };
-  const clone = this._makeWeaponPreviewClone(weaponId, skin);
+  if (v.model && v.modelKey === modelKey && v.weaponId === weaponId) return true;
+  const clone = this._makeWeaponPreviewClone(weaponId, skin || { color: null });
   if (!clone) return false;
   try {
     clone.updateMatrixWorld(true);
@@ -1626,7 +1801,7 @@ StrikeArenaGame.prototype._setShopViewerModel = function (item, weaponId) {
     if (v.model) v.pivot.remove(v.model);
     v.pivot.add(holder);
     v.model = holder;
-    v.item = item;
+    v.modelKey = modelKey;
     v.weaponId = weaponId;
     v.rotY = Math.PI / 2 + 0.35;
     v.rotX = 0.14;
@@ -1637,26 +1812,64 @@ StrikeArenaGame.prototype._setShopViewerModel = function (item, weaponId) {
   }
 };
 
-StrikeArenaGame.prototype._startShopViewerLoop = function () {
-  const v = this._shopViewer;
+StrikeArenaGame.prototype._setShopViewerModel = function (item, weaponId) {
+  const v = this._ensureShopViewer();
+  if (!v) return false;
+  if (v.item === item && v.weaponId === weaponId && v.model) return true;
+  const skin = item.type === 'skin' ? item : { color: item.color ?? null };
+  const ok = this._setWeaponViewerModel(v, skin, weaponId, `shop|${weaponId}|${item.id || item.style || ''}`);
+  if (ok) v.item = item;
+  return ok;
+};
+
+StrikeArenaGame.prototype._setLoadoutViewerModel = function (weaponId, skin) {
+  const v = this._ensureLoadoutViewer();
+  if (!v) return false;
+  const skinKey = skin ? (skin.id || skin.style || skin.color || 'standard') : 'standard';
+  const atts = (this.profile?.data?.attachments?.[weaponId] || []).slice().sort().join(',');
+  const ok = this._setWeaponViewerModel(v, skin, weaponId, `loadout|${weaponId}|${skinKey}|${atts}`);
+  if (ok) v.item = skin || { color: null };
+  return ok;
+};
+
+StrikeArenaGame.prototype._startWeaponViewerLoop = function (v, isActive) {
   if (!v || v.raf) return;
   v.lastTime = performance.now();
   const tick = (now) => {
     v.raf = 0;
-    if (!this._shopDetailItem || !v.item || this.screen !== 'menu') return;
+    if (!isActive()) return;
     const dt = Math.min(0.05, Math.max(0, (now - v.lastTime) / 1000));
     v.lastTime = now;
-    this._resizeShopViewer();
+    this._resizeWeaponViewer(v);
     updateWeaponSkinAnimations(dt);
     v.pivot.rotation.x = v.rotX;
     v.pivot.rotation.y = v.rotY;
     v.pivot.rotation.z = 0;
-    v.camera.position.set(0, 0.05, 1.95 / v.zoom);
+    v.camera.position.set(0, 0.05, v.cameraDist / v.zoom);
     v.camera.lookAt(0, 0, 0);
     v.renderer.render(v.scene, v.camera);
     v.raf = requestAnimationFrame(tick);
   };
   v.raf = requestAnimationFrame(tick);
+};
+
+StrikeArenaGame.prototype._startShopViewerLoop = function () {
+  const v = this._shopViewer;
+  if (!v) return;
+  this._startWeaponViewerLoop(v, () => !!(this._shopDetailItem && v.item && this.screen === 'menu'));
+};
+
+StrikeArenaGame.prototype._startLoadoutViewerLoop = function () {
+  const v = this._loadoutViewer;
+  if (!v) return;
+  this._startWeaponViewerLoop(v, () => !!(this._loadoutPimpWeapon && this._lobbyTab === 'loadout' && this.screen === 'menu' && v.item));
+};
+
+StrikeArenaGame.prototype._stopLoadoutViewer = function () {
+  const v = this._loadoutViewer;
+  if (!v) return;
+  v.item = null;
+  if (v.raf) { cancelAnimationFrame(v.raf); v.raf = 0; }
 };
 
 // Applique un style de réticule au HUD (croix de visée + lunette des snipers).
@@ -1680,10 +1893,11 @@ StrikeArenaGame.prototype._applyReticleForWeapon = function (weaponId) {
 };
 
 StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
+  setWeaponSkinKillCount(this.profile?.stats?.kills || 0);
   const eq = this.profile?.data?.equipped || {};
   // Réticule équipé (boutique) : attribut data-reticle sur le HUD
   this._applyReticleToHud(eq.reticle || 'ret_default');
-  // Accessoires montés sur les armes (collection) — le chargeur amélioré
+  // Accessoires montés sur les armes (loadout) — le chargeur amélioré
   // n'est appliqué qu'aux armes du loadout en partie.
   const loadout = this.profile?.data?.attachments || {};
   applyAttachmentLoadout(loadout);
@@ -1699,109 +1913,60 @@ StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
 };
 
 // ---------------------------------------------------------------------------
-// Armurerie (+ aperçu 3D et stand de tir)
+// Loadout — vue arme façon Warzone : description, specs, aperçu 3D interactif
+// et deux onglets (COMPOSANTS : accessoires + réticule, CAMOS : skins & camos)
 // ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Collection (armurerie) — refonte façon Warzone : sélection par catégorie,
-// fiche d'arme compacte et onglets de personnalisation (skins/camos,
-// accessoires, réticule) pour éviter l'empilement de blocs.
-// ---------------------------------------------------------------------------
-const ARMORY_CATS = [
-  ['all', 'TOUS'],
-  ['rifle', 'FUSILS'],
-  ['smg', 'PM'],
-  ['pistol', 'PISTOLETS'],
-  ['revolver', 'REVOLVERS'],
-  ['shotgun', 'FUSILS À POMPE'],
-  ['sniper', 'SNIPERS'],
-  ['melee', 'MÊLÉE'],
-];
-
-StrikeArenaGame.prototype._armoryCategoryOf = function (w) {
+StrikeArenaGame.prototype._weaponCategoryOf = function (w) {
   if (!w) return 'melee';
   if (w.id && String(w.id).startsWith('rev_')) return 'revolver';
   return (w.category === 'knife' || w.category === 'melee') ? 'melee' : (w.category || 'rifle');
 };
 
-StrikeArenaGame.prototype._armoryWeaponIds = function (cat) {
-  return ARMORY_IDS.filter((id) => {
-    const w = WEAPONS[id];
-    if (!w) return false;
-    return cat === 'all' || this._armoryCategoryOf(w) === cat;
-  });
-};
-
-StrikeArenaGame.prototype._getArmoryShopSkinArt = function (weaponId, skin) {
-  this._armorySkinArtCache ||= new Map();
+StrikeArenaGame.prototype._getWeaponShopSkinArt = function (weaponId, skin) {
+  this._weaponSkinArtCache ||= new Map();
   const key = `${weaponId}|${skin.id}`;
-  if (this._armorySkinArtCache.has(key)) return this._armorySkinArtCache.get(key);
+  if (this._weaponSkinArtCache.has(key)) return this._weaponSkinArtCache.get(key);
   const url = this._renderWeaponThumb(weaponId, skin);
-  this._armorySkinArtCache.set(key, url);
+  this._weaponSkinArtCache.set(key, url);
   return url;
 };
 
-StrikeArenaGame.prototype._renderArmory = function () {
+StrikeArenaGame.prototype._renderLoadoutWeaponView = function () {
   const prof = this.profile;
-  if (!prof) return;
-  // Mémorise le focus manette pour le restaurer après reconstruction du DOM
+  const detailRoot = $('wz-loadout-pimp-detail');
+  if (!prof || !detailRoot) return;
+  const w = WEAPONS[this._loadoutPimpWeapon];
+  if (!w) return;
+
+  // Focus manette à restaurer après reconstruction du DOM
   const prevFocus = document.querySelector('.gp-focus');
   let prevSel = null;
   if (prevFocus) {
     if (prevFocus.id) prevSel = `#${prevFocus.id}`;
-    else if (prevFocus.dataset.weapon) prevSel = `.wz-armory-item[data-weapon="${prevFocus.dataset.weapon}"]`;
-    else if (prevFocus.dataset.camo) prevSel = `.wz-camo-btn[data-camo="${prevFocus.dataset.camo}"]`;
+    else if (prevFocus.dataset.lotab) prevSel = `.wz-loadout-tab[data-lotab="${prevFocus.dataset.lotab}"]`;
     else if (prevFocus.dataset.att) prevSel = `.wz-attach-btn[data-att="${prevFocus.dataset.att}"]`;
     else if (prevFocus.dataset.shopskin) prevSel = `.wz-shopskin-btn[data-shopskin="${prevFocus.dataset.shopskin}"]`;
-    else if (prevFocus.dataset.armtab) prevSel = `.wz-armory-tab[data-armtab="${prevFocus.dataset.armtab}"]`;
-    else if (prevFocus.dataset.armcat) prevSel = `.wz-armory-cat[data-armcat="${prevFocus.dataset.armcat}"]`;
+    else if (prevFocus.dataset.camo) prevSel = `.wz-camo-btn[data-camo="${prevFocus.dataset.camo}"]`;
     else if (prevFocus.dataset.reticle) prevSel = `.wz-reticle-btn[data-reticle="${prevFocus.dataset.reticle}"]`;
   }
-  if (!ARMORY_CATS.some(([id]) => id === this._armoryCat)) this._armoryCat = 'all';
-  if (!['skins', 'attachments', 'reticle'].includes(this._armoryTab)) this._armoryTab = 'skins';
 
-  // Filtres de catégorie (sélection d'armes façon Warzone)
-  const catsEl = $('wz-armory-cats');
-  if (catsEl) {
-    catsEl.innerHTML = ARMORY_CATS.map(([id, label]) => {
-      const count = this._armoryWeaponIds(id).length;
-      return `<button class="wz-armory-cat${this._armoryCat === id ? ' active' : ''}" data-armcat="${id}">${label}<small>${count}</small></button>`;
-    }).join('');
-    for (const btn of catsEl.querySelectorAll('.wz-armory-cat')) {
-      btn.addEventListener('click', () => {
-        this._armoryCat = btn.dataset.armcat;
-        const ids = this._armoryWeaponIds(this._armoryCat);
-        if (!ids.includes(this._armorySelected) && ids.length) this._armorySelected = ids[0];
-        this._renderArmory();
-      });
-    }
-  }
-
-  const list = $('wz-armory-list');
-  if (list) {
-    list.innerHTML = '';
-    for (const id of this._armoryWeaponIds(this._armoryCat)) {
-      const w = WEAPONS[id];
-      if (!w) continue;
-      const unlocked = prof.weaponUnlocked(id);
-      const btn = document.createElement('button');
-      btn.className = `wz-armory-item${this._armorySelected === id ? ' active' : ''}${unlocked ? '' : ' locked'}`;
-      btn.dataset.weapon = id;
-      const lvl = prof.weaponLevel(id) || 1;
-      const req = weaponUnlockLevel(id);
-      btn.innerHTML = `<span class="wz-armory-item-name">${w.name}</span><span class="slot">${unlocked ? `NIV. ${lvl}` : `NIV. ${req} REQUIS`}</span>`;
-      btn.addEventListener('click', () => { this._armorySelected = id; this._renderArmory(); });
-      list.appendChild(btn);
-    }
-  }
-
-  const w = WEAPONS[this._armorySelected];
-  if (!w) return;
+  const lo = prof.getActiveLoadout();
+  const activeSlot = this._loadoutPimpSlot || (lo.primary === w.id ? 'primary' : lo.secondary === w.id ? 'secondary' : null);
   const unlocked = prof.weaponUnlocked(w.id);
   const reqLevel = weaponUnlockLevel(w.id);
   const rpm = w.fireRate > 0 ? Math.round(60 / w.fireRate) : 0;
   const weaponLevel = prof.weaponLevel(w.id) || 1;
   const wlp = prof.weaponLevelProgress(w.id) || { level: 1, from: 0, to: 120, current: 0, ratio: 0 };
+  const ammoType = w.ammoType ? AMMO_TYPES[w.ammoType] : null;
+  const catLabel = {
+    rifle: 'FUSIL D’ASSAUT', smg: 'PISTOLET MITRAILLEUR', pistol: 'PISTOLET',
+    revolver: 'REVOLVER', shotgun: 'FUSIL À POMPE', sniper: 'FUSIL DE PRÉCISION', melee: 'MÊLÉE',
+  }[this._weaponCategoryOf(w)] || (w.category || 'ARME').toUpperCase();
+  const slotLabel = activeSlot === 'primary' ? 'ARME PRINCIPALE'
+    : activeSlot === 'secondary' ? 'ARME SECONDAIRE'
+    : (w.slot === 1 ? 'PRINCIPALE' : w.slot === 2 ? 'SECONDAIRE' : 'MÊLÉE');
+  const lockHtml = unlocked ? '' : `<div class="wz-lock-banner">🔒 Débloquée au niveau joueur ${reqLevel} (vous êtes niveau ${prof.level})</div>`;
+
   const statRow = (label, val, max, display) => `
     <div class="wz-stat">
       <span>${label}</span>
@@ -1809,38 +1974,13 @@ StrikeArenaGame.prototype._renderArmory = function () {
       <span class="wz-stat-val">${display ?? Math.round(val)}</span>
     </div>`;
 
-  const activeSlot = prof.data.activeLoadout || 0;
-  const lo = prof.getActiveLoadout();
-  let equipHtml = '';
-  if (w.slot === 1) {
-    const isEq = lo.primary === w.id;
-    equipHtml = `<button id="wz-equip-primary" class="wz-mini-btn${isEq ? ' ghost' : ''}"${unlocked ? '' : ' disabled'}>${isEq ? 'ÉQUIPÉ EN PRINCIPALE' : `ÉQUIPER PRINCIPALE (SLOT ${activeSlot + 1})`}</button>`;
-    // Les fusils snipers peuvent aussi être portés en arme secondaire.
-    if (prof.canEquipLoadoutRole(w.id, 'secondary')) {
-      const isEqSec = lo.secondary === w.id;
-      equipHtml += `<button id="wz-equip-secondary" class="wz-mini-btn${isEqSec ? ' ghost' : ''}"${unlocked ? '' : ' disabled'}>${isEqSec ? 'ÉQUIPÉ EN SECONDAIRE' : `ÉQUIPER SECONDAIRE (SLOT ${activeSlot + 1})`}</button>`;
-    }
-  } else if (w.slot === 2) {
-    const isEq = lo.secondary === w.id;
-    equipHtml = `<button id="wz-equip-secondary" class="wz-mini-btn${isEq ? ' ghost' : ''}"${unlocked ? '' : ' disabled'}>${isEq ? 'ÉQUIPÉ EN SECONDAIRE' : `ÉQUIPER SECONDAIRE (SLOT ${activeSlot + 1})`}</button>`;
-  }
-  const lockHtml = unlocked ? '' : `<div class="wz-lock-banner">🔒 Débloquée au niveau joueur ${reqLevel} (vous êtes niveau ${prof.level})</div>`;
-  const ammoType = w.ammoType ? AMMO_TYPES[w.ammoType] : null;
-  const catLabel = {
-    rifle: 'FUSIL D’ASSAUT', smg: 'PISTOLET MITRAILLEUR', pistol: 'PISTOLET',
-    revolver: 'REVOLVER', shotgun: 'FUSIL À POMPE', sniper: 'FUSIL DE PRÉCISION', melee: 'MÊLÉE',
-  }[this._armoryCategoryOf(w)] || (w.category || 'ARME').toUpperCase();
-  const slotLabel = w.slot === 1
-    ? (w.category === 'sniper' ? 'PRINCIPALE / SECONDAIRE' : 'PRINCIPALE')
-    : w.slot === 2 ? 'SECONDAIRE' : 'MÊLÉE';
-
-  // Style effectif pour l'aperçu (skin boutique par arme/global ou camouflage XP)
+  // Style effectif pour l'aperçu 3D (skin boutique par arme/global ou camouflage XP)
   const hasPerWeapon = !!prof.data.weaponSkins?.[w.id];
   const previewLoadout = prof.weaponInActiveLoadout(w.id) || hasPerWeapon;
   const effectiveSkin = prof.weaponSkinFor(w.id, { loadout: previewLoadout });
   const effectiveSkinName = effectiveSkin && effectiveSkin.id !== 'skin_standard' ? effectiveSkin.name : 'Finition standard';
 
-  // --- Onglet SKINS & CAMOS ---
+  // --- Onglet CAMOS ---
   const ownedShopSkins = WEAPON_SHOP_SKINS.filter((s) => prof.owns(s.id));
   const camoSource = effectiveSkin && WEAPON_SKINS.some((s) => s.id === effectiveSkin.id) ? effectiveSkin.id : null;
   const shopSkinActiveId = effectiveSkin && WEAPON_SHOP_SKINS.some((s) => s.id === effectiveSkin.id) ? effectiveSkin.id : null;
@@ -1861,7 +2001,7 @@ StrikeArenaGame.prototype._renderArmory = function () {
       </button>
       ${ownedShopSkins.map((s) => {
         const active = shopSkinActiveId === s.id;
-        const art = this._getArmoryShopSkinArt(w.id, s);
+        const art = this._getWeaponShopSkinArt(w.id, s);
         return `<button class="wz-shopskin-btn${active ? ' active' : ''}" data-shopskin="${s.id}" title="${s.desc || ''}"${unlocked ? '' : ' disabled'}>
           <span class="wz-shopskin-thumb"${art ? ` style="background-image:url(${art})"` : ''}></span>
           <span>${s.name}</span>
@@ -1882,7 +2022,7 @@ StrikeArenaGame.prototype._renderArmory = function () {
         </button>`;
       }).join('')}
     </div>`;
-  const skinsTab = `
+  const camosTab = `
     <div class="wz-armory-section">
       <div class="wz-panel-label">SKINS D'ARME ACHETÉS — PERSONNALISATION PAR ARME</div>
       ${shopSkinsHtml}
@@ -1892,9 +2032,10 @@ StrikeArenaGame.prototype._renderArmory = function () {
       ${camoHtml}
     </div>`;
 
-  // --- Onglet ACCESSOIRES ---
+  // --- Onglet COMPOSANTS : accessoires + réticule ---
   const slots = ATTACHMENTS_BY_CATEGORY[w.category] || [];
   const loadoutAtt = prof.data.attachments?.[w.id] || [];
+  const attachedCount = loadoutAtt.filter((id) => ATTACHMENTS[id] && slots.includes(ATTACHMENTS[id].slot)).length;
   const attachHtml = slots.length ? `
     <div class="wz-attachments">
       ${slots.map((slot) => `
@@ -1909,7 +2050,6 @@ StrikeArenaGame.prototype._renderArmory = function () {
         </div>`).join('')}
     </div>` : '<p class="wz-muted">Aucun accessoire disponible pour cette arme.</p>';
 
-  // --- Onglet RÉTICULE ---
   const canReticle = w.category !== 'melee' && w.category !== 'knife' && w.category !== 'launcher';
   const currentReticle = prof.weaponReticle(w.id);
   const reticlesHtml = canReticle ? `
@@ -1929,62 +2069,108 @@ StrikeArenaGame.prototype._renderArmory = function () {
       }).join('')}
     </div>` : '<p class="wz-muted">Réticule non modifiable pour cette arme.</p>';
 
-  const tabs = [
-    ['skins', 'SKINS & CAMOS'],
-    ['attachments', 'ACCESSOIRES'],
-    ['reticle', 'RÉTICULE'],
-  ];
-  const tabContent = this._armoryTab === 'attachments' ? attachHtml
-    : this._armoryTab === 'reticle' ? reticlesHtml
-    : skinsTab;
+  const componentsTab = `
+    <div class="wz-armory-section">
+      <div class="wz-panel-label">COMPOSANTS MONTABLES — UN PAR EMPLACEMENT</div>
+      ${attachHtml}
+    </div>
+    <div class="wz-armory-section">
+      <div class="wz-panel-label">RÉTICULE DE VISÉE</div>
+      ${reticlesHtml}
+    </div>`;
 
-  $('wz-armory-detail').innerHTML = `
-    <div class="wz-armory-head">
+  const activeTab = this._loadoutPimpTab === 'skins' ? 'skins' : 'attachments';
+  const tabContent = activeTab === 'skins' ? camosTab : componentsTab;
+  const refresh = () => this._renderLoadoutWeaponView();
+
+  detailRoot.innerHTML = `
+    <div class="wz-loadout-weapon-head">
       <div class="wz-armory-title">
         <div class="wz-armory-sub">${catLabel} • ${slotLabel}${ammoType ? ` • MUNITIONS ${ammoType.name}` : ''}</div>
         <div class="wz-armory-name">${w.name}</div>
+        ${w.desc ? `<p class="wz-loadout-weapon-desc">${w.desc}</p>` : ''}
         ${lockHtml}
       </div>
-      <div class="wz-armory-head-right">
+      <div class="wz-loadout-weapon-actions">
+        <button id="wz-pimp-back" class="wz-mini-btn ghost">← RETOUR AU LOADOUT</button>
+        <button id="wz-loadout-weapon-change" class="wz-mini-btn ghost">CHANGER D'ARME</button>
+        <button id="wz-loadout-range" class="wz-mini-btn wz-open-range-btn" title="Tester l'arme au stand de tir">◎ STAND DE TIR</button>
+      </div>
+    </div>
+    <div class="wz-loadout-weapon-main">
+      <div class="wz-loadout-weapon-stage">
+        <div id="wz-loadout-3d-host" class="wz-loadout-3d-host"></div>
+        <div class="wz-loadout-3d-hint">Glissez pour pivoter · Molette pour zoomer · Double-clic pour réinitialiser</div>
+        <div class="wz-armory-skin-now"><span>STYLE ACTIF</span><b>${effectiveSkinName}</b></div>
         <div class="wz-weapon-level">
           <span>NIV. ${wlp.level}</span>
           <div class="wz-xpbar"><div class="wz-xpfill" style="width:${Math.round(wlp.ratio * 100)}%"></div></div>
           <span>${wlp.current - wlp.from} / ${wlp.to - wlp.from} XP</span>
         </div>
-        <div class="wz-armory-actions">${equipHtml}</div>
-      </div>
-    </div>
-    <div class="wz-armory-overview">
-      <div class="wz-armory-preview-col">
-        <div id="wz-weapon-preview"></div>
-        <div class="wz-armory-skin-now"><span>STYLE ACTIF</span><b>${effectiveSkinName}</b></div>
-      </div>
-      <div class="wz-armory-stats-col">
-        <div class="wz-panel-label">CARACTÉRISTIQUES</div>
-        <div class="wz-stat-grid-2">
-          ${statRow('DÉGÂTS', w.damage || 0, 100)}
-          ${statRow('CADENCE', rpm, 700, `${rpm} c/min`)}
-          ${statRow('CHARGEUR', w.magSize || 0, 30)}
-          ${statRow('RÉSERVE', w.reserveAmmo || 0, 120)}
-          ${statRow('MOBILITÉ', w.moveSpeedMult || 1, 1.2, `${Math.round((w.moveSpeedMult || 1) * 100)}%`)}
+        <div class="wz-armory-stats-col wz-loadout-stats-col">
+          <div class="wz-panel-label">CARACTÉRISTIQUES</div>
+          <div class="wz-stat-grid-2">
+            ${statRow('DÉGÂTS', w.damage || 0, 140)}
+            ${statRow('CADENCE', rpm, 700, `${rpm} c/min`)}
+            ${statRow('CHARGEUR', w.magSize || 0, 35)}
+            ${statRow('RÉSERVE', w.reserveAmmo || 0, 140)}
+            ${statRow('MOBILITÉ', w.moveSpeedMult || 1, 1.2, `${Math.round((w.moveSpeedMult || 1) * 100)}%`)}
+            ${statRow('PORTÉE', w.range || 0, 500, `${Math.round(w.range || 0)} m`)}
+          </div>
+          <div class="wz-loadout-specs">
+            <span><b>MUNITIONS</b>${ammoType ? ammoType.name : '—'}</span>
+            <span><b>MODE</b>${w.auto ? 'Automatique' : 'Semi-automatique'}</span>
+            <span><b>TIR À LA TÊTE</b>×${w.headshotMult ?? 1}</span>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="wz-armory-tabs">
-      ${tabs.map(([id, label]) => `<button class="wz-armory-tab${this._armoryTab === id ? ' active' : ''}" data-armtab="${id}">${label}</button>`).join('')}
-      <button id="wz-open-range" class="wz-mini-btn wz-armory-range-btn" title="Tester l'arme au stand de tir">◎ STAND DE TIR</button>
-    </div>
-    <div class="wz-armory-panel">${tabContent}</div>`;
+      <div class="wz-loadout-weapon-panel">
+        <div class="wz-loadout-tabs" role="tablist">
+          <button class="wz-loadout-tab${activeTab === 'attachments' ? ' active' : ''}" data-lotab="attachments" role="tab">COMPOSANTS <small>${attachedCount}/${slots.length}</small></button>
+          <button class="wz-loadout-tab${activeTab === 'skins' ? ' active' : ''}" data-lotab="skins" role="tab">CAMOS <small>${ownedShopSkins.length} skin${ownedShopSkins.length > 1 ? 's' : ''}</small></button>
+        </div>
+        <div class="wz-loadout-tab-panel">${tabContent}</div>
+      </div>
+    </div>`;
 
-  // Événements
-  for (const btn of document.querySelectorAll('#wz-armory-detail .wz-armory-tab')) {
+  // Aperçu 3D interactif (canvas persistant rattaché à cet emplacement)
+  const host = detailRoot.querySelector('#wz-loadout-3d-host');
+  const viewer = this._ensureLoadoutViewer();
+  if (host && viewer) {
+    host.appendChild(viewer.canvas);
+    this._setLoadoutViewerModel(w.id, effectiveSkin);
+    this._resizeLoadoutViewer();
+    this._startLoadoutViewerLoop();
+  } else if (host) {
+    const url = this._renderWeaponThumb(w.id, effectiveSkin);
+    if (url) host.style.backgroundImage = `url(${url})`;
+  }
+
+  const closeView = () => {
+    this._stopLoadoutViewer();
+    this._loadoutPimpWeapon = null;
+    this._loadoutPimpSlot = null;
+    this._loadoutEditSlot = null;
+    this._renderLoadoutTab();
+  };
+  document.getElementById('wz-pimp-back')?.addEventListener('click', closeView);
+  document.getElementById('wz-loadout-weapon-change')?.addEventListener('click', () => {
+    const curLo = prof.getActiveLoadout();
+    const slot = this._loadoutPimpSlot || (curLo.primary === w.id ? 'primary' : curLo.secondary === w.id ? 'secondary' : null);
+    this._stopLoadoutViewer();
+    this._loadoutPimpWeapon = null;
+    this._loadoutPimpSlot = null;
+    if (slot) this._loadoutEditSlot = slot;
+    this._renderLoadoutTab();
+  });
+  document.getElementById('wz-loadout-range')?.addEventListener('click', () => this._openRange(w.id));
+  for (const btn of detailRoot.querySelectorAll('.wz-loadout-tab')) {
     btn.addEventListener('click', () => {
-      this._armoryTab = btn.dataset.armtab;
-      this._renderArmory();
+      this._loadoutPimpTab = btn.dataset.lotab === 'skins' ? 'skins' : 'attachments';
+      refresh();
     });
   }
-  $('wz-open-range')?.addEventListener('click', () => this._openRange());
-  for (const btn of document.querySelectorAll('#wz-armory-detail .wz-shopskin-btn')) {
+  for (const btn of detailRoot.querySelectorAll('.wz-shopskin-btn')) {
     btn.addEventListener('click', () => {
       if (btn.disabled) return;
       const skinId = btn.dataset.shopskin;
@@ -1996,60 +2182,39 @@ StrikeArenaGame.prototype._renderArmory = function () {
       }
       this.audio.playBuy();
       this._applyEquippedCosmetics();
-      this._renderArmory();
+      refresh();
     });
   }
-  for (const btn of document.querySelectorAll('#wz-armory-detail .wz-reticle-btn')) {
+  for (const btn of detailRoot.querySelectorAll('.wz-reticle-btn')) {
     btn.addEventListener('click', () => {
       const rId = btn.dataset.reticle;
       if (!rId || (!prof.owns(rId) && !prof.buy(rId))) return;
       if (!prof.setWeaponReticle(w.id, rId)) return;
       this.audio.playBuy();
       this._refreshLobbyHeader();
-      this._renderArmory();
+      refresh();
     });
   }
-  for (const btn of document.querySelectorAll('#wz-armory-detail .wz-attach-btn')) {
-    btn.addEventListener('click', () => this._toggleAttachment(w.id, btn.dataset.att));
+  for (const btn of detailRoot.querySelectorAll('.wz-attach-btn')) {
+    btn.addEventListener('click', () => this._toggleAttachment(w.id, btn.dataset.att, refresh));
   }
-  for (const btn of document.querySelectorAll('#wz-armory-detail .wz-camo-btn')) {
+  for (const btn of detailRoot.querySelectorAll('.wz-camo-btn')) {
     btn.addEventListener('click', () => {
       if (prof.setWeaponCamo(w.id, btn.dataset.camo)) {
         this.audio.playBuy();
         this._applyEquippedCosmetics();
-        this._renderArmory();
+        refresh();
       }
     });
   }
-  $('wz-equip-primary')?.addEventListener('click', () => {
-    if (prof.setLoadoutWeapon(activeSlot, 'primary', w.id)) {
-      this.audio.playBuy();
-      this._applyEquippedCosmetics();
-      this._renderArmory();
-    }
-  });
-  $('wz-equip-secondary')?.addEventListener('click', () => {
-    if (prof.setLoadoutWeapon(activeSlot, 'secondary', w.id)) {
-      this.audio.playBuy();
-      this._applyEquippedCosmetics();
-      this._renderArmory();
-    }
-  });
-
-  // Aperçu 3D de l'arme sélectionnée (style effectif : skin boutique ou camo XP)
-  const preview = $('wz-weapon-preview');
-  if (preview) {
-    const url = this._renderWeaponThumb(this._armorySelected, effectiveSkin);
-    if (url) preview.style.backgroundImage = `url(${url})`;
-  }
   if (prevSel) {
-    const el = document.querySelector(prevSel);
+    const el = detailRoot.querySelector(prevSel) || document.querySelector(prevSel);
     if (el) this._gpFocusEl(el);
   }
 };
 
 // Monte / démonte un accessoire sur l'arme sélectionnée (un seul par emplacement)
-StrikeArenaGame.prototype._toggleAttachment = function (weaponId, attId) {
+StrikeArenaGame.prototype._toggleAttachment = function (weaponId, attId, refreshCb = null) {
   const prof = this.profile;
   const att = ATTACHMENTS[attId];
   if (!prof || !att) return;
@@ -2063,7 +2228,8 @@ StrikeArenaGame.prototype._toggleAttachment = function (weaponId, attId) {
   prof.save();
   applyAttachmentLoadout(prof.data.attachments);
   this.viewModel?.setAttachmentLoadout?.(prof.data.attachments);
-  this._renderArmory();
+  if (refreshCb) refreshCb();
+  else if (this._loadoutPimpWeapon) this._renderLoadoutWeaponView();
 };
 
 // ---------------------------------------------------------------------------
@@ -2116,14 +2282,14 @@ StrikeArenaGame.prototype._renderProfile = function () {
           ${charArt ? '' : '<span class="wz-profile-char-fallback">☗</span>'}
         </div>
         <div class="wz-profile-info">
-          <div class="wz-profile-name">${prof.data.name}</div>
-          <div class="wz-profile-level">NIVEAU ${lp.level} • ${fmtCoins(prof.coins)} CRÉDITS • ${fmtCoins(prof.xp)} XP</div>
+          <div class="wz-profile-name">${prof.data.name} <span class="wz-role-badge ${prof.isAdmin() ? 'admin' : 'guest'}">${prof.isAdmin() ? 'ADMIN' : 'INVITÉ'}</span></div>
+          <div class="wz-profile-level">NIVEAU ${lp.level} • ${prof.isAdmin() ? '∞' : fmtCoins(prof.coins)} CRÉDITS • ${fmtCoins(prof.xp)} XP</div>
           <div class="wz-levelrow" style="margin-top:14px">
             <span class="wz-level">XP</span>
             <div class="wz-xpbar"><div class="wz-xpfill" style="width:${Math.round(lp.ratio * 100)}%"></div></div>
             <span class="wz-level">${fmtCoins(lp.current - lp.from)} / ${fmtCoins(lp.to - lp.from)}</span>
           </div>
-          <p class="wz-muted">Opérateur : <b>${op?.name || '—'}</b><br>Carte de visite : <b>${card?.name || '—'}</b></p>
+          <p class="wz-muted">Profil : <b>${prof.isAdmin() ? 'Administrateur (boutique gratuite)' : 'Invité'}</b><br>Opérateur : <b>${op?.name || '—'}</b><br>Carte de visite : <b>${card?.name || '—'}</b></p>
           <div class="wz-item-footer" style="margin-top:10px">
             <input id="wz-name-input" class="wz-name-input" maxlength="16" value="${prof.data.name}" />
             <button id="wz-name-save" class="wz-mini-btn ghost">RENOMMER</button>
@@ -2223,15 +2389,15 @@ StrikeArenaGame.prototype._renderChallenges = function () {
 // Stand de tir (mini-jeu canvas 2D)
 // ---------------------------------------------------------------------------
 
-StrikeArenaGame.prototype._openRange = function () {
-  const w = WEAPONS[this._armorySelected];
+StrikeArenaGame.prototype._openRange = function (weaponId = this._loadoutPimpWeapon || 'ak47') {
+  const w = WEAPONS[weaponId];
   const canvas = $('wz-range-canvas');
   if (!w || !canvas) return;
   $('wz-range-overlay').classList.remove('hidden');
   $('wz-range-title').textContent = `STAND DE TIR — ${w.name.toUpperCase()}`;
 
   this._range = {
-    active: true, finished: false, w, weaponId: this._armorySelected,
+    active: true, finished: false, w, weaponId,
     score: 0, time: 30, shots: 0, hits: 0, headshots: 0,
     ammo: w.magSize > 0 ? w.magSize : 999,
     cooldown: 0, reload: 0, shake: 0, flash: 0,
@@ -2480,7 +2646,7 @@ StrikeArenaGame.prototype._drawRange = function () {
     ctx.fillText(`${r.score} points • ${r.hits}/${r.shots} tirs au but • ${r.headshots} tête(s)`, W / 2, H / 2 + 14);
     ctx.fillStyle = '#8f9a93';
     ctx.font = '14px Segoe UI, sans-serif';
-    ctx.fillText('Fermez pour revenir à l’armurerie', W / 2, H / 2 + 48);
+    ctx.fillText('Fermez pour revenir au loadout', W / 2, H / 2 + 48);
     ctx.textAlign = 'left';
   }
 };

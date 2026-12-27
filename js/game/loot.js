@@ -500,8 +500,9 @@ StrikeArenaGame.prototype._findDropSpot = function (origin) {
 
 // Fusée éclairante (style Warzone) : lancée depuis le joueur, monte dans le
 // ciel puis déclenche le largage sur un point dégagé.
-StrikeArenaGame.prototype._launchFlare = function () {
+StrikeArenaGame.prototype._launchFlare = function (loadout = null) {
   const p = this.player;
+  const chosenLoadout = loadout ? JSON.parse(JSON.stringify(loadout)) : null;
   const origin = p?.pos ? p.pos.clone() : new THREE.Vector3();
   const start = new THREE.Vector3(origin.x, (origin.y || 0) + 1.2, origin.z);
   const g = new THREE.Group();
@@ -529,10 +530,12 @@ StrikeArenaGame.prototype._launchFlare = function () {
     origin: new THREE.Vector3(origin.x, 0, origin.z),
     timer: 1.7,
     trailAcc: 0,
+    loadout: chosenLoadout,
   };
   (this.flares ||= []).push(flare);
   this.audio.playRocketLaunch?.(0);
-  this._showBanner('FUSÉE ÉCLAIRANTE', 'Largage de loadout en approche…', 1.8);
+  const loName = chosenLoadout?.name ? ` « ${chosenLoadout.name} »` : '';
+  this._showBanner('FUSÉE ÉCLAIRANTE', `Loadout${loName} en approche…`, 1.8);
 };
 
 StrikeArenaGame.prototype._updateFlares = function (dt) {
@@ -555,12 +558,12 @@ StrikeArenaGame.prototype._updateFlares = function (dt) {
       this.scene.remove(f.mesh);
       f.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
       this.flares.splice(i, 1);
-      this._spawnLoadoutDrop(this._findDropSpot(f.origin));
+      this._spawnLoadoutDrop(this._findDropSpot(f.origin), f.loadout || null);
     }
   }
 };
 
-StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos) {
+StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos, loadout = null) {
   const ground = pos.ground ?? 0;
   const g = new THREE.Group();
   const crateMat = new THREE.MeshStandardMaterial({ color: 0x3f4a32, roughness: 0.65, metalness: 0.25 });
@@ -607,8 +610,11 @@ StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos) {
     ground,
     landed: false,
     speed: 9,
+    loadout: loadout ? JSON.parse(JSON.stringify(loadout)) : null,
   });
-  this._showBanner('LARGAGE DE LOADOUT', 'Caisse en approche — suivez le marqueur', 2.4);
+  this._showBanner('LARGAGE DE LOADOUT', loadout?.name
+    ? `Loadout « ${loadout.name} » en approche — suivez le marqueur`
+    : 'Caisse en approche — suivez le marqueur', 2.4);
   this.audio.playParachuteOpened?.();
 };
 
@@ -639,7 +645,10 @@ StrikeArenaGame.prototype._openLoadoutDrop = function (drop) {
   if (idx >= 0) this.loadoutDrops.splice(idx, 1);
   this.scene.remove(drop.mesh);
   drop.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
-  this._applyLoadoutToPlayer(this.profile?.getActiveLoadout?.(), { announce: true });
+  // La caisse contient le loadout choisi au moment de demander le largage
+  // (à défaut, le loadout actif du profil).
+  const loadout = drop.loadout || this.profile?.getActiveLoadout?.();
+  this._applyLoadoutToPlayer(loadout, { announce: true });
   return true;
 };
 

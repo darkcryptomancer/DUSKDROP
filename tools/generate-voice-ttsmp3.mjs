@@ -47,6 +47,11 @@ const PHRASES = [
   ['Victoire.', 'Victory.'],
   ['Défaite.', 'Defeat.'],
   ['Go go go.', 'Go go go.'],
+  // Skin d'arme parlant (Horreur)
+  ["C'est parti !", "Let's go!"],
+  ['Je recharge !', 'Reloading!'],
+  ["Boum boum, t'es mort !", "Boom boom, you're dead!"],
+  ['Plus de munitions !', 'Out of ammo!'],
 ];
 
 function slug(text, lang) {

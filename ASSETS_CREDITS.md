@@ -56,7 +56,9 @@ Source : **Poly Haven** — https://polyhaven.com/textures
 - `assets/textures/weapon_gold_skin.webp` — texture or brossé fournie par l'utilisateur pour le skin d'arme « Or brossé »
 - `assets/textures/weapon_skin_diamond.webp` — texture diamant étincelant fournie par l'utilisateur pour le skin d'arme « Diamant étincelant »
 - `assets/textures/weapon_skin_elite_commando.webp` — texture élite carbone/or fournie par l'utilisateur pour le skin d'arme « Élite Commando » (déblocage tryhard : niveau 10, 150 éliminations, 40 tirs à la tête, 5 victoires)
-- `assets/textures/weapon_skin_elite_sniper.webp` — texture élite marbre/or fournie par l'utilisateur pour le skin d'arme « Élite Sniper » (déblocage tryhard : niveau 12, 200 éliminations, 80 tirs à la tête, 6 victoires) (les skins Carbone/Camouflage boisé/Néon tactique/Arc-en-ciel animé sont générés par canvas dans `js/entities/weapons/weapon-skins.js`)
+- `assets/textures/weapon_skin_horror.webp` — texture horreur (crâne, barbelés, mains ensanglantées) fournie par l'utilisateur pour le skin d'arme « Horreur » (arme démoniaque : FX procéduraux et voix démoniaques dérivées des TTSMP3 FR/EN via `tools/process-horror-demon-voices.py`)
+- `assets/textures/weapon_skin_elite_sniper.webp` — texture élite marbre/or fournie par l'utilisateur pour le skin d'arme « Élite Sniper » (déblocage tryhard : niveau 12, 200 éliminations, 80 tirs à la tête, 6 victoires)
+- `assets/textures/weapon_skin_retro-gaming.webp` — texture pixel art rétro-gaming (envahisseurs, fantômes, manettes, console portable, cœurs, néons cyan/magenta) fournie par l'utilisateur pour le skin d'arme « Rétro Gaming » (les skins Carbone/Camouflage boisé/Néon tactique/Arc-en-ciel animé sont générés par canvas dans `js/entities/weapons/weapon-skins.js`)
 
 ## Effets Sonores (SFX) — CC BY 4.0
 Source : **vinish.dev — Free Sound Effects** (https://vinish.dev/free-sound-effects) — Licence : **Creative Commons Attribution 4.0 (CC BY 4.0)**
@@ -75,6 +77,10 @@ Crédit : *Sound effects by vinish.dev (https://vinish.dev/free-sound-effects), 
   - `assets/sfx/step_stone_1.ogg`, `step_stone_2.ogg`, `step_stone_3.ogg` (Footsteps - Stone)
 - **Explosion** (`explosions`) :
   - `assets/sfx/explosion.ogg` (`explosion_grenade.wav` — Explosion - Grenade)
+- **Sons fournis par l'utilisateur (convertis en OGG)** :
+  - `assets/sfx/laser_death_cyberpunk_skin.ogg` — son de mort laser pour la désintégration des bots éliminés avec le skin d'arme « Cyberpunk » (`laser_death_cyberpunk_skin.wav` converti puis supprimé)
+  - `assets/sfx/bot_bullet_hit.ogg` — impact de balle lorsqu'un bot est touché (`bot_bullet_hit.wav` converti puis supprimé)
+  - `assets/sfx/demon_laugh_bot_death.ogg` — rire démoniaque joué quand un bot est éliminé avec le skin d'arme « Horreur » (`demon_laugh_bot_death.wav` converti puis supprimé)
 
 ## Musiques (CC0 1.0 — Domaine Public)
 - `assets/music/menu_theme.ogg` — *Cyberpunk Menu Music* (OpenGameArt : https://opengameart.org/content/cyberpunk-menu-music) — Licence : **CC0 1.0**

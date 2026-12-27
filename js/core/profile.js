@@ -4,6 +4,15 @@ import { CHARACTER_MODEL_VARIANTS } from './assets.js';
 import { WEAPONS } from './config/weapons.js';
 
 export const STORAGE_KEY = 'strike_arena_profile_v1';
+// Profil administrateur séparé (accès gratuit à toute la boutique) — OUTIL DE
+// TEST UNIQUEMENT, à retirer de la version finale (avec le code d'accès et le
+// panneau Profils associé) ; les autres profils sont des invités. Le rôle admin
+// n'est actif que dans l'onglet courant (sessionStorage) et nécessite le code
+// d'accès à chaque nouvelle session.
+export const ADMIN_STORAGE_KEY = 'strike_arena_profile_admin_v1';
+export const ACTIVE_PROFILE_KEY = 'strike_arena_active_profile_v1';
+export const ADMIN_ACCESS_CODE = 'SABLE-ADMIN';
+export const ADMIN_LEVEL = 50;
 
 export const RARITIES = {
   common: { label: 'COMMUN', color: '#8d9aa3', weight: 0 },
@@ -84,18 +93,28 @@ export const WEAPON_SHOP_SKINS = [
   },
   {
     id: 'wskin_manga', type: 'skin', name: 'Manga', rarity: 'epic', price: 1300,
-    style: 'manga', color: 0xd94a3a,
-    desc: 'Planches manga noir, blanc et rouge sur les pièces métalliques et le chargeur.',
+    style: 'manga', color: 0xd94a3a, fx: 'manga',
+    desc: 'Planches manga noir, blanc et rouge sur les pièces métalliques et le chargeur. Des idéogrammes japonais flottent autour de l’arme.',
   },
   {
     id: 'wskin_cyberpunk', type: 'skin', name: 'Cyberpunk', rarity: 'epic', price: 1400,
-    style: 'cyberpunk', color: 0xff3fa4,
-    desc: 'Néons rose et cyan, cité futuriste et démon stylisé sur les pièces métalliques et le chargeur.',
+    style: 'cyberpunk', color: 0xff3fa4, killFx: 'neon_dance',
+    desc: 'Néons rose et cyan, cité futuriste et démon stylisé sur les pièces métalliques et le chargeur. À chaque élimination, un petit démon néon danse sur la culasse et la cible disparaît dans un rayon laser.',
   },
   {
     id: 'wskin_sakura', type: 'skin', name: 'Sakura', rarity: 'epic', price: 1350,
     style: 'sakura', color: 0xf2a6c0,
     desc: 'Cerisiers en fleurs, montagne enneigée et pagode sous une lune rose sur les pièces métalliques et le chargeur.',
+  },
+  {
+    id: 'wskin_horror', type: 'skin', name: 'Horreur', rarity: 'epic', price: 1500,
+    style: 'horror', color: 0x9b1c1c, fx: 'horror', voice: 'possessed',
+    desc: 'Crâne, barbelés, mains ensanglantées et griffures sur un béton sombre, appliqués aux pièces métalliques et au chargeur. Arme démoniaque possédée : fumée noire, braises, sceaux démoniaques et voix démoniaques en jeu.',
+  },
+  {
+    id: 'wskin_retro_gaming', type: 'skin', name: 'Rétro Gaming', rarity: 'epic', price: 1450,
+    style: 'retro_gaming', color: 0x35e0ff,
+    desc: 'Pixel art rétro-gaming sur grille sombre : envahisseurs, fantômes, manettes, console portable, cœurs, étoiles et zigzags néon cyan et magenta sur les pièces métalliques et le chargeur.',
   },
   {
     id: 'wskin_gold', type: 'skin', name: 'Or brossé', rarity: 'legendary', price: 1900,
@@ -119,7 +138,7 @@ export const WEAPON_SHOP_SKINS = [
     style: 'elite_sniper', color: 0xd4af37,
     unlockLevel: 12,
     unlockStats: { kills: 200, headshots: 80, wins: 6 },
-    desc: 'Skin d’élite marbre noir et or orné d’un emblème de tireur d’élite, réservé aux meilleurs snipers.',
+    desc: 'Skin d’élite marbre noir et or orné d’un emblème de tireur d’élite, réservé aux meilleurs snipers. Un petit écran fixé à gauche de la culasse affiche votre total d’éliminations ; à chaque élimination, un smiley souriant animé s’y affiche avant de revenir au compteur.',
   },
   {
     id: 'wskin_neon', type: 'skin', name: 'Néon tactique', rarity: 'epic', price: 1400,
@@ -266,6 +285,7 @@ export const SHOP_ITEMS = [
 ];
 
 export const ITEM_BY_ID = new Map(SHOP_ITEMS.map((it) => [it.id, it]));
+const ALL_SHOP_ITEM_IDS = Array.from(ITEM_BY_ID.keys());
 
 // Défis : progression calculée depuis les statistiques cumulées.
 export const CHALLENGES = [
@@ -312,20 +332,79 @@ const DEFAULT_OWNED = [
 ];
 
 export class PlayerProfile {
-  constructor(storage = globalThis.localStorage) {
+  constructor(storage = globalThis.localStorage, session = globalThis.sessionStorage) {
     this.storage = storage;
-    this.data = this._load();
+    this.session = session || null;
+    this.role = 'guest';
+    try {
+      // Rôle admin uniquement dans l'onglet/session où le code a été saisi
+      if (this.session?.getItem(ACTIVE_PROFILE_KEY) === 'admin') this.role = 'admin';
+    } catch { /* session indisponible */ }
+    this.data = this._load(this.role);
+    if (this.role === 'admin') this._applyAdminProfile();
   }
 
-  _defaults() {
+  isAdmin() {
+    return this.role === 'admin';
+  }
+
+  roleLabel() {
+    return this.isAdmin() ? 'Administrateur' : 'Invité';
+  }
+
+  _storageKey(role = this.role) {
+    return role === 'admin' ? ADMIN_STORAGE_KEY : STORAGE_KEY;
+  }
+
+  // Complète le profil administrateur : niveau élevé + tout l'inventaire
+  // de la boutique (les privilèges admin restent aussi appliqués par les
+  // méthodes owns/buy/unlocked, même si le stockage est vide ou altéré).
+  _applyAdminProfile() {
+    if (!this.data) return;
+    const allOwned = new Set([...(this.data.owned || []), ...ALL_SHOP_ITEM_IDS]);
+    this.data.owned = Array.from(allOwned);
+    const adminXp = xpForLevel(ADMIN_LEVEL);
+    this.data.xp = Math.max(this.data.xp || 0, adminXp);
+    this.data.xpEarned = Math.max(this.data.xpEarned || 0, adminXp);
+  }
+
+  // Quitte le profil courant, charge/sauvegarde celui du rôle demandé.
+  // Passer en 'admin' exige le code administrateur (ADMIN_ACCESS_CODE).
+  switchRole(role, opts = {}) {
+    if (role !== 'admin' && role !== 'guest') return false;
+    if (role === this.role) return true;
+    if (role === 'admin') {
+      const code = String(opts.code || '').trim().toUpperCase();
+      if (code !== ADMIN_ACCESS_CODE) return false;
+    }
+    const language = this.data?.language || 'en';
+    this.save();
+    this.role = role;
+    this.data = this._load(role);
+    if (role === 'admin') this._applyAdminProfile();
+    this.data.language = language;
+    try {
+      if (this.session) {
+        if (role === 'admin') this.session.setItem(ACTIVE_PROFILE_KEY, 'admin');
+        else this.session.removeItem(ACTIVE_PROFILE_KEY);
+      }
+    } catch { /* session indisponible */ }
+    this.save();
+    return true;
+  }
+
+  _defaults(role = 'guest') {
+    const admin = role === 'admin';
     return {
-      name: 'Opérateur',
+      name: admin ? 'Administrateur' : 'Invité',
       coins: 1500,
       language: 'en', // 'en' par défaut, 'fr' en option
-      xp: 0,
-      xpEarned: 0, // XP cumulée (niveau / passe) : dépenser l'XP ne fait pas perdre de niveau
+      xp: admin ? xpForLevel(ADMIN_LEVEL) : 0,
+      xpEarned: admin ? xpForLevel(ADMIN_LEVEL) : 0, // XP cumulée (niveau / passe) : dépenser l'XP ne fait pas perdre de niveau
       weaponXp: {}, // XP par arme : { armeId: xp }
-      owned: [...DEFAULT_OWNED],
+      owned: admin
+        ? Array.from(new Set([...DEFAULT_OWNED, ...ALL_SHOP_ITEM_IDS]))
+        : [...DEFAULT_OWNED],
       equipped: {
         finish: 'fin_standard', operator: 'op_soldier_male', card: 'card_recrue',
         skin: 'skin_standard', reticle: 'ret_default', mag: null,
@@ -346,13 +425,13 @@ export class PlayerProfile {
     };
   }
 
-  _load() {
+  _load(role = this.role) {
     try {
-      const raw = this.storage?.getItem(STORAGE_KEY);
-      if (!raw) return this._defaults();
+      const raw = this.storage?.getItem(this._storageKey(role));
+      if (!raw) return this._defaults(role);
       const parsed = JSON.parse(raw);
-      const base = this._defaults();
-      return {
+      const base = this._defaults(role);
+      const loaded = {
         ...base,
         ...parsed,
         language: parsed.language || base.language,
@@ -385,14 +464,21 @@ export class PlayerProfile {
         claimedChallenges: parsed.claimedChallenges || [],
         claimedPass: parsed.claimedPass || [],
       };
+      if (role === 'admin') {
+        loaded.owned = Array.from(new Set([...(loaded.owned || []), ...ALL_SHOP_ITEM_IDS]));
+        const adminXp = xpForLevel(ADMIN_LEVEL);
+        loaded.xp = Math.max(loaded.xp || 0, adminXp);
+        loaded.xpEarned = Math.max(loaded.xpEarned || 0, adminXp);
+      }
+      return loaded;
     } catch {
-      return this._defaults();
+      return this._defaults(role);
     }
   }
 
   save() {
     try {
-      this.storage?.setItem(STORAGE_KEY, JSON.stringify(this.data));
+      this.storage?.setItem(this._storageKey(this.role), JSON.stringify(this.data));
     } catch {
       /* stockage indisponible : profil en mémoire seulement */
     }
@@ -458,6 +544,7 @@ export class PlayerProfile {
   }
 
   owns(id) {
+    if (this.isAdmin() && ITEM_BY_ID.has(id)) return true;
     return this.data.owned.includes(id);
   }
 
@@ -468,7 +555,7 @@ export class PlayerProfile {
   // Prérequis « tryhard » d'un article boutique (niveau joueur + statistiques).
   shopItemRequirementState(item) {
     const list = [];
-    if (!item) return list;
+    if (!item || this.isAdmin()) return list;
     if (item.unlockLevel) {
       const cur = this.level;
       list.push({
@@ -490,12 +577,25 @@ export class PlayerProfile {
   }
 
   shopItemUnlocked(item) {
-    return this.shopItemRequirementState(item).every((r) => r.ok);
+    return this.isAdmin() || this.shopItemRequirementState(item).every((r) => r.ok);
   }
 
   buy(id) {
     const item = ITEM_BY_ID.get(id);
-    if (!item || this.data.coins < item.price) return false;
+    if (!item) return false;
+    // Profil administrateur : tout le panel de la boutique est gratuit,
+    // sans condition de crédits ni de prérequis.
+    if (this.isAdmin()) {
+      if (item.type === 'boost') {
+        this.data.boosts ||= { xp2: 0, secondLife: 0 };
+        this.data.boosts[item.boost] = (this.data.boosts[item.boost] || 0) + 1;
+      } else if (!this.data.owned.includes(id)) {
+        this.data.owned.push(id);
+      }
+      this.save();
+      return true;
+    }
+    if (this.data.coins < item.price) return false;
     if (item.requires && !this.owns(item.requires)) return false;
     if (!this.shopItemUnlocked(item)) return false;
     if (item.type === 'boost') {
@@ -558,7 +658,7 @@ export class PlayerProfile {
 
   // Niveau de chargeur amélioré possédé (0, 1 ou 2)
   magLevel() {
-    if (this.owns('mag_2')) return 2;
+    if (this.isAdmin() || this.owns('mag_2')) return 2;
     if (this.owns('mag_1')) return 1;
     return 0;
   }
@@ -582,7 +682,7 @@ export class PlayerProfile {
   }
 
   weaponUnlocked(id) {
-    return this.level >= weaponUnlockLevel(id);
+    return this.isAdmin() || this.level >= weaponUnlockLevel(id);
   }
 
   camoUnlockLevel(camoId) {
@@ -590,7 +690,7 @@ export class PlayerProfile {
   }
 
   camoUnlocked(weaponId, camoId) {
-    return this.weaponLevel(weaponId) >= this.camoUnlockLevel(camoId);
+    return this.isAdmin() || this.weaponLevel(weaponId) >= this.camoUnlockLevel(camoId);
   }
 
   getWeaponCamo(weaponId) {
@@ -692,7 +792,7 @@ export class PlayerProfile {
 
   perkUnlocked(perkId) {
     const perk = PERKS.find((p) => p.id === perkId);
-    return !!perk && this.level >= (perk.unlockLevel || 1);
+    return !!perk && (this.isAdmin() || this.level >= (perk.unlockLevel || 1));
   }
 
   // -------------------------------------------------------------------------

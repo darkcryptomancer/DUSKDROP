@@ -68,6 +68,7 @@ export class BotAgent {
     this.walkPhase = Math.random() * 6;
     this.muzzleFlashTimer = 0;
     this.deathTimer = 0;
+    this.neonDisintegration = false;
     this.plantProgress = 0;
     this.defuseProgress = 0;
     this.lastKnownEnemyPos = null;
@@ -105,6 +106,7 @@ export class BotAgent {
     this.avoidDirZ = 0;
     this.downed = false;
     this.downedTimer = 0;
+    this.downedBy = null;
     this.reviveProgress = 0;
     this.reviveCooldown = 0;
     this.parachuting = false;
@@ -192,6 +194,7 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.plantProgress = 0;
     this.defuseProgress = 0;
     this.deathTimer = 0;
+    this.neonDisintegration = false;
     this.lastKnownEnemyPos = null;
     this.chaseTimer = 0;
     this.slideTimer = 0;
@@ -206,6 +209,7 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.fleeing = false;
     this.downed = false;
     this.downedTimer = 0;
+    this.downedBy = null;
     this.reviveProgress = 0;
     this.reviveCooldown = 0;
     this.group.scale.set(1, 1, 1);
@@ -367,6 +371,7 @@ BotAgent.prototype.revive = function (hp = 50) {
     if (!this.alive || !this.downed) return false;
     this.downed = false;
     this.downedTimer = 0;
+    this.downedBy = null;
     this.reviveProgress = 0;
     this.hp = Math.min(this.maxHp, hp);
     this.timeSinceDamage = 0;

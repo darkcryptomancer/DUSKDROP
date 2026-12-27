@@ -395,6 +395,20 @@ StrikeArenaGame.prototype._clearTempFX = function () {
       m.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
     }
     this.mines = [];
+    for (const b of this._neonBeams || []) {
+      this.scene.remove(b.group);
+      b.matBeam?.dispose();
+      b.matCore?.dispose();
+      b.matRing?.dispose();
+    }
+    this._neonBeams = [];
+    for (const d of this._neonDeaths || []) {
+      if (d.bot) {
+        d.bot.neonDisintegration = false;
+        if (d.bot.group) d.bot.group.visible = false;
+      }
+    }
+    this._neonDeaths = [];
     for (const s of this.shellCasings || []) this.scene.remove(s.mesh);
     this.shellCasings = [];
     this._clearCtfFlags?.();

@@ -36,10 +36,10 @@
 #     (profil.reticles, weaponReticle/setWeaponReticle), application au HUD et
 #     à la lunette des snipers avec formes dynamiques selon la dispersion.
 #   24 — Skins d'armes achetables dans la boutique :
-#     15 skins (Carbone, Camouflage boisé, Sable, Forêt, Camouflage jungle,
-#     Camouflage neige, Manga, Cyberpunk, Sakura, Or brossé, Diamant
-#     étincelant, Élite Commando, Élite Sniper, Néon tactique, Arc-en-ciel
-#     animé), achat en
+#     17 skins (Carbone, Camouflage boisé, Sable, Forêt, Camouflage jungle,
+#     Camouflage neige, Manga, Cyberpunk, Sakura, Horreur, Rétro Gaming, Or
+#     brossé, Diamant étincelant, Élite Commando, Élite Sniper, Néon tactique,
+#     Arc-en-ciel animé), achat en
 #     crédits + équipement global (filtre SKINS D'ARME). Le skin boutique ne s'applique qu'aux armes
 #     du loadout actif (primaire/secondaire suivies par player.loadoutWeaponIds
 #     dans _applyLoadoutToPlayer, remises à zéro au largage BR, au ramassage
@@ -54,7 +54,7 @@
 #     js/entities/weapons/weapon-skins.js ; UV box mapping par face (axe
 #     dominant, échelle uniforme 0,8) pour éviter l'effet étiré ; textures
 #     réelles/illustrées pour sable, forêt, jungle, neige, manga, cyberpunk,
-#     sakura, or, diamant, Élite Commando, Élite Sniper ; carbone, camouflage et
+#     sakura, horreur, rétro gaming, or, diamant, Élite Commando, Élite Sniper ; carbone, camouflage et
 #     néon/arc-en-ciel procéduraux animés ; descriptions boutique sans noms de
 #     fichiers ni mentions de crédits ; aperçus 3D
 #     boutique, armurerie et écran de fin. Les deux skins Élite sont
@@ -91,7 +91,74 @@
 #     + textures réelles/animées) traitées dans le même lot — validé et commité.
 #   Prochain : item 25 — Achat de boost (2X xp, seconde vie).
 #   Nouvelle demande : au largage de loadout en jeu, laisser le joueur choisir
-#   son loadout comme dans Warzone.
+#   son loadout comme dans Warzone — implémenté (boutique en jeu : LARGAGE DE
+#   LOADOUT ouvre le choix parmi les 5 loadouts avec armes/équipement/perk et
+#   badge ACTIF ; un clic débite 2500 $ et lance la fusée avec un instantané du
+#   loadout choisi ; la caisse applique ce loadout à l'ouverture même si le
+#   loadout actif change ensuite ; Échap/B/Retour revient à la boutique sans
+#   débiter) — en attente de validation utilisateur avant commit/push.
+#   Ajout utilisateur : skin d'arme « Horreur » (texture fournie
+#   weapon_skin_horror.webp : crâne, barbelés, mains ensanglantées et
+#   griffures ; style horror, épique, 1500 cr ; boutique, fiche article avec
+#   aperçu 3D et collection) — 16 skins au total (17 avec Rétro Gaming ci-dessous).
+#   Ajout utilisateur : skin d'arme « Rétro Gaming » (texture fournie
+#   weapon_skin_retro-gaming.webp : pixel art rétro-gaming sur grille sombre —
+#   envahisseurs, fantômes, manettes, console portable, cœurs, étoiles et
+#   zigzags néon cyan/magenta ; style retro_gaming, épique, 1450 cr, lueur
+#   néon discrète ; boutique, fiche article avec aperçu 3D et collection) —
+#   17 skins au total.
+#   Personnalisation des armes dans le LOADOUT façon Warzone (collection
+#   supprimée car redondante : onglet, section, ARMORY_CATS et _renderArmory
+#   retirés) : on choisit ses armes dans le loadout (bouton CHANGER ou
+#   emplacement vide), et un clic sur une arme équipée ouvre sa vue 3D
+#   interactive (#wz-loadout-3d, _renderLoadoutWeaponView) avec sa description
+#   (w.desc, WEAPON_DESCRIPTIONS pour les 41 armes) et ses specs (dégâts,
+#   cadence, chargeur, réserve, mobilité, portée, munitions, mode de tir, tir
+#   à la tête), puis exactement deux onglets : COMPOSANTS (accessoires par
+#   emplacement + réticule) et CAMOS (skins achetés + camouflages XP). Le
+#   rendu 3D se met à jour à chaque accessoire/skin choisi ; boutons retour,
+#   changer d'arme et stand de tir.
+#   Effets animés des skins (pool de sprites par arme, sans allocation) :
+#     Horreur (arme démoniaque) = fumée noire + braises + sceaux
+#     démoniaques pentagrammes rougeoyants + lueur rouge vacillante ; Manga =
+#     idéogrammes japonais positifs flottants (夢魂風月花龍刃光星心空桜, lettrage
+#     blanc contour noir) ; Or/Diamant/Élite Commando/Élite Sniper/Néon/
+#     Cyberpunk = étincelles ou braises additives.
+#   Skin Horreur parlant : 4 répliques FR/EN générées TTSMP3 (C'est parti ! /
+#     Let's go!, Je recharge ! / Reloading!, Boum boum t'es mort ! / Boom boom
+#     you're dead!, Plus de munitions ! / Out of ammo!) puis transformées en
+#     voix démoniaques renforcées (tools/process-horror-demon-voices.py :
+#     voix -5 demi-tons, triton -6, sous-octave -12, growl 37 Hz, distorsion
+#     saturée, modulation anneau 43 Hz, souffle rauque, réverb 0,55 s, échos
+#     et saturation), jouées sur canal dédié
+#     (Announcer.sayWeapon) au changement d'arme, rechargement, élimination et
+#     chargeur vide, selon la langue courante. Quand un bot est éliminé avec
+#     le skin Horreur, `demon_laugh_bot_death.ogg` (fourni, converti OGG) est
+#     joué spatialisé à la place du cri de mort standard.
+#   Cyberpunk : à chaque élimination, un petit démon néon 3D danse sur la
+#     culasse (2,15 s) ; les bots éliminés avec ce skin jouent
+#     laser_death_cyberpunk_skin.ogg (fourni, converti OGG) et disparaissent
+#     dans un rayon de lumière néon (colonnes additives + anneau + particules,
+#     bot étiré puis masqué).
+#   Élite Sniper : petit écran doré 3D collé à gauche de la culasse (cadre or +
+#     canvas 256×128) affichant le total d'éliminations du joueur ; à chaque
+#     kill avec ce skin, un smiley doré souriant animé (rebond, clin d'œil,
+#     étincelles) remplace le nombre pendant 1,7 s puis l'écran revient au
+#     compteur mis à jour.
+#   Audio fourni utilisateur : bot_bullet_hit.ogg joué au point d'impact quand
+#     un bot est touché ; tous les WAV (bot_bullet_hit.wav,
+#     laser_death_cyberpunk_skin.wav) convertis en OGG puis supprimés (plus
+#     aucun .wav dans le projet).
+#   Profils (OUTIL DE TEST UNIQUEMENT — À RETIRER DE LA VERSION FINALE, ne
+#     pas conserver le profil admin ni le code d'accès) : Invité par défaut
+#     (progression normale) + profil Administrateur
+#     séparé débloqué par code SABLE-ADMIN dans Paramètres → Profils (rôle
+#     limité à l'onglet/session) : niveau 50, tout l'inventaire de la boutique
+#     (85 articles), achats/boosts gratuits, prérequis ignorés, toutes armes /
+#     camouflages / perks débloqués, crédits ∞, prix « GRATUIT » ; badge de rôle
+#     dans l'en-tête et sur le profil ; données invité et admin séparées.
+#   Lot complet (loadout drop + skins/effets/voix/écran/admin/audio) — en attente
+#   de validation utilisateur avant commit/push.
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
 #   Validé : loadout façon Warzone ; avion de transport military-cargo-plane.glb ;
@@ -214,3 +281,6 @@
 [ ] - faire de vraies image pour les cartes de visite
 [ ] - Améliorer le HUD dans le style warzone
 [ ] - Faire si possible sans perdre de performance des plus grandes maps
+[ ] - Mettre du texte avec bulle au dessus des bots avec pas mal de texte originaux en fonction du game, ne pas spammer par contre
+[ ] - Il faut rendre la boutique cher pour que les joueurs jouent longtemps pour les acheter
+[ ] - La rubrique profile doit avoir plus d'info et mieux habillée

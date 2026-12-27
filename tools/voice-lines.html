@@ -60,7 +60,7 @@
   </main>
 
   <script type="module">
-    import { ANNOUNCER_PHRASES, SUPPORTED_LANGUAGES, textInLanguage, phraseSlug } from '../js/core/i18n.js';
+    import { ANNOUNCER_PHRASES, WEAPON_VOICE_PHRASES, SUPPORTED_LANGUAGES, textInLanguage, phraseSlug } from '../js/core/i18n.js';
 
     const rowsEl = document.getElementById('rows');
     const files = new Map(); // slug -> { file, url, ext, lang, phrase }
@@ -290,7 +290,7 @@
       return row;
     }
 
-    for (const fr of ANNOUNCER_PHRASES) {
+    for (const fr of [...ANNOUNCER_PHRASES, ...WEAPON_VOICE_PHRASES]) {
       const group = document.createElement('div');
       group.className = 'group';
       const title = document.createElement('div');

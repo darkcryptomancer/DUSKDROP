@@ -219,6 +219,12 @@ const PAIRS = [
   ['Victoire.', 'Victory.'],
   ['Défaite.', 'Defeat.'],
   ['Go go go.', 'Go go go.'],
+
+  // Skin d'arme parlant (Horreur)
+  ["C'est parti !", "Let's go!"],
+  ['Je recharge !', 'Reloading!'],
+  ["Boum boum, t'es mort !", "Boom boom, you're dead!"],
+  ['Plus de munitions !', 'Out of ammo!'],
 ];
 
 const norm = (s) => String(s).replace(/\s+/g, ' ').replace(/[’‘]/g, "'").trim();
@@ -311,6 +317,14 @@ export const ANNOUNCER_PHRASES = [
   'Victoire.',
   'Défaite.',
   'Go go go.',
+];
+
+// Répliques des skins d'arme parlants (textes FR sources, traduits par tr())
+export const WEAPON_VOICE_PHRASES = [
+  "C'est parti !",
+  'Je recharge !',
+  "Boum boum, t'es mort !",
+  'Plus de munitions !',
 ];
 
 // Enregistre une nouvelle langue (table FR -> langue) sans toucher aux autres.
