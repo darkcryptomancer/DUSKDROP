@@ -196,6 +196,13 @@ export class GamepadManager {
     return fresh;
   }
 
+  // Purge un appui mémorisé (changement d'état / d'écran) : évite qu'un A
+  // donné dans un menu déclenche par erreur un saut ou le parachute.
+  clearBufferedPress(btn) {
+    if (btn === undefined) this._pressAt.fill(-1e9);
+    else this._pressAt[btn] = -1e9;
+  }
+
   released(btn) {
     return !this.currButtons[btn] && !!this.prevButtons[btn];
   }

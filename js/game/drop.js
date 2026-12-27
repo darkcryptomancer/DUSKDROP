@@ -112,8 +112,11 @@ StrikeArenaGame.prototype._startDrop = function (spawnPos) {
   p.dropState = 'plane';
   p.dropAlt = cfg.startAltitude;
   p.dropCutCooldown = 0;
+  p.dropCutBoost = 0;
   p.dropVX = 0;
   p.dropVZ = 0;
+  // Purge un éventuel appui A donné dans le menu (lancement de partie)
+  this.gamepad.clearBufferedPress?.(GP.A);
   p.pos.set(ride.x, ride.y, ride.z);
   p.velY = 0;
   p.onGround = false;
@@ -158,8 +161,10 @@ StrikeArenaGame.prototype._jumpFromPlane = function (auto = false) {
   p.velY = -cfg.freefallMinSpeed * 0.5;
   p.dropAlt = cfg.startAltitude;
   p.dropCutCooldown = 0;
+  p.dropCutBoost = 0;
   p.dropVX = dx * cfg.freefallGlideSpeed;
   p.dropVZ = dz * cfg.freefallGlideSpeed;
+  this.gamepad.clearBufferedPress?.(GP.A);
   p.onGround = false;
   p.yaw = Math.atan2(-dx, -dz); // regarde dans le sens du vol
   p.pitch = -0.35;
@@ -246,31 +251,49 @@ StrikeArenaGame.prototype._updatePlaneRide = function (dt) {
 StrikeArenaGame.prototype._toggleParachute = function () {
   const p = this.player;
   if (!p.dropState) return;
+  const cfg = DROP_CONFIG;
   if (p.dropState === 'plane') {
     this._jumpFromPlane(false);
     return;
   }
   if (p.dropState === 'freefall') {
     p.dropState = 'canopy';
+    p.dropCutBoost = 0;
     // Frein immédiat à l'ouverture : la voile ne conserve pas la vitesse de chute libre
-    p.velY = Math.max(p.velY, -DROP_CONFIG.chuteFallSpeed);
+    p.velY = Math.max(p.velY, -cfg.chuteFallSpeed);
     // La voile démarre avec l'élan horizontal acquis en chute libre
     const hSpd = Math.hypot(p.dropVX || 0, p.dropVZ || 0);
     if (hSpd < 4) {
-      p.dropVX = -Math.sin(p.yaw) * DROP_CONFIG.chuteForwardSpeed;
-      p.dropVZ = -Math.cos(p.yaw) * DROP_CONFIG.chuteForwardSpeed;
+      p.dropVX = -Math.sin(p.yaw) * cfg.chuteForwardSpeed;
+      p.dropVZ = -Math.cos(p.yaw) * cfg.chuteForwardSpeed;
     }
     if (this.canopyMesh) this.canopyMesh.visible = true;
     this.audio.playParachuteOpened();
     this.gamepad.rumble(70, 0.2, 0.3);
   } else {
-    // Largage volontaire : réponse immédiate (les dégâts de chute sanctionnent un largage trop bas)
+    // Largage volontaire : réponse immédiate (impulsion de chute + accélération
+    // renforcée pendant dropCutBoost), les dégâts de chute sanctionnent un
+    // largage trop bas.
     p.dropState = 'freefall';
     p.dropCutCooldown = 0.75; // empêche une réouverture automatique trop brutale
+    p.dropCutBoost = 0.35;
+    p.velY = Math.min(p.velY, -(cfg.chuteFallSpeed + 4));
     if (this.canopyMesh) this.canopyMesh.visible = false;
     this.audio.playParachute(false);
     this.gamepad.rumble(45, 0.12, 0.2);
   }
+  // Retour visuel et HUD dans la même frame que l'appui (sans transition FOV)
+  this.camera.fov = p.dropState === 'canopy' ? 74 : 80;
+  this.camera.updateProjectionMatrix();
+  this._setHudText('drop-hint', this._dropAirHint());
+  this.gamepad.clearBufferedPress?.(GP.A);
+};
+
+// Texte d'aide du HUD pendant la chute libre / sous voile
+StrikeArenaGame.prototype._dropAirHint = function () {
+  return this.player.dropState === 'canopy'
+    ? 'ESPACE / A : larguer le parachute'
+    : 'ESPACE / A : ouvrir le parachute';
 };
 
 // Physique du largage. Appelée à chaque frame depuis _updatePlayer tant que
@@ -335,6 +358,8 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
   const rz = -Math.sin(p.yaw);
 
   if (p.dropCutCooldown > 0) p.dropCutCooldown = Math.max(0, p.dropCutCooldown - dt);
+  const cutBoost = p.dropCutBoost > 0;
+  if (cutBoost) p.dropCutBoost = Math.max(0, p.dropCutBoost - dt);
 
   if (p.dropState === 'canopy') {
     // Voile : descente lente, avance avec inertie et accélération vers l'avant.
@@ -356,15 +381,17 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
     p.pos.x += p.dropVX * dt;
     p.pos.z += p.dropVZ * dt;
   } else {
-    // Chute libre : piquer accélère la descente et réduit la portance
+    // Chute libre : piquer accélère la descente et réduit la portance.
+    // Juste après un largage volontaire de la voile, l'accélération est
+    // renforcée pour que la reprise de chute soit immédiate.
     const dive = Math.max(0, Math.min(1, -p.pitch / 1.2));
     const fall = cfg.freefallMinSpeed + (cfg.freefallMaxSpeed - cfg.freefallMinSpeed) * dive;
-    p.velY += (-fall - p.velY) * Math.min(1, dt * 2.2);
+    p.velY += (-fall - p.velY) * Math.min(1, dt * (cutBoost ? 8.5 : 2.2));
     const glide = cfg.freefallGlideSpeed - (cfg.freefallGlideSpeed - cfg.freefallDiveGlide) * dive;
     const hs = glide + fwd * 6;
     const targetVX = fx * hs + rx * strafe * cfg.freefallStrafe;
     const targetVZ = fz * hs + rz * strafe * cfg.freefallStrafe;
-    const k = Math.min(1, dt * 2.6);
+    const k = Math.min(1, dt * (cutBoost ? 5.5 : 2.6));
     p.dropVX = (p.dropVX || 0) + (targetVX - (p.dropVX || 0)) * k;
     p.dropVZ = (p.dropVZ || 0) + (targetVZ - (p.dropVZ || 0)) * k;
     p.pos.x += p.dropVX * dt;
@@ -408,12 +435,7 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
   // HUD de largage
   this._setHudText('drop-altitude', `${Math.round(alt)} m`);
   this._setHudText('drop-speed', `${Math.round(Math.abs(p.velY))} m/s`);
-  this._setHudText(
-    'drop-hint',
-    p.dropState === 'canopy'
-      ? 'ESPACE / A : larguer le parachute'
-      : 'ESPACE / A : ouvrir le parachute'
-  );
+  this._setHudText('drop-hint', this._dropAirHint());
 };
 
 StrikeArenaGame.prototype._landDrop = function (impact) {
@@ -424,8 +446,10 @@ StrikeArenaGame.prototype._landDrop = function (impact) {
   p.dropState = null;
   p.dropAlt = 0;
   p.dropCutCooldown = 0;
+  p.dropCutBoost = 0;
   p.dropVX = 0;
   p.dropVZ = 0;
+  this.gamepad.clearBufferedPress?.(GP.A);
   p.velY = 0;
   p.onGround = true;
   if (this.canopyMesh) this.canopyMesh.visible = false;

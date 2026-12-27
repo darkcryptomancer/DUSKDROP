@@ -25,6 +25,9 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     p.dropState = null;
     p.dropAlt = 0;
     p.dropCutCooldown = 0;
+    p.dropCutBoost = 0;
+    p.dropVX = 0;
+    p.dropVZ = 0;
     if (this.canopyMesh) this.canopyMesh.visible = false;
     $('drop-hud').classList.add('hidden');
     $('weapon-strip').classList.remove('hidden');

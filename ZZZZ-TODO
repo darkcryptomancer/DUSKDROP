@@ -3,12 +3,13 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 13 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#   Validés : items 1 à 14 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie ; 11 — sons des armes identiques bots/joueur ; 12 — IA
 #     couverture/fuite + repli dans les bâtiments ; 13 — bots largués avec le
-#     pistolet de base uniquement et verrouillés pendant la descente).
-#   Prochain : item 14 — supprimer la latence d'ouverture/fermeture du parachute.
+#     pistolet de base uniquement et verrouillés pendant la descente ; 14 —
+#     ouverture / largage du parachute sans latence).
+#   Prochain : item 15 — utiliser le parachute au-dessus des bâtiments les plus hauts.
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
 #   Validé : loadout façon Warzone.
@@ -31,7 +32,7 @@
 [x] - Les son des armes pareil pour le bots que pour le joueur
 [x] - Améliorer l'ia des ennemis (ils se couvre derrière les murs, s'enfuit quand ils ont peu de vie etc)
 [x] - Des bots encore en parachute on déjà des armes comme des shotgun ou fusil d'assaut alors qu'on atteri tous avec un pistolet et le couteau
-[ ] - Améliorer l'appuie de déclenchement ou rangement de parachute car il y a un temps de latence
+[x] - Améliorer l'appuie de déclenchement ou rangement de parachute car il y a un temps de latence
 [ ] - Pouvoir utiliser le parachute quand on est au dessus des batiment les plus haut
 [ ] - Gestion des dégats de chute
 [ ] - Générer les voix en français et anglais avec TTSMP3 Français : French léa    Anglais : kimberley
@@ -97,3 +98,4 @@
 [ ] - Système de contrat comme dans warzone
 [ ] - L'ouverture des portes doivent se déclencher avec une touche et rester ouverte. Possibilité de refermer la porte. On peux foncer dans une porte aussi pour l'ouvrir directement mais ça fait plus de bruit
 [ ] - Revoir l'animation des coups de couteau peu convaincante
+[ ] - Implementer pendant la course tactique du joueur et des bots l'animation suivante : l'arme est relevée c'est à dire le canon pointe un peu vers le haut et l'arme se balance un peu de gauche à droite

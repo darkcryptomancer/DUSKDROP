@@ -280,6 +280,7 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       dropState: null,
       dropAlt: 0,
       dropCutCooldown: 0,
+      dropCutBoost: 0,
     };
   };
 
