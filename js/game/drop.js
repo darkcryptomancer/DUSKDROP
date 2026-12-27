@@ -30,26 +30,92 @@ StrikeArenaGame.prototype._ensurePlaneVisual = function () {
   const g = new THREE.Group();
   const planeModelSrc = this.models?.military_cargo_plane;
   if (planeModelSrc) {
-    const model = planeModelSrc.clone(true);
-    model.traverse((o) => {
-      if (!o.isMesh) return;
-      o.castShadow = true;
-      o.receiveShadow = true;
+    let srcMesh = null;
+    planeModelSrc.traverse((o) => {
+      if (!srcMesh && o.isMesh) srcMesh = o;
     });
-    const srcBox = new THREE.Box3().setFromObject(model);
+    const rawGroup = new THREE.Group();
+    const propPivots = [];
+    if (srcMesh) {
+      const geo = srcMesh.geometry;
+      const posAttr = geo.attributes.position;
+      const normalAttr = geo.attributes.normal;
+      const uvAttr = geo.attributes.uv;
+      const srcIndex = geo.index ? geo.index.array : null;
+      const triCount = srcIndex ? srcIndex.length / 3 : posAttr.count / 3;
+      const pa = posAttr.array;
+      // Les 4 hélices (2 moteurs intérieurs + 2 extérieurs) sont incluses dans
+      // le mesh unique du GLB : on isole leurs triangles autour de chaque moyeu
+      // pour les animer indépendamment du reste de l'appareil.
+      const hubs = [
+        { x: 0.3455, y: -0.0825, z: 0.380, zMin: 0.365, zMax: 0.395, rMin: 0.045, rMax: 0.155 },
+        { x: -0.3455, y: -0.0825, z: 0.380, zMin: 0.365, zMax: 0.395, rMin: 0.045, rMax: 0.155 },
+        { x: 0.748, y: -0.078, z: 0.280, zMin: 0.265, zMax: 0.295, rMin: 0.045, rMax: 0.155 },
+        { x: -0.748, y: -0.078, z: 0.280, zMin: 0.265, zMax: 0.295, rMin: 0.045, rMax: 0.155 },
+      ];
+      const propTris = hubs.map(() => []);
+      const staticTris = [];
+      for (let t = 0; t < triCount; t++) {
+        const i0 = srcIndex ? srcIndex[t * 3] : t * 3;
+        const i1 = srcIndex ? srcIndex[t * 3 + 1] : t * 3 + 1;
+        const i2 = srcIndex ? srcIndex[t * 3 + 2] : t * 3 + 2;
+        let assigned = -1;
+        for (let hi = 0; hi < hubs.length; hi++) {
+          const h = hubs[hi];
+          let ok = true;
+          for (const vi of [i0, i1, i2]) {
+            const z = pa[vi * 3 + 2];
+            if (z < h.zMin || z > h.zMax) { ok = false; break; }
+            const dx = pa[vi * 3] - h.x;
+            const dy = pa[vi * 3 + 1] - h.y;
+            const r = Math.hypot(dx, dy);
+            if (r < h.rMin || r > h.rMax) { ok = false; break; }
+          }
+          if (ok) { assigned = hi; break; }
+        }
+        if (assigned >= 0) propTris[assigned].push(i0, i1, i2);
+        else staticTris.push(i0, i1, i2);
+      }
+      const makeSubGeometry = (indices) => {
+        const sg = new THREE.BufferGeometry();
+        sg.setAttribute('position', posAttr);
+        if (normalAttr) sg.setAttribute('normal', normalAttr);
+        if (uvAttr) sg.setAttribute('uv', uvAttr);
+        sg.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
+        return sg;
+      };
+      const mat = srcMesh.material;
+      const baseMesh = new THREE.Mesh(makeSubGeometry(staticTris), mat);
+      baseMesh.castShadow = true;
+      baseMesh.receiveShadow = true;
+      rawGroup.add(baseMesh);
+      for (let hi = 0; hi < hubs.length; hi++) {
+        const h = hubs[hi];
+        const pivot = new THREE.Group();
+        pivot.position.set(h.x, h.y, h.z);
+        const propMesh = new THREE.Mesh(makeSubGeometry(propTris[hi]), mat);
+        propMesh.position.set(-h.x, -h.y, -h.z);
+        propMesh.castShadow = true;
+        propMesh.receiveShadow = true;
+        pivot.add(propMesh);
+        rawGroup.add(pivot);
+        propPivots.push(pivot);
+      }
+    }
+    const srcBox = new THREE.Box3().setFromObject(rawGroup);
     const srcSize = srcBox.getSize(new THREE.Vector3());
     // Le GLB est normalisé (~1,8 m de long) : on le cale à ~19 m de long
     // pour conserver l'échelle de l'ancien avion (envergure ~20 m).
     const scale = 19 / Math.max(0.001, srcSize.z);
-    model.scale.setScalar(scale);
-    model.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(model);
+    rawGroup.scale.setScalar(scale);
+    rawGroup.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(rawGroup);
     const center = box.getCenter(new THREE.Vector3());
-    model.position.x -= center.x;
-    model.position.y -= center.y;
-    model.position.z -= center.z;
-    g.add(model);
-    g.userData.props = [];
+    rawGroup.position.x -= center.x;
+    rawGroup.position.y -= center.y;
+    rawGroup.position.z -= center.z;
+    g.add(rawGroup);
+    g.userData.props = propPivots;
   } else {
     const body = new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.5, metalness: 0.3 });
     const stripe = new THREE.MeshStandardMaterial({ color: 0x9c3a30, roughness: 0.6, metalness: 0.2 });
@@ -241,7 +307,7 @@ StrikeArenaGame.prototype._updatePlaneRide = function (dt) {
   mesh.visible = true;
   mesh.position.set(ride.x, ride.y, ride.z);
   mesh.rotation.set(0, Math.atan2(ride.dx, ride.dz), 0);
-  for (const prop of mesh.userData.props || []) prop.rotation.z += dt * 38;
+  for (const prop of mesh.userData.props || []) prop.rotation.z += dt * 28;
 
   // Caméra orbitale libre autour de l'avion (souris / stick droit), avion au centre
   const pitch = Math.max(-1.35, Math.min(1.35, p.pitch));
