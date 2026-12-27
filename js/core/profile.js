@@ -111,14 +111,14 @@ export function defaultLoadouts() {
   }));
 }
 
-// Réticules achetables (appliqués au HUD en jeu).
+// Réticules achetables (composants de visée : boutique + armurerie par arme).
 export const RETICLES = [
-  { id: 'ret_default', name: 'Réticule standard', rarity: 'common', price: 0, style: 'default' },
-  { id: 'ret_dot', name: 'Point rouge', rarity: 'common', price: 250, style: 'dot' },
-  { id: 'ret_cross', name: 'Croix fine', rarity: 'rare', price: 500, style: 'cross' },
-  { id: 'ret_circle', name: 'Cercle tactique', rarity: 'rare', price: 600, style: 'circle' },
-  { id: 'ret_chevron', name: 'Chevron', rarity: 'epic', price: 900, style: 'chevron' },
-  { id: 'ret_holo', name: 'Holographique', rarity: 'legendary', price: 1400, style: 'holo' },
+  { id: 'ret_default', name: 'Réticule standard', rarity: 'common', price: 0, style: 'default', desc: 'Croix verte classique à quatre traits et point central.' },
+  { id: 'ret_dot', name: 'Point rouge', rarity: 'common', price: 250, style: 'dot', desc: 'Point rouge lumineux seul, idéal pour les tirs rapides.' },
+  { id: 'ret_cross', name: 'Croix fine', rarity: 'rare', price: 500, style: 'cross', desc: 'Croix fine claire qui s’écarte selon la dispersion.' },
+  { id: 'ret_circle', name: 'Cercle tactique', rarity: 'rare', price: 600, style: 'circle', desc: 'Cercle dynamique avec point central.' },
+  { id: 'ret_chevron', name: 'Chevron', rarity: 'epic', price: 900, style: 'chevron', desc: 'Chevron doré au-dessus du point de visée.' },
+  { id: 'ret_holo', name: 'Holographique', rarity: 'legendary', price: 1400, style: 'holo', desc: 'Double anneau holographique vert avec point lumineux.' },
 ];
 
 // Boosts consommables : achetés en crédits, consommés à la partie suivante.
@@ -248,6 +248,7 @@ export class PlayerProfile {
       stats: { matches: 0, wins: 0, kills: 0, headshots: 0, deaths: 0, coinsEarned: 0 },
       attachments: {}, // accessoires montés : { armeId: [accessoireId, ...] }
       camos: {}, // camouflage par arme : { armeId: skinId }
+      reticles: {}, // réticule acheté comme composant par arme : { armeId: reticleId }
       boosts: { xp2: 0, secondLife: 0 }, // boosts consommables achetés
       loadouts: defaultLoadouts(), // 5 loadouts façon Warzone
       activeLoadout: 0,
@@ -273,6 +274,7 @@ export class PlayerProfile {
         equipped: { ...base.equipped, ...(parsed.equipped || {}) },
         attachments: { ...base.attachments, ...(parsed.attachments || {}) },
         camos: { ...base.camos, ...(parsed.camos || {}) },
+        reticles: { ...base.reticles, ...(parsed.reticles || {}) },
         weaponXp: { ...base.weaponXp, ...(parsed.weaponXp || {}) },
         boosts: { ...base.boosts, ...(parsed.boosts || {}) },
         loadouts: Array.isArray(parsed.loadouts) && parsed.loadouts.length
@@ -406,6 +408,31 @@ export class PlayerProfile {
       : item.type === 'mag' ? 'mag' : null;
     if (!slot) return false;
     this.data.equipped[slot] = id;
+    this.save();
+    return true;
+  }
+
+  // Réticule équipé sur une arme (composant de visée acheté). Retombe sur le
+  // réticule global équipé en boutique, puis sur le réticule standard.
+  weaponReticle(weaponId) {
+    const valid = (id) => {
+      const item = ITEM_BY_ID.get(id);
+      return !!item && item.type === 'reticle' && this.owns(id);
+    };
+    const perWeapon = this.data.reticles?.[weaponId];
+    if (valid(perWeapon)) return perWeapon;
+    const global = this.data.equipped?.reticle;
+    if (valid(global)) return global;
+    return 'ret_default';
+  }
+
+  // Équipe un réticule possédé comme composant de visée d'une arme précise.
+  setWeaponReticle(weaponId, reticleId) {
+    if (!weaponId || !WEAPONS[weaponId]) return false;
+    const item = ITEM_BY_ID.get(reticleId);
+    if (!item || item.type !== 'reticle' || !this.owns(reticleId)) return false;
+    this.data.reticles ||= {};
+    this.data.reticles[weaponId] = reticleId;
     this.save();
     return true;
   }

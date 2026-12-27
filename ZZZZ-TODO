@@ -30,7 +30,13 @@
 #     précis armes/composants/camouflages/atouts/passe/défis), scène de victoire
 #     Top 1 solo et Duo avec joueur(s) célébrant, son de victoire
 #     Joyful_crowd_cheering.ogg).
-#   En cours : item 23 — Réticules différents (à acheter en composant).
+#   En cours : item 23 — Réticules différents achetables comme composants
+#     (6 styles : standard, point rouge, croix fine, cercle tactique, chevron,
+#     holographique) : achat en crédits dans la boutique (réticule global) et
+#     dans l'armurerie comme composant de visée par arme (profil.reticles,
+#     weaponReticle/setWeaponReticle), application au HUD et à la lunette des
+#     snipers avec formes dynamiques selon la dispersion — en attente de
+#     validation utilisateur avant commit/push.
 #   Prochain : item 24 — Skin d'armes à acheter dans la boutique (voir notes utilisateur).
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
@@ -140,3 +146,7 @@
 [ ] - Les images toutes en webp
 [ ] - Composants à acheter (silencieux, lunettes etc)
 [ ] - En mode duo Met en bas à droite les pseudo, la vie et les plaque etc comme dans warzone
+[ ] - Tous les opérateurs sont achetables dans la boutique sauf celui de base
+[ ] - 40 Bots en BR au lieu de 30
+[ ] - quand ils sont en prachutes, les bots s'éparpillent plus, il doivent s'orienter pendant le vol et parfois se remettre en chute libre et relancer le parachute. Aucun ne meurt lors du saut en parachute par contre
+[ ] - faire de vraies image pour les cartes de visite

@@ -133,6 +133,8 @@ StrikeArenaGame.prototype._equipWeapon = function (id) {
     if (id === 'mine' && this.player.mineCount <= 0) return;
     if (id !== this.player.activeId) this.player.lastId = this.player.activeId;
     this.player.activeId = id;
+    // Réticule du composant de visée équipé sur cette arme (sinon réticule global)
+    this._applyReticleForWeapon?.(id);
     this.player.reloadTimer = 0;
     this.player.scoped = false;
     this.player.ads = false;

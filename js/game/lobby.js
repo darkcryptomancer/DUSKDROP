@@ -1063,12 +1063,30 @@ StrikeArenaGame.prototype._afterCosmeticChange = function () {
   this._showLobbyTab(this._lobbyTab);
 };
 
+// Applique un style de réticule au HUD (croix de visée + lunette des snipers).
+StrikeArenaGame.prototype._applyReticleToHud = function (reticleId) {
+  const ret = ITEM_BY_ID.get(reticleId);
+  const style = ret?.type === 'reticle' ? (ret.style || 'default') : 'default';
+  const ch = document.getElementById('crosshair');
+  if (ch) ch.dataset.reticle = style;
+  const scope = document.getElementById('scope-overlay');
+  if (scope) scope.dataset.reticle = style;
+  return style;
+};
+
+// Réticule effectif pour une arme donnée (composant par arme, sinon réticule
+// global équipé en boutique).
+StrikeArenaGame.prototype._applyReticleForWeapon = function (weaponId) {
+  const id = this.profile?.weaponReticle?.(weaponId)
+    || this.profile?.data?.equipped?.reticle
+    || 'ret_default';
+  return this._applyReticleToHud(id);
+};
+
 StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
   const eq = this.profile?.data?.equipped || {};
-  // Réticule équipé (boutique) : attribut data-reticle sur le réticule HUD
-  const ret = ITEM_BY_ID.get(eq.reticle);
-  const ch = document.getElementById('crosshair');
-  if (ch) ch.dataset.reticle = ret?.style || 'default';
+  // Réticule équipé (boutique) : attribut data-reticle sur le HUD
+  this._applyReticleToHud(eq.reticle || 'ret_default');
   // Accessoires montés sur les armes (collection) — le chargeur amélioré
   // n'est appliqué qu'aux armes du loadout en partie.
   const loadout = this.profile?.data?.attachments || {};
@@ -1164,6 +1182,29 @@ StrikeArenaGame.prototype._renderArmory = function () {
       </div>
     </div>`;
 
+  // Réticules achetables comme composants de visée, équipés par arme
+  const canReticle = w.category !== 'melee' && w.category !== 'launcher';
+  const currentReticle = prof.weaponReticle(w.id);
+  const reticleHtml = canReticle ? `
+    <div class="wz-reticles">
+      <div class="wz-panel-label">COMPOSANT DE VISÉE — RÉTICULE (ACHAT EN CRÉDITS)</div>
+      <div class="wz-reticle-grid">
+        ${RETICLES.map((r) => {
+          const owned = prof.owns(r.id);
+          const active = currentReticle === r.id;
+          const canBuy = unlocked && prof.coins >= r.price;
+          const enabled = unlocked && (owned || canBuy);
+          const art = this._getItemArt(ITEM_BY_ID.get(r.id));
+          const label = active ? 'ÉQUIPÉ' : owned ? 'ÉQUIPER' : `${fmtCoins(r.price)} CR`;
+          return `<button class="wz-reticle-btn${active ? ' active' : ''}${owned ? '' : ' locked'}" data-reticle="${r.id}" title="${r.desc || ''}"${enabled ? '' : ' disabled'}>
+            <span class="wz-reticle-art"${art ? ` style="background-image:url(${art})"` : ''}></span>
+            <span class="wz-reticle-name">${r.name}</span>
+            <small>${!unlocked ? 'ARME VERROUILLÉE' : label}</small>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>` : '';
+
   // Boutons d'affectation au loadout actif
   const activeSlot = prof.data.activeLoadout || 0;
   const lo = prof.getActiveLoadout();
@@ -1197,10 +1238,21 @@ StrikeArenaGame.prototype._renderArmory = function () {
       ${statRow('MOBILITÉ', w.moveSpeedMult || 1, 1.2, `${Math.round((w.moveSpeedMult || 1) * 100)}%`)}
     </div>
     ${camoHtml}
+    ${reticleHtml}
     ${attachHtml}
     <button id="wz-open-range" class="wz-range-btn">▸ STAND DE TIR</button>`;
 
   $('wz-open-range').addEventListener('click', () => this._openRange());
+  for (const btn of document.querySelectorAll('#wz-armory-detail .wz-reticle-btn')) {
+    btn.addEventListener('click', () => {
+      const rId = btn.dataset.reticle;
+      if (!rId || (!prof.owns(rId) && !prof.buy(rId))) return;
+      if (!prof.setWeaponReticle(w.id, rId)) return;
+      this.audio.playBuy();
+      this._refreshLobbyHeader();
+      this._renderArmory();
+    });
+  }
   for (const btn of document.querySelectorAll('#wz-armory-detail .wz-attach-btn')) {
     btn.addEventListener('click', () => this._toggleAttachment(w.id, btn.dataset.att));
   }

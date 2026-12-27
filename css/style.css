@@ -2406,7 +2406,8 @@ body {
 .wz-range-foot { display: flex; gap: 14px; align-items: center; }
 
 /* =========================================================================
-   Réticules achetables (data-reticle sur #crosshair)
+   Réticules achetables (data-reticle sur #crosshair et #scope-overlay)
+   Les formes utilisent --gap (écart dynamique de dispersion) pour s'animer.
    ========================================================================= */
 #crosshair[data-reticle="dot"] .ch-line { display: none; }
 #crosshair[data-reticle="dot"] .ch-dot { width: 5px; height: 5px; left: -2.5px; top: -2.5px; border-radius: 50%; background: #ff4a4a; box-shadow: 0 0 4px #000, 0 0 6px rgba(255,60,60,0.8); }
@@ -2418,30 +2419,85 @@ body {
 
 #crosshair[data-reticle="circle"] .ch-line { display: none; }
 #crosshair[data-reticle="circle"]::before {
-  content: ''; position: absolute; width: 34px; height: 34px; left: -17px; top: -17px;
+  --ch-size: calc(22px + var(--gap) * 1.2);
+  content: ''; position: absolute; width: var(--ch-size); height: var(--ch-size);
+  left: calc(var(--ch-size) / -2); top: calc(var(--ch-size) / -2);
   border: 2px solid #e8ffb0; border-radius: 50%; box-shadow: 0 0 3px #000, inset 0 0 3px #000;
 }
 #crosshair[data-reticle="circle"] .ch-dot { width: 3px; height: 3px; left: -1.5px; top: -1.5px; border-radius: 50%; background: #e8ffb0; }
 
 #crosshair[data-reticle="chevron"] .ch-line { display: none; }
 #crosshair[data-reticle="chevron"]::before {
-  content: ''; position: absolute; width: 18px; height: 18px; left: -9px; top: -4px;
+  --ch-size: calc(12px + var(--gap) * 0.65);
+  content: ''; position: absolute; width: var(--ch-size); height: var(--ch-size);
+  left: calc(var(--ch-size) / -2); top: calc(4px - var(--ch-size) / 2);
   border-left: 2.5px solid #ffd75e; border-top: 2.5px solid #ffd75e;
   transform: rotate(45deg); box-shadow: 0 0 3px #000;
 }
-#crosshair[data-reticle="chevron"] .ch-dot { width: 3px; height: 3px; left: -1.5px; top: 6px; border-radius: 50%; background: #ffd75e; }
+#crosshair[data-reticle="chevron"] .ch-dot {
+  width: 3px; height: 3px; left: -1.5px; top: calc(2px + var(--gap) * 0.35);
+  border-radius: 50%; background: #ffd75e;
+}
 
 #crosshair[data-reticle="holo"] .ch-line { display: none; }
 #crosshair[data-reticle="holo"]::before {
-  content: ''; position: absolute; width: 40px; height: 40px; left: -20px; top: -20px;
+  --ch-size: calc(26px + var(--gap) * 1.5);
+  content: ''; position: absolute; width: var(--ch-size); height: var(--ch-size);
+  left: calc(var(--ch-size) / -2); top: calc(var(--ch-size) / -2);
   border: 2px solid rgba(126, 231, 135, 0.9); border-radius: 50%;
   box-shadow: 0 0 8px rgba(126,231,135,0.6), inset 0 0 8px rgba(126,231,135,0.35);
 }
 #crosshair[data-reticle="holo"]::after {
-  content: ''; position: absolute; width: 18px; height: 18px; left: -9px; top: -9px;
+  --ch-size: calc(12px + var(--gap) * 0.75);
+  content: ''; position: absolute; width: var(--ch-size); height: var(--ch-size);
+  left: calc(var(--ch-size) / -2); top: calc(var(--ch-size) / -2);
   border: 1.5px solid rgba(126, 231, 135, 0.8); border-radius: 50%;
 }
 #crosshair[data-reticle="holo"] .ch-dot { width: 4px; height: 4px; left: -2px; top: -2px; border-radius: 50%; background: #7ee787; box-shadow: 0 0 6px #7ee787; }
+
+/* Lunette sniper : le réticule équipé s'applique aussi au scope */
+#scope-overlay[data-reticle="dot"] .scope-line-h,
+#scope-overlay[data-reticle="dot"] .scope-line-v { display: none; }
+#scope-overlay[data-reticle="dot"] .scope-dot {
+  width: 6px; height: 6px; background: #ff4a4a; box-shadow: 0 0 8px rgba(255,60,60,0.95);
+}
+#scope-overlay[data-reticle="cross"] .scope-dot { display: none; }
+#scope-overlay[data-reticle="cross"] .scope-line-h,
+#scope-overlay[data-reticle="cross"] .scope-line-v { background: rgba(232, 255, 176, 0.85); }
+#scope-overlay[data-reticle="circle"] .scope-line-h,
+#scope-overlay[data-reticle="circle"] .scope-line-v,
+#scope-overlay[data-reticle="chevron"] .scope-line-h,
+#scope-overlay[data-reticle="chevron"] .scope-line-v,
+#scope-overlay[data-reticle="holo"] .scope-line-h,
+#scope-overlay[data-reticle="holo"] .scope-line-v { display: none; }
+#scope-overlay[data-reticle="circle"] .scope-circle::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 26vh; height: 26vh;
+  transform: translate(-50%, -50%); border: 2px solid rgba(232, 255, 176, 0.85);
+  border-radius: 50%; box-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
+}
+#scope-overlay[data-reticle="circle"] .scope-dot { width: 5px; height: 5px; background: #e8ffb0; }
+#scope-overlay[data-reticle="chevron"] .scope-circle::before {
+  content: ''; position: absolute; left: 50%; top: 46%; width: 5vh; height: 5vh;
+  border-left: 3px solid #ffd75e; border-top: 3px solid #ffd75e;
+  transform: translate(-50%, -50%) rotate(45deg); box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+}
+#scope-overlay[data-reticle="chevron"] .scope-dot {
+  left: 50%; top: calc(50% + 2vh); width: 5px; height: 5px; background: #ffd75e;
+  box-shadow: 0 0 6px rgba(255, 215, 94, 0.8);
+}
+#scope-overlay[data-reticle="holo"] .scope-circle::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 30vh; height: 30vh;
+  transform: translate(-50%, -50%); border: 2px solid rgba(126, 231, 135, 0.9);
+  border-radius: 50%; box-shadow: 0 0 10px rgba(126, 231, 135, 0.6), inset 0 0 10px rgba(126, 231, 135, 0.35);
+}
+#scope-overlay[data-reticle="holo"] .scope-circle::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 16vh; height: 16vh;
+  transform: translate(-50%, -50%); border: 1.5px solid rgba(126, 231, 135, 0.8);
+  border-radius: 50%;
+}
+#scope-overlay[data-reticle="holo"] .scope-dot {
+  width: 6px; height: 6px; background: #7ee787; box-shadow: 0 0 8px #7ee787;
+}
 
 /* =========================================================================
    Boutique : loadout, bibliothèque de skins, descriptions
@@ -2786,6 +2842,17 @@ body {
 .wz-camo-btn.locked { opacity: 0.45; cursor: not-allowed; }
 .wz-camo-btn small { font-size: 9px; color: #93a39a; letter-spacing: 0.06em; }
 .wz-camo-swatch { width: 34px; height: 16px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.25); }
+.wz-reticles { margin: 12px 0; }
+.wz-reticle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; margin-top: 6px; }
+.wz-reticle-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer; font-size: 11px; }
+.wz-reticle-btn:hover:not(:disabled) { background: rgba(255,255,255,0.07); }
+.wz-reticle-btn.active { border-color: var(--wz-accent); background: rgba(195,217,78,0.14); color: #fff; }
+.wz-reticle-btn.locked:not(:disabled) { opacity: 0.82; }
+.wz-reticle-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.wz-reticle-art { width: 100%; aspect-ratio: 16 / 9; border-radius: 3px; border: 1px solid rgba(255,255,255,0.1); background-size: cover; background-position: center; background-color: #10161a; }
+.wz-reticle-name { font-weight: 700; font-size: 10px; text-align: center; }
+.wz-reticle-btn small { font-size: 9px; color: #93a39a; letter-spacing: 0.06em; }
+.wz-reticle-btn.active small { color: var(--wz-accent); }
 .station-list { max-height: 60vh; overflow-y: auto; }
 
 .wz-gp-hint { font-size: 10px; color: #8fa39a; margin-top: 4px; }

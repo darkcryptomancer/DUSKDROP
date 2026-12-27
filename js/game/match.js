@@ -225,6 +225,7 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.player.primaryId = null;
     this.player.activeId = 'usp';
     this.player.lastId = 'knife';
+    this._applyReticleForWeapon?.('usp');
     this.player.ammo = { usp: { mag: WEAPONS.usp.magSize, res: WEAPONS.usp.reserveAmmo } };
     this.player.perk = 'none';
     // En BR/Duo, argent de départ suffisant pour tester/acheter un largage
