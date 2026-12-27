@@ -1151,6 +1151,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
             progress = downedMate.reviveProgress;
             if (downedMate.reviveProgress >= 1) {
               downedMate.revive(50);
+              if (this.matchStats) this.matchStats.revives++;
               this.audio.playRevive?.();
               this._showBanner('COÉQUIPIER RÉANIMÉ', `${downedMate.name} est de retour !`, 1.8);
               promptText = '';

@@ -3,7 +3,7 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 21 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#   Validés : items 1 à 22 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie ; 11 — sons des armes identiques bots/joueur ; 12 — IA
 #     couverture/fuite + repli dans les bâtiments ; 13 — bots largués avec le
@@ -22,12 +22,16 @@
 #     arènes 4v4 compactes par thème (ruelles serrées sans grandes places),
 #     drapeaux/objectifs/zones adaptés aux 4 cartes, respawn joueur dm/ctf
 #     corrigé, avertissements d'animation filtrés ; 21 — tous les fichiers
-#     audio en .ogg (140 fichiers : 80 SFX, 2 musiques, 58 voix), 79 WAV et
-#     59 MP3 obsolètes déplacés à la corbeille, 81 références JS et 58 entrées
-#     du manifeste vocal vérifiées).
-#   En cours : item 22 — Écran de fin de mission dynamique façon Warzone (stats,
-#     récompenses, déblocages + animation de victoire après top 1).
-#   Prochain : item 23 — Réticules différents (à acheter en composant).
+#     audio en .ogg (141 fichiers : 81 SFX, 2 musiques, 58 voix), 80 WAV et
+#     59 MP3 obsolètes déplacés à la corbeille, références JS et manifeste
+#     vocal vérifiés ; 22 — écran de fin de mission dynamique façon Warzone
+#     (stats par mode, crédits/XP détaillés, barre d'XP horizontale animée avec
+#     spinner mobile + passage de niveau joueur/arme, carte d'arme, déblocages
+#     précis armes/composants/camouflages/atouts/passe/défis), scène de victoire
+#     Top 1 solo et Duo avec joueur(s) célébrant, son de victoire
+#     Joyful_crowd_cheering.ogg).
+#   En cours : item 23 — Réticules différents (à acheter en composant).
+#   Prochain : item 24 — Skin d'armes à acheter dans la boutique (voir notes utilisateur).
 #
 # NOUVEAUX POINTS UTILISATEUR (section en bas du fichier)
 #   Validé : loadout façon Warzone ; avion de transport military-cargo-plane.glb ;
@@ -59,8 +63,8 @@
 [x] - Points plus gros sur la minimap des bots les plus proches
 [x] - 4x4 avec minimap (match à mort, capture de drapeau, antiterroriste)
 [x] - Tous les fichiers audios en ogg et supprimer les fichiers wav inutiles (à la corbeille pas supprimer complètement on ne sait jamais)
-[~] - Ecran de fin de mission dynamique comme warzone avec expérience, argent gagné, arme, composant débloqués, stats etc et après top un si il y a le cas montrer une animation de victoire (regarder les notes utilisateurs en plus)
-[ ] - Réticules différents (à acheter en composant)
+[x] - Ecran de fin de mission dynamique comme warzone avec expérience, argent gagné, arme, composant débloqués, stats etc et après top un si il y a le cas montrer une animation de victoire (regarder les notes utilisateurs en plus)
+[~] - Réticules différents (à acheter en composant)
 [ ] - Skin d'armes à acheter dans la boutique (voir dans les notes en plus de l'utilisateur pour les skins d'arme)
 [ ] - Achat de boost (2X xp, seconde vie)
 [ ] - En mode duo il faut que le bot coéquipié me suive tout le temps et soit visible
@@ -73,14 +77,14 @@
 [ ] - On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
 [ ] - Vérifier si tous les sons sont bien affectés (armes, objet etc)
 [ ] - bâtiments visitable à étage avec escalier
-[ ] - bâtiment visitable avec look caserne, police, bank etc
+[ ] - bâtiment visitable avec look caserne, police, bank etc (voir https://touhid-hz.github.io/shooter-asset-library/)
 [ ] - pull de destruction
 [ ] - Bake possible ou pas ?
 [ ] - La bâtiment visitable ont des portes 
-[ ] - Amélioration de la maniabilité à la manette car parfois ça bloque des directions qu'on veut prendre
+[ ] - Amélioration de la maniabilité à la manette car parfois ça bloque des directions qu'on veut prendre et rendre le aimassist à la manette plus fluide et moins brutal
 [ ] - ajout de grenades et de mines
 [ ] - Indicateur plus visuel du texte quand on tue un ennemi, préférable au milieu de l'ecran
-[ ] - animation et son de rechargement
+[ ] - animation et son de rechargement d'arme en fonction de l'arme
 [ ] - Parachuteouvert plus maniable avec acceleration quand on va en avant
 [ ] - Revoir à la manette le rechargement et la visé qui ne se déclenche pas forcement à chaque fois
 [ ] - Pouvoir choisir son skin et le sauvegarder dans une bibliothèque de skins
@@ -134,3 +138,5 @@
 [ ] - Le bot coéquipié dans duo doit être à une distance un peu plus grande que le joueur et doit ramasser armes, tirer sur les ennemis etc
 [ ] - Le bot coéquipié en duo peut me ranimer pareil pour moi
 [ ] - Les images toutes en webp
+[ ] - Composants à acheter (silencieux, lunettes etc)
+[ ] - En mode duo Met en bas à droite les pseudo, la vie et les plaque etc comme dans warzone

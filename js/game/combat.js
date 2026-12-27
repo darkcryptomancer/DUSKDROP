@@ -663,6 +663,10 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       killer.kills++;
       killer.money = Math.min(GAME_CONFIG.maxMoney, killer.money + (weapon.killReward || 300));
     }
+    if (killer && killer.isPlayer && victim !== killer && this.matchStats) {
+      const wid = this.player.activeId || 'usp';
+      this.matchStats.weaponKills[wid] = (this.matchStats.weaponKills[wid] || 0) + 1;
+    }
     this._addKillFeed(killer, victim, weapon.name, isHead);
 
     // Carrière : éliminations du joueur et morts
@@ -671,7 +675,7 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
         if (this.matchStats && isHead) this.matchStats.headshots++;
         this.profile.recordKill(!!isHead);
         const xpGain = isHead ? 40 : 25;
-        this._awardProgress(isHead ? 18 : 12, xpGain);
+        this._awardProgress(isHead ? 18 : 12, xpGain, isHead ? 'Éliminations à la tête' : 'Éliminations');
         // XP d'arme : fait monter le niveau de l'arme utilisée (débloque les accessoires)
         if (WEAPONS[this.player.activeId]) this.profile.addWeaponXp(this.player.activeId, xpGain);
         // Retour visuel au-dessus de la victime, façon Warzone
@@ -843,11 +847,15 @@ StrikeArenaGame.prototype._disposeKillCamCorpse = function () {
   };
 
 // Récompenses de carrière : crédits et XP du profil persistant
-StrikeArenaGame.prototype._awardProgress = function (coins, xp) {
+StrikeArenaGame.prototype._awardProgress = function (coins, xp, source = 'Divers') {
     if (!this.profile) return;
     const mult = this.activeBoosts?.xp2 ? 2 : 1;
-    this.profile.addCoins(coins);
-    this.profile.addXp(Math.round(xp * mult));
+    const xpFinal = Math.round((xp || 0) * mult);
+    this.profile.addCoins(coins || 0);
+    this.profile.addXp(xpFinal);
+    if (this.matchStats?.trackGains) {
+      this.matchStats.gains.push({ label: source, coins: coins || 0, xp: xpFinal });
+    }
     if (this._refreshLobbyHeader) this._refreshLobbyHeader();
 };
 

@@ -2,30 +2,178 @@
 import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { $ } from '../ui/dom.js';
-import { BOT_NAMES, BOT_PSEUDOS, GAME_CONFIG, WEAPONS, applyAttachmentLoadout, magUpgradeMult } from '../core/config.js';
+import {
+  BOT_NAMES, BOT_PSEUDOS, GAME_CONFIG, WEAPONS, ATTACHMENTS, ATTACHMENTS_BY_CATEGORY,
+  applyAttachmentLoadout, magUpgradeMult,
+} from '../core/config.js';
 import { BotAgent } from '../entities/bots/index.js';
 import { t } from '../core/i18n.js';
-import { ITEM_BY_ID, WEAPON_SKINS } from '../core/profile.js';
+import {
+  ITEM_BY_ID, WEAPON_SKINS, PERKS, CHALLENGES, PASS_TIERS, weaponUnlockLevel,
+  xpForLevel, levelForXp, weaponXpForLevel, weaponLevelForXp,
+} from '../core/profile.js';
+
+StrikeArenaGame.prototype._takeProgressionSnapshot = function () {
+    const prof = this.profile;
+    if (!prof) return null;
+    const weaponXp = {};
+    const weaponLevels = {};
+    for (const id of Object.keys(WEAPONS)) {
+      weaponXp[id] = prof.weaponXpOf?.(id) || 0;
+      weaponLevels[id] = prof.weaponLevel(id) || 1;
+    }
+    return {
+      level: prof.level || 1,
+      xpEarned: prof.xpEarned || 0,
+      coins: prof.coins || 0,
+      weaponXp,
+      weaponLevels,
+      owned: [...(prof.data?.owned || [])],
+      pass: PASS_TIERS.filter((tier) => prof.passUnlocked?.(tier)).map((tier) => tier.tier),
+      challenges: Object.fromEntries(CHALLENGES.map((ch) => [ch.id, prof.challengeProgress?.(ch) || 0])),
+      claimedChallenges: [...(prof.data?.claimedChallenges || [])],
+    };
+  };
 
 // Écran de fin de match injecté au chargement (index.html reste minimal).
 const MATCH_END_MARKUP = `
   <div id="match-end" class="overlay hidden">
-    <div class="pause-card match-end-card">
-      <div id="me-top1" class="me-top1 hidden">🏆 TOP 1</div>
-      <div id="me-kicker" class="brand-kicker">FIN DE MATCH</div>
-      <h2 id="me-title">VICTOIRE</h2>
-      <div id="me-score" class="me-score">5 — 2</div>
-      <div id="me-stats" class="me-stats"></div>
-      <div id="me-rewards" class="me-rewards"></div>
-      <div id="me-progress" class="me-progress"></div>
-      <div class="pause-actions">
+    <div class="me-shell">
+      <div class="me-hero">
+        <div id="me-top1" class="me-top1 hidden">🏆 TOP 1</div>
+        <div class="me-hero-main">
+          <div class="me-hero-title">
+            <div id="me-kicker" class="brand-kicker">FIN DE MATCH</div>
+            <h2 id="me-title">VICTOIRE</h2>
+            <div id="me-subtitle" class="me-subtitle"></div>
+          </div>
+          <div class="me-hero-side">
+            <div id="me-score" class="me-score">#1 / 31</div>
+            <div id="me-mode" class="me-mode"></div>
+          </div>
+        </div>
+      </div>
+      <div class="me-grid">
+        <section class="me-col me-col-left">
+          <div class="me-section-title">STATISTIQUES DE LA PARTIE</div>
+          <div id="me-stats" class="me-stats"></div>
+          <div id="me-result" class="me-result"></div>
+        </section>
+        <section class="me-col me-col-right">
+          <div class="me-section-title">RÉCOMPENSES</div>
+          <div id="me-rewards" class="me-rewards"></div>
+          <div id="me-xp-panel" class="me-xp-panel"></div>
+          <div id="me-weapon-card" class="me-weapon-card"></div>
+          <div class="me-section-title me-unlocks-title">DÉBLOCAGES</div>
+          <div id="me-progress" class="me-progress"></div>
+        </section>
+      </div>
+      <div class="pause-actions me-actions">
         <button id="btn-rematch" class="btn-primary">REJOUER</button>
         <button id="btn-end-menu" class="btn-secondary">Menu principal</button>
       </div>
     </div>
   </div>
+  <div id="victory-overlay" class="victory-overlay hidden">
+    <div id="vo-kicker" class="vo-kicker">VICTOIRE ROYALE</div>
+    <div class="vo-title">TOP 1</div>
+    <div id="vo-sub" class="vo-sub">DERNIER SURVIVANT</div>
+  </div>
 `;
 document.body.insertAdjacentHTML('beforeend', MATCH_END_MARKUP);
+
+const easeOutCubic = (v) => {
+  const t = Math.max(0, Math.min(1, v));
+  return 1 - Math.pow(1 - t, 3);
+};
+
+// Construit les segments de progression d'une barre d'XP horizontale :
+// un segment par niveau traversé (remplissage → niveau supérieur → nouveau niveau).
+function buildXpTimeline(levelFn, xpForFn, beforeXp, afterXp, opts = {}) {
+  const startLevel = levelFn(beforeXp);
+  const endLevel = levelFn(afterXp);
+  const ratioAt = (xp, level) => {
+    const from = xpForFn(level);
+    const to = xpForFn(level + 1);
+    return Math.max(0, Math.min(1, (xp - from) / Math.max(1, to - from)));
+  };
+  const segments = [];
+  if (endLevel <= startLevel) {
+    segments.push({
+      level: startLevel,
+      from: ratioAt(beforeXp, startLevel),
+      to: ratioAt(afterXp, startLevel),
+      xpFrom: beforeXp,
+      xpTo: afterXp,
+      levelUpAfter: false,
+    });
+  } else {
+    segments.push({
+      level: startLevel,
+      from: ratioAt(beforeXp, startLevel),
+      to: 1,
+      xpFrom: beforeXp,
+      xpTo: xpForFn(startLevel + 1),
+      levelUpAfter: true,
+    });
+    for (let level = startLevel + 1; level < endLevel; level++) {
+      segments.push({
+        level,
+        from: 0,
+        to: 1,
+        xpFrom: xpForFn(level),
+        xpTo: xpForFn(level + 1),
+        levelUpAfter: true,
+      });
+    }
+    segments.push({
+      level: endLevel,
+      from: 0,
+      to: ratioAt(afterXp, endLevel),
+      xpFrom: xpForFn(endLevel),
+      xpTo: afterXp,
+      levelUpAfter: false,
+    });
+  }
+  const baseMs = opts.baseMs || 1150;
+  const levelMs = opts.levelMs || 850;
+  let cursor = 0;
+  for (const seg of segments) {
+    const span = Math.max(0, seg.to - seg.from);
+    const raw = seg.levelUpAfter ? levelMs : baseMs * Math.max(0.3, span);
+    const dur = Math.max(320, raw);
+    seg.start = cursor;
+    seg.end = cursor + dur;
+    seg.dur = dur;
+    cursor += dur;
+  }
+  return { segments, total: cursor };
+}
+
+function evaluateTimeline(timeline, elapsed) {
+  const segs = timeline.segments;
+  if (!segs.length) return null;
+  if (elapsed >= timeline.total) {
+    const last = segs[segs.length - 1];
+    return { level: last.level, ratio: last.to, xp: last.xpTo, done: true };
+  }
+  for (const seg of segs) {
+    if (elapsed < seg.start) {
+      return { level: seg.level, ratio: seg.from, xp: seg.xpFrom, done: false };
+    }
+    if (elapsed <= seg.end) {
+      const k = easeOutCubic((elapsed - seg.start) / seg.dur);
+      return {
+        level: seg.level,
+        ratio: seg.from + (seg.to - seg.from) * k,
+        xp: seg.xpFrom + (seg.xpTo - seg.xpFrom) * k,
+        done: false,
+      };
+    }
+  }
+  const last = segs[segs.length - 1];
+  return { level: last.level, ratio: last.to, xp: last.xpTo, done: true };
+}
 
 StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.lastStartedWithGamepad = fromGamepad;
@@ -34,6 +182,7 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     if (this.map && !!this.map.arena !== wantArena && this.textures && this.models) {
       this._setMap(this.mapId || this.map.mapId, { refreshLobby: false });
     }
+    this._disposeMatchEndAnimations?.();
     this._disposeVictoryScene?.();
     this._pendingEndInfo = null;
     this.audio.ensureContext();
@@ -48,12 +197,17 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.roundNumber = 1;
     this.matchTarget = this.mode === 'dm' ? 30 : this.mode === 'ctf' ? 3 : 0;
     this._clearCtfFlags?.();
-    this.matchStats = { damage: 0, headshots: 0, shots: 0, hits: 0, startTime: performance.now() };
+    this.matchStats = {
+      damage: 0, headshots: 0, shots: 0, hits: 0, startTime: performance.now(),
+      weaponKills: {}, plants: 0, defuses: 0, captures: 0, flagPickups: 0, revives: 0, roundsWon: 0,
+      gains: [], trackGains: true,
+    };
     this._startProfileLevel = this.profile?.level || 1;
     this._startWeaponLevels = {};
     if (this.profile) {
       for (const id of Object.keys(WEAPONS)) this._startWeaponLevels[id] = this.profile.weaponLevel(id);
     }
+    this._matchStart = this._takeProgressionSnapshot();
 
     const isBR = this._isBRMode();
     const isDuo = this.mode === 'duo';
@@ -519,6 +673,7 @@ StrikeArenaGame.prototype._pickupFlag = function (actor) {
   enemyFlag.dropTimer = 0;
   actor.carryingFlag = enemyFlag.team;
   if (actor.isPlayer) {
+    if (this.matchStats) this.matchStats.flagPickups++;
     this._showBanner('DRAPEAU ADVERSE', 'Rapportez-le à votre base !', 1.8);
     this.audio.playPickup?.();
   }
@@ -552,6 +707,7 @@ StrikeArenaGame.prototype._captureFlag = function (actor) {
   const enemyFlag = this._flagOfTeam(actor.carryingFlag);
   this._returnFlag(enemyFlag);
   actor.carryingFlag = null;
+  if (actor.isPlayer && this.matchStats) this.matchStats.captures++;
   this.score[actor.team] = (this.score[actor.team] || 0) + 1;
   this.audio.playRoundResult?.(actor.team === this.player.team);
   this._showBanner(
@@ -658,6 +814,7 @@ StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) 
 StrikeArenaGame.prototype._plantBomb = function (actor, siteId) {
     if (this.bombState.planted) return;
     actor.hasBomb = false;
+    if (actor?.isPlayer && this.matchStats) this.matchStats.plants++;
     this.bombState.planted = true;
     this.bombState.dropped = false;
     this.bombState.siteId = siteId;
@@ -674,6 +831,7 @@ StrikeArenaGame.prototype._plantBomb = function (actor, siteId) {
 
 StrikeArenaGame.prototype._defuseBomb = function (actor) {
     if (!this.bombState.planted || this.bombState.defused) return;
+    if (actor?.isPlayer && this.matchStats) this.matchStats.defuses++;
     this.bombState.defused = true;
     actor.money = Math.min(GAME_CONFIG.maxMoney, actor.money + GAME_CONFIG.defuseReward);
     this.audio.playBombDefuse();
@@ -748,7 +906,7 @@ StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
     // Carrière : récompense selon le classement
     const reward = won ? 350 : rank <= 5 ? 120 : 40;
     const xpGain = won ? 250 : rank <= 5 ? 100 : 50;
-    this._awardProgress(reward, xpGain);
+    this._awardProgress(reward, xpGain, won ? (isDuo ? 'Victoire en binôme' : 'Victoire Battle Royale') : 'Bonus de classement');
     this.profile?.recordMatch(won);
     const resultText = won
       ? (isDuo ? t('end.duoWon') : t('end.lastAlive'))
@@ -769,11 +927,14 @@ StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
     this._showMatchEnd(endInfo);
   };
 
-// Animation de victoire (top 1) : avatar du joueur qui célèbre, caméra orbitale,
-// confettis et fanfare. L'écran de fin s'affiche à la fin de l'animation.
+// Animation de victoire (top 1) : le joueur (et son coéquipier en Duo) célèbrent
+// face caméra, avec musique, confettis et overlay TOP 1. L'écran de fin s'affiche
+// à la fin de l'animation.
 StrikeArenaGame.prototype._startVictoryScene = function () {
     const p = this.player;
     this._disposeVictoryScene();
+    this._disposeMatchEndAnimations?.();
+    $('match-end')?.classList.add('hidden');
     $('hud').classList.add('hidden');
     $('crosshair').classList.add('hidden');
     $('scope-overlay').classList.add('hidden');
@@ -782,35 +943,68 @@ StrikeArenaGame.prototype._startVictoryScene = function () {
     this.viewModel.setVisible(false);
     this.audio.playVictoryFanfare?.();
     this.audio.setMusicMode('menu');
-    let avatar = null;
-    try {
-      const opId = this.profile?.equippedOf?.('operator');
-      const variant = ITEM_BY_ID.get(opId)?.variant || null;
-      avatar = new BotAgent(
-        9998, this.profile?.data?.name || 'Opérateur', 'BR', this.scene, this.map,
-        this.difficulty, this.textures, this.models, this.modelAnimations, null, variant
-      );
-      avatar.pos.set(p.pos.x, p.pos.y, p.pos.z);
-      avatar.yaw = p.yaw + Math.PI;
-      avatar.group.position.copy(avatar.pos);
-      avatar.group.rotation.set(0, avatar.yaw, 0);
-      // Cherche une animation de célébration dans le pack, sinon saut manuel
-      const clipName = Object.keys(avatar.actions).find((n) => /dance|victory|cheer|celebrat|wave|jump/i.test(n));
-      if (clipName) avatar._playAnim(clipName);
-      else avatar._playAnim('Idle');
-      avatar._victoryClip = clipName || null;
-    } catch {
-      avatar = null;
+    // Masque les bots réels pour éviter les doublons pendant la scène de célébration.
+    for (const b of this.bots || []) if (b.group) b.group.visible = false;
+    const isDuo = this.mode === 'duo';
+    const mate = isDuo ? this.bots.find((b) => !b.isPlayer && b.squadId === this.player.squadId) : null;
+    const clipPriority = ['Victory', 'Dance', 'Cheer', 'Celebrate', 'Wave', 'Yes', 'Jump'];
+    const pickClip = (avatar) => {
+      const names = Object.keys(avatar?.actions || {});
+      for (const wanted of clipPriority) {
+        const found = names.find((n) => n.toLowerCase() === wanted.toLowerCase());
+        if (found) return found;
+      }
+      return names.find((n) => /victory|dance|cheer|celebrat|party|wave|yes|jump/i.test(n)) || null;
+    };
+    const makeCelebrant = (id, name, variant, seed) => {
+      try {
+        const avatar = new BotAgent(
+          id, name, 'BR', this.scene, this.map,
+          this.difficulty, this.textures, this.models, this.modelAnimations, null, variant || null
+        );
+        if (avatar.nameplate) avatar.nameplate.visible = false;
+        avatar.pos.set(p.pos.x, p.pos.y, p.pos.z);
+        avatar.yaw = p.yaw + Math.PI;
+        avatar.group.position.copy(avatar.pos);
+        avatar.group.rotation.set(0, avatar.yaw, 0);
+        const clip = pickClip(avatar);
+        if (clip) avatar._playAnim(clip);
+        else avatar._playAnim('Idle');
+        avatar._victoryClip = clip;
+        avatar._victorySeed = seed;
+        return avatar;
+      } catch {
+        return null;
+      }
+    };
+    const opId = this.profile?.equippedOf?.('operator');
+    const playerVariant = ITEM_BY_ID.get(opId)?.variant || null;
+    const playerName = this.profile?.data?.name || 'Opérateur';
+    const playerAvatar = makeCelebrant(9998, playerName, playerVariant, 0);
+    const mateName = mate?.name || 'Coéquipier';
+    const mateAvatar = isDuo ? makeCelebrant(9997, mateName, mate?.modelVariant || null, 1.7) : null;
+    const avatars = [];
+    if (playerAvatar) avatars.push({ obj: playerAvatar, owned: true, side: mateAvatar ? -1 : 0, seed: 0 });
+    if (mateAvatar) avatars.push({ obj: mateAvatar, owned: true, side: 1, seed: 1.7 });
+    this.victoryScene = { avatars, isDuo, timer: 4.8, elapsed: 0, angle: p.yaw + Math.PI, confetti: 0 };
+    const vo = $('victory-overlay');
+    if (vo) {
+      $('vo-kicker').textContent = isDuo ? 'VICTOIRE EN BINÔME' : 'VICTOIRE ROYALE';
+      $('vo-sub').textContent = isDuo
+        ? `DERNIER BINÔME — ${playerName} & ${mateName}`
+        : `DERNIER SURVIVANT — ${playerName}`;
+      vo.classList.remove('hidden');
     }
-    this.victoryScene = { avatar, timer: 4.4, elapsed: 0, angle: p.yaw + Math.PI, confetti: 0 };
   };
 
 StrikeArenaGame.prototype._disposeVictoryScene = function () {
     const vs = this.victoryScene;
+    $('victory-overlay')?.classList.add('hidden');
     if (!vs) return;
     this.victoryScene = null;
-    if (vs.avatar) {
-      try { vs.avatar.mixer?.stopAllAction(); vs.avatar.dispose(); } catch { /* déjà retiré */ }
+    for (const c of vs.avatars || []) {
+      if (!c?.owned || !c.obj) continue;
+      try { c.obj.mixer?.stopAllAction(); c.obj.dispose(); } catch { /* déjà retiré */ }
     }
   };
 
@@ -820,38 +1014,56 @@ StrikeArenaGame.prototype._updateVictoryScene = function (dt) {
     vs.elapsed += dt;
     vs.timer -= dt;
     const p = this.player;
-    const center = new THREE.Vector3(p.pos.x, p.pos.y + 1.15, p.pos.z);
-    if (vs.avatar) {
-      if (vs.avatar.mixer) vs.avatar.mixer.update(dt);
-      if (!vs.avatar._victoryClip) {
-        // Saut de joie si aucune animation de danse n'est disponible
-        const hop = Math.abs(Math.sin(vs.elapsed * 5.2)) * 0.42;
-        vs.avatar.group.position.set(p.pos.x, p.pos.y + hop, p.pos.z);
-        vs.avatar.group.rotation.set(0, vs.avatar.yaw + Math.sin(vs.elapsed * 2.6) * 0.5, 0);
+    const center = new THREE.Vector3(p.pos.x, p.pos.y + 1.1, p.pos.z);
+    const two = (vs.avatars?.length || 0) > 1;
+    // Caméra orbitale autour du joueur (reculée en Duo pour cadrer les deux)
+    vs.angle += dt * 0.82;
+    const radius = two ? 5.6 : 4.4;
+    const camX = center.x + Math.cos(vs.angle) * radius;
+    const camY = center.y + 1.35 + Math.sin(vs.elapsed * 1.4) * 0.22;
+    const camZ = center.z + Math.sin(vs.angle) * radius;
+    this.camera.position.set(camX, camY, camZ);
+    this.camera.lookAt(center);
+    this.camera.fov = two ? 58 : 62;
+    this.camera.updateProjectionMatrix();
+    // Vecteur latéral pour placer le joueur et son coéquipier côte à côte face caméra.
+    const dirX = center.x - camX;
+    const dirZ = center.z - camZ;
+    const dlen = Math.hypot(dirX, dirZ) || 1;
+    const rightX = -dirZ / dlen;
+    const rightZ = dirX / dlen;
+    for (const c of vs.avatars || []) {
+      const av = c.obj;
+      if (!av) continue;
+      if (av.mixer) av.mixer.update(dt);
+      const side = c.side || 0;
+      const px = center.x + rightX * side * 0.78;
+      const pz = center.z + rightZ * side * 0.78;
+      const yaw = Math.atan2(camX - px, camZ - pz);
+      if (!av._victoryClip) {
+        // Saut de joie et dandinement si aucune animation de célébration n'existe
+        const hop = Math.abs(Math.sin(vs.elapsed * 5.2 + (c.seed || 0))) * 0.42;
+        av.group.position.set(px, p.pos.y + hop, pz);
+        av.group.rotation.set(0, yaw + Math.sin(vs.elapsed * 3.1 + (c.seed || 0)) * 0.35, 0);
+      } else {
+        av.group.position.set(px, p.pos.y, pz);
+        av.group.rotation.set(0, yaw + Math.sin(vs.elapsed * 2.4 + (c.seed || 0)) * 0.1, 0);
       }
     }
-    // Caméra orbitale autour du joueur
-    vs.angle += dt * 0.85;
-    const radius = 4.4;
-    this.camera.position.set(
-      center.x + Math.cos(vs.angle) * radius,
-      center.y + 1.35 + Math.sin(vs.elapsed * 1.4) * 0.25,
-      center.z + Math.sin(vs.angle) * radius
-    );
-    this.camera.lookAt(center);
-    this.camera.fov = 62;
-    this.camera.updateProjectionMatrix();
-    // Confettis colorés
+    // Confettis colorés (plus denses en Duo)
     vs.confetti -= dt;
     if (vs.confetti <= 0) {
-      vs.confetti = 0.16;
+      vs.confetti = two ? 0.1 : 0.16;
       const colors = [0xffd75e, 0xff5a4a, 0x5ca9e6, 0x7ee787, 0xd84fa0, 0xffffff];
-      const pos = new THREE.Vector3(
-        p.pos.x + (Math.random() - 0.5) * 5,
-        p.pos.y + 3.2 + Math.random() * 1.2,
-        p.pos.z + (Math.random() - 0.5) * 5
-      );
-      this._spawnParticles(pos, colors[Math.floor(Math.random() * colors.length)], 4, 2.2);
+      const spread = two ? 6.5 : 5;
+      for (let i = 0; i < (two ? 2 : 1); i++) {
+        const pos = new THREE.Vector3(
+          p.pos.x + (Math.random() - 0.5) * spread,
+          p.pos.y + 3.2 + Math.random() * 1.2,
+          p.pos.z + (Math.random() - 0.5) * spread
+        );
+        this._spawnParticles(pos, colors[Math.floor(Math.random() * colors.length)], 4, 2.2);
+      }
     }
     if (vs.timer <= 0) {
       this._disposeVictoryScene();
@@ -863,80 +1075,358 @@ StrikeArenaGame.prototype._updateVictoryScene = function (dt) {
     }
   };
 
+StrikeArenaGame.prototype._computeMatchUnlocks = function (before, after) {
+    const unlocks = [];
+    if (!before || !after) return unlocks;
+    const lvlBefore = before.level || 1;
+    const lvlAfter = after.level || 1;
+    if (lvlAfter > lvlBefore) {
+      unlocks.push({ kind: 'level', icon: '★', title: `NIVEAU JOUEUR ${lvlAfter}`, detail: `Niveau ${lvlBefore} → ${lvlAfter}` });
+      for (const id of Object.keys(WEAPONS)) {
+        const req = weaponUnlockLevel(id);
+        if (req > lvlBefore && req <= lvlAfter) {
+          unlocks.push({ kind: 'weapon', icon: '⌖', title: `ARME DÉBLOQUÉE — ${WEAPONS[id].name}`, detail: `Débloquée au niveau joueur ${req}` });
+        }
+      }
+      for (const perk of PERKS) {
+        if (perk.id === 'none') continue;
+        const req = perk.unlockLevel || 1;
+        if (req > lvlBefore && req <= lvlAfter) {
+          unlocks.push({ kind: 'perk', icon: '◆', title: `ATOUT DÉBLOQUÉ — ${perk.name}`, detail: perk.desc || `Niveau joueur ${req}` });
+        }
+      }
+    }
+    for (const id of Object.keys(WEAPONS)) {
+      const b = before.weaponLevels?.[id] ?? 1;
+      const a = after.weaponLevels?.[id] ?? b;
+      if (a <= b) continue;
+      const w = WEAPONS[id];
+      const slots = ATTACHMENTS_BY_CATEGORY[w.category] || [];
+      const newAtts = Object.values(ATTACHMENTS).filter((att) => slots.includes(att.slot) && att.unlockLevel > b && att.unlockLevel <= a);
+      const newCamos = WEAPON_SKINS.filter((skin) => (skin.unlockLevel || 1) > b && (skin.unlockLevel || 1) <= a);
+      if (newAtts.length || newCamos.length) {
+        for (const att of newAtts) {
+          unlocks.push({ kind: 'attachment', icon: '⚙', title: `COMPOSANT DÉBLOQUÉ — ${att.name}`, detail: `${w.name} • niveau d'arme ${att.unlockLevel}` });
+        }
+        for (const camo of newCamos) {
+          unlocks.push({ kind: 'camo', icon: '▣', title: `CAMOUFLAGE DÉBLOQUÉ — ${camo.name}`, detail: `${w.name} • niveau d'arme ${camo.unlockLevel}` });
+        }
+      } else {
+        unlocks.push({ kind: 'weapon_level', icon: '▸', title: `${w.name} — NIVEAU ${a}`, detail: `Niveau d'arme ${b} → ${a}` });
+      }
+    }
+    const passBefore = new Set(before.pass || []);
+    const passAfter = new Set(after.pass || []);
+    for (const tier of PASS_TIERS) {
+      if (passAfter.has(tier.tier) && !passBefore.has(tier.tier)) {
+        const reward = tier.type === 'coins'
+          ? `${tier.amount} crédits`
+          : (ITEM_BY_ID.get(tier.itemId)?.name || 'Récompense');
+        unlocks.push({ kind: 'pass', icon: '✦', title: `PALIER DE PASSE ${tier.tier} DÉBLOQUÉ`, detail: `${reward} — à réclamer dans le passe` });
+      }
+    }
+    for (const ch of CHALLENGES) {
+      const bp = before.challenges?.[ch.id] ?? 0;
+      const ap = after.challenges?.[ch.id] ?? bp;
+      const claimedBefore = (before.claimedChallenges || []).includes(ch.id);
+      if (!claimedBefore && bp < ch.goal && ap >= ch.goal) {
+        unlocks.push({ kind: 'challenge', icon: '⚑', title: `DÉFI TERMINÉ — ${ch.name}`, detail: `${ch.desc} • +${ch.reward} crédits à réclamer` });
+      }
+    }
+    return unlocks;
+  };
+
+StrikeArenaGame.prototype._computeMatchWeapon = function (before, after) {
+    const kills = this.matchStats?.weaponKills || {};
+    let weaponId = null;
+    let best = 0;
+    for (const [id, n] of Object.entries(kills)) {
+      if (WEAPONS[id] && n > best) { best = n; weaponId = id; }
+    }
+    if (!weaponId) {
+      const p = this.player || {};
+      weaponId = (p.activeId && WEAPONS[p.activeId] ? p.activeId : null)
+        || (p.primaryId && WEAPONS[p.primaryId] ? p.primaryId : null)
+        || (p.pistolId && WEAPONS[p.pistolId] ? p.pistolId : 'usp');
+    }
+    const weapon = WEAPONS[weaponId] || WEAPONS.usp;
+    const id = weapon.id || weaponId;
+    const xpBefore = before?.weaponXp?.[id] ?? 0;
+    const xpAfter = after?.weaponXp?.[id] ?? xpBefore;
+    const camoId = this.profile?.data?.camos?.[id] || 'skin_standard';
+    const camo = WEAPON_SKINS.find((s) => s.id === camoId) || null;
+    let art = null;
+    try {
+      this._endWeaponArtCache ||= new Map();
+      const key = `${id}|${camoId}`;
+      if (!this._endWeaponArtCache.has(key)) {
+        const url = typeof this._renderWeaponThumb === 'function' ? this._renderWeaponThumb(id, camo?.color ?? null) : null;
+        this._endWeaponArtCache.set(key, url || null);
+      }
+      art = this._endWeaponArtCache.get(key);
+    } catch { art = null; }
+    return {
+      id, weapon, kills: best, xpBefore, xpAfter,
+      levelBefore: weaponLevelForXp(xpBefore), levelAfter: weaponLevelForXp(xpAfter),
+      camo, art,
+    };
+  };
+
+// Anime les barres d'XP horizontales (remplissage, spinner mobile, compteurs,
+// passage de niveau) et les compteurs de récompenses de l'écran de fin.
+StrikeArenaGame.prototype._startMatchEndAnimations = function (state) {
+    this._disposeMatchEndAnimations();
+    const root = $('match-end');
+    if (!root) return;
+    const makeBar = (timeline, ids, xpFor) => {
+      const segs = timeline?.segments || [];
+      const first = segs[0];
+      const last = segs[segs.length - 1];
+      return {
+        timeline,
+        fill: $(ids.fill),
+        runner: $(ids.runner),
+        val: $(ids.val),
+        lvl: $(ids.lvl),
+        up: ids.up ? $(ids.up) : null,
+        xpFor,
+        levelStart: first?.level ?? 1,
+        levelEnd: last?.level ?? first?.level ?? 1,
+        endRatio: last?.to ?? 0,
+        endXp: last?.xpTo ?? 0,
+        keepLevelUp: (last?.level ?? 1) > (first?.level ?? 1),
+        lastLevel: null,
+        flashUntil: 0,
+      };
+    };
+    const bars = [
+      makeBar(state.pTimeline, { fill: 'me-p-xp-fill', runner: 'me-p-xp-runner', val: 'me-p-xp-val', lvl: 'me-p-xp-level', up: 'me-p-xp-up' }, xpForLevel),
+      makeBar(state.wTimeline, { fill: 'me-w-xp-fill', runner: 'me-w-xp-runner', val: 'me-w-xp-val', lvl: 'me-w-xp-level', up: 'me-w-xp-up' }, weaponXpForLevel),
+    ];
+    const applyBar = (bar, elapsed, forceEnd = false) => {
+      if (!bar.timeline) return;
+      const res = forceEnd
+        ? { level: bar.levelEnd, ratio: bar.endRatio, xp: bar.endXp }
+        : evaluateTimeline(bar.timeline, elapsed);
+      if (!res) return;
+      const pct = Math.max(0, Math.min(1, res.ratio));
+      if (bar.fill) bar.fill.style.width = `${(pct * 100).toFixed(2)}%`;
+      if (bar.runner) bar.runner.style.left = `${(pct * 100).toFixed(2)}%`;
+      const fromXp = bar.xpFor(res.level);
+      const toXp = bar.xpFor(res.level + 1);
+      if (bar.val) bar.val.textContent = `${Math.max(0, Math.floor(res.xp - fromXp))} / ${Math.max(1, toXp - fromXp)} XP`;
+      if (bar.lvl) {
+        bar.lvl.textContent = `NIV. ${res.level}`;
+        if (bar.lastLevel != null && res.level > bar.lastLevel) {
+          bar.lvl.classList.add('level-up');
+          bar.flashUntil = elapsed + 1150;
+          if (bar.up) bar.up.classList.remove('hidden');
+        }
+        if (bar.lvl.classList.contains('level-up') && bar.flashUntil && elapsed > bar.flashUntil && !bar.keepLevelUp) {
+          bar.lvl.classList.remove('level-up');
+          if (bar.up) bar.up.classList.add('hidden');
+        }
+      }
+      bar.lastLevel = res.level;
+    };
+    const counts = [...root.querySelectorAll('[data-count]')].map((el) => ({ el, to: Number(el.dataset.count) || 0 }));
+    for (const bar of bars) applyBar(bar, 0);
+    for (const c of counts) c.el.textContent = '0';
+    const start = performance.now();
+    const countMs = 1150;
+    const totalMs = Math.max(state.pTimeline?.total || 0, state.wTimeline?.total || 0, countMs) + 120;
+    const tick = (now) => {
+      const elapsed = now - start;
+      for (const bar of bars) applyBar(bar, elapsed);
+      const ck = easeOutCubic(elapsed / countMs);
+      for (const c of counts) c.el.textContent = String(Math.round(c.to * ck));
+      if (elapsed < totalMs) {
+        this._matchEndAnimRaf = requestAnimationFrame(tick);
+      } else {
+        for (const bar of bars) applyBar(bar, elapsed, true);
+        for (const c of counts) c.el.textContent = String(c.to);
+        this._matchEndAnimRaf = 0;
+      }
+    };
+    this._matchEndAnimRaf = requestAnimationFrame(tick);
+  };
+
+StrikeArenaGame.prototype._disposeMatchEndAnimations = function () {
+    if (this._matchEndAnimRaf) {
+      cancelAnimationFrame(this._matchEndAnimRaf);
+      this._matchEndAnimRaf = 0;
+    }
+  };
+
 // Écran de fin de mission dynamique façon Warzone : classement, top 1, stats
 // détaillées, récompenses (crédits / XP / boost), progression et déblocages.
 StrikeArenaGame.prototype._showMatchEnd = function (info) {
     const {
-      won, rank = 1, total = 1, reward = 0, xpGain = 0, isDuo = false,
+      won, rank = 1, total = 1, isDuo = false,
       kicker = '', scoreText = '', resultText = '', modeLabel = '',
     } = info;
-    const st = this.matchStats || { damage: 0, headshots: 0, shots: 0, hits: 0, startTime: performance.now() };
+    this._disposeMatchEndAnimations();
+    $('victory-overlay')?.classList.add('hidden');
+    const before = this._matchStart || this._takeProgressionSnapshot();
+    const after = this._takeProgressionSnapshot();
+    const st = this.matchStats || {
+      damage: 0, headshots: 0, shots: 0, hits: 0, startTime: performance.now(),
+      weaponKills: {}, plants: 0, defuses: 0, captures: 0, flagPickups: 0, revives: 0, roundsWon: 0, gains: [],
+    };
+    if (this.matchStats) this.matchStats.trackGains = false;
     const elapsed = Math.max(0, Math.round((performance.now() - st.startTime) / 1000));
-    const mm = Math.floor(elapsed / 60);
+    const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
     const ss = String(elapsed % 60).padStart(2, '0');
     const accuracy = st.shots > 0 ? Math.round((st.hits / st.shots) * 100) : 0;
     const xpMult = this.activeBoosts?.xp2 ? 2 : 1;
-    const xpFinal = Math.round(xpGain * xpMult);
+    const isBR = this._isBRMode();
+    const mapNames = { sable: 'Sable II', neige: 'Alpes de Givre', metropole: 'Métropole', atoll: 'Atoll Perdu' };
+    const mapName = `${mapNames[this.mapId] || 'Sable II'}${this.map?.arena ? ' • Arène 4v4' : ''}`;
 
     const top1 = $('me-top1');
-    if (top1) top1.classList.toggle('hidden', !(won && this._isBRMode()));
+    if (top1) top1.classList.toggle('hidden', !(won && isBR));
     $('me-kicker').textContent = kicker || (modeLabel ? `${modeLabel} — FIN DE MATCH` : 'FIN DE MATCH');
-    $('me-title').textContent = won ? t('end.win') : t('end.lose');
-    $('me-title').style.color = won ? '#7ee787' : '#ff6b6b';
+    const titleEl = $('me-title');
+    if (titleEl) {
+      titleEl.textContent = won ? t('end.win') : t('end.lose');
+      titleEl.style.color = won ? '#c3d94e' : '#ff6b6b';
+    }
+    const subEl = $('me-subtitle');
+    if (subEl) subEl.textContent = `${modeLabel || (isBR ? 'BATTLE ROYALE' : 'MODE 4v4')} — ${mapName}`;
     $('me-score').textContent = scoreText || `#${rank} / ${total}`;
+    const modeEl = $('me-mode');
+    if (modeEl) {
+      modeEl.textContent = isDuo ? 'DERNIER BINÔME' : isBR ? 'DERNIER SURVIVANT' : won ? 'VICTOIRE D’ÉQUIPE' : 'DÉFAITE';
+    }
 
-    const statCard = (label, value, accent = '') => `
-      <div class="me-stat${accent ? ` ${accent}` : ''}">
-        <div class="me-stat-val">${value}</div>
-        <div class="me-stat-label">${label}</div>
-      </div>`;
+    // Cartes de statistiques (communes + spécifiques au mode)
+    const cards = [];
+    const addCard = (label, value, accent = '') => cards.push({ label, value, accent });
+    addCard('ÉLIMINATIONS', this.player.kills, 'gold');
+    addCard('TIRS À LA TÊTE', st.headshots || 0);
+    addCard('DÉGÂTS INFLIGÉS', Math.round(st.damage || 0));
+    addCard('PRÉCISION', `${accuracy}%`);
+    addCard(isBR ? 'TEMPS SURVÉCU' : 'TEMPS DE PARTIE', `${mm}:${ss}`);
+    addCard('CLASSEMENT', `#${rank} / ${total}`);
+    if (this.mode === 'dm' || this.mode === 'ctf') addCard('MORTS', this.player.deaths);
+    if (this.mode === 'tac') {
+      addCard('C4 POSÉES', st.plants || 0);
+      addCard('C4 DÉSAMORCÉES', st.defuses || 0);
+      addCard('MANCHES GAGNÉES', st.roundsWon || 0);
+    } else if (this.mode === 'ctf') {
+      addCard('CAPTURES', st.captures || 0);
+      addCard('DRAPEAUX PRIS', st.flagPickups || 0);
+    } else if (this.mode === 'duo') {
+      addCard('RÉANIMATIONS', st.revives || 0);
+    }
     const statsEl = $('me-stats');
     if (statsEl) {
-      statsEl.innerHTML = [
-        statCard('ÉLIMINATIONS', this.player.kills, 'gold'),
-        statCard('TIRS À LA TÊTE', st.headshots || 0),
-        statCard('DÉGÂTS INFLIGÉS', Math.round(st.damage || 0)),
-        statCard('PRÉCISION', `${accuracy}%`),
-        statCard('TEMPS SURVÉCU', `${mm}:${ss}`),
-        statCard('CLASSEMENT', `#${rank} / ${total}`),
-      ].join('');
-      if (resultText) statsEl.insertAdjacentHTML('beforeend', `<div class="me-result">${resultText}</div>`);
+      statsEl.innerHTML = cards.map((c, i) => {
+        const numeric = typeof c.value === 'number';
+        const valHtml = numeric
+          ? `<div class="me-stat-val" data-count="${c.value}">0</div>`
+          : `<div class="me-stat-val">${c.value}</div>`;
+        return `<div class="me-stat${c.accent ? ` ${c.accent}` : ''}" style="--d:${i * 35}ms">${valHtml}<div class="me-stat-label">${c.label}</div></div>`;
+      }).join('');
     }
+    const resultEl = $('me-result');
+    if (resultEl) resultEl.textContent = resultText || '';
 
+    const coinsBefore = before?.coins ?? 0;
+    const coinsAfter = after?.coins ?? coinsBefore;
+    const xpBefore = before?.xpEarned ?? 0;
+    const xpAfter = after?.xpEarned ?? xpBefore;
+    const coinDelta = Math.max(0, coinsAfter - coinsBefore);
+    const xpDelta = Math.max(0, xpAfter - xpBefore);
+    const pLvlBefore = before?.level ?? levelForXp(xpBefore);
+    const pLvlAfter = after?.level ?? levelForXp(xpAfter);
+
+    const gainMap = new Map();
+    for (const g of st.gains || []) {
+      const key = g.label || 'Divers';
+      const row = gainMap.get(key) || { label: key, coins: 0, xp: 0 };
+      row.coins += g.coins || 0;
+      row.xp += g.xp || 0;
+      gainMap.set(key, row);
+    }
+    const gains = [...gainMap.values()].filter((g) => g.coins || g.xp);
+    gains.sort((a, b) => (b.xp + b.coins) - (a.xp + a.coins));
     const rewardsEl = $('me-rewards');
     if (rewardsEl) {
+      const gainsHtml = gains.length
+        ? `<div class="me-gains">${gains.map((g) => `<div class="me-gain-row"><span>${g.label}</span><span>${g.coins ? `+$${g.coins}` : ''}${g.coins && g.xp ? ' · ' : ''}${g.xp ? `+${g.xp} XP` : ''}</span></div>`).join('')}</div>`
+        : '';
       rewardsEl.innerHTML = `
-        <div class="me-reward"><span class="me-reward-ico">💰</span><div><b>+${reward}</b><small>crédits gagnés</small></div></div>
-        <div class="me-reward"><span class="me-reward-ico">✦</span><div><b>+${xpFinal} XP</b><small>${xpMult > 1 ? 'boost 2X XP actif' : 'expérience gagnée'}</small></div></div>
-        <div class="me-reward"><span class="me-reward-ico">🎖</span><div><b>${this.profile?.level || 1}</b><small>niveau joueur</small></div></div>`;
+        <div class="me-reward" style="--d:0ms"><span class="me-reward-ico">💰</span><div><b>+<span data-count="${coinDelta}">0</span></b><small>crédits gagnés • solde $${Math.round(coinsBefore)} → $${Math.round(coinsAfter)}</small></div></div>
+        <div class="me-reward" style="--d:70ms"><span class="me-reward-ico">✦</span><div><b>+<span data-count="${xpDelta}">0</span> XP</b><small>${xpMult > 1 ? 'boost 2X XP actif' : 'expérience gagnée'}</small></div></div>
+        <div class="me-reward" style="--d:140ms"><span class="me-reward-ico">🎖</span><div><b>NIV. ${pLvlAfter}</b><small>${pLvlAfter > pLvlBefore ? `niveau ${pLvlBefore} → ${pLvlAfter}` : 'niveau joueur'}</small></div></div>
+        ${gainsHtml}`;
     }
 
-    // Progression / déblocages
+    const weapon = this._computeMatchWeapon(before, after);
+    const pTimeline = buildXpTimeline(levelForXp, xpForLevel, xpBefore, xpAfter, { baseMs: 1450, levelMs: 900 });
+    const wTimeline = buildXpTimeline(weaponLevelForXp, weaponXpForLevel, weapon.xpBefore, weapon.xpAfter, { baseMs: 1100, levelMs: 760 });
+
+    const xpPanel = $('me-xp-panel');
+    if (xpPanel) {
+      xpPanel.innerHTML = `
+        <div class="me-xp-head">
+          <div>
+            <div class="me-xp-title">EXPÉRIENCE JOUEUR</div>
+            <div class="me-xp-sub">${xpDelta > 0 ? `+${xpDelta} XP gagnée cette partie` : 'Progression du compte'}</div>
+          </div>
+          <div class="me-xp-level" id="me-p-xp-level">NIV. ${pLvlBefore}</div>
+        </div>
+        <div class="me-xp-track" id="me-p-xp-track">
+          <div class="me-xp-fill" id="me-p-xp-fill"></div>
+          <div class="me-xp-runner" id="me-p-xp-runner"><span class="me-xp-spinner"></span></div>
+        </div>
+        <div class="me-xp-foot">
+          <span id="me-p-xp-val"></span>
+          <span class="me-xp-up hidden" id="me-p-xp-up">NIVEAU SUPÉRIEUR !</span>
+        </div>`;
+    }
+
+    const weaponCard = $('me-weapon-card');
+    if (weaponCard) {
+      const artHtml = weapon.art
+        ? `<img src="${weapon.art}" alt="">`
+        : `<div class="me-weapon-placeholder">${weapon.weapon.name}</div>`;
+      const camoLabel = weapon.camo && weapon.camo.id !== 'skin_standard' ? weapon.camo.name : 'ARME';
+      const wXpDelta = Math.max(0, weapon.xpAfter - weapon.xpBefore);
+      weaponCard.innerHTML = `
+        <div class="me-weapon-art">${artHtml}<span class="me-weapon-tag">${camoLabel}</span></div>
+        <div class="me-weapon-info">
+          <div class="me-weapon-kicker">ARME DE LA PARTIE${weapon.kills ? ` • ${weapon.kills} ÉLIMINATION${weapon.kills > 1 ? 'S' : ''}` : ''}</div>
+          <div class="me-weapon-name">${weapon.weapon.name}</div>
+          <div class="me-xp-head">
+            <div>
+              <div class="me-xp-title">XP ARME</div>
+              <div class="me-xp-sub">${wXpDelta > 0 ? `+${wXpDelta} XP arme` : 'Progression de l’arme'}</div>
+            </div>
+            <div class="me-xp-level" id="me-w-xp-level">NIV. ${weapon.levelBefore}</div>
+          </div>
+          <div class="me-xp-track me-xp-track-weapon">
+            <div class="me-xp-fill" id="me-w-xp-fill"></div>
+            <div class="me-xp-runner" id="me-w-xp-runner"><span class="me-xp-spinner"></span></div>
+          </div>
+          <div class="me-xp-foot">
+            <span id="me-w-xp-val"></span>
+            <span class="me-xp-up hidden" id="me-w-xp-up">NIVEAU D’ARME SUPÉRIEUR !</span>
+          </div>
+        </div>`;
+    }
+
+    // Déblocages (comparaison profil début / fin de partie)
+    const unlocks = this._computeMatchUnlocks(before, after);
+    if (this.activeBoosts?.secondLife && !this.player.secondLifeUsed) {
+      unlocks.push({ kind: 'boost', icon: '♥', title: 'BOOST SECONDE VIE CONSERVÉ', detail: 'Non consommé — conservé pour la prochaine partie' });
+    }
     const progressEl = $('me-progress');
     if (progressEl) {
-      const lines = [];
-      const lvlBefore = this._startProfileLevel || this.profile?.level || 1;
-      const lvlAfter = this.profile?.level || 1;
-      if (lvlAfter > lvlBefore) {
-        lines.push(`<div class="me-unlock">⬆ Niveau joueur ${lvlBefore} → <b>${lvlAfter}</b></div>`);
-      }
-      const wLevels = this._startWeaponLevels || {};
-      for (const [id, before] of Object.entries(wLevels)) {
-        const after = this.profile?.weaponLevel(id) || 1;
-        if (after > before) {
-          const w = WEAPONS[id];
-          lines.push(`<div class="me-unlock">🔫 ${w ? w.name : id} : niveau d’arme ${before} → <b>${after}</b> (nouvel accessoire disponible)</div>`);
-        }
-      }
-      const activeW = WEAPONS[this.player.activeId];
-      if (activeW && this.profile) {
-        const wlp = this.profile.weaponLevelProgress(activeW.id);
-        lines.push(`<div class="me-weapon-xp">${activeW.name} — Niv. ${wlp.level} (${wlp.current - wlp.from} / ${wlp.to - wlp.from} XP)</div>`);
-      }
-      if (this.activeBoosts?.secondLife && !this.player.secondLifeUsed) {
-        lines.push('<div class="me-unlock">♥ Boost seconde vie non consommé (conservé pour la prochaine partie)</div>');
-      }
-      progressEl.innerHTML = lines.join('');
+      progressEl.innerHTML = unlocks.length
+        ? unlocks.map((u, i) => `<div class="me-unlock me-unlock-${u.kind}" style="--d:${i * 60}ms"><span class="me-unlock-ico">${u.icon}</span><div class="me-unlock-body"><b>${u.title}</b><small>${u.detail}</small></div></div>`).join('')
+        : `<div class="me-unlock me-unlock-empty"><span class="me-unlock-ico">—</span><div class="me-unlock-body"><b>AUCUN NOUVEAU DÉBLOCAGE</b><small>Continuez à jouer pour débloquer armes, composants et camouflages.</small></div></div>`;
     }
 
     $('hud').classList.add('hidden');
@@ -946,6 +1436,7 @@ StrikeArenaGame.prototype._showMatchEnd = function (info) {
     $('scoreboard-overlay').classList.add('hidden');
     $('downed-hud')?.classList.add('hidden');
     $('match-end').classList.remove('hidden');
+    this._startMatchEndAnimations({ pTimeline, wTimeline });
   };
 
 StrikeArenaGame.prototype._endRound = function (winner, reason) {
@@ -968,7 +1459,8 @@ StrikeArenaGame.prototype._endRound = function (winner, reason) {
     }
 
     const playerWon = winner === this.player.team;
-    if (this.profile) this._awardProgress(playerWon ? 80 : 35, playerWon ? 60 : 30);
+    if (playerWon && this.matchStats) this.matchStats.roundsWon++;
+    if (this.profile) this._awardProgress(playerWon ? 80 : 35, playerWon ? 60 : 30, playerWon ? 'Manches gagnées' : 'Manches perdues');
     this.audio.playRoundResult(playerWon);
     this.announcer.say(playerWon ? 'Manche gagnée.' : 'Manche perdue.', { interrupt: true });
     this._showBanner(
@@ -990,7 +1482,7 @@ StrikeArenaGame.prototype._finishMatch = function () {
     const won = winner === this.player.team;
     const reward = won ? 300 : 100;
     const xpGain = won ? 220 : 90;
-    this._awardProgress(reward, xpGain);
+    this._awardProgress(reward, xpGain, won ? 'Victoire 4v4' : 'Participation 4v4');
     this.profile?.recordMatch(won);
     this.announcer.say(won ? 'Victoire.' : 'Défaite.', { interrupt: true });
     this._showMatchEnd({

@@ -284,6 +284,7 @@ StrikeArenaGame.prototype._onGamepadStatus = function (connected, name) {
 
 StrikeArenaGame.prototype._returnToMenu = function () {
     this._exitLock();
+    this._disposeMatchEndAnimations?.();
     this._disposeVictoryScene?.();
     this._pendingEndInfo = null;
     this._hideGasZone();

@@ -40,6 +40,7 @@ const SFX_URLS = {
   grenade_throw: 'assets/sfx/grenade_throw.ogg',
   armor_plate: 'assets/sfx/armor_plate.ogg',
   flashbang: 'assets/sfx/flashbang.ogg',
+  victory_crowd: 'assets/sfx/Joyful_crowd_cheering.ogg',
 
   // Un son par arme (fichiers fournis dans assets/sfx/, nommés d'après l'arme)
   ak_47_shot: 'assets/sfx/ak_47_shot.ogg',
@@ -827,9 +828,15 @@ export class AudioEngine {
     this._playNoiseBurst(0.2, 300, 0.25, 0, 'lowpass');
   }
 
-  // Fanfare de victoire (top 1) : arpège montant + accord final
+  // Son de victoire (top 1) : cri de foule joyeux (sample OGG)
   playVictoryFanfare() {
     this.ensureContext();
+    if (this.buffers.victory_crowd && !this._victoryCrowdNormalized) {
+      this._normalizeBuffer(this.buffers.victory_crowd, 0.92);
+      this._victoryCrowdNormalized = true;
+    }
+    if (this._playBuffer('victory_crowd', { volume: 0.9, fadeOut: 0.25 })) return;
+    // Ancienne fanfare synthétisée conservée uniquement en secours si le sample manque
     const notes = [523, 659, 784, 1046, 1318];
     notes.forEach((f, i) => this._playTone(f, f, 0.18, 0.24, 'triangle', i * 0.13));
     this._playTone(523, 523, 0.9, 0.16, 'triangle', 0.68);
