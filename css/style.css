@@ -3735,7 +3735,7 @@ body {
   background-image:
     linear-gradient(90deg, rgba(10, 7, 5, 0.95) 0%, rgba(10, 7, 5, 0.6) 26%, rgba(10, 7, 5, 0.16) 52%, rgba(10, 7, 5, 0.58) 76%, rgba(10, 7, 5, 0.94) 100%),
     linear-gradient(0deg, rgba(10, 7, 5, 0.97) 0%, rgba(10, 7, 5, 0.35) 34%, rgba(10, 7, 5, 0.12) 62%, rgba(10, 7, 5, 0.5) 100%),
-    url('../assets/images/cover.webp');
+    url('../assets/images/lobby_background.webp');
   background-size: cover, cover, auto 205%;
   background-position: center, center, center bottom;
   background-repeat: no-repeat;
