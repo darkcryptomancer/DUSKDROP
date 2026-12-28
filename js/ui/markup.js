@@ -198,6 +198,19 @@ const SHELL_MARKUP = `
     </div>
   </div>
 
+  <!-- Préchargement / précalcul avant une partie (style Warzone) -->
+  <div id="match-loading" class="overlay hidden">
+    <div class="match-loading-box">
+      <div class="match-loading-kicker">PRÉPARATION DE LA PARTIE</div>
+      <h2 id="match-loading-map" class="match-loading-map">SABLE II</h2>
+      <div id="match-loading-mode" class="match-loading-mode">BATTLE ROYALE — SOLO</div>
+      <div class="loading-bar-bg match-loading-bar">
+        <div id="match-loading-fill" class="loading-bar-fill" style="width:0%"></div>
+      </div>
+      <div id="match-loading-status" class="loading-status">Initialisation…</div>
+    </div>
+  </div>
+
   <!-- Tableau des scores (Tab) -->
   <div id="scoreboard-overlay" class="overlay-passive hidden">
     <div class="score-modal">

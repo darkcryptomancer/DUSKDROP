@@ -4554,3 +4554,60 @@ body {
   gap: 8px;
   margin-top: 4px;
 }
+
+/* Écran de préchargement/précalcul avant une partie (style Warzone) */
+#match-loading {
+  z-index: 45;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 138, 42, 0.12), transparent 55%),
+    linear-gradient(160deg, rgba(12, 9, 6, 0.96), rgba(5, 5, 5, 0.98));
+}
+.match-loading-box {
+  width: min(560px, 92vw);
+  padding: 34px 36px 30px;
+  text-align: center;
+  background: rgba(14, 10, 7, 0.86);
+  border: 1px solid rgba(255, 138, 42, 0.36);
+  border-radius: 12px;
+  box-shadow: 0 26px 80px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.match-loading-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  color: #ffb066;
+  text-transform: uppercase;
+}
+.match-loading-map {
+  margin: 6px 0 4px;
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff, #b9c1cb);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.match-loading-mode {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #f0c9a4;
+  text-transform: uppercase;
+}
+.match-loading-bar {
+  margin-top: 22px;
+}
+.match-loading-bar .loading-bar-fill {
+  background: linear-gradient(90deg, #ff8a2a, #ffd0a1);
+  box-shadow: 0 0 12px rgba(255, 138, 42, 0.55);
+}
+#match-loading .loading-status {
+  margin-top: 10px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #d6c6b6;
+}

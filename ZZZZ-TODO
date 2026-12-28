@@ -248,6 +248,23 @@
 #     - vérifié en Chrome headless (captures lobby/weapons/customize/store/event,
 #       aucune erreur console, rotation et clic DUOS testés) ; validé par
 #       l'utilisateur, commité et poussé.
+#   Ajustement utilisateur (après commit menu) : suppression du bip de fin de
+#   pose des plaques d'armure (`AudioEngine.playPlate` silencieux ; seul le son
+#   d'insertion `Inserting_metal_armor.ogg` joué au début par `playPlateStart`
+#   reste) et préchargement/précalcul avant chaque partie façon Warzone :
+#     - déjà en place dans `TacticalMap` : fusion/bake des maillages statiques
+#       par matériau (`_bakeStatic`), matrices figées, graphe de navigation
+#       (`_buildNavGraph`), grille spatiale des collisions (`rebuildColliderGrid`),
+#       `renderer.compile` au boot ;
+#     - ajouté : écran `#match-loading` (barre de progression + étapes) et
+#       préchargement asynchrone `startNewMatch` → `_runMatchPreload` :
+#       construction/bake de la carte si la rotation a changé la map
+#       (`_setMap`), compilation des shaders de la carte, création joueur/bots/
+#       butin (`_launchMatch`), puis `_warmupMatchRender` (compile complet +
+#       rendu de préchauffage avec `shadowMap.needsUpdate = true`) avant de
+#       masquer l'écran et rendre la main ; la boucle `_loop` est gelée pendant
+#       `screen === 'match-loading'` ; vérifié en Chrome headless (30 bots,
+#       HUD affiché, aucune erreur) — validé, commité et poussé.
 #   Demande utilisateur (À FAIRE APRÈS SON TEST) — Direction 100 % Warzone,
 #   sans mélange Counter-Strike :
 #     - supprimer tous les modes/contenus 4v4 (dm, ctf, tac, arènes 4v4

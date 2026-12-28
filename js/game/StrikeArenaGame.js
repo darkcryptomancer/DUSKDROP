@@ -392,6 +392,13 @@ StrikeArenaGame.prototype._loop = function (now) {
 
     this.gamepad.poll();
 
+    // Préchargement/précalcul de la carte avant une partie : la boucle de jeu
+    // reste figée pendant cette phase (pas de rendu ni de simulation).
+    if (this.screen === 'match-loading') {
+      requestAnimationFrame((t) => this._loop(t));
+      return;
+    }
+
     if (this.screen === 'menu') {
       this._handleGamepadMenus(dt);
       const t = now * 0.00018;

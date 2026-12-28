@@ -627,12 +627,9 @@ export class AudioEngine {
     }
   }
 
-  // Verrouillage de la plaque posée (petit clic métallique)
-  playPlate() {
-    this.ensureContext();
-    this._playTone(430, 250, 0.07, 0.12, 'square');
-    this._playNoiseBurst(0.04, 1800, 0.08, 0, 'bandpass');
-  }
+  // Fin de pose de la plaque : plus de bip/verrouillage, seul le son
+  // d'insertion (playPlateStart) est joué.
+  playPlate() {}
 
   // Lancer d'une grenade
   playGrenadeThrow() {

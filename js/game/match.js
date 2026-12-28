@@ -175,16 +175,110 @@ function evaluateTimeline(timeline, elapsed) {
   return { level: last.level, ratio: last.to, xp: last.xpTo, done: true };
 }
 
+// Lancement de partie avec phase de préchargement/précalcul (style Warzone) :
+// la carte est construite/bakée, les shaders compilés et les ombres préchauffées
+// derrière un écran de chargement avant de donner la main au joueur.
 StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
+    if (this._matchPreloading) return;
+    this._matchPreloading = true;
+    if (!fromGamepad) this._requestLock();
+    this._runMatchPreload(fromGamepad).catch((err) => {
+      console.error('Préchargement de la partie :', err);
+      this._hideMatchLoading?.();
+      if (this.screen === 'match-loading') this.screen = 'menu';
+      this._matchPreloading = false;
+    });
+};
+
+StrikeArenaGame.prototype._nextFrame = function () {
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => setTimeout(resolve, 0));
+    });
+};
+
+StrikeArenaGame.prototype._showMatchLoading = function () {
+    const el = $('match-loading');
+    if (!el) return;
+    const mapNames = { sable: 'SABLE II', neige: 'ALPES DE GIVRE', metropole: 'MÉTROPOLE', atoll: 'ATOLL PERDU' };
+    const modeLabels = {
+      br: 'BATTLE ROYALE — SOLO', duo: 'BATTLE ROYALE — DUO',
+      dm: 'MATCH À MORT 4v4', ctf: 'CAPTURE DE DRAPEAU 4v4', tac: 'ANTITERRORISTE 4v4',
+    };
+    const mapEl = $('match-loading-map');
+    const modeEl = $('match-loading-mode');
+    if (mapEl) mapEl.textContent = mapNames[this.mapId] || 'SABLE II';
+    if (modeEl) modeEl.textContent = modeLabels[this.mode] || '';
+    this._setMatchLoading(0, 'Initialisation…');
+    el.classList.remove('hidden');
+};
+
+StrikeArenaGame.prototype._setMatchLoading = function (pct, text) {
+    const fill = $('match-loading-fill');
+    const status = $('match-loading-status');
+    if (fill) fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    if (status && text) status.textContent = text;
+};
+
+StrikeArenaGame.prototype._hideMatchLoading = function () {
+    $('match-loading')?.classList.add('hidden');
+};
+
+// Préchauffe le rendu (shaders + shadow map) une fois la scène de jeu prête.
+StrikeArenaGame.prototype._warmupMatchRender = function () {
+    if (!this.renderer) return;
+    try {
+      if (this.player?.pos) {
+        this.camera.position.set(this.player.pos.x, this.player.pos.y + 10, this.player.pos.z + 12);
+        this.camera.lookAt(this.player.pos.x, this.player.pos.y + 1.4, this.player.pos.z);
+        this.camera.updateMatrixWorld();
+      }
+      this.renderer.compile(this.scene, this.camera);
+      this.renderer.shadowMap.needsUpdate = true;
+      this.renderer.render(this.scene, this.camera);
+    } catch { /* préchauffage optionnel */ }
+};
+
+StrikeArenaGame.prototype._runMatchPreload = async function (fromGamepad) {
+    const prevScreen = this.screen;
+    this.screen = 'match-loading';
     this.lastStartedWithGamepad = fromGamepad;
-    // Les modes 4v4 utilisent l'arène compacte du thème courant ; la carte
-    // tourne automatiquement (rotation Warzone) entre les parties.
-    const wantArena = !this._isBRMode();
-    const wantMapId = this.mapId || this.map?.mapId || 'sable';
-    if (this.map && (this.map.mapId !== wantMapId || !!this.map.arena !== wantArena)
-      && this.textures && this.models) {
-      this._setMap(wantMapId, { refreshLobby: false });
+    this.audio.ensureContext();
+    this.audio.setMusicMode('game');
+    this._showMatchLoading();
+    await this._nextFrame();
+    try {
+      // 1. Carte : construction, fusion des maillages statiques (_bakeStatic),
+      //    graphe de navigation et grille de collisions (dans TacticalMap).
+      this._setMatchLoading(18, 'Génération de la carte et cuisson des maillages statiques…');
+      await this._nextFrame();
+      const wantArena = !this._isBRMode();
+      const wantMapId = this.mapId || this.map?.mapId || 'sable';
+      if (this.map && (this.map.mapId !== wantMapId || !!this.map.arena !== wantArena)
+        && this.textures && this.models) {
+        this._setMap(wantMapId, { refreshLobby: false });
+      }
+      await this._nextFrame();
+      // 2. Compilation anticipée des shaders de la carte.
+      this._setMatchLoading(48, 'Compilation des shaders de la carte…');
+      await this._nextFrame();
+      try { this.renderer.compile(this.scene, this.camera); } catch { /* optionnel */ }
+      await this._nextFrame();
+      // 3. Préparation du joueur, des bots et du butin puis préchauffage complet
+      //    (shaders des personnages/armes + shadow map) avant de jouer.
+      this._setMatchLoading(72, 'Préparation des joueurs, des bots et de l’armement…');
+      await this._nextFrame();
+      this._launchMatch(fromGamepad);
+      this._setMatchLoading(92, 'Cuisson des ombres et préchauffage du rendu…');
+      this._warmupMatchRender();
+      this._setMatchLoading(100, 'Prêt !');
+    } finally {
+      this._hideMatchLoading();
+      if (this.screen === 'match-loading') this.screen = prevScreen;
+      this._matchPreloading = false;
     }
+};
+
+StrikeArenaGame.prototype._launchMatch = function (fromGamepad = false) {
     this._disposeMatchEndAnimations?.();
     this._disposeVictoryScene?.();
     this._pendingEndInfo = null;
@@ -353,7 +447,6 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.viewModel.setVisible(true);
     this.screen = 'playing';
     this._startRound();
-    if (!fromGamepad) this._requestLock();
   };
 
 StrikeArenaGame.prototype._clearBots = function () {
