@@ -21,6 +21,10 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     }
     p.climbLadder = null;
     p.climbDist = 0;
+    p.ladderCooldown = 0;
+    p.ladderClimbDir = 0;
+    p.mantleTimer = 0;
+    p.mantleLadder = null;
     // Fin d'un éventuel largage en parachute / vol en avion
     this._clearPlaneRide();
     p.dropState = null;
@@ -87,16 +91,36 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     this.viewModel.setVisible(true);
   };
 
-StrikeArenaGame.prototype._startMantle = function (ledge) {
+StrikeArenaGame.prototype._startMantle = function (ledge, ladder = null) {
     const p = this.player;
     p.mantleTimer = 0.32;
     p.mantleDuration = 0.32;
     p.mantleFrom = p.pos.clone();
     p.mantleTo = new THREE.Vector3(ledge.x, ledge.y + 0.02, ledge.z);
+    p.mantleLadder = ladder || null;
     p.velY = 0;
     p.onGround = false;
     p.ads = false;
     this.audio.playFootstep('stone', null, 0.5);
+  };
+
+// Quitte volontairement l'échelle (saut vers l'extérieur avec Espace / A).
+StrikeArenaGame.prototype._detachFromLadder = function (jump = false) {
+    const p = this.player;
+    const l = p?.climbLadder;
+    if (!l) return false;
+    p.climbLadder = null;
+    p.mantleLadder = null;
+    p.ladderCooldown = 0.35;
+    p.ladderClimbDir = 0;
+    if (jump) {
+      p.pos.x -= l.inX * 0.42;
+      p.pos.z -= l.inZ * 0.42;
+      p.velY = GAME_CONFIG.jumpVelocity * 0.62;
+      p.onGround = false;
+      this.audio.playJump();
+    }
+    return true;
   };
 
 // Plafonne la hauteur du joueur sous le linteau quand il saute à travers une
@@ -302,7 +326,9 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
     } else if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !e.repeat) {
       this._tryStartSlide();
     } else if (e.code === 'Space' && !e.repeat && this.phase !== 'buy') {
-      if (this.player.onGround) {
+      if (this.player.climbLadder) {
+        this._detachFromLadder(true);
+      } else if (this.player.onGround) {
         this.player.velY = GAME_CONFIG.jumpVelocity;
         this.player.onGround = false;
         this.audio.playJump();
@@ -451,6 +477,7 @@ StrikeArenaGame.prototype._tryStartTacticalSprint = function (source = 'key') {
 StrikeArenaGame.prototype._updatePlayer = function (dt) {
     const p = this.player;
     this._playerSpeed = 0;
+    if (p.ladderCooldown > 0) p.ladderCooldown = Math.max(0, p.ladderCooldown - dt);
     if (this.gamepad.connected && !p.alive) {
       if (this.gamepad.pressed(GP.START)) {
         this._openPause();
@@ -794,7 +821,9 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
 
       // A : saut au sol, ouverture de la voile en l'air (toits / tours) | B : accroupi / glissade | L3 : sprint tactique
       if (this.gamepad.consumeBufferedPress(GP.A, 200) && this.phase !== 'buy') {
-        if (p.onGround) {
+        if (p.climbLadder) {
+          this._detachFromLadder(true);
+        } else if (p.onGround) {
           p.velY = GAME_CONFIG.jumpVelocity;
           p.onGround = false;
           this.audio.playJump();
@@ -983,28 +1012,30 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       const clampedLen = Math.min(1, rawLen);
       fwd /= rawLen;
       strafe /= rawLen;
-      const sin = Math.sin(p.yaw);
-      const cos = Math.cos(p.yaw);
-      const dx = (-sin * fwd + cos * strafe) * speed * clampedLen * dt;
-      const dz = (-cos * fwd - sin * strafe) * speed * clampedLen * dt;
-      const hSteps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.22));
-      for (let s = 0; s < hSteps; s++) {
-        p.pos.x += dx / hSteps;
-        p.pos.z += dz / hSteps;
-        this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, p.crouching ? 1.26 : GAME_CONFIG.playerHeight, p.velY);
-      }
-      this._playerSpeed = Math.hypot(dx, dz) / dt;
-      moveNorm = (speed * clampedLen) / GAME_CONFIG.runSpeed;
+      if (!p.climbLadder) {
+        const sin = Math.sin(p.yaw);
+        const cos = Math.cos(p.yaw);
+        const dx = (-sin * fwd + cos * strafe) * speed * clampedLen * dt;
+        const dz = (-cos * fwd - sin * strafe) * speed * clampedLen * dt;
+        const hSteps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.22));
+        for (let s = 0; s < hSteps; s++) {
+          p.pos.x += dx / hSteps;
+          p.pos.z += dz / hSteps;
+          this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, p.crouching ? 1.26 : GAME_CONFIG.playerHeight, p.velY);
+        }
+        this._playerSpeed = Math.hypot(dx, dz) / dt;
+        moveNorm = (speed * clampedLen) / GAME_CONFIG.runSpeed;
 
-      if (p.onGround && !p.walking && !p.crouching && clampedLen > 0.55) {
-        this.stepDist += Math.hypot(dx, dz);
-        const stepThreshold = p.tacticalSprint ? 2.9 : p.sprinting ? 2.6 : 2.3;
-        if (this.stepDist > stepThreshold) {
-          this.stepDist = 0;
-          const zone = this.map.getZoneName(p.pos);
-          const surf = zone !== 'Sable II' ? 'stone' : 'sand';
-          const vol = (p.tacticalSprint ? 1.25 : p.sprinting ? 1.1 : 1.0) * (p.perk === 'stealth' ? 0.45 : 1);
-          this.audio.playFootstep(surf, null, vol);
+        if (p.onGround && !p.walking && !p.crouching && clampedLen > 0.55) {
+          this.stepDist += Math.hypot(dx, dz);
+          const stepThreshold = p.tacticalSprint ? 2.9 : p.sprinting ? 2.6 : 2.3;
+          if (this.stepDist > stepThreshold) {
+            this.stepDist = 0;
+            const zone = this.map.getZoneName(p.pos);
+            const surf = zone !== 'Sable II' ? 'stone' : 'sand';
+            const vol = (p.tacticalSprint ? 1.25 : p.sprinting ? 1.1 : 1.0) * (p.perk === 'stealth' ? 0.45 : 1);
+            this.audio.playFootstep(surf, null, vol);
+          }
         }
       }
     }
@@ -1015,57 +1046,75 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     const moveDirX = -sinY * fwd + cosY * strafe;
     const moveDirZ = -cosY * fwd - sinY * strafe;
 
-    // === Échelles : montée / descente automatiques en marchant vers l'échelle ===
+    // === Échelles : montée / descente fluides, accroche extérieure ou depuis le toit ===
     let onLadder = false;
     let ladderHere = this.map.getLadderAt(p.pos);
-    if (!ladderHere && p.mantleTimer <= 0 && rawLen > 0.2) {
-      // Rattrapage : approche de biais près d'une échelle
-      const near = this.map.getLadderNear(p.pos, 1.35);
-      if (near && moveDirX * near.inX + moveDirZ * near.inZ > 0.45) ladderHere = near;
+    if (!ladderHere && p.mantleTimer <= 0 && p.ladderCooldown <= 0 && rawLen > 0.2) {
+      // Rattrapage : approche de biais près d'une échelle (côté extérieur uniquement)
+      const near = this.map.getLadderNear(p.pos, 1.45);
+      if (near && moveDirX * near.inX + moveDirZ * near.inZ > 0.35) ladderHere = near;
     }
-    if (ladderHere && p.mantleTimer <= 0) {
-      const toward = moveDirX * ladderHere.inX + moveDirZ * ladderHere.inZ;
-      if (p.climbLadder === ladderHere || (rawLen > 0.2 && toward > 0.25)) {
-        p.climbLadder = ladderHere;
+    if (ladderHere && p.mantleTimer <= 0 && p.ladderCooldown <= 0) {
+      const l = ladderHere;
+      const toward = moveDirX * l.inX + moveDirZ * l.inZ;
+      const onRoofLevel = Math.abs(p.pos.y - l.exitY) < 0.55;
+      if (p.climbLadder === l) {
+        // Déjà accroché : la logique de montée ci-dessous prend le relais.
+      } else if (onRoofLevel) {
+        // Zone du toit : ne jamais s'accrocher en montée depuis le point de
+        // sortie. Marcher vers la façade (sens inverse de inX/inZ) déclenche
+        // un court mantle par-dessus l'acrotère jusqu'au haut de l'échelle.
+        if (p.onGround && rawLen > 0.2 && toward < -0.25) {
+          this._startMantle({ x: l.x, z: l.z, y: l.topY - 0.06 }, l);
+        }
+      } else if (rawLen > 0.2 && toward > 0.25 && p.pos.y < l.topY - 0.15) {
+        p.climbLadder = l;
       }
     }
     if (p.climbLadder) {
       const l = p.climbLadder;
       if (ladderHere === l && p.mantleTimer <= 0) {
         const toward = moveDirX * l.inX + moveDirZ * l.inZ;
-        // Sur le toit : pousser vers le mur fait basculer sur l'échelle pour descendre
-        const onRoof = p.pos.y >= l.topY - 0.08 && p.onGround;
+        const onRoof = p.onGround && Math.abs(p.pos.y - l.exitY) < 0.55;
         if (onRoof) {
-          if (toward > 0.25) {
-            p.pos.x = l.x;
-            p.pos.z = l.z;
-            p.pos.y = l.topY - 0.06;
-            p.onGround = false;
-            p.climbLadder = l;
-          } else {
-            p.climbLadder = null;
-          }
-        }
-        if (p.climbLadder === l) {
+          p.climbLadder = null;
+          p.ladderClimbDir = 0;
+        } else {
           onLadder = true;
-          // Se coller au plan de l'échelle : la composante normale est verrouillée
-          // (pas de traversée du mur), le recentrage latéral reste progressif.
-          const offX = p.pos.x - l.x;
-          const offZ = p.pos.z - l.z;
-          const offN = offX * l.inX + offZ * l.inZ;
-          p.pos.x -= l.inX * offN;
-          p.pos.z -= l.inZ * offN;
-          const k = Math.min(1, dt * 12);
+          // Se coller au plan de l'échelle et rester centré : verrouille la
+          // composante normale et supprime les oscillations latérales.
+          const k = Math.min(1, dt * 16);
           p.pos.x += (l.x - p.pos.x) * k;
           p.pos.z += (l.z - p.pos.z) * k;
           // Monter / descendre selon la direction de déplacement (avant / arrière)
           const climb = toward > 0.2 ? 1 : toward < -0.2 ? -1 : 0;
           if (climb !== 0) {
+            const prevY = p.pos.y;
             p.pos.y = Math.max(l.baseY, Math.min(l.topY, p.pos.y + climb * GAME_CONFIG.ladderSpeed * dt));
-            p.climbDist += GAME_CONFIG.ladderSpeed * dt;
-            if (p.climbDist > 0.8) {
-              p.climbDist = 0;
-              this.audio.playFootstep('metal', null, 0.55);
+            const movedY = Math.abs(p.pos.y - prevY);
+            p.climbDist += movedY;
+            if (movedY > 0.0005) {
+              if (climb > 0) {
+                // Montée : son métallique dédié au premier appui puis cadence régulière
+                if (p.ladderClimbDir !== 1) {
+                  p.ladderClimbDir = 1;
+                  p.climbDist = 0;
+                  this.audio.playLadderClimb?.();
+                } else if (p.climbDist > 1.7) {
+                  p.climbDist = 0;
+                  this.audio.playLadderClimb?.();
+                }
+              } else {
+                // Descente : même son métallique, légèrement plus grave
+                if (p.ladderClimbDir !== -1) {
+                  p.ladderClimbDir = -1;
+                  p.climbDist = 0;
+                  this.audio.playLadderClimb?.(null, true);
+                } else if (p.climbDist > 1.7) {
+                  p.climbDist = 0;
+                  this.audio.playLadderClimb?.(null, true);
+                }
+              }
             }
           }
           p.velY = 0;
@@ -1074,17 +1123,24 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
           p.tacticalSprint = false;
           p.tacSprintActive = false;
           if (p.pos.y >= l.topY - 0.01 && climb > 0) {
-            // Haut de l'échelle : bascule automatique sur le toit
-            this._startMantle({ x: l.exitX, z: l.exitZ, y: l.exitY });
+            // Haut de l'échelle : bascule fluide sur le toit
+            this._startMantle({ x: l.exitX, z: l.exitZ, y: l.exitY }, null);
             p.climbLadder = null;
+            p.ladderClimbDir = 0;
             onLadder = false;
           } else if (p.pos.y <= l.baseY + 0.01 && climb < 0) {
+            // Bas de l'échelle : on repose les pieds au sol
+            p.pos.y = l.baseY;
+            p.onGround = true;
             p.climbLadder = null;
+            p.ladderCooldown = 0.2;
+            p.ladderClimbDir = 0;
             onLadder = false;
           }
         }
       } else {
         p.climbLadder = null;
+        p.ladderClimbDir = 0;
       }
     }
 
@@ -1098,7 +1154,17 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       p.velY = 0;
       if (p.mantleTimer <= 0) {
         p.pos.copy(p.mantleTo);
-        p.onGround = true;
+        const nextLadder = p.mantleLadder;
+        p.mantleLadder = null;
+        if (nextLadder) {
+          // Transfert toit → échelle : accroché au haut de l'échelle, la
+          // descente continue tant que le joueur pousse vers la façade.
+          p.climbLadder = nextLadder;
+          p.ladderCooldown = 0;
+          p.onGround = false;
+        } else {
+          p.onGround = true;
+        }
       }
     } else if (!onLadder && !p.onGround && rawLen > 0.2 && p.velY <= 2.5) {
       const ledge = this.map.findMantleLedge(

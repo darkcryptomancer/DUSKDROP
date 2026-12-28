@@ -14,6 +14,7 @@ export class TacticalMap {
     this.colliders = []; // AABB {minX, maxX, minY, maxY, minZ, maxZ, tag, isCrate}
     this.ramps = []; // Rampes praticables : {minX,maxX,minZ,maxZ,axis,h0,h1}
     this.ladders = []; // Échelles grimpables : zone d'entrée + géométrie de montée
+    this._autoLadderTargets = []; // Bâtiments GLB non visitables candidats aux échelles auto
     this.buyStations = []; // Boutiques en jeu (achat du largage de loadout)
     this.shootMeshes = []; // Meshes utilisés pour raycast balles
     this.radarWalls = []; // Pour dessin du radar 2D
@@ -132,6 +133,7 @@ export class TacticalMap {
     this._addMissingSpawnZones();
     this._buildBuyStations();
     this._addEnvDecorPass?.();
+    this._addAutoLadders?.();
     this._bakeStatic();
     this._buildNavGraph();
     this.rebuildColliderGrid();
@@ -343,7 +345,8 @@ TacticalMap.prototype.rampHeightAt = function (x, z) {
     return null;
   };
 
-  // Échelle la plus proche dans un petit rayon (pour rattraper une approche de biais)
+  // Échelle la plus proche dans un petit rayon (pour rattraper une approche de biais).
+  // Ignore les échelles situées de l'autre côté du mur (intérieur du bâtiment).
   TacticalMap.prototype.getLadderNear = function (pos, radius = 1.4) {
     let best = null;
     let bestD = radius * radius;
@@ -351,6 +354,8 @@ TacticalMap.prototype.rampHeightAt = function (x, z) {
       if (pos.y < l.minY || pos.y > l.maxY) continue;
       const dx = pos.x - l.x;
       const dz = pos.z - l.z;
+      const outX = -l.inX, outZ = -l.inZ; // côté extérieur du mur
+      if (dx * outX + dz * outZ < -0.35) continue;
       const d = dx * dx + dz * dz;
       if (d < bestD) { bestD = d; best = l; }
     }

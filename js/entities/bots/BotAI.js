@@ -149,6 +149,9 @@ BotAgent.prototype.update = function (dt, ctx) {
     if (this.burstPause > 0) this.burstPause -= dt;
     if (this.suppressed > 0) this.suppressed -= dt;
     if (this.slideCooldown > 0) this.slideCooldown -= dt;
+    if (this.ladderCooldown > 0) this.ladderCooldown -= dt;
+    if (this._botLadderRepath > 0) this._botLadderRepath -= dt;
+    if (this._ladderExploreTimer > 0) this._ladderExploreTimer -= dt;
     // Endurance de course tactique : recharge dès qu'elle n'est pas utilisée
     if (!this.tacSprintActive) {
       const tsCfg = GAME_CONFIG;
@@ -398,6 +401,12 @@ BotAgent.prototype.update = function (dt, ctx) {
       this.group.rotation.set(0, this.yaw, 0);
       this.walkPhase = 0;
       this._playAnim('Idle');
+      return;
+    }
+
+    // Un bot accroché à une échelle est verrouillé sur la montée/descente
+    if (this.climbLadder) {
+      this._updateBotLadder(dt);
       return;
     }
 
@@ -698,6 +707,18 @@ BotAgent.prototype.update = function (dt, ctx) {
     let tacSprintWanted = false;
     const frameStartX = this.pos.x;
     const frameStartZ = this.pos.z;
+    // Échelles : approche / descente d'un toit ; l'accroche est immédiate.
+    let botLadderMove = null;
+    if (!busyWithBomb) {
+      const ladderCmd = this._updateBotLadderIntent(dt, ctx, bestEnemy, followPlayer);
+      if (ladderCmd?.attach) {
+        this._startBotLadder(ladderCmd.ladder, ladderCmd.dir);
+        this._updateBotLadder(dt);
+        return;
+      }
+      if (ladderCmd && (ladderCmd.mx || ladderCmd.mz)) botLadderMove = ladderCmd;
+      else if (ladderCmd) botLadderMove = { mx: 0, mz: 0 };
+    }
 
     // Duo : le coéquipier du joueur le suit en permanence (même en combat),
     // avec une distance de confort, un suivi souple (sans tremblement) et des
@@ -1370,6 +1391,12 @@ BotAgent.prototype.update = function (dt, ctx) {
         }
       }
 
+      if (botLadderMove) {
+        moveX = botLadderMove.mx;
+        moveZ = botLadderMove.mz;
+        this.slideTimer = 0;
+      }
+
       // Anti-blocage : sauter par-dessus un muret bas, sinon glisser le long de
       // l'obstacle (côté tenu) tant que le passage n'est pas réellement libéré.
       const movedDist = Math.hypot(this.pos.x - this.lastLastPos.x, this.pos.z - this.lastLastPos.z);
@@ -1617,7 +1644,7 @@ BotAgent.prototype.update = function (dt, ctx) {
           // Cooldown long (slideBotCooldown) pour éviter tout spam de glissade.
           const underFire = this.suppressed > 0;
           const retreating = hurt && this.tacSprintActive && !followPlayer;
-          const canSlide = this.slideCooldown <= 0 && this.onGround && len > 0.5
+          const canSlide = !botLadderMove && this.slideCooldown <= 0 && this.onGround && len > 0.5
             && speedNow >= cfg.slideMinSpeed && (underFire || retreating);
           const slideChance = underFire ? 2.6 : retreating ? 1.2 : 0;
           if (canSlide && Math.random() < dt * slideChance) {
@@ -1735,6 +1762,279 @@ BotAgent.prototype.update = function (dt, ctx) {
       const s = 0.055 * (1 + Math.sin(performance.now() * 0.006) * 0.12);
       this.allyMarker.scale.set(s, s, 1);
     }
+  };
+
+// Échelle du toit sur laquelle se trouve le bot (d'après l'emprise du toit),
+// ou null s'il est au sol.
+BotAgent.prototype._findBotRoofLadder = function (pos) {
+    let best = null;
+    let bestD = Infinity;
+    for (const l of this.map?.ladders || []) {
+      if (Math.abs(pos.y - l.roofY) > 1.05 && Math.abs(pos.y - l.exitY) > 1.05) continue;
+      if (pos.x < l.roofMinX - 0.5 || pos.x > l.roofMaxX + 0.5
+        || pos.z < l.roofMinZ - 0.5 || pos.z > l.roofMaxZ + 0.5) continue;
+      const d = Math.hypot(pos.x - l.exitX, pos.z - l.exitZ);
+      if (d < bestD) { bestD = d; best = l; }
+    }
+    return best;
+  };
+
+// Choisit l'échelle qui mène au toit où se trouve la cible (position au-dessus).
+BotAgent.prototype._pickBotLadderForRoof = function (targetY, targetPos) {
+    const ladders = this.map?.ladders || [];
+    let best = null;
+    let bestScore = Infinity;
+    for (const l of ladders) {
+      if (Math.abs(l.roofY - targetY) > 2.5) continue;
+      if (Math.abs(this.pos.y - l.baseY) > 1.8) continue;
+      if (targetPos && (targetPos.x < l.roofMinX - 1.6 || targetPos.x > l.roofMaxX + 1.6
+        || targetPos.z < l.roofMinZ - 1.6 || targetPos.z > l.roofMaxZ + 1.6)) continue;
+      const dBase = Math.hypot(this.pos.x - l.x, this.pos.z - l.z);
+      const dExit = targetPos ? Math.hypot(l.exitX - targetPos.x, l.exitZ - targetPos.z) : 0;
+      const score = dBase + dExit * 0.35;
+      if (score < bestScore) { bestScore = score; best = l; }
+    }
+    return best;
+  };
+
+// Décide si le bot doit approcher une échelle, monter vers une cible sur un
+// toit, redescendre d'un toit ou explorer une échelle proche.
+// Retourne { attach, ladder, dir } pour s'accrocher, { mx, mz } pour diriger,
+// ou null pour laisser l'IA normale agir.
+BotAgent.prototype._updateBotLadderIntent = function (dt, ctx, bestEnemy, followPlayer) {
+    const map = this.map;
+    const ladders = map?.ladders;
+    if (!ladders || !ladders.length) return null;
+
+    // 1) Déjà sur un toit desservi par une échelle : combattre/suivre sur le
+    // toit si la cible y est, sinon rejoindre le haut de l'échelle et descendre.
+    const roofLadder = this._findBotRoofLadder(this.pos);
+    if (roofLadder) {
+      if (!this.onGround) return null;
+      this._roofTime = (this._roofTime || 0) + dt;
+      const roofY = roofLadder.roofY;
+      const sameEnemy = !!(bestEnemy && bestEnemy.entity.pos.y > roofY - 1.2);
+      const samePlayer = !!(followPlayer && ctx.playerPos && ctx.playerPos.y > roofY - 1.2);
+      const chaseSame = !!(this.chaseTimer > 0 && this.lastKnownEnemyPos
+        && this.lastKnownEnemyPos.y > roofY - 1.2);
+      if (sameEnemy || samePlayer || chaseSame) return null;
+      const enemyBelow = !!(bestEnemy && bestEnemy.entity.pos.y < roofY - 1.2);
+      const playerBelow = !!(followPlayer && ctx.playerPos && ctx.playerPos.y < roofY - 1.2);
+      const chaseBelow = !!(this.chaseTimer > 0 && this.lastKnownEnemyPos
+        && this.lastKnownEnemyPos.y < roofY - 1.2);
+      if (!(enemyBelow || playerBelow || chaseBelow || this._roofTime > (this._roofStay || 1.8))) {
+        return { mx: 0, mz: 0 };
+      }
+      if (this.ladderCooldown > 0) return { mx: 0, mz: 0 };
+      const dx = roofLadder.exitX - this.pos.x;
+      const dz = roofLadder.exitZ - this.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.95) return { attach: true, ladder: roofLadder, dir: -1 };
+      this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+      return { mx: dx / dist, mz: dz / dist };
+    }
+    this._roofTime = 0;
+    if (!this.onGround) return null;
+
+    // 2) Une cible est au-dessus (joueur/ennemi/dernière position connue sur un toit)
+    let targetPos = null;
+    if (bestEnemy && bestEnemy.entity.pos.y > this.pos.y + 1.4) targetPos = bestEnemy.entity.pos;
+    else if (followPlayer && ctx.playerPos && ctx.playerPos.y > this.pos.y + 1.4) targetPos = ctx.playerPos;
+    else if (!followPlayer && this.chaseTimer > 0 && this.lastKnownEnemyPos
+      && this.lastKnownEnemyPos.y > this.pos.y + 1.4) targetPos = this.lastKnownEnemyPos;
+
+    let ladder = null;
+    let exploring = false;
+    if (targetPos) {
+      ladder = this._pickBotLadderForRoof(targetPos.y, targetPos);
+      if (!ladder) return null;
+      this._exploreLadder = null;
+    } else {
+      // 3) Exploration occasionnelle d'une échelle proche (hors suivi Duo)
+      if (this._exploreLadder) {
+        const l = this._exploreLadder;
+        const near = Math.hypot(this.pos.x - l.x, this.pos.z - l.z) < 6
+          && Math.abs(this.pos.y - l.baseY) < 1.6;
+        if (!followPlayer && near && this.ladderCooldown <= 0 && this.hp >= this.maxHp * 0.4) {
+          ladder = l;
+          exploring = true;
+        } else {
+          this._exploreLadder = null;
+        }
+      }
+      if (!ladder && !followPlayer && this._ladderExploreTimer <= 0 && this.ladderCooldown <= 0
+        && this.hp >= this.maxHp * 0.4 && this.plateTimer <= 0
+        && this.plantProgress <= 0 && this.defuseProgress <= 0 && !bestEnemy) {
+        let best = null;
+        let bestD = 5.5;
+        for (const l of ladders) {
+          if (Math.abs(this.pos.y - l.baseY) > 1.6) continue;
+          const d = Math.hypot(this.pos.x - l.x, this.pos.z - l.z);
+          if (d < bestD) { bestD = d; best = l; }
+        }
+        if (best) {
+          ladder = best;
+          exploring = true;
+          this._exploreLadder = best;
+          this._ladderExploreTimer = 16 + Math.random() * 22;
+        } else {
+          this._ladderExploreTimer = 2 + Math.random() * 3;
+        }
+      }
+    }
+    if (!ladder) return null;
+
+    // 4) Approche du pied de l'échelle
+    const dCenter = Math.hypot(this.pos.x - ladder.x, this.pos.z - ladder.z);
+    if (dCenter < 1.15 && Math.abs(this.pos.y - ladder.baseY) < 1.5) {
+      if (exploring) this._roofStay = 1.4 + Math.random() * 2.4;
+      return { attach: true, ladder, dir: 1 };
+    }
+    if (this._ladderGoalLadder !== ladder) {
+      this._ladderGoalLadder = ladder;
+      this._botLadderPath = null;
+      this._botLadderRepath = 0;
+      this._botLadderApproachTime = 0;
+    }
+    this._botLadderApproachTime += dt;
+    if (this._botLadderApproachTime > 12) {
+      this._exploreLadder = null;
+      this._ladderGoalLadder = null;
+      this._botLadderPath = null;
+      return null;
+    }
+    const ax = ladder.x - ladder.inX * 0.25;
+    const az = ladder.z - ladder.inZ * 0.25;
+    if ((!this._botLadderPath || !this._botLadderPath.length)
+      && Math.hypot(this.pos.x - ax, this.pos.z - az) < 4
+      && map.isWalkClear(this.pos, ax, az, 0.42, 0.3)) {
+      const dx = ax - this.pos.x;
+      const dz = az - this.pos.z;
+      const d = Math.hypot(dx, dz) || 1;
+      this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+      return { mx: dx / d, mz: dz / d };
+    }
+    if (!this._botLadderPath || !this._botLadderPath.length || this._botLadderRepath <= 0) {
+      let path;
+      if (map.isWalkClear(this.pos, ax, az, 0.42, 0.3)) {
+        path = [new THREE.Vector3(ax, ladder.baseY, az)];
+      } else {
+        const approachPos = { x: ax, y: ladder.baseY, z: az };
+        let node = map.getNearestNavNode(approachPos);
+        const nd = node && map.navMap?.get(node);
+        if (nd && !map.isWalkClear(approachPos, nd.x, nd.z, 0.42, 0.3)) {
+          let bestD = Infinity;
+          for (const n of map.navNodes || []) {
+            const d2 = (n.x - ax) ** 2 + (n.z - az) ** 2;
+            if (d2 >= bestD) continue;
+            if (!map.isWalkClear(approachPos, n.x, n.z, 0.42, 0.3)) continue;
+            bestD = d2;
+            node = n.id;
+          }
+        }
+        path = map.findPath(this.pos, node) || [];
+        path.push(new THREE.Vector3(ax, ladder.baseY, az));
+      }
+      this._botLadderPath = path;
+      this._botLadderRepath = 2.5;
+    }
+    const path = this._botLadderPath;
+    while (path.length > 1) {
+      const wp = path[0];
+      if (Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z) < 0.85) path.shift();
+      else break;
+    }
+    let tx = ax, tz = az;
+    if (path.length) {
+      const wp = path[0];
+      if (path.length === 1 && Math.hypot(wp.x - ladder.x, wp.z - ladder.z) < 1.5) {
+        tx = ladder.x; tz = ladder.z;
+      } else {
+        tx = wp.x; tz = wp.z;
+      }
+    }
+    if (dCenter < 2.4) { tx = ladder.x; tz = ladder.z; }
+    const dx = tx - this.pos.x;
+    const dz = tz - this.pos.z;
+    const d = Math.hypot(dx, dz) || 1;
+    this.yaw = this._lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+    return { mx: dx / d, mz: dz / d };
+  };
+
+BotAgent.prototype._startBotLadder = function (ladder, dir) {
+    this.climbLadder = ladder;
+    this.climbDir = dir;
+    this.onGround = false;
+    this.velY = 0;
+    this.slideTimer = 0;
+    this.slideVX = 0;
+    this.slideVZ = 0;
+    this._botLadderPath = null;
+    this._ladderGoalLadder = null;
+    this._exploreLadder = null;
+    this._roofTime = 0;
+    if (dir < 0) this.pos.y = ladder.topY - 0.06;
+    this.walkPhase = 0;
+  };
+
+BotAgent.prototype._updateBotLadder = function (dt) {
+    const l = this.climbLadder;
+    if (!l) return;
+    const dir = this.climbDir || 1;
+    this.velY = 0;
+    this.onGround = false;
+    this.pos.x += (l.x - this.pos.x) * Math.min(1, dt * 14);
+    this.pos.z += (l.z - this.pos.z) * Math.min(1, dt * 14);
+    this.pos.y += dir * GAME_CONFIG.ladderSpeed * 0.88 * dt;
+    this.walkPhase += dt * 8;
+    this.yaw = this._lerpAngle(this.yaw, Math.atan2(l.inX, l.inZ), Math.min(1, dt * 10));
+    if (dir > 0 && this.pos.y >= l.topY - 0.05) {
+      // Haut de l'échelle : passage sur le toit
+      this.pos.set(l.exitX, l.exitY, l.exitZ);
+      this.onGround = true;
+      this.climbLadder = null;
+      this.climbDir = 0;
+      this.ladderCooldown = 2.0;
+      this._roofTime = 0;
+      this._roofStay = 1.5 + Math.random() * 2.4;
+      this._ladderExploreTimer = Math.max(this._ladderExploreTimer || 0, 8);
+      this.path = [];
+      this.targetNodeId = null;
+      this._botLadderPath = null;
+      this._ladderGoalLadder = null;
+      this.velY = 0;
+    } else if (dir < 0 && this.pos.y <= l.baseY + 0.01) {
+      // Bas de l'échelle : pose au sol
+      this.pos.x = l.x;
+      this.pos.z = l.z;
+      this.pos.y = l.baseY;
+      this.onGround = true;
+      this.climbLadder = null;
+      this.climbDir = 0;
+      this.ladderCooldown = 2.0;
+      this._roofTime = 0;
+      this.path = [];
+      this.targetNodeId = null;
+      this._botLadderPath = null;
+      this._ladderGoalLadder = null;
+      this.velY = 0;
+    }
+    // Animation et position visuelle
+    if (this.leftLeg && this.rightLeg) {
+      const swing = Math.sin(this.walkPhase) * 0.45;
+      this.leftLeg.rotation.x = swing;
+      this.rightLeg.rotation.x = -swing;
+    } else if (this.mixer) {
+      if (!this.onGround) this._playAnim('Walk');
+      else this._playAnim('Idle');
+    }
+    this._sprintLean = 0;
+    this.group.position.copy(this.pos);
+    this.group.rotation.set(0, this.yaw, 0);
+    if (this.blobShadow) this.blobShadow.visible = false;
+    if (this.allyMarker) this.allyMarker.visible = this.alive;
+    this.lastPos.copy(this.pos);
+    this.lastLastPos.copy(this.pos);
   };
 
 // Largage Duo : physique propre du coéquipier (chute libre allongée en

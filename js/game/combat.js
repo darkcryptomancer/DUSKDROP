@@ -245,6 +245,11 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSprea
           if (this.matchStats) { this.matchStats.hits++; this.matchStats.damage += dmg; }
           const killed = bot.takeDamage(dmg, isHead);
           if (!killed && bot.downed && !bot.downedBy) bot.downedBy = { attacker: p, weapon: w };
+          if (!killed) {
+            // Le bot touché connaît la position de son attaquant (même sur un toit)
+            bot.lastKnownEnemyPos = p.pos.clone();
+            bot.chaseTimer = Math.max(bot.chaseTimer || 0, 4);
+          }
           this.audio.playBotBulletHit?.({ pos: hit.point, ...this._getListenerInfo() });
           this._spawnParticles(hit.point, 0xc93030, 7, 3.2);
           this._spawnFloatingText(hit.point, `${dmg}`, isHead ? '#ff5a4a' : '#ffffff', { yOffset: 0.5, life: 0.65, scale: isHead ? 1.1 : 0.85 });
@@ -1211,6 +1216,10 @@ StrikeArenaGame.prototype._damagePlayer = function (amount, attacker, weapon, is
       p.reloadTimer = 0;
       p.slideTimer = 0;
       p.tacSprintActive = false;
+      p.climbLadder = null;
+      p.mantleLadder = null;
+      p.ladderCooldown = 0;
+      p.ladderClimbDir = 0;
       p.suicideHold = 0;
       this.aimHeld = false;
       this.mouseDown = false;

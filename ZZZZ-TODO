@@ -139,7 +139,7 @@
 #     d'allié chevron bleu à taille constante à l'écran (visible à travers les
 #     murs, y compris à terre et pendant le largage), téléportation de secours
 #     au-delà de 55 m, réinitialisation au respawn — validé, commité et poussé.
-#   Prochain : item 29 — Gestion de montée à l'échelle à améliorer.
+#   Prochain : item 30 — on passe encore à travers certains obstacles (murs, toits, objets).
 #   Demande utilisateur (après commit item 26) — Coéquipier Duo : largage de
 #     loadout personnel, partage et plaques d'armure :
 #     - le coéquipier démarre en Duo avec 0 $ comme tous les bots (voir plus
@@ -318,6 +318,95 @@
 #       bots en course tactique, endurance consommée/rechargée, épuisement et
 #       lean actifs, aucune erreur JS ; `node --check` OK ; validé par
 #       l'utilisateur, commité et poussé.
+#   Item 29 — Gestion de montée à l'échelle (validé et commité) :
+#     - données d'échelle enrichies (`roofY`, `baseY`, `minY`/`maxY` basés sur
+#       `baseY`, emprise du toit `roofMinX/roofMaxX/roofMinZ/roofMaxZ` calculée
+#       depuis le collider de toit) ; `getLadderNear` ignore les échelles de
+#       l'autre côté du mur (plus d'accroche à travers un mur depuis
+#       l'intérieur) ;
+#     - montée/descente joueur fiabilisées : déplacement horizontal suspendu
+#       pendant l'escalade, joueur recentré sur l'échelle, montée en poussant
+#       vers le mur, descente en marche arrière ; en haut, mantle fluide vers
+#       le toit ; en bas, pose au sol + `ladderCooldown` court ;
+#     - descente depuis le toit réparée : détection de la zone de toit par
+#       rapport à `exitY` (et non `topY`), marche vers la façade/parapet →
+#       court mantle jusqu'au haut de l'échelle (`_startMantle(..., ladder)`
+#       + `mantleLadder`), puis descente automatique ; plus de cycle
+#       involontaire montée/descente depuis la sortie du toit ;
+#     - sortie volontaire : Espace / A (manette) détache le joueur avec un
+#       petit saut vers l'extérieur (`_detachFromLadder(true)`, cooldown
+#       0,35 s) ; nettoyage de `climbLadder`/`mantleLadder` à l'agonie et au
+#       respawn ;
+#     - échelles automatiques sur les bâtiments assez hauts non visitables :
+#       `_addProp` collecte dans `_autoLadderTargets` les GLB tagués
+#       `building`/`shop`/`house`/`factory`/`tower` (hauteur >= 8 m, empreinte
+#       >= 3,2 m) avec référence au modèle (`_propWrapper`) puis
+#       `TacticalMap._addAutoLadders` (avant `_bakeStatic`) évalue les 4 côtés
+#       et jusqu'à 3 positions le long du mur : dégagement du pied
+#       1,65 m × 1,1 m et du point de sortie sur le toit, pas de collision avec
+#       colliders/boutiques/échelles existantes, sortie dans l'emprise du
+#       toit, et surtout **mesure par raycast de l'écart entre la façade réelle
+#       du modèle et la face du collider AABB** (6 hauteurs échantillonnées
+#       jusqu'à 86 % de la hauteur) pour choisir la façade/position où l'échelle
+#       colle le mieux au mur visible (corrige les échelles flottant dans le
+#       vide sur les bâtiments à ailes/balcons/gradins, ex. tours) ; hauteur
+#       réelle du toit mesurée par raycast vertical au point de sortie
+#       (`roofY`), collider `c.maxY` abaissé à cette hauteur de toit pour que
+#       le joueur/bot pose les pieds sur le vrai toit et non sur le sommet de
+#       l'AABB (acrotère/superstructure) ; échelles auto sans acrotère
+#       (`parapet: false`) : rails arrêtés au niveau du toit + retour
+#       horizontal à angle droit de 0,58 m vers l'intérieur du toit (crochet),
+#       barreaux arrêtés juste sous le haut ; options `_addLadder`
+#       `{ standoff: 0.48, visGap: 0.06 }` (centre joueur/bot à 0,48 m du
+#       collider, rail visuel à 0,06 m de la face) ; rails/barreaux visuels
+#       tiennent compte de `baseY` ; les 2
+#       `toon_structure_1` ouverts (sans mur continu détecté) sont ignorés ;
+#       résultat : +32 échelles sur Sable (4 boutiques, 15 maisons, 8 usines,
+#       5 tours) et +6 sur Métropole (tours skyline), soit 44 échelles sur
+#       Sable et 15 sur Métropole ;
+#     - sons d'échelle fournis `up_to_metal_ladder.wav` converti en
+#       `assets/sfx/up_to_metal_ladder.ogg` (traîne silencieuse finale
+#       détourée, 0,547 s, crête ~0,89), clé `up_to_metal_ladder` dans
+#       `SFX_URLS` ; `AudioEngine.playLadderClimb(spatial, descending)` joue
+#       le son à la montée (premier appui puis tous les 1,7 m) ET à la
+#       descente (paramètre `descending = true`, pitch légèrement plus grave
+#       0,86) : la descente depuis un toit joue donc désormais le son
+#       métallique comme la montée (premier appui puis tous les 1,7 m) ;
+#     - bots capables de monter/descendre aux échelles : `BotAgent` porte
+#       `climbLadder`/`climbDir`/`ladderCooldown`/`_roofTime`/`_roofStay`/
+#       `_ladderExploreTimer`/`_exploreLadder`/`_botLadderPath` (reset
+#       respawn/largage/agonie/réanimation/mort) ; `_updateBotLadder` verrouille
+#       le bot sur l'échelle (vitesse `ladderSpeed × 0,88`, animation Walk,
+#       blob caché, passage automatique au toit en haut / au sol en bas) ;
+#       `_updateBotLadderIntent` gère :
+#         · cible au-dessus (joueur/ennemi/dernière position connue sur un
+#           toit, y compris coéquipier Duo qui suit le joueur sur un toit) →
+#           choix de l'échelle du bon toit via `_pickBotLadderForRoof`, trajet
+#           nav jusqu'au pied de l'échelle puis montée ;
+#         · sur un toit (`_findBotRoofLadder` via l'emprise du toit) : combat/
+#           suivi sur le toit si la cible y est, sinon descente par l'échelle
+#           après `_roofStay` ou si la cible est en dessous ;
+#         · exploration occasionnelle : un bot au sol sans ennemi proche d'une
+#           échelle peut y monter, patienter sur le toit puis redescendre ;
+#       le bot touché par le joueur mémorise sa position (`lastKnownEnemyPos`)
+#       pour venir le chercher même sur un toit ; `botLadderMove` surcharge le
+#       déplacement avant l'anti-blocage, la glissade est désactivée pendant
+#       l'approche ;
+#     - vérifié en Chrome headless : les 44 échelles de Sable passent la montée
+#       joueur (44/44) et la descente toit → sol (44/44), 623 sons de montée,
+#       son de descente joueur déclenché 15 fois sur une tour de 24 m (dont
+#       pitch descendant), bot testé sur tour 24 m : exploration montée OK,
+#       descente toit → sol OK, cible au-dessus (joueur sur le toit) montée
+#       OK ; rendu caméra de la tour `bld_tower_a` vérifié : échelle collée à
+#       la façade, sommet arrêté au niveau du toit (roofY ~23,5 au lieu du
+#       sommet AABB 24) avec retours à angle droit sur le toit ; 4 cartes
+#       chargées sans erreur (Sable 44 échelles, Neige 6,
+#       Métropole 15, Atoll 6) ; `node --check` OK ; validé par l'utilisateur,
+#       commité et poussé.
+#   Distribution itch.io (décision utilisateur, à faire) :
+#     - version navigateur HTML5 sur itch.io = démo avec par exemple une
+#       seule map et de nombreuses options désactivées (achat boutique, etc.) ;
+#     - version complète downloadable = toutes les cartes et fonctionnalités.
 #   Demande utilisateur — Skin d'arme Rétro Gaming : animation Pac-Man au kill,
 #   mort pixel du bot et sons arcade (validé et commité) :
 #     - à chaque élimination avec le skin `retro_gaming`, animation Pac-Man
@@ -516,7 +605,7 @@
 [x] - En mode duo il faut que le bot coéquipié me suive tout le temps et soit visible
 [x] - mise en place de glissade même pour les bots
 [x] - Course tactique des bots
-[ ] - Gestion de montée à l'echelle à améliorer
+[x] - Gestion de montée à l'echelle à améliorer
 [ ] - on passe encore à travers certains obstacles (murs, toits, objets)
 [ ] - En cas de top un, mettre une animation du joueur content en solo et duo avec musique 
 [ ] - Rendre temporaire la course tactic comme warzone

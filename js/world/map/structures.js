@@ -293,23 +293,36 @@ TacticalMap.prototype._roomShell = function (cx, cz, w, d, h, matKey, openings =
     const width = opts.width ?? 0.78;
     const rail = 0.06;
     const wallHalf = 0.175; // demi-épaisseur standard des murs de _roomShell
-    const standoff = 0.55; // distance mur / joueur pendant la montée
-    const visOff = wallHalf + 0.42; // plan visuel de l'échelle contre la façade (coque Quaternius)
-    const topY = roofY + 0.5; // bascule au-dessus de l'acrotère
-    const railTop = roofY + 0.62;
+    const standoff = opts.standoff ?? 0.55; // distance mur / joueur pendant la montée
+    const visOff = wallHalf + (opts.visGap ?? 0.42); // plan visuel de l'échelle contre la façade
+    const baseY = opts.baseY ?? 0;
+    // Acrotère de 0,42 m sur les bâtiments visitables (_roomShell) : l'échelle
+    // doit monter jusqu'au-dessus pour basculer sur le toit. Les bâtiments GLB
+    // non visitables n'ont pas cet acrotère : les rails s'arrêtent au niveau
+    // du toit et se terminent par un retour à angle droit vers le toit.
+    const roofClear = opts.parapet === false ? 0 : 0.42;
+    const railTop = roofY + roofClear + 0.05;
+    const topY = railTop;
 
     const vx = x + nx * visOff;
     const vz = z + nz * visOff;
     const alongX = Math.abs(nx) < 0.5; // mur orienté en Z → barreaux le long de X
 
-    // Rails verticaux + barreaux : purement visuels (aucune collision, les balles passent)
+    // Rails verticaux + barreaux + retours à angle droit : purement visuels
+    // (aucune collision, les balles passent)
     const vis = { collide: false, shootable: false, radar: false };
+    const topArmLen = opts.topArmLen ?? (opts.parapet === false ? 0.58 : 0.85);
     for (const side of [-1, 1]) {
       const ox = alongX ? (side * width) / 2 : 0;
       const oz = alongX ? 0 : (side * width) / 2;
-      this._addBox(vx + ox, 0, vz + oz, rail, railTop, rail, 'metalDark', vis);
+      this._addBox(vx + ox, baseY, vz + oz, rail, railTop - baseY, rail, 'metalDark', vis);
+      // Retour horizontal de 90° vers l'intérieur du toit (crochet d'échelle)
+      const ax = vx + ox - nx * (topArmLen / 2);
+      const az = vz + oz - nz * (topArmLen / 2);
+      this._addBox(ax, railTop - rail, az,
+        alongX ? rail : topArmLen, rail, alongX ? topArmLen : rail, 'metalDark', vis);
     }
-    for (let y = 0.26; y < railTop - 0.18; y += 0.34) {
+    for (let y = baseY + 0.26; y < railTop - 0.1; y += 0.34) {
       this._addBox(vx, y, vz, alongX ? width : rail, 0.05, alongX ? rail : width, 'metal', vis);
     }
 
@@ -330,22 +343,201 @@ TacticalMap.prototype._roomShell = function (cx, cz, w, d, h, matKey, openings =
       maxX = nx > 0 ? x + wallHalf + far : x - wallHalf - near;
     }
 
+    const exitX = x - nx * 1.0;
+    const exitZ = z - nz * 1.0;
+    // Emprise du toit desservi (pour que les bots sachent s'ils sont sur ce toit)
+    let rb = null;
+    let rbArea = Infinity;
+    for (const c of this.colliders) {
+      if (exitX < c.minX || exitX > c.maxX || exitZ < c.minZ || exitZ > c.maxZ) continue;
+      if (Math.abs(c.maxY - roofY) > 0.35) continue;
+      const area = (c.maxX - c.minX) * (c.maxZ - c.minZ);
+      if (area < 4 || area >= rbArea) continue;
+      rb = c;
+      rbArea = area;
+    }
     this.ladders.push({
       x: x + nx * (wallHalf + standoff),
       z: z + nz * (wallHalf + standoff),
       minX, maxX, minZ, maxZ,
-      minY: -0.8,
+      minY: (opts.baseY ?? 0) - 0.8,
       maxY: topY + 0.6,
-      baseY: opts.baseY ?? 0,
+      baseY,
+      roofY,
       topY,
       inX: -nx, // direction vers le mur (pour grimper)
       inZ: -nz,
       // Point d'atterrissage : sur le toit, à l'intérieur de l'acrotère
-      exitX: x - nx * 1.0,
-      exitZ: z - nz * 1.0,
+      exitX,
+      exitZ,
       exitY: roofY + 0.05,
+      roofMinX: rb ? rb.minX : exitX - 3,
+      roofMaxX: rb ? rb.maxX : exitX + 3,
+      roofMinZ: rb ? rb.minZ : exitZ - 3,
+      roofMaxZ: rb ? rb.maxZ : exitZ + 3,
     });
   };
+
+// Échelles automatiques sur les grands bâtiments non visitables (modèles GLB
+// tagués building/shop/house/factory/tower, hauteur >= 8 m) : choisit une
+// façade dégagée parmi les quatre côtés et plusieurs positions le long du mur.
+TacticalMap.prototype._addAutoLadders = function () {
+  const targets = this._autoLadderTargets;
+  if (!targets || !targets.length || this.arena) return 0;
+  const WH = 0.175;
+  const colliders = this.colliders;
+  const hits = (minX, maxX, minY, maxY, minZ, maxZ, ignore) => {
+    for (const c of colliders) {
+      if (c === ignore) continue;
+      if (c.maxX <= minX || c.minX >= maxX || c.maxZ <= minZ || c.minZ >= maxZ
+        || c.maxY <= minY || c.minY >= maxY) continue;
+      return true;
+    }
+    return false;
+  };
+  const sides = [
+    { nx: 1, nz: 0 },
+    { nx: -1, nz: 0 },
+    { nx: 0, nz: 1 },
+    { nx: 0, nz: -1 },
+  ];
+  // Les tout derniers pourcents correspondent souvent aux toits/pignons en
+  // retrait : on sonde le mur praticable jusqu'à ~86 % de la hauteur.
+  const probeFracs = [0.15, 0.3, 0.45, 0.6, 0.75, 0.86];
+  const ray = new THREE.Raycaster();
+  const probeDir = new THREE.Vector3();
+  const probeOrigin = new THREE.Vector3();
+  let added = 0;
+  for (const c of targets) {
+    const h = c.maxY - c.minY;
+    const spanX = c.maxX - c.minX;
+    const spanZ = c.maxZ - c.minZ;
+    if (h < 8.0 || spanX < 3.2 || spanZ < 3.2) continue;
+    const cx = (c.minX + c.maxX) / 2;
+    const cz = (c.minZ + c.maxZ) / 2;
+    const meshes = [];
+    const wrapper = c._propWrapper;
+    if (wrapper) {
+      wrapper.updateMatrixWorld(true);
+      wrapper.traverse((o) => { if (o.isMesh && o.geometry) meshes.push(o); });
+    }
+    let best = null;
+    for (const side of sides) {
+      const alongIsX = side.nz !== 0;
+      const along = alongIsX ? spanX : spanZ;
+      if (along < 2.8) continue;
+      if (alongIsX && spanZ < 2.5) continue;
+      if (!alongIsX && spanX < 2.5) continue;
+      const faceX = side.nx > 0 ? c.maxX : side.nx < 0 ? c.minX : cx;
+      const faceZ = side.nz > 0 ? c.maxZ : side.nz < 0 ? c.minZ : cz;
+      const spread = Math.min(Math.max(0, along / 2 - 1.25), along * 0.28);
+      const offsets = spread > 0.55 ? [0, -spread, spread] : [0];
+      for (const off of offsets) {
+        const alongPos = (alongIsX ? cx : cz) + off;
+        const wallX = alongIsX ? alongPos : faceX - side.nx * WH;
+        const wallZ = alongIsX ? faceZ - side.nz * WH : alongPos;
+        const exitX = wallX - side.nx * 1.0;
+        const exitZ = wallZ - side.nz * 1.0;
+        // Le point de sortie doit tomber sur le toit du bâtiment.
+        if (exitX < c.minX + 0.35 || exitX > c.maxX - 0.35
+          || exitZ < c.minZ + 0.35 || exitZ > c.maxZ - 0.35) continue;
+        const lx = wallX + side.nx * (WH + 0.48);
+        const lz = wallZ + side.nz * (WH + 0.48);
+        const b = this.bounds;
+        if (b && (lx < b.minX + 0.5 || lx > b.maxX - 0.5 || lz < b.minZ + 0.5 || lz > b.maxZ - 0.5)) continue;
+        if (this.ladders.some((l) => Math.hypot(l.x - lx, l.z - lz) < 2.2
+          && l.minY < c.maxY && l.maxY > c.minY)) continue;
+        if ((this.buyStations || []).some((s) => Math.hypot(s.x - lx, s.z - lz) < 2.6)) continue;
+        // Dégagement de l'approche au pied de l'échelle (1,65 m devant, 1,1 m de large)
+        let ax0, ax1, az0, az1;
+        if (side.nx === 1) {
+          ax0 = c.maxX + 0.06; ax1 = c.maxX + 1.65; az0 = wallZ - 1.1; az1 = wallZ + 1.1;
+        } else if (side.nx === -1) {
+          ax0 = c.minX - 1.65; ax1 = c.minX - 0.06; az0 = wallZ - 1.1; az1 = wallZ + 1.1;
+        } else if (side.nz === 1) {
+          az0 = c.maxZ + 0.06; az1 = c.maxZ + 1.65; ax0 = wallX - 1.1; ax1 = wallX + 1.1;
+        } else {
+          az0 = c.minZ - 1.65; az1 = c.minZ - 0.06; ax0 = wallX - 1.1; ax1 = wallX + 1.1;
+        }
+        if (hits(ax0, ax1, c.minY + 0.08, c.maxY + 0.65, az0, az1, c)) continue;
+        if (hits(exitX - 0.45, exitX + 0.45, c.maxY + 0.08, c.maxY + 2.0,
+          exitZ - 0.45, exitZ + 0.45, c)) continue;
+        // Mesure l'écart entre la façade réelle du modèle et la face de son
+        // collider AABB : on choisit le côté/la position où l'échelle colle le
+        // mieux au mur visible (évite les échelles flottant dans le vide sur
+        // les bâtiments à ailes, balcons ou gradins).
+        let score = 0.9;
+        if (meshes.length) {
+          const faceCoord = side.nx > 0 ? c.maxX : side.nx < 0 ? c.minX
+            : side.nz > 0 ? c.maxZ : c.minZ;
+          const outSign = side.nx !== 0 ? side.nx : side.nz;
+          let hitCount = 0;
+          let maxR = 0;
+          let minR = 99;
+          for (const frac of probeFracs) {
+            const y = c.minY + h * frac;
+            if (side.nx !== 0) {
+              probeOrigin.set(faceCoord + side.nx * 50, y, alongPos);
+              probeDir.set(-side.nx, 0, 0);
+            } else {
+              probeOrigin.set(alongPos, y, faceCoord + side.nz * 50);
+              probeDir.set(0, 0, -side.nz);
+            }
+            ray.set(probeOrigin, probeDir);
+            ray.far = 60;
+            const rh = ray.intersectObjects(meshes, true);
+            if (!rh.length) continue;
+            const p = rh[0].point;
+            const coord = side.nx !== 0 ? p.x : p.z;
+            const recess = Math.max(0, (faceCoord - coord) * outSign);
+            hitCount++;
+            if (recess > maxR) maxR = recess;
+            if (recess < minR) minR = recess;
+          }
+          const missing = probeFracs.length - hitCount;
+          if (hitCount >= 4) {
+            score = maxR + Math.max(0, maxR - minR) * 0.35 + missing * 1.4;
+          } else {
+            score = 99;
+          }
+        }
+        if (!best || score < best.score) {
+          best = {
+            score, side, wallX, wallZ, lx, lz, alongPos,
+          };
+        }
+      }
+    }
+    if (best && best.score <= 1.7) {
+      const exitX = best.wallX - best.side.nx * 1.0;
+      const exitZ = best.wallZ - best.side.nz * 1.0;
+      // Hauteur réelle du toit au point de sortie (le haut de l'AABB inclut
+      // souvent un acrotère/corniche ou une superstructure : l'échelle doit
+      // s'arrêter au niveau du toit et pas dépasser dans le vide).
+      let roofY = c.maxY;
+      if (meshes.length) {
+        probeOrigin.set(exitX, c.maxY + 3, exitZ);
+        probeDir.set(0, -1, 0);
+        ray.set(probeOrigin, probeDir);
+        ray.far = h + 8;
+        const roofHits = ray.intersectObjects(meshes, true);
+        if (roofHits.length) {
+          const hy = roofHits[0].point.y;
+          if (hy > c.minY + h * 0.45 && hy <= c.maxY + 0.05) roofY = hy;
+        }
+      }
+      if (roofY < c.maxY - 0.02) c.maxY = roofY;
+      this._addLadder(best.wallX, best.wallZ, best.side.nx, best.side.nz, roofY, {
+        baseY: c.minY,
+        standoff: 0.48,
+        visGap: 0.06,
+        parapet: false,
+      });
+      added++;
+    }
+  }
+  return added;
+};
 
 TacticalMap.prototype._addSign = function (text, x, y, z, rotY, bg, fg, border, scale = 1) {
     const tex = createDecalTexture(tr(text), bg, fg, border);

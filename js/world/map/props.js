@@ -95,7 +95,12 @@ TacticalMap.prototype._addBench = function (x, z, rotY = 0, baseY = 0) {
     });
   };
 
-  // Accessoire GLB générique avec collider ajusté à son empreinte au sol
+  // Bâtiments non visitables assez hauts : échelle automatique ajoutée après
+// la construction complète de la carte (voir TacticalMap._addAutoLadders).
+const AUTO_LADDER_TAGS = new Set(['building', 'shop', 'house', 'factory', 'tower']);
+const AUTO_LADDER_MIN_HEIGHT = 8.0;
+
+// Accessoire GLB générique avec collider ajusté à son empreinte au sol
 TacticalMap.prototype._addProp = function (key, x, z, opts = {}) {
     if (!this.models || !this.models[key]) return null;
     const baseY = opts.baseY || 0;
@@ -114,11 +119,18 @@ TacticalMap.prototype._addProp = function (key, x, z, opts = {}) {
       const hx = Math.max(0.15, (box.max.x - box.min.x) * 0.5);
       const hz = Math.max(0.15, (box.max.z - box.min.z) * 0.5);
       const top = baseY + Math.max(0.15, box.max.y - box.min.y);
-      this.colliders.push({
+      const col = {
         minX: x - hx, maxX: x + hx, minY: baseY, maxY: top,
         minZ: z - hz, maxZ: z + hz,
         tag: opts.tag || key, isCrate: !!opts.isCrate,
-      });
+        _propWrapper: w, _propKey: key,
+      };
+      this.colliders.push(col);
+      if (opts.autoLadder !== false && AUTO_LADDER_TAGS.has(col.tag)
+        && top - baseY >= AUTO_LADDER_MIN_HEIGHT
+        && col.maxX - col.minX >= 3.2 && col.maxZ - col.minZ >= 3.2) {
+        (this._autoLadderTargets ||= []).push(col);
+      }
     }
     return w;
   };
