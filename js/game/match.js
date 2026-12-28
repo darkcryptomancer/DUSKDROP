@@ -467,6 +467,14 @@ StrikeArenaGame.prototype._clearTempFX = function () {
         pacCanvas.style.opacity = '';
       }
     }
+    if (this._hideMangaKillGif) this._hideMangaKillGif();
+    else {
+      const mangaGif = $('manga-kill-gif');
+      if (mangaGif) {
+        mangaGif.classList.add('hidden');
+        mangaGif.removeAttribute('src');
+      }
+    }
     for (const h of this.bulletHoles) {
       this.scene.remove(h);
       h.geometry?.dispose();

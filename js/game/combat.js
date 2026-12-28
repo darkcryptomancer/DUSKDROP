@@ -792,6 +792,52 @@ StrikeArenaGame.prototype._updateRetroPacmanHud = function (dt) {
     drawRetroPacmanScene(ctx, canvas.width, canvas.height, hud.t, hud.dur, true);
   };
 
+// GIF de mort du skin Manga : affiché une seule fois au-dessus de l'arme.
+// Le GIF dure 3 s (30 frames × 100 ms) ; on le masque juste avant 3 s et on
+// recharge la source à chaque kill pour repartir de la première frame.
+StrikeArenaGame.prototype._triggerMangaKillGif = function (durationMs = 2980) {
+    const img = $('manga-kill-gif');
+    if (!img) return;
+    const ms = Math.max(500, Number(durationMs) || 2980);
+    if (this._mangaKillGif) this._hideMangaKillGif();
+    this._mangaGifSeq = (this._mangaGifSeq || 0) + 1;
+    const seq = this._mangaGifSeq;
+    img.classList.add('hidden');
+    img.src = `assets/video/bot_death_manga_skin.gif?k=${seq}`;
+    img.classList.remove('hidden');
+    img.style.animation = 'none';
+    void img.offsetWidth;
+    img.style.animation = '';
+    this._mangaKillGif = { img, t: 0, dur: ms / 1000 };
+    // Masquage en temps réel pour garantir une seule lecture du GIF (qui
+    // boucle sinon) même si la boucle de jeu tourne au ralenti.
+    this._mangaGifTimeout = setTimeout(() => {
+      if (this._mangaGifSeq !== seq) return;
+      this._hideMangaKillGif();
+    }, ms);
+  };
+
+StrikeArenaGame.prototype._hideMangaKillGif = function () {
+    if (this._mangaGifTimeout) {
+      clearTimeout(this._mangaGifTimeout);
+      this._mangaGifTimeout = null;
+    }
+    const gif = this._mangaKillGif;
+    const img = gif?.img || $('manga-kill-gif');
+    if (img) {
+      img.classList.add('hidden');
+      img.removeAttribute('src');
+    }
+    this._mangaKillGif = null;
+  };
+
+StrikeArenaGame.prototype._updateMangaKillGif = function (dt) {
+    const gif = this._mangaKillGif;
+    if (!gif) return;
+    gif.t += dt;
+    if (gif.t >= gif.dur) this._hideMangaKillGif();
+  };
+
 StrikeArenaGame.prototype._addKillFeed = function (killer, victim, weaponName, isHead) {
     const kf = $('killfeed');
     const div = document.createElement('div');
@@ -867,6 +913,9 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
             this._triggerRetroPacmanHud?.(2.4);
             if (!victim.isPlayer) retroKill = this._playRetroPixelBotDeath(victim) || retroKill;
           }
+          if (activeSkin?.style === 'manga' && !victim.isPlayer) {
+            this._triggerMangaKillGif?.(2980);
+          }
           if (activeSkin?.style === 'cyberpunk' && !victim.isPlayer) {
             cyberpunkKill = this._playCyberpunkBotDeath(victim) || cyberpunkKill;
           }
@@ -894,6 +943,9 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
         if (skin?.style === 'retro_gaming') {
           this._triggerRetroPacmanHud?.(2.4);
           retroKill = this._playRetroPixelBotDeath(victim) || retroKill;
+        }
+        if (skin?.style === 'manga') {
+          this._triggerMangaKillGif?.(2980);
         }
         if (skin?.style === 'cyberpunk') {
           cyberpunkKill = this._playCyberpunkBotDeath(victim) || cyberpunkKill;
@@ -1688,6 +1740,7 @@ StrikeArenaGame.prototype._updateNeonDeathFx = function (dt) {
 
 StrikeArenaGame.prototype._updateFX = function (dt) {
     this._updateRetroPacmanHud(dt);
+    this._updateMangaKillGif(dt);
     this._updateNeonDeathFx(dt);
     this._updateShellCasings(dt);
     for (let i = this.tracers.length - 1; i >= 0; i--) {

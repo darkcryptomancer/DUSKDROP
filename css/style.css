@@ -670,6 +670,25 @@ body {
   100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
 
+/* GIF de mort du skin Manga : joué une fois au-dessus de l'arme */
+.manga-kill-gif {
+  position: fixed;
+  right: 34px;
+  bottom: 138px;
+  width: min(320px, 30vw);
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 79, 216, 0.32);
+  pointer-events: none;
+  z-index: 28;
+  animation: manga-kill-pop 0.16s ease-out;
+}
+
+@keyframes manga-kill-pop {
+  0% { transform: translateY(10px) scale(0.88); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
 /* Action prompt */
 .action-prompt {
   position: fixed;

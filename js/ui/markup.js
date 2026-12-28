@@ -96,6 +96,9 @@ const SHELL_MARKUP = `
     <!-- Animation arcade Pac-Man (skin Rétro Gaming) au moment d'un kill -->
     <canvas id="retro-pacman-kill" class="retro-pacman-kill hidden" width="512" height="256" aria-hidden="true"></canvas>
 
+    <!-- GIF de mort du skin Manga (joué une fois au-dessus de l'arme) -->
+    <img id="manga-kill-gif" class="manga-kill-gif hidden" alt="" aria-hidden="true">
+
     <!-- Action contextuelle (Planter / Désamorcer / Acheter) -->
     <div id="action-prompt" class="action-prompt hidden">
       <div id="action-text" class="action-text"></div>
