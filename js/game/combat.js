@@ -1348,6 +1348,10 @@ StrikeArenaGame.prototype._botContext = function () {
         const listener = this._getListenerInfo();
         this.audio.playReload(w.category, { pos: bot.pos, ...listener });
       },
+      playBotSlide: (bot) => {
+        const listener = this._getListenerInfo();
+        this.audio.playSlide({ pos: bot.pos, ...listener });
+      },
       playParachuteOpened: (bot) => {
         const listener = this._getListenerInfo();
         this.audio.playParachuteOpened({ pos: bot.pos, ...listener });

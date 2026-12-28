@@ -52,6 +52,7 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     p.slideTimer = 0;
     p.slideVX = 0;
     p.slideVZ = 0;
+    p.slideCooldown = 0;
     p.downed = false;
     p.downedTimer = 0;
     p.suicideHold = 0;
@@ -336,21 +337,26 @@ StrikeArenaGame.prototype._tryWorldInteract = function () {
 StrikeArenaGame.prototype._tryStartSlide = function () {
     const p = this.player;
     if (!p || !p.alive || p.dropState || p.downed || this.screen !== 'playing') return false;
-    if (p.slideTimer > 0 || !p.onGround || p.crouching) return false;
+    if (p.slideTimer > 0 || p.slideCooldown > 0 || !p.onGround || p.crouching) return false;
     if (!(p.sprinting || p.tacticalSprint || p.tacSprintActive)) return false;
+    const cfg = GAME_CONFIG;
     const w = WEAPONS[p.activeId];
-    const speed = GAME_CONFIG.sprintSpeed * (w ? w.moveSpeedMult : 1);
+    const baseSpeed = p.tacticalSprint ? cfg.tacticalSprintSpeed : cfg.sprintSpeed;
+    const speed = baseSpeed * (w ? w.moveSpeedMult : 1);
     const sin = Math.sin(p.yaw);
     const cos = Math.cos(p.yaw);
     // Direction du regard (le sprint se fait vers l'avant)
-    p.slideVX = -sin * speed * 1.28;
-    p.slideVZ = -cos * speed * 1.28;
-    p.slideTimer = 0.72;
+    p.slideVX = -sin * speed * cfg.slideSpeedMult;
+    p.slideVZ = -cos * speed * cfg.slideSpeedMult;
+    p.slideTimer = cfg.slideDuration;
+    p.slideCooldown = cfg.slideDuration + cfg.slideCooldown;
     p.sprinting = false;
     p.tacticalSprint = false;
     p.tacSprintActive = false;
     p.ads = false;
-    this.audio.playFootstep('stone', null, 0.9);
+    p.plantProgress = 0;
+    p.defuseProgress = 0;
+    this.audio.playSlide?.();
     return true;
 };
 
@@ -667,6 +673,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
 
     // Rechargement / cadences
     if (p.fireCooldown > 0) p.fireCooldown -= dt;
+    if (p.slideCooldown > 0) p.slideCooldown = Math.max(0, p.slideCooldown - dt);
     // Pose d'une plaque d'armure (style Warzone)
     if (p.plateTimer > 0) {
       p.plateTimer -= dt;
@@ -951,17 +958,22 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     if (p.slideTimer > 0) {
       // Glissade : élan conservé qui décroît, direction verrouillée
       p.slideTimer = Math.max(0, p.slideTimer - dt);
-      const k = Math.max(0, p.slideTimer / 0.72);
+      const k = Math.max(0, p.slideTimer / GAME_CONFIG.slideDuration);
       const dx = p.slideVX * (0.35 + 0.65 * k) * dt;
       const dz = p.slideVZ * (0.35 + 0.65 * k) * dt;
       // Déplacement horizontal par petits pas (évite de traverser les murs fins)
       const hSteps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.22));
+      const startX = p.pos.x;
+      const startZ = p.pos.z;
       for (let s = 0; s < hSteps; s++) {
         p.pos.x += dx / hSteps;
         p.pos.z += dz / hSteps;
         this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, p.crouching ? 1.26 : GAME_CONFIG.playerHeight, p.velY);
       }
-      this._playerSpeed = Math.hypot(dx, dz) / dt;
+      const moved = Math.hypot(p.pos.x - startX, p.pos.z - startZ);
+      // Contre un mur : la glissade s'arrête au lieu de glisser sur place
+      if (moved < Math.hypot(dx, dz) * 0.25) p.slideTimer = 0;
+      this._playerSpeed = moved / Math.max(dt, 1e-4);
       moveNorm = 1.2;
       if (p.slideTimer <= 0) {
         p.slideVX = 0;
@@ -1265,18 +1277,21 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
     // Position caméra & rotation
     const eyeH = p.crouching ? GAME_CONFIG.playerCrouchEyeHeight : GAME_CONFIG.playerEyeHeight;
     this.camera.position.set(p.pos.x, p.pos.y + eyeH, p.pos.z);
+    const slideK = p.slideTimer > 0 ? Math.max(0, p.slideTimer / GAME_CONFIG.slideDuration) : 0;
+    const slideRoll = slideK > 0 ? Math.sin(Math.min(1, slideK) * Math.PI) * GAME_CONFIG.slideCameraRoll : 0;
     const euler = new THREE.Euler(
       Math.max(-1.45, Math.min(1.45, p.pitch + p.recoilPitch)),
       p.yaw + p.recoilYaw,
-      0,
+      slideRoll,
       'YXZ'
     );
     this.camera.quaternion.setFromEuler(euler);
 
-    // Champ de vision : sprint (élargi), visée ADS (zoom), lunette AWP (22°)
+    // Champ de vision : sprint (élargi), glissade, visée ADS (zoom), lunette AWP (22°)
     let targetFov;
     if (p.scoped) targetFov = 22;
     else if (p.ads) targetFov = (w && w.adsFov) || 50;
+    else if (slideK > 0) targetFov = 72 + 5 + 5 * slideK;
     else targetFov = 72 + (p.tacticalSprint ? 6 : p.sprinting ? 3 : 0);
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       const k = (targetFov === 22 || this.camera.fov === 22) ? 1 : Math.min(1, dt * 12);

@@ -139,7 +139,7 @@
 #     d'allié chevron bleu à taille constante à l'écran (visible à travers les
 #     murs, y compris à terre et pendant le largage), téléportation de secours
 #     au-delà de 55 m, réinitialisation au respawn — validé, commité et poussé.
-#   Prochain : item 27 — mise en place de glissade même pour les bots.
+#   Prochain : item 28 — Course tactique des bots.
 #   Demande utilisateur (après commit item 26) — Coéquipier Duo : largage de
 #     loadout personnel, partage et plaques d'armure :
 #     - le coéquipier démarre en Duo avec 0 $ comme tous les bots (voir plus
@@ -265,6 +265,33 @@
 #       masquer l'écran et rendre la main ; la boucle `_loop` est gelée pendant
 #       `screen === 'match-loading'` ; vérifié en Chrome headless (30 bots,
 #       HUD affiché, aucune erreur) — validé, commité et poussé.
+#   Item 27 + note utilisateur « Revoir la glissade » (validé et commité) —
+#   glissade crédible pour tous les bots et joueur :
+#     - constantes communes `GAME_CONFIG.slideDuration` (0,9 s, glissade
+#       allongée à la demande utilisateur), `slideSpeedMult` (1,28),
+#       `slideMinSpeed` (3,0 m/s bots), `slideCooldown` (1,6 s après la fin),
+#       `slideBotCooldown` (6,5 s anti-spam en plus de la durée),
+#       `slideCameraRoll` (0,05) ;
+#     - joueur : cooldown anti-spam (`slideCooldown`), impulsion selon la
+#       course tactique ou le sprint + multiplicateur de l'arme, arrêt si
+#       bloqué contre un mur, FOV élargi pendant la glissade et léger roulis
+#       caméra ; reset au respawn ;
+#     - bots : glissade uniquement quand elle est utile — sous le feu
+#       (`suppressed > 0`) ou en retraite blessé vers un abri en course
+#       tactique (hors suivi Duo), jamais en simple navigation ni en suivi
+#       tranquille ; cooldown long `slideBotCooldown` (6,5 s + aléa 0–3 s en
+#       plus de la durée) pour ne pas spammer la glissade, même
+#       durée/impulsion/décélération que le joueur, déplacement par petits
+#       pas de 0,22 m avec `map.resolvePosition` et hauteur accroupie 1,26 m
+#       (arrêt contre les murs), pose visuelle penchée en arrière/abaissée avec
+#       léger roulis, réinitialisation des vitesses au respawn/largage ;
+#     - son de glissade fourni `Fast_tactical_slide.wav` converti en
+#       `assets/sfx/Fast_tactical_slide.ogg` (silence détouré, 0,36 s,
+#       normalisé crête ~0,78), clé `fast_tactical_slide` dans `SFX_URLS` et
+#       `AudioEngine.playSlide(spatial)` joué au déclenchement de la glissade
+#       du joueur et des bots (spatialisé/atténué pour les bots via
+#       `ctx.playBotSlide`) ;
+#     - vérifié `node --check` et validé par l'utilisateur, commité et poussé.
 #   Demande utilisateur (À FAIRE APRÈS SON TEST) — Direction 100 % Warzone,
 #   sans mélange Counter-Strike :
 #     - supprimer tous les modes/contenus 4v4 (dm, ctf, tac, arènes 4v4
@@ -407,7 +434,7 @@
 [x] - Skin d'armes à acheter dans la boutique (voir dans les notes en plus de l'utilisateur pour les skins d'arme)
 [x] - Achat de boost (2X xp, seconde vie)
 [x] - En mode duo il faut que le bot coéquipié me suive tout le temps et soit visible
-[ ] - mise en place de glissade même pour les bots
+[x] - mise en place de glissade même pour les bots
 [ ] - Course tactique des bots
 [ ] - Gestion de montée à l'echelle à améliorer
 [ ] - on passe encore à travers certains obstacles (murs, toits, objets)
@@ -453,7 +480,7 @@
 [ ] - L'avion doit partir d'angles différents à chaque run
 [ ] - Les grenades et flash doivent avoir un modèle glb
 [ ] - Pour des modèles aller sur https://touhid-hz.github.io/shooter-asset-library/
-[ ] - Revoir la glissade
+[x] - Revoir la glissade
 [ ] - Les bots doivent vraiment chercher de nouvelles armes
 [ ] - Il y a encore des bots qui se font face et ne bougent pas
 [ ] - Centrer les tirs des bots en fonction de leur armes

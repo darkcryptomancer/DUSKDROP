@@ -1521,13 +1521,32 @@ BotAgent.prototype.update = function (dt, ctx) {
         }
       }
 
-      // Glissade (slide) : déclenchée sous le feu ou en course, comme le joueur
+      // Glissade (slide) : déclenchée sous le feu, pendant la course tactique
+      // ou parfois en combat, comme le joueur (même durée/impulsion/décélération).
       if (this.slideTimer > 0) {
+        const cfg = GAME_CONFIG;
         this.slideTimer = Math.max(0, this.slideTimer - dt);
-        const k = Math.max(0, this.slideTimer / 0.65);
-        this.pos.x += this.slideVX * (0.35 + 0.65 * k) * dt;
-        this.pos.z += this.slideVZ * (0.35 + 0.65 * k) * dt;
-        this.walkPhase += dt * 4;
+        const k = Math.max(0, this.slideTimer / cfg.slideDuration);
+        const dx = this.slideVX * (0.35 + 0.65 * k) * dt;
+        const dz = this.slideVZ * (0.35 + 0.65 * k) * dt;
+        // Déplacement horizontal par petits pas (évite de traverser les murs fins)
+        const hSteps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.22));
+        const startX = this.pos.x;
+        const startZ = this.pos.z;
+        for (let s = 0; s < hSteps; s++) {
+          this.pos.x += dx / hSteps;
+          this.pos.z += dz / hSteps;
+          const col = this.map.resolvePosition(this.pos, 0.42, 1.26, this.velY);
+          if (col.onGround) this.onGround = col.onGround;
+        }
+        const moved = Math.hypot(this.pos.x - startX, this.pos.z - startZ);
+        // Contre un mur : la glissade s'arrête au lieu de glisser sur place
+        if (moved < Math.hypot(dx, dz) * 0.25) this.slideTimer = 0;
+        if (this.slideTimer <= 0) {
+          this.slideVX = 0;
+          this.slideVZ = 0;
+        }
+        this.walkPhase += dt * 6;
       } else {
         // Déplacement physique
         const movingFinal = Math.hypot(moveX, moveZ) > 0.05;
@@ -1565,16 +1584,25 @@ BotAgent.prototype.update = function (dt, ctx) {
           }
           const dirX = moveX / len;
           const dirZ = moveZ / len;
-          // Déclenche une glissade si le bot sprinte et est sous le feu / au hasard
-          // (jamais au hasard pour le coéquipier Duo en suivi : glissade seulement
-          // sous le feu pour ne pas casser sa formation).
-          if (this.slideCooldown <= 0 && this.onGround && speedNow > 4.6
-            && (this.suppressed > 0 || (!followPlayer && Math.random() < dt * 0.35))) {
-            this.slideTimer = 0.65;
-            this.slideVX = dirX * speedNow * 1.42;
-            this.slideVZ = dirZ * speedNow * 1.42;
-            this.slideCooldown = 4.5 + Math.random() * 3;
+          const cfg = GAME_CONFIG;
+          // Glissade seulement quand c'est utile : sous le feu (vient d'être
+          // touché / supprimé) ou en retraite blessé vers un abri en course
+          // tactique. Jamais en simple navigation, ni en suivi Duo tranquille.
+          // Cooldown long (slideBotCooldown) pour éviter tout spam de glissade.
+          const underFire = this.suppressed > 0;
+          const retreating = hurt && this.tacSprintActive && !followPlayer;
+          const canSlide = this.slideCooldown <= 0 && this.onGround && len > 0.5
+            && speedNow >= cfg.slideMinSpeed && (underFire || retreating);
+          const slideChance = underFire ? 2.6 : retreating ? 1.2 : 0;
+          if (canSlide && Math.random() < dt * slideChance) {
+            this.slideTimer = cfg.slideDuration;
+            const slideSpeed = Math.max(speedNow, cfg.slideMinSpeed) * cfg.slideSpeedMult * 1.15;
+            this.slideVX = dirX * slideSpeed;
+            this.slideVZ = dirZ * slideSpeed;
+            this.slideCooldown = cfg.slideDuration + cfg.slideBotCooldown + Math.random() * 3;
             this.tacSprintActive = false;
+            this.stepTimer = 0.42;
+            ctx.playBotSlide?.(this);
           } else {
             this.pos.x += dirX * speedNow * dt;
             this.pos.z += dirZ * speedNow * dt;
@@ -1605,12 +1633,13 @@ BotAgent.prototype.update = function (dt, ctx) {
     const fall = Math.abs(this.velY) * dt;
     const steps = Math.max(1, Math.min(8, Math.ceil(fall / 0.45)));
     const sdt = dt / steps;
+    const bodyH = this.slideTimer > 0 ? 1.26 : 1.8;
     let wallHit = false;
     let wallNX = 0;
     let wallNZ = 0;
     for (let s = 0; s < steps; s++) {
       this.pos.y += this.velY * sdt;
-      const col = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+      const col = this.map.resolvePosition(this.pos, 0.42, bodyH, this.velY);
       if (col.hit) {
         wallHit = true;
         wallNX += col.hitNX;
@@ -1650,10 +1679,11 @@ BotAgent.prototype.update = function (dt, ctx) {
       else this._playAnim('Idle');
     }
     if (this.slideTimer > 0) {
-      // Glissade : le bot se baisse et se penche en arrière
-      const k = Math.min(1, this.slideTimer / 0.65);
-      this.group.position.set(this.pos.x, this.pos.y - 0.32 * k, this.pos.z);
-      this.group.rotation.set(-0.32 * k, this.yaw, 0);
+      // Glissade : le bot se baisse, recule le buste et garde son élan
+      const k = Math.min(1, this.slideTimer / GAME_CONFIG.slideDuration);
+      const roll = Math.sin(Math.min(1, k) * Math.PI) * 0.04;
+      this.group.position.set(this.pos.x, this.pos.y - 0.38 * k, this.pos.z);
+      this.group.rotation.set(-0.62 * k, this.yaw, roll);
     } else {
       this.group.position.copy(this.pos);
       this.group.rotation.set(0, this.yaw, 0);

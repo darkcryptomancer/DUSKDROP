@@ -271,6 +271,7 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       slideTimer: 0,
       slideVX: 0,
       slideVZ: 0,
+      slideCooldown: 0,
       downed: false,
       downedTimer: 0,
       suicideHold: 0,

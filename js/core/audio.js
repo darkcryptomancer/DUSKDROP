@@ -40,6 +40,7 @@ const SFX_URLS = {
   grenade_throw: 'assets/sfx/grenade_throw.ogg',
   armor_plate: 'assets/sfx/armor_plate.ogg',
   inserting_metal_armor: 'assets/sfx/Inserting_metal_armor.ogg',
+  fast_tactical_slide: 'assets/sfx/Fast_tactical_slide.ogg',
   flashbang: 'assets/sfx/flashbang.ogg',
   victory_crowd: 'assets/sfx/Joyful_crowd_cheering.ogg',
   laser_death_cyberpunk_skin: 'assets/sfx/laser_death_cyberpunk_skin.ogg',
@@ -438,6 +439,21 @@ export class AudioEngine {
       rate: 0.88 + Math.random() * 0.24,
       pan,
     });
+  }
+
+  // Glissade tactique (joueur ou bot, avec atténuation spatiale pour les bots)
+  playSlide(spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 28)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    const ok = this._playBuffer('fast_tactical_slide', {
+      volume: 0.82 * (spatial ? gain : 1),
+      rate: 0.97 + Math.random() * 0.06,
+      pan,
+    });
+    if (!ok) this._playNoiseBurst(0.16, 1100, 0.16 * gain, pan, 'bandpass');
   }
 
   playHit(isHeadshot) {

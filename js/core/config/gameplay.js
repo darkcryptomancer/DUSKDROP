@@ -41,6 +41,13 @@ export const GAME_CONFIG = {
   tacticalWalkSpeed: 3.6,
   sprintSpeed: 9.6,
   tacticalSprintSpeed: 11.8,
+  // Glissade (joueur et bots) : sprint → accroupi, élan qui décroît
+  slideDuration: 0.9, // glissade un peu plus longue (joueur et bots)
+  slideSpeedMult: 1.28,
+  slideMinSpeed: 3.0,
+  slideCooldown: 1.6, // délai joueur après la fin de la glissade
+  slideBotCooldown: 6.5, // délai bots anti-spam (en plus de la durée)
+  slideCameraRoll: 0.05,
   tacSprintDuration: 5.0,   // durée max du sprint tactique (secondes)
   tacSprintRecharge: 0.6,   // recharge par seconde quand il n'est pas utilisé
   crouchSpeed: 3.1,
