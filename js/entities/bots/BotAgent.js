@@ -104,9 +104,10 @@ export class BotAgent {
     this.slideVX = 0;
     this.slideVZ = 0;
     this.slideCooldown = 0;
-    this.tacSprintTimer = 0;
-    this.tacSprintCooldown = 0;
+    this.tacSprintStamina = GAME_CONFIG.tacSprintDuration;
+    this.tacSprintExhausted = false;
     this.tacSprintActive = false;
+    this._sprintLean = 0;
     this.coverTimer = 0;
     this.coverCooldown = 0;
     this.coverPos = null;
@@ -246,9 +247,10 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.slideVX = 0;
     this.slideVZ = 0;
     this.slideCooldown = 0;
-    this.tacSprintTimer = 0;
-    this.tacSprintCooldown = 0;
+    this.tacSprintStamina = GAME_CONFIG.tacSprintDuration;
+    this.tacSprintExhausted = false;
     this.tacSprintActive = false;
+    this._sprintLean = 0;
     this.coverTimer = 0;
     this.coverCooldown = 0;
     this.coverPos = null;
@@ -309,6 +311,9 @@ BotAgent.prototype.prepareParachuteDrop = function () {
     this.plateTimer = 0;
     this.suppressed = 0;
     this.tacSprintActive = false;
+    this.tacSprintStamina = GAME_CONFIG.tacSprintDuration;
+    this.tacSprintExhausted = false;
+    this._sprintLean = 0;
     this.slideTimer = 0;
     this.slideVX = 0;
     this.slideVZ = 0;
@@ -417,6 +422,8 @@ BotAgent.prototype.takeDamage = function (amount, isHeadshot) {
         this.parachuting = false;
         if (this.canopy) this.canopy.visible = false;
         this.tacSprintActive = false;
+        this.tacSprintExhausted = false;
+        this.tacSprintStamina = GAME_CONFIG.tacSprintDuration;
         this.enemyTarget = null;
         this._detectedEnemy = null;
         return false;
@@ -441,6 +448,10 @@ BotAgent.prototype.revive = function (hp = 50) {
     this.armor = 0;
     this.plateTimer = 0;
     this.suppressed = 0;
+    this.tacSprintActive = false;
+    this.tacSprintExhausted = false;
+    this.tacSprintStamina = GAME_CONFIG.tacSprintDuration;
+    this._sprintLean = 0;
     this._playAnim?.('Idle');
     return true;
   };
@@ -458,6 +469,7 @@ BotAgent.prototype.die = function () {
     this.plates = 0;
     this.plateTimer = 0;
     this.hasHelmet = false;
+    this.tacSprintActive = false;
     if (this.c4Pack) this.c4Pack.visible = false;
     if (this.canopy) this.canopy.visible = false;
     if (this.characterModel) {

@@ -139,7 +139,7 @@
 #     d'allié chevron bleu à taille constante à l'écran (visible à travers les
 #     murs, y compris à terre et pendant le largage), téléportation de secours
 #     au-delà de 55 m, réinitialisation au respawn — validé, commité et poussé.
-#   Prochain : item 28 — Course tactique des bots.
+#   Prochain : item 29 — Gestion de montée à l'échelle à améliorer.
 #   Demande utilisateur (après commit item 26) — Coéquipier Duo : largage de
 #     loadout personnel, partage et plaques d'armure :
 #     - le coéquipier démarre en Duo avec 0 $ comme tous les bots (voir plus
@@ -292,6 +292,32 @@
 #       du joueur et des bots (spatialisé/atténué pour les bots via
 #       `ctx.playBotSlide`) ;
 #     - vérifié `node --check` et validé par l'utilisateur, commité et poussé.
+#   Item 28 — Course tactique des bots (validé et commité) :
+#     - mêmes règles temporaires que le joueur : constante
+#       `GAME_CONFIG.tacSprintDuration` (5 s), `tacSprintRecharge` (0,6/s),
+#       `tacSprintBotRestart` (2,5 s d'endurance mini avant relance après
+#       épuisement) et `tacSprintBotSpeedMult` (1,34, multiplicateur de vitesse
+#       des bots en course tactique) ;
+#     - chaque bot possède `tacSprintStamina` (5 s), `tacSprintExhausted` et
+#       `tacSprintActive` (remplace les anciens `tacSprintTimer`/cooldown) ;
+#       l'endurance se vide pendant la course tactique, se recharge dès qu'elle
+#       n'est pas utilisée, et l'épuisement bloque toute relance avant 2,5 s de
+#       recharge ; reset au respawn, au largage, à l'agonie et à la réanimation ;
+#     - déclenchement uniquement quand c'est utile : navigation vers un
+#       objectif/patrouille, fuite vers le cercle de zone, porteur de drapeau
+#       CTF, course vers la C4 tombée ou le site planté, poursuite d'une
+#       dernière position ennemie connue (> 5 m), retraite blessée/sous le feu
+#       vers un couvert ; jamais en suivi de formation Duo, en ramassage de
+#       butin, en objectif loadout, à l'arrêt, en pose de plaque, en
+#       plantation/désamorçage, ni en glissade ; pas de spam aléatoire ;
+#       s'arrête dès que le bot n'en a plus besoin ou vise/combat ;
+#     - visuel : clip `Run_Gun` prioritaire avec `timeScale` 1,3, cadence de
+#       pas/foulée accélérée (walkPhase 14, pas toutes les 0,27 s au lieu de
+#       0,42 s) et léger buste penché vers l'avant (0,11 rad, transition
+#       douce, remis à 0 pendant la glissade) ; vérifié en Chrome headless :
+#       bots en course tactique, endurance consommée/rechargée, épuisement et
+#       lean actifs, aucune erreur JS ; `node --check` OK ; validé par
+#       l'utilisateur, commité et poussé.
 #   Demande utilisateur (À FAIRE APRÈS SON TEST) — Direction 100 % Warzone,
 #   sans mélange Counter-Strike :
 #     - supprimer tous les modes/contenus 4v4 (dm, ctf, tac, arènes 4v4
@@ -435,7 +461,7 @@
 [x] - Achat de boost (2X xp, seconde vie)
 [x] - En mode duo il faut que le bot coéquipié me suive tout le temps et soit visible
 [x] - mise en place de glissade même pour les bots
-[ ] - Course tactique des bots
+[x] - Course tactique des bots
 [ ] - Gestion de montée à l'echelle à améliorer
 [ ] - on passe encore à travers certains obstacles (murs, toits, objets)
 [ ] - En cas de top un, mettre une animation du joueur content en solo et duo avec musique 

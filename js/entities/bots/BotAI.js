@@ -149,7 +149,17 @@ BotAgent.prototype.update = function (dt, ctx) {
     if (this.burstPause > 0) this.burstPause -= dt;
     if (this.suppressed > 0) this.suppressed -= dt;
     if (this.slideCooldown > 0) this.slideCooldown -= dt;
-    if (this.tacSprintCooldown > 0) this.tacSprintCooldown -= dt;
+    // Endurance de course tactique : recharge dès qu'elle n'est pas utilisée
+    if (!this.tacSprintActive) {
+      const tsCfg = GAME_CONFIG;
+      this.tacSprintStamina = Math.min(
+        tsCfg.tacSprintDuration,
+        (this.tacSprintStamina ?? tsCfg.tacSprintDuration) + tsCfg.tacSprintRecharge * dt
+      );
+      if (this.tacSprintExhausted && this.tacSprintStamina >= tsCfg.tacSprintBotRestart) {
+        this.tacSprintExhausted = false;
+      }
+    }
     if (this.coverCooldown > 0) this.coverCooldown -= dt;
     if (this.reviveCooldown > 0) this.reviveCooldown -= dt;
     if (this._mateLootCooldown > 0) this._mateLootCooldown -= dt;
@@ -418,6 +428,7 @@ BotAgent.prototype.update = function (dt, ctx) {
 
     // Pendant la phase d'achat et la fin de manche, les bots restent sur place
     if (ctx.phase === 'buy' || ctx.phase === 'post') {
+      this.tacSprintActive = false;
       return;
     }
 
@@ -684,6 +695,7 @@ BotAgent.prototype.update = function (dt, ctx) {
     let moveX = 0;
     let moveZ = 0;
     let followingMove = false;
+    let tacSprintWanted = false;
     const frameStartX = this.pos.x;
     const frameStartZ = this.pos.z;
 
@@ -914,7 +926,7 @@ BotAgent.prototype.update = function (dt, ctx) {
               moveX = dir.x;
               moveZ = dir.z;
               this.yaw = this._lerpAngle(this.yaw, Math.atan2(dir.x, dir.z), Math.min(1, dt * 9));
-              if (hurt) this.tacSprintActive = true;
+              if (hurt || this.suppressed > 0) tacSprintWanted = true;
             } else {
               // À couvert : recharge / reprend son souffle en restant plaqué
               moveX = rightX * this.strafeDir * 0.15;
@@ -930,7 +942,6 @@ BotAgent.prototype.update = function (dt, ctx) {
             const strafeScale = dist < 18 ? 0.6 : 0.45;
             moveX += fwdX * radial * 0.8 + rightX * this.strafeDir * strafeScale;
             moveZ += fwdZ * radial * 0.8 + rightZ * this.strafeDir * strafeScale;
-            if (hurt) this.tacSprintActive = true;
           }
         }
 
@@ -1131,7 +1142,7 @@ BotAgent.prototype.update = function (dt, ctx) {
             const dz = own.home.z - this.pos.z;
             const d = Math.hypot(dx, dz) || 1;
             if (d < 3.0) ctx.captureFlag?.(this);
-            this.tacSprintActive = true;
+            tacSprintWanted = true;
             const directDist = this.map?.arena ? 10 : 28;
             if (d < directDist) {
               moveX = dx / d;
@@ -1185,6 +1196,7 @@ BotAgent.prototype.update = function (dt, ctx) {
           // Battle Royale : le gaz se referme, on file vers le cercle sûr. Chaque bot
           // vise un point proche de lui à l'intérieur du cercle (pas le centre exact)
           // pour éviter que tout le monde se regroupe au même endroit.
+          tacSprintWanted = true;
           const dxEdge = this.pos.x - ctx.zone.center.x;
           const dzEdge = this.pos.z - ctx.zone.center.z;
           const dEdge = Math.hypot(dxEdge, dzEdge) || 1;
@@ -1213,7 +1225,7 @@ BotAgent.prototype.update = function (dt, ctx) {
             moveX = dir.x;
             moveZ = dir.z;
             this.yaw = this._lerpAngle(this.yaw, Math.atan2(dir.x, dir.z), Math.min(1, dt * 9));
-            if (hurt) this.tacSprintActive = true;
+            if (hurt) tacSprintWanted = true;
           } else {
             // À couvert : reste plaqué et surveille la dernière position ennemie
             if (this.lastKnownEnemyPos) {
@@ -1247,7 +1259,7 @@ BotAgent.prototype.update = function (dt, ctx) {
               moveZ = dir.z;
               this.yaw = this._lerpAngle(this.yaw, Math.atan2(dir.x, dir.z), Math.min(1, dt * 9));
             }
-            this.tacSprintActive = true;
+            tacSprintWanted = true;
             this.path = [];
             this.targetNodeId = null;
           } else {
@@ -1255,6 +1267,9 @@ BotAgent.prototype.update = function (dt, ctx) {
           }
         } else if (this.chaseTimer > 0 && this.lastKnownEnemyPos) {
           // Poursuite : rejoint la dernière position connue de l'ennemi
+          if (Math.hypot(this.lastKnownEnemyPos.x - this.pos.x, this.lastKnownEnemyPos.z - this.pos.z) > 5) {
+            tacSprintWanted = true;
+          }
           const chaseNode = this.map.getNearestNavNode(this.lastKnownEnemyPos);
           if (this.targetNodeId !== chaseNode || !this.path.length) {
             this.targetNodeId = chaseNode;
@@ -1300,12 +1315,14 @@ BotAgent.prototype.update = function (dt, ctx) {
           }
         } else {
           if (bombDroppedForT) {
+            tacSprintWanted = true;
             const bombNode = this.map.getNearestNavNode(ctx.bombState.pos);
             if (this.targetNodeId !== bombNode || !this.path.length) {
               this.targetNodeId = bombNode;
               this.path = this.map.findPath(this.pos, bombNode);
             }
           } else if (ctx.bombState.planted) {
+            tacSprintWanted = true;
             const bombNode = this._siteNavNode(ctx.bombState.siteId);
             if (this.targetNodeId !== bombNode || !this.path.length) {
               this.targetNodeId = bombNode;
@@ -1320,10 +1337,14 @@ BotAgent.prototype.update = function (dt, ctx) {
             // Près du joueur : reste dans les parages au lieu de repartir vers un POI
             this.path = [];
             this.targetNodeId = null;
-          } else if (!this.path.length || this.pathRecalcTimer <= 0) {
-            this.targetNodeId = this._chooseObjectiveNode(ctx);
-            this.path = this.map.findPath(this.pos, this.targetNodeId);
-            this.pathRecalcTimer = 6 + Math.random() * 5;
+          } else {
+            // Navigation vers un objectif / patrouille : course tactique possible
+            tacSprintWanted = true;
+            if (!this.path.length || this.pathRecalcTimer <= 0) {
+              this.targetNodeId = this._chooseObjectiveNode(ctx);
+              this.path = this.map.findPath(this.pos, this.targetNodeId);
+              this.pathRecalcTimer = 6 + Math.random() * 5;
+            }
           }
         }
 
@@ -1549,24 +1570,30 @@ BotAgent.prototype.update = function (dt, ctx) {
         this.walkPhase += dt * 6;
       } else {
         // Déplacement physique
+        const cfg = GAME_CONFIG;
         const movingFinal = Math.hypot(moveX, moveZ) > 0.05;
         if (movingFinal) {
           const len = Math.hypot(moveX, moveZ);
-          // Course tactique temporaire (comme Warzone) : bonus de vitesse limité
-          if (!this.tacSprintActive && this.tacSprintCooldown <= 0 && !this.enemyTarget && len > 0.5 && this.onGround) {
-            if (Math.random() < dt * 0.55) {
-              this.tacSprintActive = true;
-              this.tacSprintTimer = 3.6;
-            }
-          }
+          // Course tactique temporaire (comme le joueur) : déclenchée
+          // uniquement dans les situations utiles, avec endurance limitée,
+          // recharge progressive et épuisement (pas de spam permanent).
+          const canTacSprint = this.onGround && len > 0.5 && this.slideTimer <= 0
+            && this.plateTimer <= 0 && this.plantProgress <= 0 && this.defuseProgress <= 0;
           if (this.tacSprintActive) {
-            this.tacSprintTimer -= dt;
-            if (this.tacSprintTimer <= 0 || this.enemyTarget) {
+            if (!tacSprintWanted || !canTacSprint) {
               this.tacSprintActive = false;
-              this.tacSprintCooldown = 5.5 + Math.random() * 3;
+            } else {
+              this.tacSprintStamina = Math.max(0, this.tacSprintStamina - dt);
+              if (this.tacSprintStamina <= 0) {
+                this.tacSprintActive = false;
+                this.tacSprintExhausted = true;
+              }
             }
+          } else if (tacSprintWanted && canTacSprint && !this.tacSprintExhausted
+            && this.tacSprintStamina >= cfg.tacSprintBotRestart) {
+            this.tacSprintActive = true;
           }
-          const tacMult = this.tacSprintActive ? 1.34 : 1;
+          const tacMult = this.tacSprintActive ? cfg.tacSprintBotSpeedMult : 1;
           // Objectif loadout : petit sprint pour rejoindre la boutique / la caisse
           const loadoutRun = this._loadoutTarget && !this.enemyTarget ? 1.55 : 1;
           // La vitesse suit l'amplitude du vecteur : un strafe léger reste lent
@@ -1584,7 +1611,6 @@ BotAgent.prototype.update = function (dt, ctx) {
           }
           const dirX = moveX / len;
           const dirZ = moveZ / len;
-          const cfg = GAME_CONFIG;
           // Glissade seulement quand c'est utile : sous le feu (vient d'être
           // touché / supprimé) ou en retraite blessé vers un abri en course
           // tactique. Jamais en simple navigation, ni en suivi Duo tranquille.
@@ -1608,20 +1634,22 @@ BotAgent.prototype.update = function (dt, ctx) {
             this.pos.z += dirZ * speedNow * dt;
           }
 
-          this.walkPhase += dt * (this.tacSprintActive ? 12 : 9);
+          this.walkPhase += dt * (this.tacSprintActive ? 14 : 9);
           this.stepTimer -= dt;
           if (this.stepTimer <= 0) {
-            this.stepTimer = this.tacSprintActive ? 0.3 : 0.42;
+            this.stepTimer = this.tacSprintActive ? 0.27 : 0.42;
             // Pas de bruit de pas si le bot pousse contre un mur sans avancer
             if (this.onGround && movedSpeed > 0.35) ctx.playBotFootstep(this);
           }
         } else {
+          this.tacSprintActive = false;
           this.walkPhase = 0;
         }
       }
 
     } else {
       // Immobile pendant la pose / le désamorçage : pas d'animation de course
+      this.tacSprintActive = false;
       this.walkPhase = 0;
     }
 
@@ -1672,21 +1700,28 @@ BotAgent.prototype.update = function (dt, ctx) {
     } else if (this.mixer) {
       const isMoving = this.walkPhase !== 0;
       if (!this.onGround) this._playAnim('Idle');
+      else if (this.tacSprintActive && this.actions.Run_Gun && isMoving) this._playAnim('Run_Gun');
       else if (this.enemyTarget && this.actions.Walk_Shoot && isMoving) this._playAnim('Walk_Shoot');
       else if (this.enemyTarget && this.actions.Idle_Shoot) this._playAnim('Idle_Shoot');
       else if (isMoving && this.actions.Run_Gun) this._playAnim('Run_Gun');
       else if (isMoving && this.actions.Walk) this._playAnim('Walk');
       else this._playAnim('Idle');
+      // Course tactique : animation de course plus rapide
+      if (this.actions.Run_Gun) this.actions.Run_Gun.timeScale = this.tacSprintActive ? 1.3 : 1;
     }
     if (this.slideTimer > 0) {
       // Glissade : le bot se baisse, recule le buste et garde son élan
       const k = Math.min(1, this.slideTimer / GAME_CONFIG.slideDuration);
       const roll = Math.sin(Math.min(1, k) * Math.PI) * 0.04;
+      this._sprintLean = 0;
       this.group.position.set(this.pos.x, this.pos.y - 0.38 * k, this.pos.z);
       this.group.rotation.set(-0.62 * k, this.yaw, roll);
     } else {
+      // Course tactique : léger buste penché vers l'avant (transition douce)
+      const leanTarget = this.tacSprintActive ? 0.11 : 0;
+      this._sprintLean = THREE.MathUtils.lerp(this._sprintLean || 0, leanTarget, Math.min(1, dt * 10));
       this.group.position.copy(this.pos);
-      this.group.rotation.set(0, this.yaw, 0);
+      this.group.rotation.set(this._sprintLean, this.yaw, 0);
     }
     if (this.blobShadow) {
       this.blobShadow.visible = this.onGround && !this.downed;
