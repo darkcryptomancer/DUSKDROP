@@ -50,6 +50,8 @@ export const GAME_CONFIG = {
   slideCameraRoll: 0.05,
   tacSprintDuration: 5.0,   // durée max du sprint tactique (secondes)
   tacSprintRecharge: 0.6,   // recharge par seconde quand il n'est pas utilisé
+  tacSprintMin: 1.0,        // endurance mini pour déclencher le sprint tactique joueur
+  tacSprintPlayerRestart: 1.2, // endurance mini après épuisement pour relancer (joueur)
   tacSprintBotRestart: 2.5, // endurance mini avant qu'un bot relance une course tactique
   tacSprintBotSpeedMult: 1.34, // bonus de vitesse des bots en course tactique
   crouchSpeed: 3.1,

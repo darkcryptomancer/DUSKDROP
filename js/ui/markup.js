@@ -159,7 +159,7 @@ const SHELL_MARKUP = `
 
     <!-- Jauge de course tactique temporaire (style Warzone) -->
     <div id="tac-stamina" class="tac-stamina hidden">
-      <span class="ts-label">COURSE TACTIQUE</span>
+      <span id="tac-stamina-label" class="ts-label">COURSE TACTIQUE</span>
       <div class="ts-bar"><div id="tac-stamina-fill" class="ts-fill"></div></div>
     </div>
 

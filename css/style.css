@@ -2961,6 +2961,7 @@ body {
 .tac-stamina .ts-bar { height: 5px; background: rgba(255, 255, 255, 0.14); border-radius: 3px; overflow: hidden; }
 .tac-stamina .ts-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #5ca9e6, #c3d94e); transition: width 0.08s linear; }
 .tac-stamina.exhausted .ts-fill { background: linear-gradient(90deg, #b23a32, #ff7a5a); }
+.tac-stamina.exhausted .ts-label { color: #ffb199; }
 
 /* Profil : portrait du personnage équipé */
 .wz-profile { grid-template-columns: 420px 1fr; }

@@ -463,7 +463,10 @@ StrikeArenaGame.prototype._startReload = function () {
 StrikeArenaGame.prototype._tryStartTacticalSprint = function (source = 'key') {
     const p = this.player;
     if (!p || !p.alive || this.screen !== 'playing' || this.phase === 'buy') return;
-    if (p.tacSprintActive || p.tacSprintExhausted || p.tacSprintStamina < 1.0 || p.crouching || p.walking || p.scoped || p.ads) return;
+    const cfg = GAME_CONFIG;
+    if (p.tacSprintActive || p.tacSprintExhausted
+      || p.tacSprintStamina < (cfg.tacSprintMin ?? 1.0)
+      || p.crouching || p.walking || p.scoped || p.ads) return;
     if (source === 'pad') {
       if (!this.gamepad.connected || this.gamepad.move.mag < 0.3 || -this.gamepad.move.y < 0.15) return;
     } else {
@@ -954,7 +957,8 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         GAME_CONFIG.tacSprintDuration,
         p.tacSprintStamina + GAME_CONFIG.tacSprintRecharge * dt
       );
-      if (p.tacSprintExhausted && p.tacSprintStamina >= 1.2) p.tacSprintExhausted = false;
+      const restartAt = GAME_CONFIG.tacSprintPlayerRestart ?? 1.2;
+      if (p.tacSprintExhausted && p.tacSprintStamina >= restartAt) p.tacSprintExhausted = false;
     }
     p.tacticalSprint = p.tacSprintActive && isMoving && forwardInput && !p.crouching && !p.walking && !p.ads;
     p.sprinting = !p.tacticalSprint && isMoving && forwardInput && !p.crouching && !p.walking && !p.ads && (shiftHeld || padSprint);
@@ -970,6 +974,13 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       const show = p.tacSprintActive || p.tacSprintExhausted || ratio < 0.999;
       tsEl.classList.toggle('hidden', !show);
       tsEl.classList.toggle('exhausted', !!p.tacSprintExhausted);
+      const label = $('tac-stamina-label');
+      if (label) {
+        const text = p.tacSprintExhausted
+          ? 'ÉPUISÉE — RECHARGE'
+          : (p.tacSprintActive ? 'COURSE TACTIQUE' : 'RECHARGE…');
+        if (label.textContent !== text) label.textContent = text;
+      }
       const fill = $('tac-stamina-fill');
       if (fill) fill.style.width = `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%`;
     }

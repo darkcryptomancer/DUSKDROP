@@ -139,7 +139,7 @@
 #     d'allié chevron bleu à taille constante à l'écran (visible à travers les
 #     murs, y compris à terre et pendant le largage), téléportation de secours
 #     au-delà de 55 m, réinitialisation au respawn — validé, commité et poussé.
-#   Prochain : item 32 — Rendre temporaire la course tactic comme warzone.
+#   Prochain : item 33 — On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur.
 #   Demande utilisateur (après commit item 26) — Coéquipier Duo : largage de
 #     loadout personnel, partage et plaques d'armure :
 #     - le coéquipier démarre en Duo avec 0 $ comme tous les bots (voir plus
@@ -487,6 +487,38 @@
 #       réaffichés, musique mode `menu` volume 0,23) ; captures solo/Duo/
 #       intérieur vérifiées ; `node --check` OK ; validé par l'utilisateur,
 #       commité et poussé.
+#   Item 32 — Rendre temporaire la course tactique comme Warzone
+#   (validé et commité) :
+#     - le sprint tactique joueur (double-Shift / L3) et la course tactique
+#       des bots (item 28) étaient déjà temporaires ; revue et complétée :
+#     - constantes explicites dans `GAME_CONFIG` : `tacSprintMin: 1.0`
+#       (endurance mini pour déclencher hors épuisement),
+#       `tacSprintPlayerRestart: 1.2` (endurance mini pour lever l'épuisement
+#       joueur avant relance manuelle), en plus de `tacSprintDuration: 5.0`,
+#       `tacSprintRecharge: 0.6/s`, `tacSprintBotRestart: 2.5` et
+#       `tacSprintBotSpeedMult: 1.34` ; aucune relance automatique ;
+#     - jauge HUD `#tac-stamina` : libellé dynamique `#tac-stamina-label`
+#       (« COURSE TACTIQUE » en course, « ÉPUISÉE — RECHARGE » après
+#       épuisement, « RECHARGE… » hors course avec endurance partielle) et
+#       libellé rouge en `.exhausted` ; la jauge se masque une fois l'endurance
+#       revenue à 5 ;
+#     - mise à terre (BR/Duo) : `tacSprintActive`, `tacticalSprint` et
+#       `sprinting` remis à false ; le respawn remet l'endurance à 5 et
+#       `tacSprintExhausted` à false ;
+#     - vérifié en Chrome headless : un seul appui Shift ne déclenche rien,
+#       le double-appui démarre le sprint tactique (vitesse 11,8 m/s),
+#       épuisement après ~5 s (301 frames cumulées) avec retour au sprint
+#       normal 9,6 m/s, endurance 0, `tacSprintExhausted` vrai, jauge visible
+#       en `.exhausted` avec « ÉPUISÉE — RECHARGE » et remplissage 0 % ;
+#       recharge 1 s → 0,6 sans relance auto, épuisement levé à 1,25
+#       (« RECHARGE… »), relance manuelle → burst ~1,27 s puis épuisement à
+#       nouveau ; recharge complète → endurance 5 et jauge masquée ;
+#       annulation anticipée en relâchant Shift → 4,01 restants, recharge
+#       progressive et relance possible ; respawn → endurance 5, épuisement
+#       false ; `test_bot_tac_sprint.py` OK (30 bots, 30 transitions actives,
+#       endurance qui baisse, `Run_Gun` + buste penché 0,11, aucun ancien
+#       champ `tacSprintTimer`/`tacSprintCooldown`) ; `node --check` OK ;
+#       validé par l'utilisateur, commité et poussé.
 #   Distribution itch.io (décision utilisateur, à faire) :
 #     - version navigateur HTML5 sur itch.io = démo avec par exemple une
 #       seule map et de nombreuses options désactivées (achat boutique, etc.) ;
@@ -692,7 +724,7 @@
 [x] - Gestion de montée à l'echelle à améliorer
 [x] - on passe encore à travers certains obstacles (murs, toits, objets)
 [x] - En cas de top un, mettre une animation du joueur content en solo et duo avec musique
-[ ] - Rendre temporaire la course tactic comme warzone
+[x] - Rendre temporaire la course tactic comme warzone
 [ ] - On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
 [ ] - Vérifier si tous les sons sont bien affectés (armes, objet etc)
 [ ] - bâtiments visitable à étage avec escalier (plusieurs étages avec accès au toit)
