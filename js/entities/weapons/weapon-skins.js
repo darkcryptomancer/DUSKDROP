@@ -1443,6 +1443,57 @@ export function applyWeaponSkinToObject(root, skin, opts = {}) {
   }
 }
 
+// Clone autonome d'une arme pour l'affichage au sol (butin) : les matériaux
+// sont dupliqués et remis dans leur état d'origine avant d'appliquer le skin,
+// pour ne jamais modifier le viewmodel du joueur ni hériter de son skin actuel.
+// Retourne { object, materials, dispose } (dispose libère les matériaux clonés).
+export function createSkinnedWeaponDisplay(source, skin = null, opts = {}) {
+  if (!source) return null;
+  const object = source.clone(true);
+  const seen = new Map();
+  const materials = [];
+  object.traverse((node) => {
+    if (!node.isMesh || !node.material) return;
+    const dupMaterial = (orig) => {
+      if (!orig) return orig;
+      if (seen.has(orig)) return seen.get(orig);
+      const dup = orig.clone();
+      const base = orig.userData?.skinBase;
+      if (base) {
+        baseMaps.set(dup, baseMaps.get(orig) || null);
+        dup.userData.skinBase = { ...base };
+        restoreBase(dup, dup.userData.skinBase);
+        dup.emissiveMap = null;
+        dup.needsUpdate = true;
+      }
+      dup.userData.skinAnim = null;
+      seen.set(orig, dup);
+      materials.push(dup);
+      return dup;
+    };
+    node.material = Array.isArray(node.material)
+      ? node.material.map(dupMaterial)
+      : dupMaterial(node.material);
+  });
+  object.traverse((o) => {
+    if (!o.isMesh) return;
+    delete o.userData.skinEvaluated;
+    delete o.userData.skinTarget;
+  });
+  markWeaponSkinTargets(object);
+  applyWeaponSkinToObject(object, skin || null, { fx: opts.fx === true });
+  return {
+    object,
+    materials,
+    dispose() {
+      for (const m of materials) {
+        animatedMaterials.delete(m);
+        try { m.dispose?.(); } catch { /* ignore */ }
+      }
+    },
+  };
+}
+
 export function updateWeaponSkinAnimations(dt) {
   if (!(dt > 0)) return;
   animTime += dt;

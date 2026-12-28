@@ -322,6 +322,9 @@ BotAgent.prototype.update = function (dt, ctx) {
           this.mag = Math.max(1, Math.min(w.magSize, l.mag ?? w.magSize));
           this.reserve = Math.max(0, l.reserve ?? w.reserveAmmo);
           this.reloadTimer = 0;
+          // Le bot récupère aussi le skin de l'arme ramassée (et le rendra à sa mort)
+          this.weaponSkin = l.skin || null;
+          this.setWeaponSkin?.(this.weaponSkin);
           this._syncModelWeapon();
         } else if (l.type === 'ammo') {
           const w = WEAPONS[this.weaponId];

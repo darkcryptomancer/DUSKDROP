@@ -127,13 +127,23 @@ StrikeArenaGame.prototype._clampWindowHeight = function (p) {
     }
   };
 
+// Skin effectif d'une arme portée par le joueur : le skin récupéré avec une
+// arme prise à un bot / au sol (p.lootSkins) prime tant que l'arme est portée ;
+// sinon skin boutique du loadout actif ou camouflage XP de collection.
+StrikeArenaGame.prototype._skinForPlayerWeapon = function (weaponId, player = this.player) {
+    if (!weaponId) return null;
+    const picked = player?.lootSkins?.[weaponId];
+    if (picked) return picked;
+    const inLoadout = !!player?.loadoutWeaponIds?.has(weaponId);
+    return this.profile?.weaponSkinFor?.(weaponId, { loadout: inLoadout }) ?? null;
+  };
+
 // Skin d'arme parlant : joue la réplique FR/EN adaptée à la langue en cours
 // (canal vocal dédié, sans couper l'annonceur de partie).
 StrikeArenaGame.prototype._playTalkingWeaponLine = function (event, weaponId = this.player?.activeId, opts = {}) {
     const text = WEAPON_VOICE_LINES[event];
     if (!text || !weaponId || !this.player || this.screen !== 'playing') return false;
-    const inLoadout = !!this.player.loadoutWeaponIds?.has(weaponId);
-    const skin = this.profile?.weaponSkinFor?.(weaponId, { loadout: inLoadout }) ?? null;
+    const skin = this._skinForPlayerWeapon(weaponId) ?? null;
     if (!skin?.voice) return false;
     if (!this.announcer?.enabled || typeof this.announcer.sayWeapon !== 'function') return false;
     const defaults = {
@@ -170,10 +180,9 @@ StrikeArenaGame.prototype._equipWeapon = function (id) {
     if (this.screen === 'playing') $('crosshair').classList.remove('hidden');
     this.viewModel.setWeapon(id);
     this.viewModel.setVisible(true);
-    // Skin boutique uniquement si l'arme vient du loadout actif ; les armes
-    // ramassées / le pistolet de début gardent seulement leur camouflage XP.
-    const inLoadout = !!this.player?.loadoutWeaponIds?.has(id);
-    const skin = this.profile?.weaponSkinFor?.(id, { loadout: inLoadout }) ?? null;
+    // Skin récupéré avec une arme prise à un bot / au sol, sinon skin boutique
+    // du loadout actif, sinon camouflage XP de collection propre à l'arme.
+    const skin = this._skinForPlayerWeapon(id) ?? null;
     this.viewModel.applyWeaponSkin?.(id, skin);
     if (prevId && prevId !== id) this._playTalkingWeaponLine?.('equip', id);
     this._updateHUD();

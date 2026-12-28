@@ -427,9 +427,13 @@ StrikeArenaGame.prototype._renderBuyMenu = function () {
       primaries.appendChild(
         makeBtn(w.name, w.price, desc, owned, this.player.money >= w.price, () => {
           this.player.money -= w.price;
-          if (this.player.primaryId) this.player.loadoutWeaponIds?.delete(this.player.primaryId);
+          if (this.player.primaryId) {
+            this.player.loadoutWeaponIds?.delete(this.player.primaryId);
+            if (this.player.lootSkins) delete this.player.lootSkins[this.player.primaryId];
+          }
           this.player.primaryId = id;
           this.player.loadoutWeaponIds?.delete(id); // arme achetée en partie = pas le loadout
+          if (this.player.lootSkins) delete this.player.lootSkins[id];
           this.player.ammo[id] = { mag: w.magSize, res: w.reserveAmmo };
           this._equipWeapon(id);
         })
@@ -445,9 +449,13 @@ StrikeArenaGame.prototype._renderBuyMenu = function () {
       pistols.appendChild(
         makeBtn(w.name, w.price, desc, owned, this.player.money >= w.price, () => {
           this.player.money -= w.price;
-          if (this.player.pistolId) this.player.loadoutWeaponIds?.delete(this.player.pistolId);
+          if (this.player.pistolId) {
+            this.player.loadoutWeaponIds?.delete(this.player.pistolId);
+            if (this.player.lootSkins) delete this.player.lootSkins[this.player.pistolId];
+          }
           this.player.pistolId = id;
           this.player.loadoutWeaponIds?.delete(id); // arme achetée en partie = pas le loadout
+          if (this.player.lootSkins) delete this.player.lootSkins[id];
           this.player.ammo[id] = { mag: w.magSize, res: w.reserveAmmo };
           this._equipWeapon(id);
         })

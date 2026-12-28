@@ -818,6 +818,8 @@ StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) 
   }
   // Seules les armes explicitement issues du loadout peuvent porter le skin
   // boutique équipé (le pistolet de secours 'usp' non choisi reste sans skin).
+  // Les skins d'armes récupérées au sol (bots) sont remplacés par le loadout.
+  p.lootSkins = {};
   p.loadoutWeaponIds = new Set([primaryId, requestedSecondary].filter(Boolean));
   // Skins d'arme (boutique, loadout uniquement) et camouflages XP de collection
   for (const id of [primaryId, secondaryId].filter(Boolean)) {
@@ -1181,7 +1183,8 @@ StrikeArenaGame.prototype._computeMatchWeapon = function (before, after) {
     const inLoadout = this.player?.loadoutWeaponIds
       ? this.player.loadoutWeaponIds.has(id)
       : (this.profile?.weaponInActiveLoadout?.(id) ?? false);
-    const camo = this.profile?.weaponSkinFor?.(id, { loadout: inLoadout }) || null;
+    // Skin effectif : skin récupéré sur l'arme (bot/butin) sinon skin boutique/camo
+    const camo = this._skinForPlayerWeapon(id) || null;
     let art = null;
     try {
       this._endWeaponArtCache ||= new Map();

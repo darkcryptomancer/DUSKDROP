@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { StrikeArenaGame } from './StrikeArenaGame.js';
 import { WEAPONS, WEAPON_IDS, AMMO_TYPES, GAME_CONFIG } from '../core/config.js';
 import { addPart, mat } from '../entities/weapons/helpers.js';
+import { createSkinnedWeaponDisplay } from '../entities/weapons/weapon-skins.js';
 
   // -------------------------------------------------------------------------
   // Butin : caisses d'armes (style Warzone) + armes lâchées par les ennemis
@@ -272,7 +273,7 @@ StrikeArenaGame.prototype._spreadLootPos = function (pos, minDist = 1.7) {
     return out;
 };
 
-StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, pos) {
+StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, pos, skin = null) {
     const w = WEAPONS[weaponId];
     if (!w || (w.slot !== 1 && w.slot !== 2)) return null;
     if (!this.viewModel || !this.viewModel.models[weaponId]) return null;
@@ -282,6 +283,7 @@ StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, p
       weaponId,
       mag: mag ?? w.magSize,
       reserve: reserve ?? w.reserveAmmo,
+      skin: skin || null,
       opened: false,
       phase: Math.random() * 6,
       baseY: 0.82,
@@ -293,14 +295,18 @@ StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, p
     const spot = this._spreadLootPos(new THREE.Vector3(pos.x + ox, 0, pos.z + oz));
     g.position.set(spot.x, pos.y || 0, spot.z);
 
-    // Modèle 3D de l'arme (clone du viewmodel, recentré) — sans les bras/mains
-    // du joueur : une arme au sol ne doit pas être accompagnée de ses mains.
-    const clone = this.viewModel.models[weaponId].clone(true);
+    // Modèle 3D de l'arme (clone autonome avec le skin éventuel de l'arme
+    // ramassée, recentré) — sans les bras/mains du joueur : une arme au sol ne
+    // doit pas être accompagnée de ses mains.
+    const display = createSkinnedWeaponDisplay(this.viewModel.models[weaponId], pickup.skin, { fx: false });
+    if (!display) return null;
+    const clone = display.object;
     clone.visible = true;
     const handParts = [];
     clone.traverse((c) => { if (c.userData?.handPart) handParts.push(c); });
     for (const c of handParts) c.parent?.remove(c);
     clone.traverse((c) => { if (c.isMesh) c.visible = true; });
+    pickup.display = display;
     const holder = new THREE.Group();
     holder.add(clone);
     clone.updateMatrixWorld(true);
@@ -427,6 +433,7 @@ StrikeArenaGame.prototype._clearLoot = function () {    for (const l of this.loo
       if (l.mesh) this.scene.remove(l.mesh);
       if (l.ringMat) l.ringMat.dispose();
       if (l.bandMat) l.bandMat.dispose();
+      l.display?.dispose?.();
     }
     this.lootPickups = [];
     this.lootHitMeshes = [];
@@ -789,6 +796,8 @@ StrikeArenaGame.prototype._consumeLootPickup = function (pickup) {
     if (pickup.mesh) this.scene.remove(pickup.mesh);
     if (pickup.ringMat) pickup.ringMat.dispose();
     if (pickup.bandMat) pickup.bandMat.dispose();
+    pickup.display?.dispose?.();
+    pickup.display = null;
     this.lootHitMeshes = this.lootHitMeshes.filter((m) => m !== pickup.hitbox);
     this.lootPickups = this.lootPickups.filter((l) => l !== pickup);
   };
@@ -822,7 +831,7 @@ StrikeArenaGame.prototype._openLootCrate = function (pickup, fromPos) {
   dropPos.y = base.y;
 
   const crateWeapon = WEAPONS[pickup.weaponId];
-  if (crateWeapon) this._spawnWeaponLoot(pickup.weaponId, pickup.mag, pickup.reserve, dropPos);
+  if (crateWeapon) this._spawnWeaponLoot(pickup.weaponId, pickup.mag, pickup.reserve, dropPos, pickup.skin || null);
   this._spawnAmmoLoot(base.clone().addScaledVector(dir, front).addScaledVector(perp, side), crateWeapon?.ammoType || null);
   // Plaques d'armure (style Warzone)
   this._spawnPlateLoot(base.clone().addScaledVector(dir, front).addScaledVector(perp, -side), 1 + (Math.random() < 0.4 ? 1 : 0));
@@ -909,23 +918,36 @@ StrikeArenaGame.prototype._lootPickup = function (pickup) {
       res: Math.max(0, Math.min(w.reserveAmmo, pickup.reserve ?? w.reserveAmmo)),
     };
 
+    // L'arme lâchée garde son skin (skin récupéré au sol ou skin boutique du
+    // loadout) ; l'arme ramassée conserve celui du butin (ex. arme d'un bot).
+    const dropPlayerWeapon = (oldId) => {
+      const old = p.ammo[oldId];
+      const oldSkin = this._skinForPlayerWeapon(oldId);
+      this._spawnWeaponLoot(oldId, old?.mag ?? 0, old?.res ?? 0, swapPos, oldSkin);
+      p.loadoutWeaponIds?.delete(oldId);
+      if (p.lootSkins) delete p.lootSkins[oldId];
+    };
+    const takePickedSkin = () => {
+      p.lootSkins ||= {};
+      if (pickup.skin) p.lootSkins[w.id] = pickup.skin;
+      else delete p.lootSkins[w.id];
+    };
     if (w.slot === 1) {
-      if (p.primaryId) {
-        const old = p.ammo[p.primaryId];
-        this._spawnWeaponLoot(p.primaryId, old?.mag ?? 0, old?.res ?? 0, swapPos);
-        p.loadoutWeaponIds?.delete(p.primaryId);
-      }
+      if (p.primaryId) dropPlayerWeapon(p.primaryId);
       p.primaryId = w.id;
       p.loadoutWeaponIds?.delete(w.id); // arme ramassée = pas une arme du loadout
+      takePickedSkin();
       p.ammo[w.id] = newAmmo;
     } else {
       if (p.pistolId && p.pistolId !== w.id) {
-        const old = p.ammo[p.pistolId];
-        this._spawnWeaponLoot(p.pistolId, old?.mag ?? 0, old?.res ?? 0, swapPos);
+        dropPlayerWeapon(p.pistolId);
+      } else if (p.pistolId) {
+        p.loadoutWeaponIds?.delete(p.pistolId);
+        if (p.lootSkins) delete p.lootSkins[p.pistolId];
       }
-      p.loadoutWeaponIds?.delete(p.pistolId);
       p.pistolId = w.id;
       p.loadoutWeaponIds?.delete(w.id);
+      takePickedSkin();
       p.ammo[w.id] = newAmmo;
     }
 

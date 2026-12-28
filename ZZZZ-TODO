@@ -101,6 +101,15 @@
 #     partie). Bannière des boosts actifs au démarrage, mention « boost 2X XP
 #     actif » dans l'écran de fin. Prochain : item 26 — coéquipier Duo qui
 #     suit et reste visible.
+#   Correction utilisateur (après item 25) — Skin d'une arme prise à un bot :
+#     le skin de l'arme du bot est transmis au butin (`_spawnWeaponLoot(...,
+#     skin)`), affiché sur le modèle au sol (`createSkinnedWeaponDisplay`,
+#     clone autonome sans partage de matériaux avec le viewmodel) et conservé
+#     en main par le joueur (`player.lootSkins`, résolu par
+#     `_skinForPlayerWeapon` dans `_equipWeapon`, effets/voix de kill, carte
+#     d'arme de fin de partie et arme lâchée lors d'un échange). Les skins de
+#     butin sont remis à zéro à l'application du loadout et à l'achat d'arme
+#     en partie ; les armes achetées/butin sans skin gardent le camouflage XP.
 #   Nouvelle demande : au largage de loadout en jeu, laisser le joueur choisir
 #   son loadout comme dans Warzone — implémenté (boutique en jeu : LARGAGE DE
 #   LOADOUT ouvre le choix parmi les 5 loadouts avec armes/équipement/perk et
@@ -240,13 +249,13 @@
 [ ] - Rendre temporaire la course tactic comme warzone
 [ ] - On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
 [ ] - Vérifier si tous les sons sont bien affectés (armes, objet etc)
-[ ] - bâtiments visitable à étage avec escalier
-[ ] - bâtiment visitable avec look caserne, police, bank etc (voir https://touhid-hz.github.io/shooter-asset-library/)
+[ ] - bâtiments visitable à étage avec escalier (plusieurs étages avec accès au toit)
+[ ] - bâtiment visitable avec look caserne, police, bank, poste etc (voir https://touhid-hz.github.io/shooter-asset-library/)
 [ ] - pull de destruction
 [ ] - Bake possible ou pas ?
 [ ] - La bâtiment visitable ont des portes 
 [ ] - Amélioration de la maniabilité à la manette car parfois ça bloque des directions qu'on veut prendre et rendre le aimassist à la manette plus fluide et moins brutal
-[ ] - ajout de grenades et de mines
+[ ] - ajout de grenades et de mines (voir texte en plus utilisateur là dessus)
 [ ] - Indicateur plus visuel du texte quand on tue un ennemi, préférable au milieu de l'ecran
 [ ] - animation et son de rechargement d'arme en fonction de l'arme
 [ ] - Parachuteouvert plus maniable avec acceleration quand on va en avant
@@ -317,3 +326,4 @@
 [ ] - Ranger les sfx dans des sous dossiers par catégorie
 [ ] - le joueur est trop rapide
 [ ] - Impact de balles sur les objets plus réaliste (avec pull de destruction)
+[ ] - En duo le bot coéquipier peut ramasser les armes des bots tués si l'arme est meilleure

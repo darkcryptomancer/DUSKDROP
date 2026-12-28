@@ -275,6 +275,9 @@ StrikeArenaGame.prototype._createPlayerState = function () {
       // Armes réellement issues du loadout actif (seules à porter le skin
       // boutique équipé) ; vide au largage BR tant que le loadout n'est pas pris.
       loadoutWeaponIds: new Set(),
+      // Skins d'armes récupérées au sol (ex. arme d'un bot), conservés tant
+      // que l'arme reste portée : { armeId: skin }.
+      lootSkins: {},
       activeId: 'usp',
       lastId: 'knife',
       heCount: 0,

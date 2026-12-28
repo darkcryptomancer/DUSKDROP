@@ -765,8 +765,7 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
         if (activeW && (weapon === activeW || weapon?.id === activeW.id)) {
           this._playTalkingWeaponLine?.('kill', activeW.id);
           // Effets de kill du skin (démon néon sur la culasse + désintégration laser)
-          const inLoadout = !!this.player.loadoutWeaponIds?.has(activeW.id);
-          const activeSkin = this.profile?.weaponSkinFor?.(activeW.id, { loadout: inLoadout }) ?? null;
+          const activeSkin = this._skinForPlayerWeapon(activeW.id) ?? null;
           if (activeSkin) triggerWeaponSkinKillFx(this.viewModel?.models?.[activeW.id], activeSkin);
           if (activeSkin?.style === 'elite_sniper') triggerWeaponSkinKillSmiley?.(1.7);
           if (activeSkin?.style === 'cyberpunk' && !victim.isPlayer) {
@@ -787,8 +786,7 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
       const srcW = victim.downedBy.weapon;
       const wid = srcW?.id;
       if (wid && WEAPONS[wid]) {
-        const inLoadout = !!this.player.loadoutWeaponIds?.has(wid);
-        const skin = this.profile.weaponSkinFor?.(wid, { loadout: inLoadout }) ?? null;
+        const skin = this._skinForPlayerWeapon(wid) ?? null;
         if (skin?.style === 'horror') {
           this.audio.playDemonLaughBotDeath?.({ pos: victim.pos, ...this._getListenerInfo() });
           horrorKill = true;
@@ -846,7 +844,7 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
     if (!victim.isPlayer) {
       const vw = WEAPONS[victim.weaponId];
       if (vw && (vw.slot === 1 || vw.slot === 2)) {
-        this._spawnWeaponLoot(victim.weaponId, victim.mag, victim.reserve, victim.pos.clone());
+        this._spawnWeaponLoot(victim.weaponId, victim.mag, victim.reserve, victim.pos.clone(), victim.weaponSkin || null);
       }
       this._spawnAmmoLoot(victim.pos.clone().add(new THREE.Vector3(
         (Math.random() - 0.5) * 1.6, 0, (Math.random() - 0.5) * 1.6
