@@ -200,6 +200,65 @@
 #       à chaque rappel boutique ou réanimation (joueur, coéquipier, bots
 #       ennemis), avec style `.kf-item.kf-return` dans `css/style.css`.
 #     Validé par l'utilisateur, commité et poussé.
+#   Demande utilisateur — Refonte complète du menu principal façon Warzone
+#   (thème et polices de l'écran titre, sans le jaune/lime) :
+#     - `#main-menu` plein écran sur fond `assets/images/cover.webp` recadré
+#       (logo géant masqué) + voile sombre et panneaux verre sombre translucide,
+#       bordures blanches translucides, coins arrondis, accent orange
+#       #ff8a2a (remplace le bleu à la demande utilisateur), typographie
+#       Segoe UI / titres blancs en dégradé comme
+#       l'écran titre) ; variables et couleurs jaunes des sections `.wz-*`
+#       remplacées dans `css/style.css`, styles du menu réécrits en fin de
+#       feuille ;
+#     - barre supérieure : marque STRIKE ARENA / WARZONE SAISON 01, navigation
+#       horizontale LOBBY, WEAPONS, OPERATORS, CUSTOMIZE, BATTLE PASS, EVENT,
+#       STORE + icônes PROFIL/PARAMÈTRES, portefeuille, joueur/niveau/XP ;
+#     - LOBBY : opérateur équipé en 3D animé (canvas `#wz-lobby-hero-3d`,
+#       `_ensureLobbyHero`/`_setLobbyHeroModel`, fallback portrait), panneau
+#       DAILY (défis + compte à rebours + bouton VIEW ALL CHALLENGES), panneau
+#       CHAMPION'S QUEST, carte en rotation automatique (MAP ROTATION, plus de
+#       sélection manuelle de carte, rotation toutes les 5 minutes
+#       `MAP_ROTATION_INTERVAL_MS` via `_startLobbyMapRotation` ; bandeau en
+#       haut du lobby « CARTE EN COURS : <nom> • CHANGEMENT DANS MM:SS »
+#       (`#wz-map-rotation-banner`, compte à rebours rafraîchi chaque seconde
+#       par `_updateMapRotationBanner`) ; 4 vignettes WebP des maps
+#       (`assets/images/thumb_map_sable_2.webp`, `thumb_map_alpes.webp`,
+#       `thumb_map_metropole.webp`, `thumb_map_atol.webp`) affichées sous la
+#       tuile START (`#wz-map-thumbs`), vignette active surlignée en orange ;
+#       `startNewMatch` reconstruit la carte si `mapId` a changé), LOADOUT
+#       ACTIF, panneau OPÉRATIONS (modes/difficulté/manette), tuile de mode
+#       avec gros bouton START/FIND A MATCH (`#btn-play`) et cartes SELECT
+#       TEAM SIZE SOLOS (br) / DUOS (duo) / TRIOS & QUADS (verrouillés
+#       « BIENTÔT ») ;
+#     - performance menu (retour utilisateur « le jeu rame à mort ») :
+#       `StrikeArenaGame._loop` ne rend plus la scène 3D du jeu derrière le
+#       menu (`screen === 'menu'`), l'aperçu 3D du lobby est plafonné à ~30 i/s
+#       en pixelRatio 1 et sa boucle s'arrête hors menu/LOBBY
+#       (`_runLobbyHeroLoop`), suppression des `backdrop-filter`,
+#       `drop-shadow` sur canvas et filtres plein écran coûteux dans le CSS du
+#       menu ; placeholders de pseudo : bouton crayon `#wz-rename-open` dans
+#       la barre supérieure + modale `#wz-rename-modal` (`_openRenameModal`/
+#       `_saveRenameModal`/`_applyProfileName`, aussi utilisé par l'onglet
+#       Profil) ;
+#     - sous-menus : WEAPONS (loadout/armes existant), OPERATORS (existant),
+#       CUSTOMIZE (nouveau `_renderCustomizeTab` : opérateur, carte de visite,
+#       réticule équipés + objets possédés à équiper), BATTLE PASS (existant),
+#       EVENT (CHAMPION'S QUEST + défis existants), STORE (boutique existante),
+#       PROFIL et PARAMÈTRES (icônes, contenu existant conservé) ;
+#     - vérifié en Chrome headless (captures lobby/weapons/customize/store/event,
+#       aucune erreur console, rotation et clic DUOS testés) ; validé par
+#       l'utilisateur, commité et poussé.
+#   Demande utilisateur (À FAIRE APRÈS SON TEST) — Direction 100 % Warzone,
+#   sans mélange Counter-Strike :
+#     - supprimer tous les modes/contenus 4v4 (dm, ctf, tac, arènes 4v4
+#       `<mapId>_arena`/`options.arena` dans `TacticalMap`/`arenas.js`, boutons
+#       et textes associés dans le menu, `GAME_CONFIG.teamSize`/logique legacy
+#       C4 CT/T si plus utilisée) une fois le menu actuel testé/validé ;
+#     - prévoir ensuite l'ajout d'une petite map style « Resurgence » (format
+#       Warzone plus petit que les grandes cartes BR, à définir : dimensions,
+#       zones, shops, gas) et documenter cette évolution dans `0.PROJECT_MAP.md`
+#       et `ZZZZ-TODO` ; ne pas supprimer les 4v4 avant le feu vert de
+#       l'utilisateur après son test.
 #   Nouvelle demande : au largage de loadout en jeu, laisser le joueur choisir
 #   son loadout comme dans Warzone — implémenté (boutique en jeu : LARGAGE DE
 #   LOADOUT ouvre le choix parmi les 5 loadouts avec armes/équipement/perk et

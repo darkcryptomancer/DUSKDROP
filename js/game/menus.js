@@ -277,6 +277,7 @@ StrikeArenaGame.prototype._selectMode = function (mode) {
     if (this.map && !!this.map.arena !== wantArena && this.textures && this.models) {
       this._setMap(this.mapId || this.map.mapId);
     }
+    this._syncLobbyModeUI?.();
   };
 
 StrikeArenaGame.prototype._onGamepadStatus = function (connected, name) {

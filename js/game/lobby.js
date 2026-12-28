@@ -18,96 +18,260 @@ import { applyWeaponSkinToObject, updateWeaponSkinAnimations, setWeaponSkinKillC
 
 // Markup de la caserne injecté au chargement (index.html reste minimal).
 const MAIN_MENU_MARKUP = `
-  <!-- Menu principal / caserne (style Warzone) -->
+  <!-- Menu principal / caserne (refonte style Warzone, thème écran titre) -->
   <div id="main-menu" class="overlay hidden">
-    <div class="wz-shell">
+    <div class="wz-shell wz-shell-lobby">
       <header class="wz-topbar">
         <div class="wz-brand">
+          <span class="wz-brand-kicker">OPÉRATION TACTIQUE • SABLE II</span>
           <span class="wz-brand-main">STRIKE ARENA</span>
-          <span class="wz-brand-sub">SABLE II</span>
+          <span class="wz-brand-sub">WARZONE — SAISON 01</span>
         </div>
-        <div class="wz-playerchip">
-          <div id="wz-avatar" class="wz-avatar">OP</div>
-          <div class="wz-playerinfo">
-            <div id="wz-playername" class="wz-playername">Invité</div>
-            <div class="wz-levelrow">
-              <span id="wz-role-badge" class="wz-role-badge guest hidden">INVITÉ</span>
-              <span id="wz-level" class="wz-level">NIV. 1</span>
-              <div class="wz-xpbar"><div id="wz-xpfill" class="wz-xpfill"></div></div>
+        <nav id="wz-nav" class="wz-nav">
+          <button class="wz-nav-btn active" data-tab="play"><span>LOBBY</span></button>
+          <button class="wz-nav-btn" data-tab="loadout"><span>WEAPONS</span></button>
+          <button class="wz-nav-btn" data-tab="operators"><span>OPERATORS</span></button>
+          <button class="wz-nav-btn" data-tab="customize"><span>CUSTOMIZE</span></button>
+          <button class="wz-nav-btn" data-tab="pass"><span>BATTLE PASS</span></button>
+          <button class="wz-nav-btn" data-tab="challenges"><span>EVENT</span></button>
+          <button class="wz-nav-btn" data-tab="shop"><span>STORE</span></button>
+          <span class="wz-nav-spacer"></span>
+          <button class="wz-nav-btn wz-nav-util" data-tab="profile" title="Profil"><span class="wz-nav-ico">▣</span><span>PROFIL</span></button>
+          <button class="wz-nav-btn wz-nav-util" data-tab="settings" title="Paramètres"><span class="wz-nav-ico">⚙</span><span>PARAMÈTRES</span></button>
+        </nav>
+        <div class="wz-topbar-right">
+          <div class="wz-wallet">
+            <span class="wz-coin"></span>
+            <span id="wz-coins" class="wz-coins">1 500</span>
+          </div>
+          <div class="wz-playerchip">
+            <div id="wz-avatar" class="wz-avatar">OP</div>
+            <div class="wz-playerinfo">
+              <div class="wz-playername-row">
+                <div id="wz-playername" class="wz-playername">Invité</div>
+                <button id="wz-rename-open" class="wz-rename-btn" title="Changer de pseudo" aria-label="Changer de pseudo">✎</button>
+              </div>
+              <div class="wz-levelrow">
+                <span id="wz-role-badge" class="wz-role-badge guest hidden">INVITÉ</span>
+                <span id="wz-level" class="wz-level">NIV. 1</span>
+                <div class="wz-xpbar"><div id="wz-xpfill" class="wz-xpfill"></div></div>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="wz-wallet">
-          <span class="wz-coin"></span>
-          <span id="wz-coins" class="wz-coins">1 500</span>
         </div>
       </header>
 
       <div class="wz-body">
-        <nav id="wz-nav" class="wz-nav">
-          <button class="wz-nav-btn active" data-tab="play"><span class="wz-nav-ico">▶</span><span>JOUER</span></button>
-          <button class="wz-nav-btn" data-tab="loadout"><span class="wz-nav-ico">▤</span><span>LOADOUT</span></button>
-          <button class="wz-nav-btn" data-tab="shop"><span class="wz-nav-ico">◈</span><span>BOUTIQUE</span></button>
-          <button class="wz-nav-btn" data-tab="operators"><span class="wz-nav-ico">☗</span><span>OPÉRATEURS</span></button>
-          <button class="wz-nav-btn" data-tab="profile"><span class="wz-nav-ico">▣</span><span>PROFIL</span></button>
-          <button class="wz-nav-btn" data-tab="pass"><span class="wz-nav-ico">✦</span><span>PASSE DE COMBAT</span></button>
-          <button class="wz-nav-btn" data-tab="challenges"><span class="wz-nav-ico">⚑</span><span>DÉFIS</span></button>
-          <button class="wz-nav-btn" data-tab="settings"><span class="wz-nav-ico">⚙</span><span>PARAMÈTRES</span></button>
-        </nav>
-
         <main class="wz-content">
-          <!-- JOUER -->
-          <section id="wz-tab-play" class="wz-tab">
-            <div class="wz-tab-head">
-              <span class="wz-tab-kicker">DÉPLOIEMENT</span>
-              <h2 class="wz-tab-title">CHOISISSEZ VOTRE OPÉRATION</h2>
-            </div>
-            <div class="wz-play-grid">
-              <div class="wz-panel">
-                <div class="wz-panel-label">MODE DE JEU</div>
-                <div class="seg-group wz-seg" id="mode-group">
-                  <button class="seg-btn active" data-mode="br">Battle Royale (FFA)</button>
-                  <button class="seg-btn" data-mode="duo">Battle Royale Duo</button>
-                  <button class="seg-btn" data-mode="dm">Match à mort 4v4</button>
-                  <button class="seg-btn" data-mode="ctf">Capture de drapeau 4v4</button>
-                  <button class="seg-btn" data-mode="tac">Antiterroriste 4v4</button>
+          <!-- LOBBY -->
+          <section id="wz-tab-play" class="wz-tab wz-tab-lobby">
+            <div class="wz-lobby-stage">
+              <div class="wz-lobby-bg"></div>
+              <div class="wz-lobby-vignette"></div>
+              <div id="wz-map-rotation-banner" class="wz-rotation-banner">
+                <span class="wz-rotation-dot"></span>
+                <span class="wz-rotation-kicker">CARTE EN COURS</span>
+                <strong id="wz-rotation-current-map" class="wz-rotation-map">SABLE II</strong>
+                <span class="wz-rotation-sep">•</span>
+                <span class="wz-rotation-kicker">CHANGEMENT DANS</span>
+                <strong id="wz-rotation-countdown" class="wz-rotation-count">05:00</strong>
+              </div>
+              <canvas id="wz-lobby-hero-3d" class="wz-lobby-hero-3d"></canvas>
+              <div id="wz-lobby-hero-fallback" class="wz-lobby-hero-fallback"></div>
+              <div class="wz-lobby-operator-caption">
+                <span id="wz-lobby-operator-name" class="wz-lobby-operator-name">OPÉRATEUR</span>
+                <span id="wz-lobby-operator-sub" class="wz-lobby-operator-sub">TENUE ACTIVE</span>
+              </div>
+
+              <aside class="wz-lobby-left">
+                <div class="wz-glass wz-daily-panel">
+                  <div class="wz-daily-head">
+                    <div>
+                      <span class="wz-mini-kicker">DAILY</span>
+                      <strong id="wz-daily-timer" class="wz-daily-timer">00H 00M</strong>
+                    </div>
+                    <span class="wz-daily-days">5D</span>
+                  </div>
+                  <div id="wz-lobby-daily-list" class="wz-daily-list"></div>
+                  <button id="wz-view-all-challenges" class="wz-glass-btn">VIEW ALL CHALLENGES</button>
                 </div>
-                <p id="mode-desc" class="wz-muted"></p>
-              </div>
-              <div class="wz-panel">
-                <div class="wz-panel-label">NIVEAU DES BOTS</div>
-                <div class="seg-group wz-seg" id="diff-group">
-                  <button class="seg-btn active" data-diff="easy">Recrue</button>
-                  <button class="seg-btn" data-diff="normal">Vétéran</button>
-                  <button class="seg-btn" data-diff="hard">Élite</button>
+              </aside>
+
+              <aside class="wz-lobby-right">
+                <div class="wz-glass wz-quest-card">
+                  <div class="wz-quest-ico" aria-hidden="true">✦</div>
+                  <div class="wz-quest-main">
+                    <div class="wz-mini-kicker">CHAMPION'S QUEST</div>
+                    <strong id="wz-quest-title" class="wz-quest-title">CHASSEUR</strong>
+                    <p id="wz-quest-desc" class="wz-muted">Éliminer des adversaires pour gagner des récompenses.</p>
+                    <div class="wz-quest-bar"><i id="wz-quest-fill"></i></div>
+                  </div>
                 </div>
-                <div id="gp-status-badge" class="gp-status-badge">🎮 Aucune manette détectée (appuyez sur un bouton)</div>
+
+                <div class="wz-glass wz-lobby-map-card">
+                  <div class="wz-mini-kicker">MAP ROTATION</div>
+                  <div class="wz-lobby-map-row">
+                    <strong id="wz-map-rotation-name" class="wz-lobby-map-name">SABLE II</strong>
+                    <span id="wz-map-rotation-dots" class="wz-map-dots"></span>
+                  </div>
+                  <p id="map-desc" class="wz-muted"></p>
+                </div>
+
+                <div class="wz-glass wz-lobby-loadout-card">
+                  <div class="wz-mini-kicker">LOADOUT ACTIF</div>
+                  <div id="wz-loadout" class="wz-loadout"></div>
+                </div>
+
+                <div class="wz-glass wz-lobby-options">
+                  <div class="wz-mini-kicker">OPÉRATIONS</div>
+                  <div class="seg-group wz-seg" id="mode-group">
+                    <button class="seg-btn active" data-mode="br">Battle Royale</button>
+                    <button class="seg-btn" data-mode="duo">Duo</button>
+                    <button class="seg-btn" data-mode="dm">Match à mort</button>
+                    <button class="seg-btn" data-mode="ctf">Capture</button>
+                    <button class="seg-btn" data-mode="tac">Antiterroriste</button>
+                  </div>
+                  <p id="mode-desc" class="wz-muted"></p>
+                  <div class="wz-mini-kicker" style="margin-top:8px">NIVEAU DES BOTS</div>
+                  <div class="seg-group wz-seg" id="diff-group">
+                    <button class="seg-btn active" data-diff="easy">Recrue</button>
+                    <button class="seg-btn" data-diff="normal">Vétéran</button>
+                    <button class="seg-btn" data-diff="hard">Élite</button>
+                  </div>
+                  <div id="gp-status-badge" class="gp-status-badge">🎮 Aucune manette détectée (appuyez sur un bouton)</div>
+                </div>
+              </aside>
+
+              <div class="wz-lobby-bottom">
+                <div class="wz-lobby-left-bottom">
+                  <div class="wz-mode-tile">
+                    <div class="wz-mode-emblem" aria-hidden="true">
+                      <svg viewBox="0 0 64 64">
+                        <path d="M32 4 58 18v20c0 11-11 19-26 22C17 57 6 49 6 38V18L32 4Z" />
+                        <path d="M22 31l10 18 10-18M32 20v29" />
+                      </svg>
+                    </div>
+                    <div class="wz-mode-tile-meta">
+                      <span class="wz-mini-kicker">MODE DE JEU</span>
+                      <strong id="wz-lobby-mode-title" class="wz-mode-tile-title">BATTLE ROYALE</strong>
+                      <span id="wz-lobby-mode-sub" class="wz-mode-tile-sub">SOLO — DERNIER SURVIVANT</span>
+                    </div>
+                    <button id="btn-play" class="wz-start-btn"><span>START</span><small>FIND A MATCH</small></button>
+                  </div>
+                  <div id="wz-map-thumbs" class="wz-map-thumbs">
+                    <div class="wz-map-thumb active" data-map-id="sable" title="Sable II">
+                      <img src="assets/images/thumb_map_sable_2.webp" alt="Sable II" draggable="false" />
+                      <span>SABLE II</span>
+                    </div>
+                    <div class="wz-map-thumb" data-map-id="neige" title="Alpes de Givre">
+                      <img src="assets/images/thumb_map_alpes.webp" alt="Alpes de Givre" draggable="false" />
+                      <span>ALPES DE GIVRE</span>
+                    </div>
+                    <div class="wz-map-thumb" data-map-id="metropole" title="Métropole">
+                      <img src="assets/images/thumb_map_metropole.webp" alt="Métropole" draggable="false" />
+                      <span>MÉTROPOLE</span>
+                    </div>
+                    <div class="wz-map-thumb" data-map-id="atoll" title="Atoll Perdu">
+                      <img src="assets/images/thumb_map_atol.webp" alt="Atoll Perdu" draggable="false" />
+                      <span>ATOLL PERDU</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="wz-team-panel">
+                  <div class="wz-team-head">
+                    <span class="wz-mini-kicker">SELECT TEAM SIZE</span>
+                    <span id="wz-team-hint" class="wz-muted">Formats disponibles</span>
+                  </div>
+                  <div class="wz-team-cards" id="wz-team-cards">
+                    <button class="wz-team-card active" data-team-mode="br">
+                      <span class="wz-team-art"></span>
+                      <span class="wz-team-count">1</span>
+                      <span class="wz-team-label">SOLOS</span>
+                    </button>
+                    <button class="wz-team-card" data-team-mode="duo">
+                      <span class="wz-team-art"></span>
+                      <span class="wz-team-count">2</span>
+                      <span class="wz-team-label">DUOS</span>
+                    </button>
+                    <button class="wz-team-card locked" data-team-mode="trios" disabled>
+                      <span class="wz-team-art"></span>
+                      <span class="wz-team-count">3</span>
+                      <span class="wz-team-label">TRIOS</span>
+                      <span class="wz-team-lock">BIENTÔT</span>
+                    </button>
+                    <button class="wz-team-card locked" data-team-mode="quads" disabled>
+                      <span class="wz-team-art"></span>
+                      <span class="wz-team-count">4</span>
+                      <span class="wz-team-label">QUADS</span>
+                      <span class="wz-team-lock">BIENTÔT</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div class="wz-panel">
-              <div class="wz-panel-label">CARTE</div>
-              <div class="seg-group wz-seg" id="map-group">
-                <button class="seg-btn active" data-map="sable">Sable II</button>
-                <button class="seg-btn" data-map="neige">Alpes de Givre</button>
-                <button class="seg-btn" data-map="metropole">Métropole</button>
-                <button class="seg-btn" data-map="atoll">Atoll Perdu</button>
-              </div>
-              <p id="map-desc" class="wz-muted"></p>
-            </div>
-            <div class="wz-panel" id="wz-loadout-panel">
-              <div class="wz-panel-label">LOADOUT (CRÉDITS GAGNÉS EN JOUANT)</div>
-              <div id="wz-loadout" class="wz-loadout"></div>
-            </div>
-            <div class="wz-panel wz-briefing">
-              <div class="wz-panel-label">BRIEFING</div>
-              <p class="wz-muted">Les crédits gagnés en jouant servent au loadout, à la boutique (skins, réticules, boosts, chargeurs), aux opérateurs et au passe de combat (profil sauvegardé localement).</p>
+
+              <div class="wz-lobby-hints">ZQSD · SHIFT · SOURIS · R · V · M</div>
             </div>
           </section>
 
-          <!-- BOUTIQUE -->
-          <section id="wz-tab-shop" class="wz-tab hidden">
+          <!-- WEAPONS (armes, composants & loadouts) -->
+          <section id="wz-tab-loadout" class="wz-tab wz-submenu hidden">
             <div class="wz-tab-head">
-              <span class="wz-tab-kicker">BOUTIQUE</span>
+              <span class="wz-tab-kicker">WEAPONS</span>
+              <h2 class="wz-tab-title">ARMES &amp; LOADOUTS</h2>
+            </div>
+            <div id="wz-loadout-tab" class="wz-loadout-tab"></div>
+          </section>
+
+          <!-- OPERATORS -->
+          <section id="wz-tab-operators" class="wz-tab wz-submenu hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">OPERATORS</span>
+              <h2 class="wz-tab-title">OPÉRATEURS</h2>
+            </div>
+            <div id="wz-operator-filters" class="wz-filters"></div>
+            <div id="wz-operators" class="wz-card-grid wz-op-grid"></div>
+          </section>
+
+          <!-- CUSTOMIZE -->
+          <section id="wz-tab-customize" class="wz-tab wz-submenu hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">CUSTOMIZE</span>
+              <h2 class="wz-tab-title">PERSONNALISATION</h2>
+            </div>
+            <div id="wz-customize-tab" class="wz-customize-tab"></div>
+          </section>
+
+          <!-- BATTLE PASS -->
+          <section id="wz-tab-pass" class="wz-tab wz-submenu hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">BATTLE PASS</span>
+              <h2 class="wz-tab-title">SAISON 01 — SABLE</h2>
+            </div>
+            <div id="wz-pass" class="wz-pass-track"></div>
+          </section>
+
+          <!-- EVENT -->
+          <section id="wz-tab-challenges" class="wz-tab wz-submenu hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">EVENT</span>
+              <h2 class="wz-tab-title">CHAMPION'S QUEST</h2>
+            </div>
+            <div class="wz-event-banner">
+              <div class="wz-event-badge">✦</div>
+              <div>
+                <div class="wz-mini-kicker">ÉVÉNEMENT DE SAISON</div>
+                <strong>CHAMPION'S QUEST — OBJECTIFS &amp; DÉFIS</strong>
+                <p class="wz-muted">Relevez les défis de la saison et récupérez vos récompenses.</p>
+              </div>
+            </div>
+            <div id="wz-challenges" class="wz-challenge-list"></div>
+          </section>
+
+          <!-- STORE -->
+          <section id="wz-tab-shop" class="wz-tab wz-submenu hidden">
+            <div class="wz-tab-head">
+              <span class="wz-tab-kicker">STORE</span>
               <h2 class="wz-tab-title">ÉQUIPEZ-VOUS</h2>
             </div>
             <div id="wz-shop-list-view">
@@ -130,27 +294,8 @@ const MAIN_MENU_MARKUP = `
             </div>
           </section>
 
-          <!-- LOADOUT (façon Warzone : 5 slots, armes + équipement + perk) -->
-          <section id="wz-tab-loadout" class="wz-tab hidden">
-            <div class="wz-tab-head">
-              <span class="wz-tab-kicker">LOADOUT</span>
-              <h2 class="wz-tab-title">VOS ÉQUIPEMENTS DE DÉPLOIEMENT</h2>
-            </div>
-            <div id="wz-loadout-tab" class="wz-loadout-tab"></div>
-          </section>
-
-          <!-- OPÉRATEURS -->
-          <section id="wz-tab-operators" class="wz-tab hidden">
-            <div class="wz-tab-head">
-              <span class="wz-tab-kicker">OPÉRATEURS</span>
-              <h2 class="wz-tab-title">PERSONNALISATION</h2>
-            </div>
-            <div id="wz-operator-filters" class="wz-filters"></div>
-            <div id="wz-operators" class="wz-card-grid wz-op-grid"></div>
-          </section>
-
           <!-- PROFIL -->
-          <section id="wz-tab-profile" class="wz-tab hidden">
+          <section id="wz-tab-profile" class="wz-tab wz-submenu hidden">
             <div class="wz-tab-head">
               <span class="wz-tab-kicker">PROFIL</span>
               <h2 class="wz-tab-title">VOTRE CARRIÈRE</h2>
@@ -158,26 +303,8 @@ const MAIN_MENU_MARKUP = `
             <div id="wz-profile" class="wz-profile"></div>
           </section>
 
-          <!-- PASSE DE COMBAT -->
-          <section id="wz-tab-pass" class="wz-tab hidden">
-            <div class="wz-tab-head">
-              <span class="wz-tab-kicker">PASSE DE COMBAT</span>
-              <h2 class="wz-tab-title">SAISON 01 — SABLE</h2>
-            </div>
-            <div id="wz-pass" class="wz-pass-track"></div>
-          </section>
-
-          <!-- DÉFIS -->
-          <section id="wz-tab-challenges" class="wz-tab hidden">
-            <div class="wz-tab-head">
-              <span class="wz-tab-kicker">DÉFIS</span>
-              <h2 class="wz-tab-title">OBJECTIFS</h2>
-            </div>
-            <div id="wz-challenges" class="wz-challenge-list"></div>
-          </section>
-
           <!-- PARAMÈTRES -->
-          <section id="wz-tab-settings" class="wz-tab hidden">
+          <section id="wz-tab-settings" class="wz-tab wz-submenu hidden">
             <div class="wz-tab-head">
               <span class="wz-tab-kicker">PARAMÈTRES</span>
               <h2 class="wz-tab-title">RÉGLAGES</h2>
@@ -230,22 +357,18 @@ const MAIN_MENU_MARKUP = `
         </main>
       </div>
 
-      <footer class="wz-footer">
-        <div class="controls-strip wz-controls">
-          <span><b>ZQSD / Stick G</b> Déplacement</span>
-          <span><b>Shift / L3</b> Sprint</span>
-          <span><b>Souris / Stick D</b> Visée</span>
-          <span><b>RT / Clic G</b> Tir</span>
-          <span><b>LT / Clic D</b> Viser</span>
-          <span><b>V</b> Plaque d'armure</span>
-          <span><b>X / R,E</b> Recharger &amp; C4</span>
-          <span><b>M / R3</b> Carte</span>
+      <!-- Modale de changement de pseudo -->
+      <div id="wz-rename-modal" class="overlay hidden">
+        <div class="wz-rename-card wz-glass">
+          <div class="wz-mini-kicker">PROFIL</div>
+          <h3>CHANGER DE PSEUDO</h3>
+          <input id="wz-rename-input" class="wz-name-input" maxlength="16" placeholder="Votre pseudo" autocomplete="off" />
+          <div class="wz-rename-actions">
+            <button id="wz-rename-cancel" class="wz-mini-btn ghost">ANNULER</button>
+            <button id="wz-rename-save" class="wz-mini-btn">VALIDER</button>
+          </div>
         </div>
-        <div class="wz-deploy-wrap">
-          <span class="wz-deploy-hint">🎮 Manette : Start pour déployer</span>
-          <button id="btn-play" class="wz-deploy">DÉPLOYER</button>
-        </div>
-      </footer>
+      </div>
 
       <!-- Stand de tir (loadout) -->
       <div id="wz-range-overlay" class="wz-range-overlay hidden">
@@ -276,6 +399,33 @@ const TYPE_LABEL = {
 };
 const TYPE_GLYPH = { finish: '⌖', card: '▤', operator: '☗', skin: '✦', reticle: '◎', boost: '⚡', mag: '▥' };
 
+// Rotation automatique des cartes (style Warzone) : plus de sélection manuelle.
+// Toutes les cartes tournent toutes les 5 minutes.
+const MAP_ROTATION_INTERVAL_MS = 5 * 60 * 1000;
+const MAP_ROTATION_IDS = ['sable', 'neige', 'metropole', 'atoll'];
+const MAP_INFO = {
+  sable: {
+    name: 'SABLE II',
+    full: 'Ville côtière, plage, aéroport et collines.',
+    arena: 'Arène 4v4 compacte : ruelles serrées, souk et atelier.',
+  },
+  neige: {
+    name: 'ALPES DE GIVRE',
+    full: 'Station de montagne enneigée, lacs gelés et refuges.',
+    arena: 'Arène 4v4 compacte : ruelles enneigées entre refuges et chalets.',
+  },
+  metropole: {
+    name: 'MÉTROPOLE',
+    full: 'Centre urbain dense, tours et quartiers d’affaires.',
+    arena: 'Arène 4v4 compacte : canyons urbains et ruelles très étroites.',
+  },
+  atoll: {
+    name: 'ATOLL PERDU',
+    full: 'Île tropicale, lagons, pontons et villages.',
+    arena: 'Arène 4v4 compacte : village tropical aux ruelles serrées.',
+  },
+};
+
 StrikeArenaGame.prototype._initLobby = function () {
   this._lobbyTab = 'play';
   this._shopFilter = 'all';
@@ -284,54 +434,144 @@ StrikeArenaGame.prototype._initLobby = function () {
   this._loadoutPimpSlot = null;
   this._loadoutPimpTab = 'attachments';
   this._operatorFilter = 'all';
-  this.mapId = this.mapId || 'sable';
+  this.mapId = MAP_ROTATION_IDS.includes(this.mapId) ? this.mapId : 'sable';
+  this._mapRotationIndex = MAP_ROTATION_IDS.indexOf(this.mapId);
+  this._mapRotationNextAt = Date.now() + MAP_ROTATION_INTERVAL_MS;
   this._updateMapDesc();
 
   for (const btn of document.querySelectorAll('#wz-nav .wz-nav-btn')) {
     btn.addEventListener('click', () => this._showLobbyTab(btn.dataset.tab));
   }
-  for (const btn of document.querySelectorAll('#map-group .seg-btn')) {
-    btn.addEventListener('click', () => this._selectMap(btn.dataset.map));
+  for (const card of document.querySelectorAll('#wz-team-cards .wz-team-card[data-team-mode]')) {
+    if (card.disabled || card.classList.contains('locked')) continue;
+    card.addEventListener('click', () => this._selectMode(card.dataset.teamMode));
   }
+  $('wz-view-all-challenges')?.addEventListener('click', () => this._showLobbyTab('challenges'));
+  $('wz-rename-open')?.addEventListener('click', () => this._openRenameModal());
+  $('wz-rename-save')?.addEventListener('click', () => this._saveRenameModal());
+  $('wz-rename-cancel')?.addEventListener('click', () => this._closeRenameModal());
+  $('wz-rename-modal')?.addEventListener('click', (e) => {
+    if (e.target === $('wz-rename-modal')) this._closeRenameModal();
+  });
+  $('wz-rename-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); this._saveRenameModal(); }
+    else if (e.key === 'Escape') { e.preventDefault(); this._closeRenameModal(); }
+  });
   $('wz-range-close')?.addEventListener('click', () => this._closeRange());
   $('wz-shop-back')?.addEventListener('click', () => this._closeShopDetail({ restoreFocus: true }));
   this._bindLanguageUI();
   this._bindProfileUI();
+  this._startLobbyMapRotation();
   this._showLobbyTab('play');
   this._refreshLobbyHeader();
 };
 
-StrikeArenaGame.prototype._selectMap = function (mapId) {
-  const valid = ['sable', 'neige', 'metropole', 'atoll'];
-  this.mapId = valid.includes(mapId) ? mapId : 'sable';
-  for (const b of document.querySelectorAll('#map-group .seg-btn')) {
-    b.classList.toggle('active', b.dataset.map === this.mapId);
-  }
+// Rotation automatique des cartes toutes les 5 minutes + compte à rebours.
+StrikeArenaGame.prototype._startLobbyMapRotation = function () {
+  if (this._lobbyMapTimer) clearInterval(this._lobbyMapTimer);
+  this._updateMapRotationBanner();
+  this._lobbyMapTimer = setInterval(() => {
+    if (!this._mapRotationNextAt) this._mapRotationNextAt = Date.now() + MAP_ROTATION_INTERVAL_MS;
+    const now = Date.now();
+    if (now >= this._mapRotationNextAt) {
+      const steps = Math.floor((now - this._mapRotationNextAt) / MAP_ROTATION_INTERVAL_MS) + 1;
+      this._mapRotationNextAt += steps * MAP_ROTATION_INTERVAL_MS;
+      const idx = Number.isInteger(this._mapRotationIndex) ? this._mapRotationIndex : 0;
+      this._mapRotationIndex = (idx + steps) % MAP_ROTATION_IDS.length;
+      this.mapId = MAP_ROTATION_IDS[this._mapRotationIndex];
+      this._updateMapDesc();
+    } else {
+      this._updateMapRotationBanner();
+    }
+  }, 1000);
+};
+
+StrikeArenaGame.prototype._advanceLobbyMapRotation = function () {
+  const idx = Number.isInteger(this._mapRotationIndex) ? this._mapRotationIndex : 0;
+  this._mapRotationIndex = (idx + 1) % MAP_ROTATION_IDS.length;
+  this.mapId = MAP_ROTATION_IDS[this._mapRotationIndex];
+  this._mapRotationNextAt = Date.now() + MAP_ROTATION_INTERVAL_MS;
   this._updateMapDesc();
-  const wantArena = !this._isBRMode();
-  if (this.map && (this.map.mapId !== this.mapId || !!this.map.arena !== wantArena)) {
-    this._setMap(this.mapId);
+  this._updateMapRotationBanner();
+};
+
+StrikeArenaGame.prototype._updateMapRotationBanner = function () {
+  const key = MAP_INFO[this.mapId] ? this.mapId : 'sable';
+  if (!this._mapRotationNextAt) this._mapRotationNextAt = Date.now() + MAP_ROTATION_INTERVAL_MS;
+  const cur = $('wz-rotation-current-map');
+  if (cur) cur.textContent = MAP_INFO[key].name;
+  const count = $('wz-rotation-countdown');
+  if (count) {
+    const remain = Math.max(0, this._mapRotationNextAt - Date.now());
+    const totalSec = Math.ceil(remain / 1000);
+    const mm = Math.floor(totalSec / 60);
+    const ss = totalSec % 60;
+    count.textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
   }
 };
 
+StrikeArenaGame.prototype._selectMap = function (mapId) {
+  const valid = MAP_ROTATION_IDS.includes(mapId) ? mapId : 'sable';
+  this.mapId = valid;
+  this._mapRotationIndex = MAP_ROTATION_IDS.indexOf(valid);
+  this._mapRotationNextAt = Date.now() + MAP_ROTATION_INTERVAL_MS;
+  this._updateMapDesc();
+};
+
 StrikeArenaGame.prototype._updateMapDesc = function () {
-  const desc = $('map-desc');
-  if (!desc) return;
+  const key = MAP_INFO[this.mapId] ? this.mapId : 'sable';
   const arena = !this._isBRMode();
-  const fullTexts = {
-    sable: 'Sable II — ville côtière, plage, aéroport et collines.',
-    neige: 'Alpes de Givre — station de montagne enneigée, lacs gelés et refuges.',
-    metropole: 'Métropole — centre urbain dense, tours et quartiers d’affaires.',
-    atoll: 'Atoll Perdu — île tropicale, lagons, pontons et villages.',
-  };
-  const arenaTexts = {
-    sable: 'Sable II — arène 4v4 compacte : ruelles serrées, souk et atelier, aucune grande place.',
-    neige: 'Alpes de Givre — arène 4v4 compacte : ruelles enneigées entre refuges et chalets serrés.',
-    metropole: 'Métropole — arène 4v4 compacte : canyons urbains et ruelles très étroites.',
-    atoll: 'Atoll Perdu — arène 4v4 compacte : village tropical aux ruelles serrées.',
-  };
-  const key = this.mapId || 'sable';
-  desc.textContent = (arena ? arenaTexts : fullTexts)[key] || (arena ? arenaTexts.sable : fullTexts.sable);
+  const info = MAP_INFO[key];
+  const desc = $('map-desc');
+  if (desc) desc.textContent = arena ? `${info.name} — ${info.arena}` : `${info.name} — ${info.full}`;
+  const nameEl = $('wz-map-rotation-name');
+  if (nameEl) nameEl.textContent = info.name;
+  const dots = $('wz-map-rotation-dots');
+  if (dots) {
+    dots.innerHTML = MAP_ROTATION_IDS.map((id) =>
+      `<span class="wz-map-dot${id === key ? ' active' : ''}" title="${MAP_INFO[id].name}"></span>`
+    ).join('');
+  }
+  for (const thumb of document.querySelectorAll('#wz-map-thumbs .wz-map-thumb')) {
+    thumb.classList.toggle('active', thumb.dataset.mapId === key);
+  }
+  const mapIdx = MAP_ROTATION_IDS.indexOf(key);
+  if (mapIdx >= 0) this._mapRotationIndex = mapIdx;
+  this._updateMapRotationBanner?.();
+};
+
+// Changement de pseudo : petite modale accessible depuis la barre supérieure
+// (et le formulaire existant de l'onglet Profil).
+StrikeArenaGame.prototype._openRenameModal = function () {
+  const modal = $('wz-rename-modal');
+  const input = $('wz-rename-input');
+  if (!modal || !input) return;
+  modal.classList.remove('hidden');
+  input.value = this.profile?.data?.name || '';
+  setTimeout(() => {
+    input.focus();
+    input.select?.();
+  }, 0);
+};
+
+StrikeArenaGame.prototype._closeRenameModal = function () {
+  $('wz-rename-modal')?.classList.add('hidden');
+};
+
+StrikeArenaGame.prototype._applyProfileName = function (raw) {
+  const value = String(raw || '').trim().slice(0, 16);
+  if (!value || !this.profile) return false;
+  this.profile.data.name = value;
+  this.profile.save?.();
+  this._refreshLobbyHeader?.();
+  if (this._lobbyTab === 'profile') this._renderProfile?.();
+  return true;
+};
+
+StrikeArenaGame.prototype._saveRenameModal = function () {
+  const input = $('wz-rename-input');
+  if (!this._applyProfileName(input?.value)) return;
+  this._closeRenameModal();
 };
 
 // Sélecteur de langue (Paramètres + menu pause)
@@ -468,6 +708,7 @@ StrikeArenaGame.prototype._showLobbyTab = function (tab) {
   else if (tab === 'loadout') this._renderLoadoutTab();
   else if (tab === 'shop') this._renderShop();
   else if (tab === 'operators') this._renderOperators();
+  else if (tab === 'customize') this._renderCustomizeTab();
   else if (tab === 'profile') this._renderProfile();
   else if (tab === 'pass') this._renderPass();
   else if (tab === 'challenges') this._renderChallenges();
@@ -479,28 +720,347 @@ StrikeArenaGame.prototype._showLobbyTab = function (tab) {
   applyI18n();
 };
 
-// Onglet Jouer : résumé du loadout actif (édition dans l'onglet LOADOUT)
+// ---------------------------------------------------------------------------
+// LOBBY (style Warzone) : opérateur 3D, défis du jour, quête, rotation carte,
+// loadout actif, mode/format d'équipe et START.
+// ---------------------------------------------------------------------------
+StrikeArenaGame.prototype._syncLobbyModeUI = function () {
+  const titles = {
+    br: ['BATTLE ROYALE', 'SOLO — DERNIER SURVIVANT'],
+    duo: ['BATTLE ROYALE', 'DUO — DERNIER BINÔME'],
+    dm: ['MATCH À MORT', '4v4 — 30 ÉLIMINATIONS'],
+    ctf: ['CAPTURE DE DRAPEAU', '4v4 — 3 CAPTURES'],
+    tac: ['ANTITERRORISTE', '4v4 — C4 & DÉSARMORÇAGE'],
+  };
+  const info = titles[this.mode] || titles.br;
+  const titleEl = $('wz-lobby-mode-title');
+  const subEl = $('wz-lobby-mode-sub');
+  if (titleEl) titleEl.textContent = info[0];
+  if (subEl) subEl.textContent = info[1];
+  for (const card of document.querySelectorAll('#wz-team-cards .wz-team-card')) {
+    card.classList.toggle('active', card.dataset.teamMode === this.mode);
+  }
+  for (const b of document.querySelectorAll('#mode-group .seg-btn')) {
+    b.classList.toggle('active', b.dataset.mode === this.mode);
+  }
+  const hint = $('wz-team-hint');
+  if (hint) {
+    hint.textContent = (this.mode === 'br' || this.mode === 'duo')
+      ? 'Formats disponibles'
+      : 'Mode 4v4 sélectionné';
+  }
+};
+
+StrikeArenaGame.prototype._renderLobbyDaily = function () {
+  const prof = this.profile;
+  const list = $('wz-lobby-daily-list');
+  if (!list || !prof) return;
+  const end = new Date();
+  end.setHours(24, 0, 0, 0);
+  const remain = Math.max(0, end.getTime() - Date.now());
+  const hh = Math.floor(remain / 3600000);
+  const mm = Math.floor((remain % 3600000) / 60000);
+  const timer = $('wz-daily-timer');
+  if (timer) timer.textContent = `${String(hh).padStart(2, '0')}H ${String(mm).padStart(2, '0')}M`;
+  list.innerHTML = '';
+  for (const ch of CHALLENGES) {
+    const prog = Math.max(0, Math.min(ch.goal, prof.challengeProgress(ch)));
+    const claimed = (prof.data.claimedChallenges || []).includes(ch.id);
+    const pct = Math.round((prog / ch.goal) * 100);
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = `wz-daily-row${claimed ? ' done' : ''}`;
+    row.innerHTML = `
+      <span class="wz-daily-ico">⚑</span>
+      <span class="wz-daily-main">
+        <span class="wz-daily-name">${ch.name}</span>
+        <span class="wz-daily-desc">${ch.desc}</span>
+        <span class="wz-daily-bar"><i style="width:${pct}%"></i></span>
+      </span>
+      <span class="wz-daily-rw">
+        <span class="wz-daily-prog">${prog}/${ch.goal}</span>
+        <span class="wz-daily-xp">+${fmtCoins(ch.reward)} $</span>
+      </span>`;
+    row.addEventListener('click', () => this._showLobbyTab('challenges'));
+    list.appendChild(row);
+  }
+};
+
+StrikeArenaGame.prototype._renderChampionQuest = function () {
+  const prof = this.profile;
+  if (!prof) return;
+  const claimed = prof.data.claimedChallenges || [];
+  const ch = CHALLENGES.find((c) => !claimed.includes(c.id)) || CHALLENGES[0];
+  if (!ch) return;
+  const prog = Math.max(0, Math.min(ch.goal, prof.challengeProgress(ch)));
+  const pct = Math.min(100, Math.round((prog / ch.goal) * 100));
+  const title = $('wz-quest-title');
+  const desc = $('wz-quest-desc');
+  const fill = $('wz-quest-fill');
+  if (title) title.textContent = ch.name.toUpperCase();
+  if (desc) desc.textContent = `${ch.desc} — ${prog}/${ch.goal}`;
+  if (fill) fill.style.width = `${Math.max(4, pct)}%`;
+};
+
+StrikeArenaGame.prototype._renderLobbyHero = function () {
+  const prof = this.profile;
+  if (!prof) return;
+  const opId = prof.equippedOf?.('operator');
+  const op = (opId ? ITEM_BY_ID.get(opId) : null) || OPERATOR_ITEMS[0];
+  if (!op) return;
+  const nameEl = $('wz-lobby-operator-name');
+  if (nameEl) nameEl.textContent = op.name.toUpperCase();
+  const subEl = $('wz-lobby-operator-sub');
+  if (subEl) subEl.textContent = 'OPÉRATEUR ÉQUIPÉ • TENUE ACTIVE';
+  const fb = $('wz-lobby-hero-fallback');
+  const art = this._getItemArt?.(op) || null;
+  if (fb) fb.style.backgroundImage = art ? `url(${art})` : '';
+  const hero = this._ensureLobbyHero(op.variant);
+  const canvas = $('wz-lobby-hero-3d');
+  if (hero && hero.holder) {
+    canvas?.classList.remove('hidden');
+    fb?.classList.add('hidden');
+  } else {
+    canvas?.classList.add('hidden');
+    fb?.classList.remove('hidden');
+  }
+};
+
+StrikeArenaGame.prototype._ensureLobbyHero = function (variant) {
+  const canvas = $('wz-lobby-hero-3d');
+  if (!canvas) return null;
+  if (this._lobbyHero === null) return null;
+  if (!this._lobbyHero) {
+    try {
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setClearColor(0x000000, 0);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      const scene = new THREE.Scene();
+      scene.add(new THREE.HemisphereLight(0xfff0df, 0x22160f, 2.1));
+      const key = new THREE.DirectionalLight(0xffffff, 2.6);
+      key.position.set(1.8, 3.2, 2.6);
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(0xff8a2a, 2.4);
+      rim.position.set(-2.2, 1.8, -1.8);
+      scene.add(rim);
+      const rim2 = new THREE.DirectionalLight(0xffc48a, 1.2);
+      rim2.position.set(1.2, 0.6, -2.2);
+      scene.add(rim2);
+      const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 40);
+      camera.position.set(0.16, 1.02, 4.2);
+      camera.lookAt(0, 0.96, 0);
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.62, 40),
+        new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.14, depthWrite: false })
+      );
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.y = 0.002;
+      scene.add(disc);
+      this._lobbyHero = {
+        renderer, scene, camera, canvas,
+        holder: null, root: null, mixer: null, variant: null,
+        lastW: 0, lastH: 0, lastT: performance.now(), disc,
+      };
+      this._lobbyHeroRaf = null;
+    } catch (err) {
+      console.warn('Aperçu 3D du lobby indisponible :', err);
+      this._lobbyHero = null;
+      return null;
+    }
+  }
+  if (variant && this._lobbyHero.variant !== variant) this._setLobbyHeroModel(variant);
+  this._runLobbyHeroLoop();
+  return this._lobbyHero;
+};
+
+// Boucle de rendu de l'aperçu 3D du lobby : limitée à ~30 i/s, uniquement
+// quand le menu et l'onglet LOBBY sont visibles (sinon la boucle s'arrête
+// complètement pour ne pas consommer de GPU pendant une partie).
+StrikeArenaGame.prototype._runLobbyHeroLoop = function () {
+  if (this._lobbyHeroRaf) return;
+  const step = () => {
+    const h = this._lobbyHero;
+    if (!h || this.screen !== 'menu' || this._lobbyTab !== 'play') {
+      this._lobbyHeroRaf = null;
+      return;
+    }
+    this._lobbyHeroRaf = requestAnimationFrame(step);
+    if (!h.canvas.isConnected || h.canvas.offsetParent === null) return;
+    const now = performance.now();
+    if (now - h.lastT < 31) return;
+    const w = h.canvas.clientWidth;
+    const hgt = h.canvas.clientHeight;
+    if (!w || !hgt) return;
+    if (w !== h.lastW || hgt !== h.lastH) {
+      h.lastW = w;
+      h.lastH = hgt;
+      h.renderer.setPixelRatio(1);
+      h.renderer.setSize(w, hgt, false);
+      h.camera.aspect = w / hgt;
+      h.camera.updateProjectionMatrix();
+    }
+    const dt = Math.min(0.05, (now - h.lastT) / 1000 || 0.016);
+    h.lastT = now;
+    h.mixer?.update(dt);
+    if (h.holder) h.holder.rotation.y = 0.18 + Math.sin(now * 0.0005) * 0.12;
+    h.renderer.render(h.scene, h.camera);
+  };
+  this._lobbyHeroRaf = requestAnimationFrame(step);
+};
+
+StrikeArenaGame.prototype._setLobbyHeroModel = function (variant) {
+  const h = this._lobbyHero;
+  if (!h) return;
+  if (h.holder) {
+    h.scene.remove(h.holder);
+    h.mixer?.stopAllAction();
+    if (h.root) h.mixer?.uncacheRoot(h.root);
+    h.holder = null;
+    h.root = null;
+    h.mixer = null;
+  }
+  h.variant = null;
+  const src = this.models?.[variant];
+  if (!src) return;
+  try {
+    const clone = cloneSkinned(src);
+    clone.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(clone);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const height = size.y || 1.8;
+    clone.position.x -= center.x;
+    clone.position.z -= center.z;
+    clone.position.y -= box.min.y;
+    const holder = new THREE.Group();
+    holder.add(clone);
+    holder.scale.setScalar(1.72 / height);
+    h.scene.add(holder);
+    h.holder = holder;
+    h.root = clone;
+    h.variant = variant;
+    const clips = this._getCharacterClips?.() || [];
+    const idleSrc = clips.find((c) => c.name === 'Idle') || clips[0];
+    const idle = idleSrc ? filterClipForRoot(idleSrc, clone) : null;
+    if (idle) {
+      h.mixer = new THREE.AnimationMixer(clone);
+      h.mixer.clipAction(idle).play();
+      h.mixer.setTime(0.25);
+    }
+  } catch (err) {
+    h.variant = null;
+    h.holder = null;
+    h.root = null;
+    h.mixer = null;
+  }
+};
+
 StrikeArenaGame.prototype._renderPlayTab = function () {
   const prof = this.profile;
   const el = $('wz-loadout');
-  if (!el || !prof) return;
-  const lo = prof.getActiveLoadout();
-  const pW = lo.primary ? WEAPONS[lo.primary] : null;
-  const sW = lo.secondary ? WEAPONS[lo.secondary] : null;
-  const perk = PERKS.find((p) => p.id === lo.perk);
-  const eqLabel = [lo.lethal === 'he' ? 'HE' : lo.lethal === 'mine' ? 'Mine' : null, lo.tactical === 'flash' ? 'Flash' : null]
-    .filter(Boolean).join(' + ') || 'Aucun';
-  el.innerHTML = `
-    <div class="wz-loadout-summary">
-      <div class="wz-loadout-sum-item"><span>PRINCIPALE</span><b>${pW ? pW.name : 'Aucune'}</b></div>
-      <div class="wz-loadout-sum-item"><span>SECONDAIRE</span><b>${sW ? sW.name : 'Aucune'}</b></div>
-      <div class="wz-loadout-sum-item"><span>ÉQUIPEMENT</span><b>${eqLabel} • ${lo.plates || 0} plaque(s)</b></div>
-      <div class="wz-loadout-sum-item"><span>PERK</span><b>${perk?.name || 'Aucun'}</b></div>
+  if (!prof) return;
+  if (el) {
+    const lo = prof.getActiveLoadout();
+    const pW = lo.primary ? WEAPONS[lo.primary] : null;
+    const sW = lo.secondary ? WEAPONS[lo.secondary] : null;
+    const perk = PERKS.find((p) => p.id === lo.perk);
+    const eqLabel = [lo.lethal === 'he' ? 'HE' : lo.lethal === 'mine' ? 'Mine' : null, lo.tactical === 'flash' ? 'Flash' : null]
+      .filter(Boolean).join(' + ') || 'Aucun';
+    el.innerHTML = `
+      <div class="wz-loadout-summary">
+        <div class="wz-loadout-sum-item"><span>PRINCIPALE</span><b>${pW ? pW.name : 'Aucune'}</b></div>
+        <div class="wz-loadout-sum-item"><span>SECONDAIRE</span><b>${sW ? sW.name : 'Aucune'}</b></div>
+        <div class="wz-loadout-sum-item"><span>ÉQUIPEMENT</span><b>${eqLabel} • ${lo.plates || 0} plaque(s)</b></div>
+        <div class="wz-loadout-sum-item"><span>PERK</span><b>${perk?.name || 'Aucun'}</b></div>
+      </div>
+      <div class="wz-loadout-actions">
+        <button id="wz-open-loadout" class="wz-mini-btn">MODIFIER LE LOADOUT</button>
+      </div>`;
+    $('wz-open-loadout')?.addEventListener('click', () => this._showLobbyTab('loadout'));
+  }
+  this._renderLobbyDaily();
+  this._renderChampionQuest();
+  this._syncLobbyModeUI();
+  this._renderLobbyHero();
+  this._updateMapDesc();
+};
+
+// Onglet CUSTOMIZE : personnalisation de l'opérateur, de la carte de visite
+// et du réticule depuis les objets possédés.
+StrikeArenaGame.prototype._renderCustomizeTab = function () {
+  const prof = this.profile;
+  const root = $('wz-customize-tab');
+  if (!root || !prof) return;
+  const op = ITEM_BY_ID.get(prof.equippedOf('operator')) || OPERATOR_ITEMS[0];
+  const card = ITEM_BY_ID.get(prof.equippedOf('card'));
+  const ret = ITEM_BY_ID.get(prof.equippedOf('reticle'));
+  const opArt = op ? this._getItemArt(op) : null;
+  const retArt = ret ? this._getItemArt(ret) : null;
+  const cardBg = card?.gradient || 'linear-gradient(135deg,#2a170b,#ff8a2a)';
+  const groups = [
+    { type: 'operator', label: 'OPÉRATEURS', items: OPERATOR_ITEMS, tab: 'operators' },
+    { type: 'card', label: 'CARTES DE VISITE', items: SHOP_ITEMS.filter((i) => i.type === 'card'), tab: 'shop' },
+    { type: 'reticle', label: 'RÉTICULES', items: SHOP_ITEMS.filter((i) => i.type === 'reticle'), tab: 'shop' },
+  ];
+  root.innerHTML = `
+    <div class="wz-customize-preview">
+      <div class="wz-glass wz-customize-card">
+        <div class="wz-customize-portrait"${opArt ? ` style="background-image:url(${opArt})"` : ''}>${opArt ? '' : '☗'}</div>
+        <div class="wz-customize-info">
+          <div class="wz-mini-kicker">OPÉRATEUR ÉQUIPÉ</div>
+          <strong>${op?.name || '—'}</strong>
+          <button class="wz-mini-btn ghost" data-cus-tab="operators">CHANGER D’OPÉRATEUR</button>
+        </div>
+      </div>
+      <div class="wz-glass wz-customize-card">
+        <div class="wz-customize-card-banner" style="background:${cardBg}"></div>
+        <div class="wz-customize-info">
+          <div class="wz-mini-kicker">CARTE DE VISITE</div>
+          <strong>${card?.name || 'Carte par défaut'}</strong>
+          <div class="wz-customize-reticle">
+            ${retArt ? `<span class="wz-customize-ret-art" style="background-image:url(${retArt})"></span>` : ''}
+            <span>Réticule : <b>${ret?.name || 'Standard'}</b></span>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="wz-loadout-actions">
-      <button id="wz-open-loadout" class="wz-mini-btn">MODIFIER LE LOADOUT</button>
-    </div>`;
-  $('wz-open-loadout')?.addEventListener('click', () => this._showLobbyTab('loadout'));
+    ${groups.map((g) => {
+      const equippedId = prof.equippedOf(g.type);
+      const ownedItems = g.items.filter((item) => prof.owns(item.id) || item.id === equippedId);
+      return `
+      <div class="wz-customize-section">
+        <div class="wz-customize-section-head">
+          <span class="wz-mini-kicker">${g.label} — POSSÉDÉS</span>
+          <button class="wz-mini-btn ghost" data-cus-tab="${g.tab}">VOIR ${g.type === 'operator' ? 'OPÉRATEURS' : 'BOUTIQUE'}</button>
+        </div>
+        ${ownedItems.length ? `<div class="wz-customize-grid">
+          ${ownedItems.map((item) => {
+            const equipped = prof.equippedOf(item.type) === item.id;
+            const art = this._getItemArt(item);
+            return `<div class="wz-customize-item${equipped ? ' equipped' : ''}" data-item-id="${item.id}">
+              <div class="wz-customize-item-art"${art ? ` style="background-image:url(${art})"` : ''}>${art ? '' : (TYPE_GLYPH[item.type] || '◈')}</div>
+              <div class="wz-customize-item-name">${item.name}</div>
+              <div class="wz-customize-item-foot">${equipped
+                ? '<span class="wz-tag">ÉQUIPÉ</span>'
+                : `<button class="wz-mini-btn ghost" data-cus-equip="${item.id}">ÉQUIPER</button>`}</div>
+            </div>`;
+          }).join('')}
+        </div>` : '<p class="wz-muted">Aucun objet possédé dans cette catégorie pour le moment.</p>'}
+      </div>`;
+    }).join('')}`;
+  for (const b of root.querySelectorAll('[data-cus-tab]')) {
+    b.addEventListener('click', () => this._showLobbyTab(b.dataset.cusTab));
+  }
+  for (const b of root.querySelectorAll('[data-cus-equip]')) {
+    b.addEventListener('click', () => {
+      if (this.profile.equip(b.dataset.cusEquip)) this._afterCosmeticChange();
+    });
+  }
+  for (const b of root.querySelectorAll('[data-cus-shop]')) {
+    b.addEventListener('click', () => this._showLobbyTab('shop'));
+  }
 };
 
 // Onglet LOADOUT : 5 slots façon Warzone (armes + équipement + perk)
@@ -853,7 +1413,7 @@ const SKIN_HEXES = ['#f2c9a0', '#e0ac69', '#c68642', '#9c6b3f', '#6f4a2f', '#f5d
 
 StrikeArenaGame.prototype._operatorPalette = function (variant) {
   const idx = OPERATOR_ITEMS.findIndex((o) => o.variant === variant);
-  const pal = { skin: SKIN_HEXES[idx >= 0 ? idx % SKIN_HEXES.length : 0], hair: '#221a16', cloth: '#41524a', hat: '#c3d94e' };
+  const pal = { skin: SKIN_HEXES[idx >= 0 ? idx % SKIN_HEXES.length : 0], hair: '#221a16', cloth: '#41524a', hat: '#ff8a2a' };
   const model = this.models?.[variant];
   model?.traverse((o) => {
     if (!o.isMesh || !o.material?.color) return;
@@ -902,8 +1462,8 @@ StrikeArenaGame.prototype._drawReticleArt = function (ctx, item) {
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 320, 180);
-  ctx.strokeStyle = '#e8ffb0';
-  ctx.fillStyle = '#e8ffb0';
+  ctx.strokeStyle = '#ffe2c4';
+  ctx.fillStyle = '#ffe2c4';
   ctx.lineWidth = 3;
   const cx = 160, cy = 90;
   const style = item.style || 'default';
@@ -949,7 +1509,7 @@ StrikeArenaGame.prototype._drawBoostArt = function (ctx, item) {
   bg.addColorStop(1, '#0a0d0b');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 320, 180);
-  ctx.fillStyle = item.boost === 'xp2' ? '#ffd75e' : '#ff7a8a';
+  ctx.fillStyle = item.boost === 'xp2' ? '#ffd0a1' : '#ff7a8a';
   ctx.font = '900 64px Segoe UI, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -962,11 +1522,11 @@ StrikeArenaGame.prototype._drawBoostArt = function (ctx, item) {
 StrikeArenaGame.prototype._drawMagArt = function (ctx, item) {
   ctx.fillStyle = '#141a16';
   ctx.fillRect(0, 0, 320, 180);
-  ctx.fillStyle = '#c3d94e';
+  ctx.fillStyle = '#ff8a2a';
   ctx.fillRect(120, 34, 80, 112);
   ctx.fillStyle = '#2a3320';
   for (let i = 0; i < 5; i++) ctx.fillRect(130, 46 + i * 18, 60, 8);
-  ctx.fillStyle = '#ffd75e';
+  ctx.fillStyle = '#ffd0a1';
   ctx.font = '900 30px Segoe UI, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(`+${item.level === 2 ? 60 : 30}%`, 160, 168);
@@ -1194,7 +1754,7 @@ StrikeArenaGame.prototype._drawOperatorArt = function (ctx, item) {
   ctx.ellipse(200, 76, 7, 11, 0, 0, Math.PI * 2);
   ctx.fill();
   // Cheveux / chapeau
-  ctx.fillStyle = pal.hat !== '#c3d94e' ? pal.hat : pal.hair;
+  ctx.fillStyle = pal.hat !== '#ff8a2a' ? pal.hat : pal.hair;
   ctx.beginPath();
   ctx.ellipse(160, 46, 44, 28, 0, Math.PI, Math.PI * 2);
   ctx.fill();
@@ -2310,11 +2870,7 @@ StrikeArenaGame.prototype._renderProfile = function () {
     </div>`;
 
   $('wz-name-save').addEventListener('click', () => {
-    const v = $('wz-name-input').value.trim();
-    if (!v) return;
-    prof.data.name = v.slice(0, 16);
-    prof.save();
-    this._refreshLobbyHeader();
+    if (!this._applyProfileName($('wz-name-input').value)) return;
     this._renderProfile();
   });
 };
@@ -2472,7 +3028,7 @@ StrikeArenaGame.prototype._rangeShoot = function () {
     const gained = head ? 25 : 10;
     r.score += gained;
     if (head) r.headshots++;
-    r.texts.push({ x: mx, y: my, age: 0, label: `+${gained}${head ? ' TÊTE' : ''}`, color: head ? '#f2c14e' : '#c3d94e' });
+    r.texts.push({ x: mx, y: my, age: 0, label: `+${gained}${head ? ' TÊTE' : ''}`, color: head ? '#ffd0a1' : '#ff8a2a' });
     if (hit.hp <= 0) {
       hit.dead = true;
       r.score += 15;
@@ -2639,7 +3195,7 @@ StrikeArenaGame.prototype._drawRange = function () {
     ctx.fillStyle = 'rgba(5,7,6,0.72)';
     ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#c3d94e';
+    ctx.fillStyle = '#ff8a2a';
     ctx.font = 'italic 900 40px Segoe UI, sans-serif';
     ctx.fillText('SESSION TERMINÉE', W / 2, H / 2 - 30);
     ctx.fillStyle = '#e8ece7';

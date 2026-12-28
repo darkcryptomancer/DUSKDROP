@@ -450,9 +450,11 @@ StrikeArenaGame.prototype._loop = function (now) {
       }
     }
 
-    // En pause / fin de match, le dernier rendu reste affiché : inutile de redessiner.
-    // Exception : l'animation de victoire (top 1) continue d'être rendue.
-    if (this.screen !== 'paused' && (this.screen !== 'end' || this.victoryScene)) {
+    // En pause / fin de match / menu principal, le dernier rendu reste affiché :
+    // inutile de redessiner la scène 3D du jeu derrière l'interface (le menu a
+    // son propre aperçu 3D léger). Exception : l'animation de victoire (top 1)
+    // continue d'être rendue.
+    if (this.screen !== 'paused' && this.screen !== 'menu' && (this.screen !== 'end' || this.victoryScene)) {
       this._adaptResolution(dt);
       this.renderer.render(this.scene, this.camera);
     }

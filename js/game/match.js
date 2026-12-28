@@ -177,10 +177,13 @@ function evaluateTimeline(timeline, elapsed) {
 
 StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     this.lastStartedWithGamepad = fromGamepad;
-    // Les modes 4v4 utilisent l'arène compacte du thème sélectionné.
+    // Les modes 4v4 utilisent l'arène compacte du thème courant ; la carte
+    // tourne automatiquement (rotation Warzone) entre les parties.
     const wantArena = !this._isBRMode();
-    if (this.map && !!this.map.arena !== wantArena && this.textures && this.models) {
-      this._setMap(this.mapId || this.map.mapId, { refreshLobby: false });
+    const wantMapId = this.mapId || this.map?.mapId || 'sable';
+    if (this.map && (this.map.mapId !== wantMapId || !!this.map.arena !== wantArena)
+      && this.textures && this.models) {
+      this._setMap(wantMapId, { refreshLobby: false });
     }
     this._disposeMatchEndAnimations?.();
     this._disposeVictoryScene?.();
