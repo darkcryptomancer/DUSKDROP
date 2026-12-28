@@ -139,7 +139,7 @@
 #     d'allié chevron bleu à taille constante à l'écran (visible à travers les
 #     murs, y compris à terre et pendant le largage), téléportation de secours
 #     au-delà de 55 m, réinitialisation au respawn — validé, commité et poussé.
-#   Prochain : item 31 — En cas de top un, mettre une animation du joueur content en solo et duo avec musique.
+#   Prochain : item 32 — Rendre temporaire la course tactic comme warzone.
 #   Demande utilisateur (après commit item 26) — Coéquipier Duo : largage de
 #     loadout personnel, partage et plaques d'armure :
 #     - le coéquipier démarre en Duo avec 0 $ comme tous les bots (voir plus
@@ -451,6 +451,42 @@
 #       bloquées par le mur ; échelles : 44/44 montées et descentes, 590 sons
 #       de montée, test bots échelles OK ; spawns Neige dégagés ; `node --check`
 #       OK ; validé par l'utilisateur, commité et poussé.
+#   Item 31 — Animation de victoire Top 1 (solo et Duo, avec musique)
+#   (validé et commité) :
+#     - la scène de victoire existait déjà (item 22) ; revue et complétée :
+#       le clip natif `Victory` du pack de personnages est joué en boucle sur
+#       l'avatar du joueur (et du coéquipier en Duo), avec overlay TOP 1,
+#       confettis et caméra orbitale ;
+#     - musique de célébration : `AudioEngine.setMusicMode('victory')` relance
+#       `menu_theme.ogg` depuis le début à 0,95× le volume musique (contre 0,72×
+#       en menu) pendant que `playVictoryFanfare()` joue le cri de foule
+#       `Joyful_crowd_cheering.ogg` normalisé ; à la fin de la scène, retour au
+#       mode `menu` au volume normal (0,72×) et écran de fin ;
+#     - caméra anti-occlusion : `_updateVictoryScene` rapproche la caméra devant
+#       le premier mur/plafond/obstacle via `TacticalMap.raycastColliders`
+#       (distance préférée 1,45 m en solo / 2,0 m en Duo, repli jusqu'à 0,72 m
+#       si collé à un mur, rentrée immédiate puis retour progressif) et borne
+#       son Y au sol/rampe avec `surfaceHeightAt(..., center.y + 0,8, 0,1)`
+#       (sans reprendre le toit de la pièce) : la célébration reste visible
+#       même dans une petite cabane ou près d'une façade ;
+#     - Duo : seul un coéquipier vivant et non à terre (`alive && !downed`) est
+#       affiché à côté du joueur ; s'il est mort/à terre, le joueur célèbre seul
+#       (sous-titre sans « & ») ; si le joueur est mort mais que son coéquipier
+#       remporte la partie, la scène se centre sur la position du coéquipier ;
+#     - `_disposeVictoryScene` restaure aussi la visibilité des bots masqués
+#       pour la scène et retire proprement les avatars ;
+#     - vérifié en Chrome headless : solo au sol (clip `Victory`, mixer qui
+#       avance, overlay TOP 1, musique mode `victory` volume 0,304, foule
+#       normalisée), solo dans une petite cabane (caméra à 2,64 m, aucun
+#       obstacle sur le rayon, avatar visible sur capture), Duo deux vivants
+#       (2 avatars `Victory`, côtés ±1, positions distinctes, sous-titre avec
+#       les deux noms), Duo coéquipier mort (1 avatar, sous-titre joueur seul),
+#       Duo joueur mort/coéquipier vivant (origine = position du coéquipier,
+#       2 avatars `Victory`), fin naturelle de la scène (overlay masqué, écran
+#       de fin visible, `victoryScene` null, avatars retirés de la scène, bots
+#       réaffichés, musique mode `menu` volume 0,23) ; captures solo/Duo/
+#       intérieur vérifiées ; `node --check` OK ; validé par l'utilisateur,
+#       commité et poussé.
 #   Distribution itch.io (décision utilisateur, à faire) :
 #     - version navigateur HTML5 sur itch.io = démo avec par exemple une
 #       seule map et de nombreuses options désactivées (achat boutique, etc.) ;
@@ -655,7 +691,7 @@
 [x] - Course tactique des bots
 [x] - Gestion de montée à l'echelle à améliorer
 [x] - on passe encore à travers certains obstacles (murs, toits, objets)
-[ ] - En cas de top un, mettre une animation du joueur content en solo et duo avec musique 
+[x] - En cas de top un, mettre une animation du joueur content en solo et duo avec musique
 [ ] - Rendre temporaire la course tactic comme warzone
 [ ] - On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
 [ ] - Vérifier si tous les sons sont bien affectés (armes, objet etc)

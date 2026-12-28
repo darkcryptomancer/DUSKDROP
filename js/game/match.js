@@ -1124,12 +1124,28 @@ StrikeArenaGame.prototype._startVictoryScene = function () {
     $('action-prompt').classList.add('hidden');
     $('downed-hud')?.classList.add('hidden');
     this.viewModel.setVisible(false);
+    // Musique de célébration (thème relancé et remonté) + cri de foule.
+    this.audio.setMusicMode('victory');
     this.audio.playVictoryFanfare?.();
-    this.audio.setMusicMode('menu');
     // Masque les bots réels pour éviter les doublons pendant la scène de célébration.
-    for (const b of this.bots || []) if (b.group) b.group.visible = false;
+    const hiddenBots = [];
+    for (const b of this.bots || []) {
+      if (!b.group) continue;
+      hiddenBots.push({ bot: b, visible: b.group.visible });
+      b.group.visible = false;
+    }
     const isDuo = this.mode === 'duo';
-    const mate = isDuo ? this.bots.find((b) => !b.isPlayer && b.squadId === this.player.squadId) : null;
+    const squadBots = isDuo && p.squadId != null
+      ? (this.bots || []).filter((b) => b && !b.isPlayer && b.squadId === p.squadId)
+      : [];
+    // En Duo, on ne célèbre avec le coéquipier que s'il est encore debout ;
+    // s'il est mort/à terre et que le joueur a gagné, le joueur célèbre seul.
+    const aliveMate = squadBots.find((b) => b.alive && !b.downed) || null;
+    // Si le joueur est mort mais que son coéquipier a gagné, la scène se centre
+    // sur la position du coéquipier survivant au lieu de l'ancien corps du joueur.
+    const anchorActor = (!p.alive && aliveMate) ? aliveMate : p;
+    const anchorPos = anchorActor?.pos || p.pos;
+    const anchorYaw = anchorActor?.yaw ?? p.yaw;
     const clipPriority = ['Victory', 'Dance', 'Cheer', 'Celebrate', 'Wave', 'Yes', 'Jump'];
     const pickClip = (avatar) => {
       const names = Object.keys(avatar?.actions || {});
@@ -1146,8 +1162,8 @@ StrikeArenaGame.prototype._startVictoryScene = function () {
           this.difficulty, this.textures, this.models, this.modelAnimations, null, variant || null
         );
         if (avatar.nameplate) avatar.nameplate.visible = false;
-        avatar.pos.set(p.pos.x, p.pos.y, p.pos.z);
-        avatar.yaw = p.yaw + Math.PI;
+        avatar.pos.set(anchorPos.x, anchorPos.y, anchorPos.z);
+        avatar.yaw = anchorYaw + Math.PI;
         avatar.group.position.copy(avatar.pos);
         avatar.group.rotation.set(0, avatar.yaw, 0);
         const clip = pickClip(avatar);
@@ -1164,17 +1180,22 @@ StrikeArenaGame.prototype._startVictoryScene = function () {
     const playerVariant = ITEM_BY_ID.get(opId)?.variant || null;
     const playerName = this.profile?.data?.name || 'Opérateur';
     const playerAvatar = makeCelebrant(9998, playerName, playerVariant, 0);
-    const mateName = mate?.name || 'Coéquipier';
-    const mateAvatar = isDuo ? makeCelebrant(9997, mateName, mate?.modelVariant || null, 1.7) : null;
+    const mateName = aliveMate?.name || 'Coéquipier';
+    const mateAvatar = aliveMate ? makeCelebrant(9997, mateName, aliveMate.modelVariant || null, 1.7) : null;
     const avatars = [];
     if (playerAvatar) avatars.push({ obj: playerAvatar, owned: true, side: mateAvatar ? -1 : 0, seed: 0 });
     if (mateAvatar) avatars.push({ obj: mateAvatar, owned: true, side: 1, seed: 1.7 });
-    this.victoryScene = { avatars, isDuo, timer: 4.8, elapsed: 0, angle: p.yaw + Math.PI, confetti: 0 };
+    this.victoryScene = {
+      avatars, isDuo, timer: 4.8, elapsed: 0, angle: anchorYaw + Math.PI, confetti: 0,
+      origin: new THREE.Vector3(anchorPos.x, anchorPos.y, anchorPos.z),
+      camDist: 0,
+      hiddenBots,
+    };
     const vo = $('victory-overlay');
     if (vo) {
       $('vo-kicker').textContent = isDuo ? 'VICTOIRE EN BINÔME' : 'VICTOIRE ROYALE';
       $('vo-sub').textContent = isDuo
-        ? `DERNIER BINÔME — ${playerName} & ${mateName}`
+        ? (mateAvatar ? `DERNIER BINÔME — ${playerName} & ${mateName}` : `DERNIER BINÔME — ${playerName}`)
         : `DERNIER SURVIVANT — ${playerName}`;
       vo.classList.remove('hidden');
     }
@@ -1185,6 +1206,11 @@ StrikeArenaGame.prototype._disposeVictoryScene = function () {
     $('victory-overlay')?.classList.add('hidden');
     if (!vs) return;
     this.victoryScene = null;
+    // Fin de la célébration : le thème reprend son volume normal d'écran de fin.
+    this.audio.setMusicMode('menu');
+    for (const h of vs.hiddenBots || []) {
+      if (h.bot?.group) h.bot.group.visible = h.visible;
+    }
     for (const c of vs.avatars || []) {
       if (!c?.owned || !c.obj) continue;
       try { c.obj.mixer?.stopAllAction(); c.obj.dispose(); } catch { /* déjà retiré */ }
@@ -1197,24 +1223,55 @@ StrikeArenaGame.prototype._updateVictoryScene = function (dt) {
     vs.elapsed += dt;
     vs.timer -= dt;
     const p = this.player;
-    const center = new THREE.Vector3(p.pos.x, p.pos.y + 1.1, p.pos.z);
+    const origin = vs.origin || p.pos;
+    const center = new THREE.Vector3(origin.x, origin.y + 1.1, origin.z);
     const two = (vs.avatars?.length || 0) > 1;
-    // Caméra orbitale autour du joueur (reculée en Duo pour cadrer les deux)
+    // Caméra orbitale autour du joueur (reculée en Duo pour cadrer les deux).
+    // Un rayon de collision ramène la caméra devant le premier mur/plafond/
+    // obstacle pour que la célébration reste visible même dans une petite
+    // pièce ou près d'une façade.
     vs.angle += dt * 0.82;
     const radius = two ? 5.6 : 4.4;
-    const camX = center.x + Math.cos(vs.angle) * radius;
-    const camY = center.y + 1.35 + Math.sin(vs.elapsed * 1.4) * 0.22;
-    const camZ = center.z + Math.sin(vs.angle) * radius;
+    const offX = Math.cos(vs.angle) * radius;
+    const offY = 1.35 + Math.sin(vs.elapsed * 1.4) * 0.22;
+    const offZ = Math.sin(vs.angle) * radius;
+    const desiredDist = Math.hypot(offX, offY, offZ) || radius;
+    const dirX = offX / desiredDist;
+    const dirY = offY / desiredDist;
+    const dirZ = offZ / desiredDist;
+    let safeDist = desiredDist;
+    if (this.map?.raycastColliders) {
+      const free = this.map.raycastColliders(center, { x: dirX, y: dirY, z: dirZ }, desiredDist);
+      if (free < desiredDist) {
+        const preferred = two ? 2.0 : 1.45;
+        const pulled = Math.min(desiredDist, free - 0.35);
+        // Garde une distance agréable si la place le permet ; collé à un mur
+        // (free très petit), se rapproche davantage plutôt que de traverser.
+        safeDist = pulled >= preferred ? pulled : Math.max(0.72, Math.min(desiredDist, free - 0.2));
+      }
+    }
+    if (!vs.camDist || safeDist < vs.camDist) vs.camDist = safeDist;
+    else vs.camDist += (safeDist - vs.camDist) * Math.min(1, dt * 4);
+    let camX = center.x + dirX * vs.camDist;
+    let camY = center.y + dirY * vs.camDist;
+    let camZ = center.z + dirZ * vs.camDist;
+    if (this.map?.surfaceHeightAt) {
+      // Cherche uniquement le sol/la rampe sous la caméra, pas le toit de la
+      // pièce (sinon la caméra était remontée au-dessus du toit et le rayon
+      // la retrouvait derrière le plafond).
+      const floorY = Math.max(0, this.map.surfaceHeightAt(camX, camZ, center.y + 0.8, 0.1));
+      if (camY < floorY + 0.45) camY = floorY + 0.45;
+    }
     this.camera.position.set(camX, camY, camZ);
     this.camera.lookAt(center);
     this.camera.fov = two ? 58 : 62;
     this.camera.updateProjectionMatrix();
     // Vecteur latéral pour placer le joueur et son coéquipier côte à côte face caméra.
-    const dirX = center.x - camX;
-    const dirZ = center.z - camZ;
-    const dlen = Math.hypot(dirX, dirZ) || 1;
-    const rightX = -dirZ / dlen;
-    const rightZ = dirX / dlen;
+    const lookX = center.x - camX;
+    const lookZ = center.z - camZ;
+    const dlen = Math.hypot(lookX, lookZ) || 1;
+    const rightX = -lookZ / dlen;
+    const rightZ = lookX / dlen;
     for (const c of vs.avatars || []) {
       const av = c.obj;
       if (!av) continue;
@@ -1226,10 +1283,10 @@ StrikeArenaGame.prototype._updateVictoryScene = function (dt) {
       if (!av._victoryClip) {
         // Saut de joie et dandinement si aucune animation de célébration n'existe
         const hop = Math.abs(Math.sin(vs.elapsed * 5.2 + (c.seed || 0))) * 0.42;
-        av.group.position.set(px, p.pos.y + hop, pz);
+        av.group.position.set(px, origin.y + hop, pz);
         av.group.rotation.set(0, yaw + Math.sin(vs.elapsed * 3.1 + (c.seed || 0)) * 0.35, 0);
       } else {
-        av.group.position.set(px, p.pos.y, pz);
+        av.group.position.set(px, origin.y, pz);
         av.group.rotation.set(0, yaw + Math.sin(vs.elapsed * 2.4 + (c.seed || 0)) * 0.1, 0);
       }
     }
@@ -1241,9 +1298,9 @@ StrikeArenaGame.prototype._updateVictoryScene = function (dt) {
       const spread = two ? 6.5 : 5;
       for (let i = 0; i < (two ? 2 : 1); i++) {
         const pos = new THREE.Vector3(
-          p.pos.x + (Math.random() - 0.5) * spread,
-          p.pos.y + 3.2 + Math.random() * 1.2,
-          p.pos.z + (Math.random() - 0.5) * spread
+          origin.x + (Math.random() - 0.5) * spread,
+          origin.y + 3.2 + Math.random() * 1.2,
+          origin.z + (Math.random() - 0.5) * spread
         );
         this._spawnParticles(pos, colors[Math.floor(Math.random() * colors.length)], 4, 2.2);
       }

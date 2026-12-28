@@ -177,7 +177,9 @@ export class AudioEngine {
 
   _syncMusicVolume() {
     const m = this.musicMuted ? 0 : this.musicVolume;
-    this.menuMusic.volume = m * 0.72;
+    // En mode victoire (top 1), le thème est relancé et légèrement remonté
+    // pour rester audible sous le cri de foule.
+    this.menuMusic.volume = m * (this.activeMusicMode === 'victory' ? 0.95 : 0.72);
     this.gameMusic.volume = m * 0.45;
   }
 
@@ -187,6 +189,15 @@ export class AudioEngine {
     this._syncMusicVolume();
     if (mode === 'menu') {
       this.gameMusic.pause();
+      this.menuMusic.play().catch(() => {});
+    } else if (mode === 'victory') {
+      // Musique de célébration : le thème repart du début, plus présent,
+      // pendant que playVictoryFanfare joue le cri de foule.
+      this.gameMusic.pause();
+      try {
+        this.menuMusic.pause();
+        this.menuMusic.currentTime = 0;
+      } catch { /* audio non prêt */ }
       this.menuMusic.play().catch(() => {});
     } else if (mode === 'game') {
       this.menuMusic.pause();
@@ -948,7 +959,8 @@ export class AudioEngine {
     this._playNoiseBurst(0.2, 300, 0.25, 0, 'lowpass');
   }
 
-  // Son de victoire (top 1) : cri de foule joyeux (sample OGG)
+  // Son de victoire (top 1) : cri de foule joyeux (sample OGG), superposé à
+  // la musique de célébration lancée par setMusicMode('victory').
   playVictoryFanfare() {
     this.ensureContext();
     if (this.buffers.victory_crowd && !this._victoryCrowdNormalized) {
