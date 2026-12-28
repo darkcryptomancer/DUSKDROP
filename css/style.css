@@ -648,6 +648,28 @@ body {
   100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
 
+/* Overlay arcade Pac-Man (skin d'arme Rétro Gaming) au moment d'un kill */
+.retro-pacman-kill {
+  position: fixed;
+  left: 50%;
+  top: calc(50% + 120px);
+  transform: translate(-50%, -50%);
+  width: min(340px, 42vw);
+  height: auto;
+  image-rendering: pixelated;
+  border-radius: 8px;
+  box-shadow: 0 0 26px rgba(53, 224, 255, 0.38), 0 8px 24px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  z-index: 29;
+  animation: pac-kill-pop 0.18s ease-out;
+}
+
+@keyframes pac-kill-pop {
+  0% { transform: translate(-50%, -50%) scale(0.78); opacity: 0; }
+  70% { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
 /* Action prompt */
 .action-prompt {
   position: fixed;

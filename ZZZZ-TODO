@@ -318,6 +318,41 @@
 #       bots en course tactique, endurance consommée/rechargée, épuisement et
 #       lean actifs, aucune erreur JS ; `node --check` OK ; validé par
 #       l'utilisateur, commité et poussé.
+#   Demande utilisateur — Skin d'arme Rétro Gaming : animation Pac-Man au kill,
+#   mort pixel du bot et sons arcade (validé et commité) :
+#     - à chaque élimination avec le skin `retro_gaming`, animation Pac-Man
+#       uniquement au milieu de l'écran, un peu en dessous du champ de vision
+#       (pas d'écran ajouté à côté de l'arme) : overlay HUD canvas
+#       `#retro-pacman-kill` / `.retro-pacman-kill` (`top: calc(50% + 120px)`,
+#       largeur 340 px, image-rendering pixelated) piloté par
+#       `drawRetroPacmanScene` (weapon-skins.js) et
+#       `_triggerRetroPacmanHud` / `_updateRetroPacmanHud` (2,4 s, appelés dans
+#       `_onKill` et `_updateFX`, masqué et nettoyé dans `_clearTempFX`) ;
+#       déclenché aussi en mort différée d'un bot à terre
+#       (`downedBy.attacker.isPlayer`) ;
+#     - animation revue : Pac-Man (bouche animée) mange un fantôme bleu apeuré
+#       (clignote en blanc, rétrécit puis disparaît), le score « 200 » s'affiche
+#       et seuls les yeux blancs à pupilles bleues du fantôme s'envolent vers
+#       la droite hors de l'écran, comme dans Pac-Man ;
+#     - le bot éliminé avec ce skin est pulvérisé en pixels :
+#       `_playRetroPixelBotDeath` masque le modèle et éjecte 35 cubes colorés
+#       (grille 5×7 sur la silhouette, couleurs cyan/magenta/jaune/vert/blanc/
+#       bleu) + 8 éclats blancs depuis le pool de destruction existant
+#       (`_acquireParticle`/`_spawnParticles`, `_playRetroPixelBotDeath` dans
+#       combat.js), avec propriété `pixelDisintegration` ; le cri de mort
+#       standard est remplacé ;
+#     - sons fournis convertis en OGG dans `assets/sfx/` :
+#       `bot_death_retro_gaming_skin.wav` → `bot_death_retro_gaming_skin.ogg`
+#       (0,886 s, silences/fondus, crête ~0,835) joué spatialisé via
+#       `AudioEngine.playRetroGamingBotDeath`, puis enchaîné automatiquement à
+#       la fin du sample avec `game_over_retro_gaming_skin.mp3` →
+#       `game_over_retro_gaming_skin.ogg` (1,135 s, silences détourés, crête
+#       ~0,86) via un `delay` calculé sur la durée du son de mort ;
+#     - vérifié en Chrome headless : overlay HUD Pac-Man visible et animé
+#       (fantôme mangé + score 200 + yeux qui s'envolent), aucun écran sur
+#       l'arme, bot masqué + 43 particules pixel du pool, clés audio chargées,
+#       aucune erreur JS ; `node --check` OK ; validé par l'utilisateur,
+#       commité et poussé.
 #   Demande utilisateur (À FAIRE APRÈS SON TEST) — Direction 100 % Warzone,
 #   sans mélange Counter-Strike :
 #     - supprimer tous les modes/contenus 4v4 (dm, ctf, tac, arènes 4v4

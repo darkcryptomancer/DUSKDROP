@@ -46,6 +46,8 @@ const SFX_URLS = {
   laser_death_cyberpunk_skin: 'assets/sfx/laser_death_cyberpunk_skin.ogg',
   bot_bullet_hit: 'assets/sfx/bot_bullet_hit.ogg',
   demon_laugh_bot_death: 'assets/sfx/demon_laugh_bot_death.ogg',
+  bot_death_retro_gaming_skin: 'assets/sfx/bot_death_retro_gaming_skin.ogg',
+  game_over_retro_gaming_skin: 'assets/sfx/game_over_retro_gaming_skin.ogg',
 
   // Un son par arme (fichiers fournis dans assets/sfx/, nommés d'après l'arme)
   ak_47_shot: 'assets/sfx/ak_47_shot.ogg',
@@ -701,6 +703,36 @@ export class AudioEngine {
     if (!ok) {
       this._playTone(220, 90, 0.3, 0.2 * gain, 'sawtooth');
       this._playTone(180, 70, 0.35, 0.16 * gain, 'square', 0.15);
+    }
+  }
+
+  // Mort pixelisée d'un bot pulvérisé par le skin Rétro Gaming
+  playRetroGamingBotDeath(spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 130)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    const deathRate = 0.97 + Math.random() * 0.06;
+    const ok = this._playBuffer('bot_death_retro_gaming_skin', {
+      volume: Math.min(1, gain * 0.95),
+      rate: deathRate,
+      pan,
+    });
+    // Une fois le son de mort terminé, enchaîne le thème « game over » rétro
+    const deathBuf = this.buffers.bot_death_retro_gaming_skin;
+    const deathDur = ok && deathBuf ? deathBuf.duration / deathRate : 0.45;
+    this._playBuffer('game_over_retro_gaming_skin', {
+      volume: Math.min(1, gain * 0.9),
+      rate: 1.0,
+      pan,
+      delay: deathDur + 0.03,
+    });
+    if (!ok) {
+      // Repli 8-bit : arpège descendant façon game over arcade
+      this._playTone(880, 660, 0.09, 0.2 * gain, 'square');
+      this._playTone(660, 440, 0.1, 0.2 * gain, 'square', 0.08);
+      this._playTone(440, 180, 0.16, 0.2 * gain, 'square', 0.17);
     }
   }
 

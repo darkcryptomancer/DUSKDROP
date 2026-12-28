@@ -1055,6 +1055,193 @@ function drawKillScreenSmiley(ctx, W, H, elapsed, total) {
   ctx.restore();
 }
 
+// Scène arcade Pac-Man (overlay HUD au moment d'une élimination avec le skin
+// Rétro Gaming) : Pac-Man mange un fantôme bleu apeuré, le score 200 s'affiche
+// puis seuls les yeux du fantôme s'envolent comme dans Pac-Man.
+export function drawRetroPacmanScene(ctx, W, H, elapsed = 0, total = 2.4, active = false) {
+  if (!ctx || !(W > 0) || !(H > 0)) return;
+  const VW = 256, VH = 128;
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = false;
+  ctx.scale(W / VW, H / VH);
+  // Fond CRT sombre + scanlines
+  const bg = ctx.createLinearGradient(0, 0, 0, VH);
+  bg.addColorStop(0, '#090b20');
+  bg.addColorStop(1, '#020208');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = 'rgba(100, 180, 255, 0.07)';
+  for (let y = 0; y < VH; y += 4) ctx.fillRect(0, y, VW, 1);
+  // Cadre néon cyan / bleu
+  ctx.strokeStyle = '#1f6bff';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(6, 6, VW - 12, VH - 12);
+  ctx.strokeStyle = '#35e0ff';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(11, 11, VW - 22, VH - 22);
+
+  const dur = Math.max(0.6, Number(total) || 2.4);
+  const el = Math.max(0, Number(elapsed) || 0);
+  const t = active ? Math.min(1, el / dur) : 0;
+  const eatAt = 0.34;
+  const eaten = active && t >= eatAt;
+  const rowY = 76;
+  const pacR = 17;
+  const lunge = active ? Math.min(1, t / eatAt) : 0;
+  const pacX = active ? 78 + lunge * 22 : 92;
+  const ghostX = 132;
+  const ghostY = rowY + Math.sin(el * 10) * 2;
+  const mouthOpen = active ? 0.07 + Math.abs(Math.sin(el * 17)) * 0.62 : 0.48;
+  const score = eaten ? 200 : 0;
+
+  // Score / titre arcade
+  ctx.textBaseline = 'top';
+  ctx.font = 'bold 11px "Courier New", monospace';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ff5a5a';
+  ctx.fillText('1UP', 20, 15);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(String(score).padStart(2, '0'), 20, 28);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffe14a';
+  ctx.fillText('PAC-KILL', VW / 2, 15);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#35e0ff';
+  ctx.fillText(active ? 'READY!' : 'HIGH 000', VW - 20, 15);
+
+  // Murs du labyrinthe simplifié
+  ctx.fillStyle = '#1f5cff';
+  ctx.fillRect(22, 44, VW - 44, 3);
+  ctx.fillRect(22, 106, VW - 44, 3);
+  ctx.fillRect(22, 44, 3, 16);
+  ctx.fillRect(22, 92, 3, 17);
+  ctx.fillRect(VW - 25, 44, 3, 16);
+  ctx.fillRect(VW - 25, 92, 3, 17);
+
+  if (!eaten) {
+    // Fantôme apeuré bleu (clignote en blanc juste avant d'être mangé)
+    const flash = active && t > eatAt - 0.12 && Math.floor(el * 20) % 2 === 0;
+    const bodyColor = flash ? '#ffffff' : '#1f4dff';
+    const faceColor = flash ? '#173cff' : '#ffd9e8';
+    let ghostR = 14;
+    if (active && t > eatAt - 0.08) {
+      ghostR *= Math.max(0.25, 1 - (t - (eatAt - 0.08)) / 0.08);
+    }
+    drawFrightenedGhost(ctx, ghostX, ghostY, ghostR, el, bodyColor, faceColor);
+  } else {
+    // Score « 200 » qui s'échappe quand le fantôme est avalé
+    const sinceEat = t - eatAt;
+    const popRemain = 1 - sinceEat / 0.34;
+    if (popRemain > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, popRemain * 2.5);
+      ctx.fillStyle = '#35e0ff';
+      ctx.font = 'bold 15px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('200', 158, 46 - (1 - popRemain) * 8);
+      ctx.restore();
+    }
+    // Seuls les yeux du fantôme s'envolent vers la droite hors de l'écran
+    const et = Math.min(1, sinceEat / (1 - eatAt));
+    const ease = 1 - Math.pow(1 - et, 1.8);
+    const eyeX = ghostX + ease * 128;
+    const eyeY = rowY - Math.sin(et * Math.PI * 0.5) * 28 + Math.sin(el * 14) * 3 * (1 - et * 0.5);
+    drawPixelGhostEyes(ctx, eyeX, eyeY, 1, -1);
+  }
+  drawPixelPacman(ctx, pacX, rowY, pacR, mouthOpen);
+  ctx.restore();
+}
+
+// Pac-Man en pixels (grille 4×4) tourné vers la droite, bouche ouverte.
+function drawPixelPacman(ctx, cx, cy, radius, mouthOpen) {
+  const G = 4;
+  const x0 = Math.floor((cx - radius) / G);
+  const x1 = Math.ceil((cx + radius) / G);
+  const y0 = Math.floor((cy - radius) / G);
+  const y1 = Math.ceil((cy + radius) / G);
+  ctx.fillStyle = '#ffe14a';
+  for (let gy = y0; gy < y1; gy++) {
+    for (let gx = x0; gx < x1; gx++) {
+      const px = gx * G + G / 2;
+      const py = gy * G + G / 2;
+      const dx = px - cx, dy = py - cy;
+      if (dx * dx + dy * dy > radius * radius) continue;
+      if (dx > 0.5 && Math.abs(Math.atan2(dy, dx)) < mouthOpen) continue;
+      ctx.fillRect(gx * G, gy * G, G, G);
+    }
+  }
+  // Œil pixel sombre
+  ctx.fillStyle = '#101018';
+  const ex = Math.floor((cx + radius * 0.1) / G) * G;
+  const ey = Math.floor((cy - radius * 0.46) / G) * G;
+  ctx.fillRect(ex, ey, G, G);
+}
+
+// Fantôme apeuré pixelisé (corps bleu/blanc, jupe ondulée, yeux et bouche
+// zigzag) sur le point d'être mangé par Pac-Man.
+function drawFrightenedGhost(ctx, cx, cy, radius, elapsed, bodyColor, faceColor) {
+  const G = 4;
+  const x0 = Math.floor((cx - radius) / G);
+  const x1 = Math.ceil((cx + radius) / G);
+  const y0 = Math.floor((cy - radius) / G);
+  const y1 = Math.ceil((cy + radius) / G);
+  const wave = Math.floor(elapsed * 9) % 2;
+  ctx.fillStyle = bodyColor;
+  for (let gy = y0; gy < y1; gy++) {
+    for (let gx = x0; gx < x1; gx++) {
+      const px = gx * G + G / 2;
+      const py = gy * G + G / 2;
+      const dx = px - cx, dy = py - cy;
+      if (dy < 0) {
+        if (dx * dx + dy * dy > radius * radius) continue;
+      } else {
+        if (Math.abs(dx) > radius) continue;
+        if (dy > radius * 0.6) {
+          const tooth = ((gx - x0 + wave) % 2 + 2) % 2;
+          if (tooth === 0 || dy > radius * 0.9) continue;
+        }
+      }
+      ctx.fillRect(gx * G, gy * G, G, G);
+    }
+  }
+  ctx.fillStyle = faceColor;
+  const eyeY = Math.round((cy - radius * 0.35) / G) * G;
+  const eyeLX = Math.round((cx - 6) / G) * G;
+  ctx.fillRect(eyeLX, eyeY, G, G);
+  ctx.fillRect(eyeLX + G * 2, eyeY, G, G);
+  const m0 = Math.round((cx - 10) / G) * G;
+  const mouthY = Math.round((cy + radius * 0.18) / G) * G;
+  for (let i = 0; i < 5; i++) {
+    ctx.fillRect(m0 + i * G, mouthY + ((i % 2) ? -G : 0), G, G);
+  }
+}
+
+// Yeux du fantôme mangé : deux yeux blancs pixelisés avec pupilles bleues
+// regardant dans la direction où ils s'envolent.
+function drawPixelGhostEyes(ctx, cx, cy, lookX = 1, lookY = -1) {
+  const G = 3;
+  const eyeY = Math.round((cy - 7) / G) * G;
+  const drawOne = (x) => {
+    ctx.fillStyle = '#ffffff';
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 3; col++) {
+        if ((row === 0 || row === 3) && (col === 0 || col === 2)) continue;
+        ctx.fillRect(x + col * G, eyeY + row * G, G, G);
+      }
+    }
+    ctx.fillStyle = '#173cff';
+    const pupCol = lookX < 0 ? 0 : 2;
+    const pupRow = lookY < 0 ? 1 : 2;
+    ctx.fillRect(x + pupCol * G, eyeY + pupRow * G, G, G);
+  };
+  const leftX = Math.round((cx - 11) / G) * G;
+  const rightX = Math.round((cx + 2) / G) * G;
+  drawOne(leftX);
+  drawOne(rightX);
+}
+
 function ensureKillScreen(ctrl) {
   if (ctrl.killScreen) return ctrl.killScreen;
   if (typeof document === 'undefined') return null;

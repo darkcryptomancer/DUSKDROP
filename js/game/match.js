@@ -456,6 +456,17 @@ StrikeArenaGame.prototype._clearBots = function () {
   };
 
 StrikeArenaGame.prototype._clearTempFX = function () {
+    if (this._retroPacmanHud) {
+      this._retroPacmanHud.canvas?.classList.add('hidden');
+      if (this._retroPacmanHud.canvas) this._retroPacmanHud.canvas.style.opacity = '';
+      this._retroPacmanHud = null;
+    } else {
+      const pacCanvas = $('retro-pacman-kill');
+      if (pacCanvas) {
+        pacCanvas.classList.add('hidden');
+        pacCanvas.style.opacity = '';
+      }
+    }
     for (const h of this.bulletHoles) {
       this.scene.remove(h);
       h.geometry?.dispose();

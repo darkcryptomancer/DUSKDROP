@@ -8,7 +8,7 @@ import { mat } from '../entities/weapons/helpers.js';
 import { characterVoiceKind } from '../entities/bots/constants.js';
 import { BotAgent } from '../entities/bots/index.js';
 import { ITEM_BY_ID, WEAPON_SHOP_SKINS } from '../core/profile.js';
-import { triggerWeaponSkinKillFx, triggerWeaponSkinKillSmiley, setWeaponSkinKillCount } from '../entities/weapons/weapon-skins.js';
+import { triggerWeaponSkinKillFx, triggerWeaponSkinKillSmiley, setWeaponSkinKillCount, drawRetroPacmanScene } from '../entities/weapons/weapon-skins.js';
 
 // ---------------------------------------------------------------------------
 // Loadout et skin d'arme des bots
@@ -516,6 +516,8 @@ StrikeArenaGame.prototype._acquireParticle = function (color, small = false) {
     slot.mesh.geometry = small ? this._particleGeoSmall : this._particleGeo;
     slot.mesh.material.color.setHex(color);
     slot.mesh.material.opacity = 0.95;
+    slot.mesh.scale.set(1, 1, 1);
+    slot.mesh.rotation.set(0, 0, 0);
     slot.mesh.visible = true;
     if (!slot.mesh.parent) this.scene.add(slot.mesh);
     return slot;
@@ -753,6 +755,43 @@ StrikeArenaGame.prototype._showKillConfirm = function (victim, weapon, isHead, x
     this.killConfirmTimer = 2.1;
 };
 
+// Overlay HUD arcade du skin Rétro Gaming : Pac-Man mange les pastilles
+// pendant quelques secondes à chaque élimination au fusil équipé du skin.
+StrikeArenaGame.prototype._triggerRetroPacmanHud = function (duration = 2.4) {
+    const canvas = $('retro-pacman-kill');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const dur = Math.max(0.6, Number(duration) || 2.4);
+    canvas.classList.remove('hidden');
+    canvas.style.opacity = '1';
+    canvas.style.animation = 'none';
+    void canvas.offsetWidth;
+    canvas.style.animation = '';
+    this._retroPacmanHud = { canvas, ctx, t: 0, dur };
+    drawRetroPacmanScene(ctx, canvas.width, canvas.height, 0, dur, true);
+  };
+
+StrikeArenaGame.prototype._updateRetroPacmanHud = function (dt) {
+    const hud = this._retroPacmanHud;
+    if (!hud) return;
+    const { canvas, ctx } = hud;
+    if (!canvas || !ctx) {
+      this._retroPacmanHud = null;
+      return;
+    }
+    hud.t += dt;
+    if (hud.t >= hud.dur) {
+      canvas.classList.add('hidden');
+      canvas.style.opacity = '';
+      this._retroPacmanHud = null;
+      return;
+    }
+    const k = hud.t / hud.dur;
+    canvas.style.opacity = k > 0.86 ? String(Math.max(0, (1 - k) / 0.14)) : '1';
+    drawRetroPacmanScene(ctx, canvas.width, canvas.height, hud.t, hud.dur, true);
+  };
+
 StrikeArenaGame.prototype._addKillFeed = function (killer, victim, weaponName, isHead) {
     const kf = $('killfeed');
     const div = document.createElement('div');
@@ -799,6 +838,7 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
     // Carrière : éliminations du joueur et morts
     let cyberpunkKill = false;
     let horrorKill = false;
+    let retroKill = false;
     if (this.profile) {
       if (killer && killer.isPlayer && victim !== killer) {
         if (this.matchStats && isHead) this.matchStats.headshots++;
@@ -823,6 +863,10 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
           const activeSkin = this._skinForPlayerWeapon(activeW.id) ?? null;
           if (activeSkin) triggerWeaponSkinKillFx(this.viewModel?.models?.[activeW.id], activeSkin);
           if (activeSkin?.style === 'elite_sniper') triggerWeaponSkinKillSmiley?.(1.7);
+          if (activeSkin?.style === 'retro_gaming') {
+            this._triggerRetroPacmanHud?.(2.4);
+            if (!victim.isPlayer) retroKill = this._playRetroPixelBotDeath(victim) || retroKill;
+          }
           if (activeSkin?.style === 'cyberpunk' && !victim.isPlayer) {
             cyberpunkKill = this._playCyberpunkBotDeath(victim) || cyberpunkKill;
           }
@@ -847,6 +891,10 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
           horrorKill = true;
         }
         if (skin?.style === 'elite_sniper') triggerWeaponSkinKillSmiley?.(1.7);
+        if (skin?.style === 'retro_gaming') {
+          this._triggerRetroPacmanHud?.(2.4);
+          retroKill = this._playRetroPixelBotDeath(victim) || retroKill;
+        }
         if (skin?.style === 'cyberpunk') {
           cyberpunkKill = this._playCyberpunkBotDeath(victim) || cyberpunkKill;
         }
@@ -855,7 +903,7 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
 
     // Cri de mort des bots (voix féminine / masculine / monstre selon le personnage)
     // Remplacé par le son laser du skin Cyberpunk lors d'une désintégration néon.
-    if (!victim.isPlayer && victim.modelVariant && !cyberpunkKill && !horrorKill) {
+    if (!victim.isPlayer && victim.modelVariant && !cyberpunkKill && !horrorKill && !retroKill) {
       this.audio.playBotDeath(characterVoiceKind(victim.modelVariant), {
         pos: victim.pos,
         ...this._getListenerInfo(),
@@ -1481,6 +1529,66 @@ StrikeArenaGame.prototype._getNeonBeamAssets = function () {
     return this._neonBeamAssets;
   };
 
+// Mort « pixel » des bots éliminés avec le skin Rétro Gaming : son dédié,
+// disparition du modèle et pulvérisation en cubes colorés (pool de destruction).
+StrikeArenaGame.prototype._playRetroPixelBotDeath = function (victim) {
+    if (!victim || victim.isPlayer || !victim.group) return false;
+    const pos = victim.pos ? victim.pos.clone() : victim.group.position.clone();
+    this.audio.playRetroGamingBotDeath?.({
+      pos,
+      ...this._getListenerInfo(),
+    });
+    if (victim.nameplate) victim.nameplate.visible = false;
+    if (victim.allyMarker) victim.allyMarker.visible = false;
+    if (victim.canopy) victim.canopy.visible = false;
+    if (victim.c4Pack) victim.c4Pack.visible = false;
+    victim.pixelDisintegration = true;
+    victim.group.visible = false;
+    // Cubes pixelisés répartis sur la silhouette du bot (torse, tête, jambes)
+    // puis éjectés vers l'extérieur avec les couleurs arcade du skin.
+    const colors = [0x35e0ff, 0xff4fd8, 0xffe14a, 0x7ee787, 0xffffff, 0x4f7cff];
+    const yaw = victim.yaw || 0;
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const cols = 5, rows = 7;
+    let idx = 0;
+    for (let row = 0; row < rows; row++) {
+      const y = pos.y + 0.12 + (row / (rows - 1)) * 1.62;
+      for (let col = 0; col < cols; col++) {
+        const lx = (col - (cols - 1) / 2) * 0.17 + (Math.random() - 0.5) * 0.05;
+        const lz = (row % 2 === 0 ? 0.08 : -0.08) + (Math.random() - 0.5) * 0.12;
+        const sx = pos.x + rx * lx + fx * lz;
+        const sz = pos.z + rz * lx + fz * lz;
+        const color = colors[(idx + row * 2 + col) % colors.length];
+        idx++;
+        const slot = this._acquireParticle(color, false);
+        const mesh = slot.mesh;
+        mesh.position.set(sx, y, sz);
+        mesh.scale.setScalar(0.72 + Math.random() * 0.5);
+        const outward = 2.4 + Math.random() * 2.8;
+        const dirX = rx * lx * 1.2 + fx * (lz >= 0 ? 1 : -0.4) * 0.8 + (Math.random() - 0.5) * 0.8;
+        const dirZ = rz * lx * 1.2 + fz * (lz >= 0 ? 1 : -0.4) * 0.8 + (Math.random() - 0.5) * 0.8;
+        const dlen = Math.hypot(dirX, dirZ) || 1;
+        const vel = new THREE.Vector3(
+          (dirX / dlen) * outward + (Math.random() - 0.5) * 0.8,
+          1.2 + Math.random() * 3.8,
+          (dirZ / dlen) * outward + (Math.random() - 0.5) * 0.8
+        );
+        const life = 0.5 + Math.random() * 0.45;
+        this.particles.push({
+          mesh, vel, life, maxLife: 0.95, pooled: true, slot,
+          spin: new THREE.Vector3(
+            (Math.random() - 0.5) * 14,
+            (Math.random() - 0.5) * 14,
+            (Math.random() - 0.5) * 14
+          ),
+        });
+      }
+    }
+    this._spawnParticles(new THREE.Vector3(pos.x, pos.y + 1.0, pos.z), 0xffffff, 8, 3.2);
+    return true;
+  };
+
 StrikeArenaGame.prototype._playCyberpunkBotDeath = function (victim) {
     if (!victim || victim.isPlayer || !victim.group) return false;
     const pos = victim.pos ? victim.pos.clone() : victim.group.position.clone();
@@ -1579,6 +1687,7 @@ StrikeArenaGame.prototype._updateNeonDeathFx = function (dt) {
   };
 
 StrikeArenaGame.prototype._updateFX = function (dt) {
+    this._updateRetroPacmanHud(dt);
     this._updateNeonDeathFx(dt);
     this._updateShellCasings(dt);
     for (let i = this.tracers.length - 1; i >= 0; i--) {
