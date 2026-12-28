@@ -33,7 +33,10 @@ BotAgent.prototype._isUsefulLoot = function (l) {
     if (l.ammoType && w.ammoType && l.ammoType !== w.ammoType) return false;
     return true;
   }
-  if (l.type === 'plate') return this.armor < 100;
+  if (l.type === 'plate') {
+    // Tous les bots transportent leurs plaques (max 3) et les posent eux-mêmes.
+    return (this.plates || 0) < 3;
+  }
   return false;
 };
 
@@ -154,6 +157,29 @@ BotAgent.prototype.update = function (dt, ctx) {
     // Duo : coéquipier du joueur (même escouade) tant que le joueur est en vie
     const followPlayer = ctx.mode === 'duo' && this.squadId != null
       && this.squadId === ctx.playerSquadId && ctx.playerAlive !== false;
+    const isMateActor = ctx.mode === 'duo' && this.squadId != null
+      && this.squadId === ctx.playerSquadId;
+
+    // Duo : si le coéquipier de binôme est mort (hors agonie), le survivant
+    // peut le racheter à la boutique la plus proche dès qu'il a assez d'argent
+    // (coéquipier du joueur, joueur lui-même, ou binômes de bots ennemis).
+    let duoDeadMate = null;
+    if (ctx.mode === 'duo' && this.squadId != null && this.alive && !this.downed
+      && ctx.downedAllies?.length) {
+      duoDeadMate = ctx.downedAllies.find((a) => a && a !== this
+        && a.squadId === this.squadId && !a.alive && !a.downed) || null;
+    }
+    const buybackCost = GAME_CONFIG.buybackCost || 2000;
+    let buybackStation = null;
+    if (duoDeadMate && this.onGround && (this.money || 0) >= buybackCost
+      && this.map?.buyStations?.length) {
+      let bestBuyD = Infinity;
+      for (const s of this.map.buyStations) {
+        if (ctx.zone && Math.hypot(s.x - ctx.zone.center.x, s.z - ctx.zone.center.z) > Math.max(0, ctx.zone.radius - 4)) continue;
+        const d = Math.hypot(s.x - this.pos.x, s.z - this.pos.z);
+        if (d < bestBuyD) { bestBuyD = d; buybackStation = s; }
+      }
+    }
 
     // === À TERRE (agonie 10 s) : rampe lentement, peut être réanimé ===
     if (this.downed) {
@@ -452,6 +478,27 @@ BotAgent.prototype.update = function (dt, ctx) {
       this.chaseTimer = Math.max(0, (this.chaseTimer || 0) - dt);
     }
 
+    // Tous les bots (y compris ennemis) posent leurs plaques d'armure comme
+    // le joueur : 1 s par plaque, +50 armure jusqu'à 100, au calme.
+    if (this.plateTimer > 0) {
+      this.plateTimer -= dt;
+      if (this.plateTimer <= 0) {
+        this.plateTimer = 0;
+        if (this.plates > 0 && this.armor < 100) {
+          this.plates--;
+          this.armor = Math.min(100, this.armor + 50);
+          ctx.playBotPlate?.(this);
+        }
+      }
+    } else if (!buybackStation && this.onGround && this.plates > 0 && this.armor < 100
+      && this.timeSinceDamage >= 1.2 && this.reloadTimer <= 0
+      && this.suppressed <= 0
+      && this.plantProgress <= 0 && this.defuseProgress <= 0
+      && (!bestEnemy || bestEnemy.dist > 30)) {
+      this.plateTimer = GAME_CONFIG.plateTime;
+      ctx.playBotPlateStart?.(this);
+    }
+
     // 1bis. Ramassage de la C4 tombée (équipe T)
     if (this.team === 'T' && !this.hasBomb && ctx.bombState.dropped && !ctx.bombState.planted) {
       const dBomb = Math.hypot(ctx.bombState.pos.x - this.pos.x, ctx.bombState.pos.z - this.pos.z);
@@ -476,9 +523,10 @@ BotAgent.prototype.update = function (dt, ctx) {
         }
         if (d2 > 1.7) continue; // ~1.3 m
         if (l.type === 'plate') {
-          // Les bots se servent aussi des plaques d'armure
-          if (this.armor >= 100) continue;
-          this.armor = Math.min(100, this.armor + 50);
+          // Tous les bots (coéquipier Duo et ennemis) prennent les plaques
+          // dans leur stock (max 3) puis les posent une par une (1 s chacune).
+          if ((this.plates || 0) >= 3) continue;
+          this.plates = Math.min(3, (this.plates || 0) + (l.count || 1));
         } else if (l.type === 'weapon') {
           const w = WEAPONS[l.weaponId];
           if (!w || !this._wantsWeapon(w)) continue;
@@ -505,10 +553,27 @@ BotAgent.prototype.update = function (dt, ctx) {
     // 1quater. Simulation du loadout (Battle Royale / Duo) : le bot se rend
     // à une boutique, appelle son largage de loadout puis ouvre la caisse
     // pour récupérer son arme principale et son skin éventuel.
-    const loadoutActive = (ctx.mode === 'br' || ctx.mode === 'duo') && this.onGround
-      && this.loadoutState && this.loadoutState !== 'done' && this.loadoutState !== 'none' && this.loadoutState !== 'mate';
+    // Coéquipier Duo : il attend d'avoir assez d'argent puis demande son
+    // propre largage (caisse partagée) et va la récupérer.
+    const loadoutActive = !buybackStation && (ctx.mode === 'br' || ctx.mode === 'duo') && this.onGround
+      && this.loadoutState && this.loadoutState !== 'done' && this.loadoutState !== 'none';
     if (loadoutActive) {
-      if (this.loadoutDelay > 0) {
+      if (this.loadoutState === 'wait') {
+        if (isMateActor) {
+          this.loadoutDelay -= dt;
+          const cost = GAME_CONFIG.loadoutDropCost || 2500;
+          if (this.loadoutDelay <= 0 && (this.money || 0) >= cost
+            && !this.loadoutDrop && !this.loadoutDropPending) {
+            if (ctx.requestMateLoadoutDrop?.(this)) {
+              this.loadoutState = 'called';
+              this.loadoutCallTimer = 0;
+              this.loadoutStation = null;
+            } else {
+              this.loadoutDelay = 1.0;
+            }
+          }
+        }
+      } else if (this.loadoutDelay > 0) {
         this.loadoutDelay -= dt;
       } else if (this.loadoutState === 'seek') {
         this.loadoutSeekTimer += dt;
@@ -529,9 +594,11 @@ BotAgent.prototype.update = function (dt, ctx) {
           this.loadoutState = 'done';
         } else if (station && bestD <= 3.4 || forceCall) {
           if (ctx.requestBotLoadoutDrop?.(this, station)) {
-            this.loadoutState = 'called';
+            // Loadout ennemi appliqué directement (pas de caisse visible)
+            this.loadoutState = 'done';
             this.loadoutCallTimer = 0;
-            this.loadoutStation = station && bestD <= 3.4 ? station : null;
+            this.loadoutStation = null;
+            this._loadoutTarget = null;
           } else {
             this.loadoutDelay = 0.4;
             this.loadoutSeekTimer = 10;
@@ -548,7 +615,15 @@ BotAgent.prototype.update = function (dt, ctx) {
         } else if (drop) {
           this._loadoutTarget = drop.pos;
         } else if (this.loadoutCallTimer > 20) {
-          this.loadoutState = 'seek';
+          if (isMateActor) {
+            // Le largage n'a pas abouti : on récupère le budget et on retente
+            this.loadoutState = 'wait';
+            this.loadoutDelay = 2.0;
+            this.money = Math.min(GAME_CONFIG.maxMoney,
+              (this.money || 0) + (GAME_CONFIG.loadoutDropCost || 2500));
+          } else {
+            this.loadoutState = 'seek';
+          }
           this.loadoutDropPending = false;
           this.loadoutStation = null;
           this.loadoutSeekTimer = 10;
@@ -558,7 +633,7 @@ BotAgent.prototype.update = function (dt, ctx) {
       } else if (this.loadoutState === 'claim') {
         const drop = this.loadoutDrop;
         if (!drop) {
-          this.loadoutState = 'seek';
+          this.loadoutState = isMateActor ? 'done' : 'seek';
         } else if (drop.landed) {
           this.loadoutClaimTimer += dt;
           const d = Math.hypot(drop.pos.x - this.pos.x, drop.pos.z - this.pos.z);
@@ -704,6 +779,9 @@ BotAgent.prototype.update = function (dt, ctx) {
       this._mateLootTarget = null;
     }
     const lootingMate = !!mateLoot && !ctx.playerDowned;
+    // Coéquipier Duo : caisse de son propre loadout au sol à récupérer.
+    const claimingMateDrop = !!(isMateActor && this.loadoutState === 'claim'
+      && this.loadoutDrop && this.loadoutDrop.landed);
     // Course prioritaire (réanimation du joueur à terre, ou rattrapage > 28 m) :
     // navigation sans combat ni détour.
     const mateCatchUpOnly = followPlayer && !ctx.playerDropState && !!ctx.playerPos
@@ -712,47 +790,68 @@ BotAgent.prototype.update = function (dt, ctx) {
     // Poursuite souple de la place de formation : vitesse proportionnelle à
     // l'écart avec une zone morte (plus de vitesse plancher ni d'aller-retour),
     // et petit recul si le joueur s'approche trop près. Désactivée pendant une
-    // initiative butin (hors combat) ou une course prioritaire.
+    // initiative butin (hors combat) ou une course prioritaire. Si sa caisse de
+    // loadout est au sol, il va l'ouvrir en priorité (même en combat).
     let mateMoveX = 0;
     let mateMoveZ = 0;
     let mateDesiredSpeed = 0;
     let mateFollowSpeed = -1;
     if (followPlayer && !ctx.playerDropState && ctx.playerPos && !ctx.playerDowned
-      && playerDist < 28 && !(lootingMate && !bestEnemy)) {
-      let vx = 0;
-      let vz = 0;
-      const pdx = this.pos.x - ctx.playerPos.x;
-      const pdz = this.pos.z - ctx.playerPos.z;
-      const pd = Math.hypot(pdx, pdz) || 1;
-      if (playerDist < MATE_FOLLOW.minPlayerDist) {
-        const push = Math.min(6, (MATE_FOLLOW.minPlayerDist - playerDist) * 4.5);
-        vx += (pdx / pd) * push;
-        vz += (pdz / pd) * push;
-      }
-      const sdx = followX - this.pos.x;
-      const sdz = followZ - this.pos.z;
-      const sd = Math.hypot(sdx, sdz);
-      if (sd > MATE_FOLLOW.deadZone) {
-        const pull = Math.min(MATE_FOLLOW.maxSpeed,
-          (sd - MATE_FOLLOW.deadZone) * MATE_FOLLOW.gain);
-        vx += (sdx / sd) * pull;
-        vz += (sdz / sd) * pull;
-      }
-      const sp = Math.hypot(vx, vz);
-      if (sp > 0.08) {
-        const capped = Math.min(MATE_FOLLOW.maxSpeed, sp);
-        const scale = Math.min(1, capped / Math.max(0.5, this.speed));
-        mateMoveX = (vx / sp) * scale;
-        mateMoveZ = (vz / sp) * scale;
-        mateDesiredSpeed = capped;
-        mateFollowSpeed = capped;
+      && playerDist < 28 && (claimingMateDrop || !(lootingMate && !bestEnemy))) {
+      if (claimingMateDrop) {
+        const dx = this.loadoutDrop.pos.x - this.pos.x;
+        const dz = this.loadoutDrop.pos.z - this.pos.z;
+        const dd = Math.hypot(dx, dz);
+        if (dd > 0.5) {
+          const sp = Math.min(MATE_FOLLOW.maxSpeed, Math.max(1.8, dd * 3.4));
+          mateMoveX = dx / dd;
+          mateMoveZ = dz / dd;
+          mateDesiredSpeed = sp;
+          mateFollowSpeed = sp;
+        }
+      } else {
+        let vx = 0;
+        let vz = 0;
+        const pdx = this.pos.x - ctx.playerPos.x;
+        const pdz = this.pos.z - ctx.playerPos.z;
+        const pd = Math.hypot(pdx, pdz) || 1;
+        if (playerDist < MATE_FOLLOW.minPlayerDist) {
+          const push = Math.min(6, (MATE_FOLLOW.minPlayerDist - playerDist) * 4.5);
+          vx += (pdx / pd) * push;
+          vz += (pdz / pd) * push;
+        }
+        const sdx = followX - this.pos.x;
+        const sdz = followZ - this.pos.z;
+        const sd = Math.hypot(sdx, sdz);
+        if (sd > MATE_FOLLOW.deadZone) {
+          const pull = Math.min(MATE_FOLLOW.maxSpeed,
+            (sd - MATE_FOLLOW.deadZone) * MATE_FOLLOW.gain);
+          vx += (sdx / sd) * pull;
+          vz += (sdz / sd) * pull;
+        }
+        const sp = Math.hypot(vx, vz);
+        if (sp > 0.08) {
+          const capped = Math.min(MATE_FOLLOW.maxSpeed, sp);
+          const scale = Math.min(1, capped / Math.max(0.5, this.speed));
+          mateMoveX = (vx / sp) * scale;
+          mateMoveZ = (vz / sp) * scale;
+          mateDesiredSpeed = capped;
+          mateFollowSpeed = capped;
+        }
       }
     }
 
     if (!busyWithBomb) {
+      if (buybackStation && duoDeadMate) {
+        const bd = Math.hypot(buybackStation.x - this.pos.x, buybackStation.z - this.pos.z);
+        if (bd <= 3.4 && ctx.buybackSquadmate?.(this, duoDeadMate, buybackStation)) {
+          buybackStation = null;
+          duoDeadMate = null;
+        }
+      }
       const rushingToRevive = ctx.mode === 'duo' && this.squadId != null &&
         this.squadId === ctx.playerSquadId && ctx.playerDowned;
-      if (bestEnemy && this.blindTimer <= 0.2 && !rushingToRevive && !mateCatchUpOnly) {
+      if (bestEnemy && this.blindTimer <= 0.2 && !rushingToRevive && !mateCatchUpOnly && !buybackStation) {
         // Oriente vers l'ennemi + léger strafe tactique
         const dx = bestEnemy.eye.x - this.pos.x;
         const dz = bestEnemy.eye.z - this.pos.z;
@@ -835,8 +934,10 @@ BotAgent.prototype.update = function (dt, ctx) {
           }
         }
 
-        // Tir par rafales si délai de réaction écoulé
+        // Tir par rafales si délai de réaction écoulé (pas de tir pendant la
+        // pose d'une plaque d'armure, comme le joueur)
         if (
+          this.plateTimer <= 0 &&
           this.seeEnemyTimer >= this.diff.reactionTime &&
           this.fireCooldown <= 0 &&
           this.reloadTimer <= 0 &&
@@ -888,7 +989,7 @@ BotAgent.prototype.update = function (dt, ctx) {
               if (!w || w.magSize <= 0 || this.reserve >= w.reserveAmmo * 0.6) continue;
               if (l.ammoType && w.ammoType && l.ammoType !== w.ammoType) continue;
             } else if (l.type === 'plate') {
-              if (this.armor >= 100) continue;
+              if ((this.plates || 0) >= 3) continue;
             } else {
               continue;
             }
@@ -907,7 +1008,31 @@ BotAgent.prototype.update = function (dt, ctx) {
         if (followPlayer) lootTarget = null;
 
         const ctf = ctx.mode === 'ctf' ? ctx.ctf : null;
-        if (followPlayer && !ctx.playerDropState && ctx.playerPos) {
+        if (buybackStation) {
+          // Duo : file à la boutique la plus proche pour racheter son
+          // coéquipier mort (joueur, coéquipier ou binôme adverse).
+          followingMove = true;
+          mateFollowSpeed = Math.min(11, Math.max(7.5, this.speed * 1.8));
+          const bdx = buybackStation.x - this.pos.x;
+          const bdz = buybackStation.z - this.pos.z;
+          const bd = Math.hypot(bdx, bdz) || 1;
+          if (bd < 28) {
+            moveX = bdx / bd;
+            moveZ = bdz / bd;
+            this.yaw = this._lerpAngle(this.yaw, Math.atan2(bdx, bdz), Math.min(1, dt * 8));
+            this.path = [];
+            this.targetNodeId = null;
+          } else {
+            const stationNode = this.map.getNearestNavNode(buybackStation);
+            if (this.targetNodeId !== stationNode || !this.path.length) {
+              this.targetNodeId = stationNode;
+              this.path = this.map.findPath(this.pos, stationNode);
+            }
+            if (this.path.length <= 1) {
+              this.path = [new THREE.Vector3(buybackStation.x, 0, buybackStation.z)];
+            }
+          }
+        } else if (followPlayer && !ctx.playerDropState && ctx.playerPos) {
           if (ctx.playerDowned && playerDist > MATE_FOLLOW.rescueRange) {
             // Réanimation : fonce sur le joueur, sans initiative ni combat.
             followingMove = true;
@@ -949,6 +1074,16 @@ BotAgent.prototype.update = function (dt, ctx) {
             }
             if (this.path.length <= 1) {
               this.path = [new THREE.Vector3(followX, 0, followZ)];
+            }
+          } else if (claimingMateDrop) {
+            // Va ouvrir sa caisse de loadout personnel au sol.
+            this.path = [];
+            this.targetNodeId = null;
+            if (mateDesiredSpeed > 0.08) {
+              moveX = mateMoveX;
+              moveZ = mateMoveZ;
+              followingMove = true;
+              this.yaw = this._lerpAngle(this.yaw, Math.atan2(mateMoveX, mateMoveZ), Math.min(1, dt * 8));
             }
           } else if (lootingMate && mateLoot) {
             // Initiative : ramasse le butin engagé (meilleure arme, munitions,

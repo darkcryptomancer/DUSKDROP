@@ -10,6 +10,8 @@ export const GAME_CONFIG = {
   postRoundTime: 4.0,
   startMoney: 800,
   brStartMoney: 3000, // argent de départ en Battle Royale / Duo (pour tester le largage de loadout)
+  loadoutDropCost: 2500, // prix d'un largage de loadout (boutique joueur et coéquipier Duo)
+  buybackCost: 2000, // prix en boutique pour faire revenir un coéquipier mort (Duo)
   maxMoney: 16000,
   winReward: 3250,
   lossRewardBase: 1900,

@@ -524,7 +524,8 @@ StrikeArenaGame.prototype._launchFlare = function (loadout = null, opts = {}) {
   );
   g.add(halo);
   let light = null;
-  if (!opts.botOwner) {
+  const shared = !!opts.shared;
+  if (!opts.botOwner || shared) {
     light = new THREE.PointLight(0xff3b30, 6, 38, 2);
     g.add(light);
   }
@@ -542,6 +543,7 @@ StrikeArenaGame.prototype._launchFlare = function (loadout = null, opts = {}) {
     trailAcc: 0,
     loadout: chosenLoadout,
     botOwner: opts.botOwner || null,
+    shared,
   };
   (this.flares ||= []).push(flare);
   if (!opts.silent) {
@@ -557,10 +559,14 @@ StrikeArenaGame.prototype._updateFlares = function (dt) {
     const f = this.flares[i];
     if (f.botOwner && !f.botOwner.alive) {
       f.botOwner.loadoutDropPending = false;
-      this.scene.remove(f.mesh);
-      f.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
-      this.flares.splice(i, 1);
-      continue;
+      if (f.shared) {
+        f.botOwner = null; // caisse partagée : le largage continue pour le joueur
+      } else {
+        this.scene.remove(f.mesh);
+        f.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+        this.flares.splice(i, 1);
+        continue;
+      }
     }
     f.timer -= dt;
     f.vel.y -= 9.8 * dt;
@@ -572,7 +578,7 @@ StrikeArenaGame.prototype._updateFlares = function (dt) {
     f.trailAcc += dt;
     if (f.trailAcc >= 0.05) {
       f.trailAcc = 0;
-      if (!f.botOwner) this._spawnParticles(f.pos, 0xff4b3e, 1, 0.7);
+      if (!f.botOwner || f.shared) this._spawnParticles(f.pos, 0xff4b3e, 1, 0.7);
     }
     if (f.timer <= 0) {
       this.scene.remove(f.mesh);
@@ -580,9 +586,13 @@ StrikeArenaGame.prototype._updateFlares = function (dt) {
       this.flares.splice(i, 1);
       if (f.botOwner && !f.botOwner.alive) {
         f.botOwner.loadoutDropPending = false;
-        continue;
+        if (!f.shared) continue;
+        f.botOwner = null;
       }
-      this._spawnLoadoutDrop(this._findDropSpot(f.origin), f.loadout || null, { botOwner: f.botOwner || null });
+      this._spawnLoadoutDrop(this._findDropSpot(f.origin), f.loadout || null, {
+        botOwner: f.botOwner || null,
+        shared: !!f.shared,
+      });
     }
   }
 };
@@ -590,6 +600,7 @@ StrikeArenaGame.prototype._updateFlares = function (dt) {
 StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos, loadout = null, opts = {}) {
   const ground = pos.ground ?? 0;
   const botOwner = opts.botOwner || null;
+  const shared = !!opts.shared;
   const g = new THREE.Group();
   const crateMat = new THREE.MeshStandardMaterial({ color: 0x3f4a32, roughness: 0.65, metalness: 0.25 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xd9b24a, roughness: 0.4, metalness: 0.5, emissive: 0x2e2308 });
@@ -623,7 +634,7 @@ StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos, loadout = null, opt
   beacon.position.y = 7.2;
   beacon.visible = false;
   g.add(beacon);
-  const startY = ground + (botOwner ? 36 : 55);
+  const startY = ground + (botOwner && !shared ? 36 : 55);
   g.position.set(pos.x, startY, pos.z);
   this.scene.add(g);
   const drop = {
@@ -634,10 +645,11 @@ StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos, loadout = null, opt
     pos: new THREE.Vector3(pos.x, startY, pos.z),
     ground,
     landed: false,
-    speed: botOwner ? 11 : 9,
+    speed: botOwner && !shared ? 11 : 9,
     loadout: loadout ? JSON.parse(JSON.stringify(loadout)) : null,
     botOwner,
-    botDrop: !!botOwner,
+    botDrop: !!botOwner && !shared,
+    shared,
   };
   (this.loadoutDrops ||= []).push(drop);
   if (botOwner) {
@@ -657,8 +669,13 @@ StrikeArenaGame.prototype._updateLoadoutDrops = function (dt) {
   for (let i = this.loadoutDrops.length - 1; i >= 0; i--) {
     const d = this.loadoutDrops[i];
     if (d.botOwner && !d.botOwner.alive) {
-      this._removeLoadoutDrop(d);
-      continue;
+      if (d.shared) {
+        if (d.botOwner.loadoutDrop === d) d.botOwner.loadoutDrop = null;
+        d.botOwner = null; // la caisse partagée reste disponible pour le joueur
+      } else {
+        this._removeLoadoutDrop(d);
+        continue;
+      }
     }
     if (d.landed) continue;
     d.pos.y -= d.speed * dt;
@@ -671,7 +688,11 @@ StrikeArenaGame.prototype._updateLoadoutDrops = function (dt) {
       d.mesh.position.copy(d.pos);
       if (!d.botDrop) {
         this._spawnParticles(new THREE.Vector3(d.pos.x, d.pos.y + 0.2, d.pos.z), 0xc2ab84, 12, 3.2);
-        this._showBanner('LOADOUT LARGUÉ', 'Ouvrez la caisse pour récupérer vos armes', 2.2);
+        if (d.shared) {
+          this._showBanner('LARGAGE DU COÉQUIPIER', 'Caisse partagée au sol — prenez le meilleur', 2.4);
+        } else {
+          this._showBanner('LOADOUT LARGUÉ', 'Ouvrez la caisse pour récupérer vos armes', 2.2);
+        }
         this.audio.playParachuteLanding?.();
       }
     } else {
@@ -693,34 +714,63 @@ StrikeArenaGame.prototype._removeLoadoutDrop = function (drop) {
 
 StrikeArenaGame.prototype._requestBotLoadoutDrop = function (bot, station) {
   if (!this._isBRMode() || !bot || !bot.alive || bot.loadoutDrop || bot.loadoutDropPending) return false;
-  bot.loadoutDropPending = true;
-  this._launchFlare(null, {
-    origin: bot.pos.clone(),
-    yaw: bot.yaw || 0,
-    silent: true,
-    botOwner: bot,
-  });
-  return true;
+  // Les bots ennemis ne font apparaître ni fusée ni caisse de loadout au sol
+  // (trop de caisses sur la carte) : leur loadout est appliqué silencieusement
+  // après leur passage en boutique. Seule la caisse partagée du coéquipier
+  // Duo du joueur reste visible au sol.
+  return this._grantBotLoadout(bot);
 };
 
 StrikeArenaGame.prototype._claimBotLoadoutDrop = function (bot, drop) {
   if (!bot || !bot.alive || !drop || !drop.landed || drop.botOwner !== bot) return false;
+  if (drop.shared) {
+    // Caisse partagée : le coéquipier récupère son loadout, la caisse reste
+    // au sol pour que le joueur puisse aussi prendre le meilleur.
+    const ok = this._grantBotLoadout(bot);
+    if (drop.botOwner === bot) drop.botOwner = null;
+    drop.mateClaimed = true;
+    return ok;
+  }
   this._removeLoadoutDrop(drop);
   return this._grantBotLoadout(bot);
 };
 
+StrikeArenaGame.prototype._requestMateLoadoutDrop = function (bot) {
+  if (!this._isBRMode() || this.mode !== 'duo') return false;
+  if (!bot || !bot.alive || bot.loadoutDrop || bot.loadoutDropPending) return false;
+  const cost = GAME_CONFIG.loadoutDropCost || 2500;
+  if ((bot.money || 0) < cost) return false;
+  const loadout = bot.loadout ? JSON.parse(JSON.stringify(bot.loadout)) : null;
+  if (!loadout) return false;
+  // Le coéquipier paie son largage avec son propre argent.
+  bot.money -= cost;
+  bot.loadoutDropPending = true;
+  this._launchFlare(loadout, {
+    origin: bot.pos.clone(),
+    yaw: bot.yaw || 0,
+    botOwner: bot,
+    shared: true,
+  });
+  return true;
+};
+
 StrikeArenaGame.prototype._openLoadoutDrop = function (drop) {
-  if (!drop || !drop.landed || drop.botDrop) return false;
-  this._removeLoadoutDrop(drop);
+  if (!drop || !drop.landed || (drop.botDrop && !drop.shared)) return false;
   // La caisse contient le loadout choisi au moment de demander le largage
   // (à défaut, le loadout actif du profil).
   const loadout = drop.loadout || this.profile?.getActiveLoadout?.();
-  this._applyLoadoutToPlayer(loadout, { announce: true });
-  // Duo : le coéquipier IA profite du même largage pour recevoir son loadout.
-  for (const b of this.bots || []) {
-    if (!b || b.isPlayer || !b.alive) continue;
-    if (b.loadoutState === 'mate' && b.squadId === this.player?.squadId) this._grantBotLoadout(b);
+  if (drop.shared) {
+    // Caisse partagée du coéquipier Duo : le joueur prend le meilleur de son
+    // équipement et de celui du bot ; le coéquipier reçoit le sien s'il ne
+    // l'a pas déjà récupéré.
+    const owner = drop.botOwner;
+    this._applyLoadoutToPlayer(loadout, { announce: true, keepBest: true, anyWeapon: true });
+    if (owner && owner.alive && owner.loadoutState !== 'done') this._grantBotLoadout(owner);
+    this._removeLoadoutDrop(drop);
+    return true;
   }
+  this._removeLoadoutDrop(drop);
+  this._applyLoadoutToPlayer(loadout, { announce: true });
   return true;
 };
 

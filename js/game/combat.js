@@ -43,13 +43,44 @@ StrikeArenaGame.prototype._setupBotLoadout = function (bot, simulateDrop = false
   if (simulateDrop) {
     const isMate = this.mode === 'duo' && bot.squadId === 0;
     bot.loadoutClaimed = false;
-    bot.loadoutState = isMate ? 'mate' : 'seek';
-    bot.loadoutDelay = 0.15 + Math.random() * 1.4;
+    bot.plates = 0;
+    bot.plateTimer = 0;
+    // En BR/Duo, tous les bots (ennemis compris, coéquipier Duo inclus)
+    // démarrent avec 0 $ en poche : ils gagnent leur argent avec les
+    // éliminations. Le joueur garde son budget de départ brStartMoney.
+    bot.money = 0;
+    if (isMate) {
+      // Loadout personnel complet du coéquipier Duo : il l'obtiendra en
+      // demandant son propre largage dès qu'il aura assez d'argent. Le joueur
+      // pourra aussi ouvrir sa caisse partagée pour prendre le meilleur.
+      const secondaries = Object.values(WEAPONS).filter((s) => s.slot === 2 && s.magSize > 0);
+      const sec = secondaries[Math.floor(Math.random() * secondaries.length)] || WEAPONS.usp;
+      const perks = ['none', 'vitality', 'ammo', 'stealth'];
+      bot.loadout = {
+        name: bot.name,
+        primary: w.id,
+        secondary: sec.id,
+        lethal: Math.random() < 0.5 ? 'he' : 'mine',
+        tactical: 'flash',
+        plates: 2 + Math.floor(Math.random() * 2), // 2 ou 3 plaques
+        perk: perks[Math.floor(Math.random() * perks.length)],
+        skin: bot.loadoutSkin || null,
+      };
+      bot.loadoutState = 'wait';
+      bot.loadoutDelay = 2.5 + Math.random() * 2.5; // court délai après l'atterrissage
+    } else {
+      bot.loadout = null;
+      bot.loadoutState = 'seek';
+      bot.loadoutDelay = 0.15 + Math.random() * 1.4;
+    }
     bot.weaponSkin = null;
     bot.setWeaponSkin?.(null);
   } else {
+    bot.loadout = null;
     bot.loadoutClaimed = true;
     bot.loadoutState = 'done';
+    bot.plates = 0;
+    bot.plateTimer = 0;
     bot.weaponSkin = bot.loadoutSkin;
     bot.setWeaponSkin?.(bot.loadoutSkin);
   }
@@ -74,6 +105,12 @@ StrikeArenaGame.prototype._grantBotLoadout = function (bot) {
   bot.loadoutClaimTimer = 0;
   bot.weaponSkin = bot.loadoutSkin || null;
   bot.setWeaponSkin?.(bot.weaponSkin);
+  // Coéquipier Duo : son loadout personnel lui donne aussi ses plaques d'armure
+  // (il les posera lui-même, 1 s par plaque, +50 armure jusqu'à 100).
+  if (bot.loadout && Number.isFinite(bot.loadout.plates)) {
+    bot.plates = Math.min(3, Math.max(0, bot.loadout.plates | 0));
+    bot.plateTimer = 0;
+  }
   bot._syncModelWeapon?.();
   return true;
 };
@@ -730,6 +767,24 @@ StrikeArenaGame.prototype._addKillFeed = function (killer, victim, weaponName, i
     while (kf.children.length > 5) kf.lastChild.remove();
   };
 
+// Événement HUD (killfeed) : un acteur revient dans la partie (rappel boutique,
+// réanimation...) — affiché à chaque fois, pour le joueur comme pour les bots.
+StrikeArenaGame.prototype._addReturnFeed = function (actor, action = null) {
+    if (!actor) return;
+    const kf = $('killfeed');
+    if (!kf) return;
+    const div = document.createElement('div');
+    div.className = 'kf-item kf-return';
+    const isAlly = actor.isPlayer || this._isAllyActor?.(actor, this.player);
+    const cls = actor.team === 'CT' || isAlly ? 'kf-ct' : 'kf-t';
+    const label = actor.isPlayer ? 'Vous' : actor.name;
+    const verb = action || (actor.isPlayer ? 'êtes revenu dans la partie' : 'est revenu dans la partie');
+    div.innerHTML = `<span class="${cls}">${label}</span><span class="kf-wpn">${verb}</span>`;
+    kf.prepend(div);
+    setTimeout(() => div.remove(), 6500);
+    while (kf.children.length > 5) kf.lastChild.remove();
+  };
+
 StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
     if (killer && killer !== victim) {
       killer.kills++;
@@ -873,31 +928,37 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
         return;
       }
 
-      // Killcam (Battle Royale / Duo) : bref point de vue du tueur avant la fin
-      // de partie ou le passage au spectateur.
+      // Killcam (Battle Royale) : bref point de vue du tueur. En Duo, comme
+      // dans Warzone, le joueur mort suit directement son coéquipier en vue
+      // spectateur (sans killcam du tueur) en attendant un rappel en boutique.
       const killerBot = this._isBRMode() && killer && !killer.isPlayer && killer.alive ? killer : null;
+      const isDuo = this.mode === 'duo';
       if (this._isBRMode()) {
-        this.killCamMode = !!killerBot;
-        this.killCamTimer = killerBot ? GAME_CONFIG.killCamTime : 0;
+        this.killCamMode = !isDuo && !!killerBot;
+        this.killCamTimer = this.killCamMode ? GAME_CONFIG.killCamTime : 0;
         // On a pu mourir en visée ou à la lunette : la killcam repart en FOV normal
         this.camera.fov = 72;
         this.camera.updateProjectionMatrix();
       }
 
-      if (killerBot) {
-        this._spawnKillCamCorpse();
-        this.spectateBot = killerBot;
-        this._showBanner('KILLCAM', `Éliminé par ${killer.name}`, 2.4);
-      } else if (this.mode === 'duo') {
-        // Duo : si le coéquipier est encore en vie, on le suit en spectateur
-        const mate = this.bots.find((b) => b.alive && !b.downed && b.squadId === this.player.squadId);
-        this.killCamMode = false;
+      if (isDuo) {
+        const mate = this.bots.find((b) => b.alive && !b.downed && b.squadId === this.player.squadId)
+          || this.bots.find((b) => b.alive && b.squadId === this.player.squadId);
         this.spectateBot = mate || null;
+        this._disposeKillCamCorpse?.();
         if (mate) {
-          this._showBanner('ÉLIMINÉ', `Éliminé par ${killer ? killer.name : 'la zone'} — ${mate.name} continue le combat !`, 3.0);
+          this._showBanner(
+            'ÉLIMINÉ',
+            `Éliminé par ${killer ? killer.name : 'la zone'} — vous suivez ${mate.name} (rappel possible en boutique)`,
+            3.0
+          );
         } else {
           this._showBanner('ÉLIMINÉ', `Éliminé par ${killer ? killer.name : 'la zone'} — ${this.player.kills} élimination(s)`, 2.6);
         }
+      } else if (killerBot) {
+        this._spawnKillCamCorpse();
+        this.spectateBot = killerBot;
+        this._showBanner('KILLCAM', `Éliminé par ${killer.name}`, 2.4);
       } else if (this.mode === 'br') {
         this._showBanner('ÉLIMINÉ', `Éliminé par ${killer ? killer.name : 'la zone'} — ${this.player.kills} élimination(s)`, 2.6);
       } else if (killer && killer !== this.player && killer.alive) {
@@ -1105,6 +1166,90 @@ StrikeArenaGame.prototype._finishDowned = function (suicide = false) {
     this._onKill(attacker, p, weapon, false);
 };
 
+// ---------------------------------------------------------------------------
+// Rappel d'un coéquipier en boutique (Duo, façon Warzone) : le survivant
+// paie GAME_CONFIG.buybackCost pour faire revenir son coéquipier mort près
+// de la boutique. Fonctionne pour le joueur (coéquipier bot), le coéquipier
+// bot (joueur mort) et les binômes de bots ennemis.
+// ---------------------------------------------------------------------------
+StrikeArenaGame.prototype._buybackSpawnPos = function (origin) {
+    const spot = this._findDropSpot(origin || this.player?.pos || { x: 0, z: 0 });
+    const y = this.map?.surfaceHeightAt
+      ? Math.max(0, this.map.surfaceHeightAt(spot.x, spot.z, 2.0, 0.42))
+      : 0;
+    return new THREE.Vector3(spot.x, y, spot.z);
+};
+
+StrikeArenaGame.prototype._respawnTeammateAtStation = function (actor, station, buyer) {
+    if (!actor) return false;
+    const spawnPos = this._buybackSpawnPos(station || buyer?.pos || this.player?.pos);
+    if (actor.isPlayer) {
+      this._respawnPlayer(spawnPos);
+      this.spectateBot = null;
+      this.killCamMode = false;
+      this.killCamTimer = 0;
+      this._disposeKillCamCorpse?.();
+      this.player.reviveProgress = 0;
+      this.player.downedBy = null;
+      $('downed-hud')?.classList.add('hidden');
+      $('scope-overlay')?.classList.add('hidden');
+      $('crosshair')?.classList.remove('hidden');
+      this._showBanner('RAPPELÉ', `${buyer?.name || 'Votre coéquipier'} vous a ramené dans la partie !`, 2.4);
+      this.audio.playRevive?.();
+    } else {
+      const savedLoadout = actor.loadout;
+      const savedState = actor.loadoutState;
+      const savedPlates = actor.plates || 0;
+      actor.respawn(spawnPos);
+      actor.loadout = savedLoadout;
+      actor.plates = Math.min(3, savedPlates);
+      actor.plateTimer = 0;
+      actor.loadoutDropPending = false;
+      actor.armor = 0;
+      if (actor.loadoutState !== savedState) actor.loadoutState = savedState;
+      if ((actor.loadoutState === 'called' || actor.loadoutState === 'claim') && !actor.loadoutDrop) {
+        actor.loadoutState = actor.loadout ? 'wait' : 'seek';
+        actor.loadoutDelay = 1.0;
+      }
+      if (actor.squadId === this.player?.squadId && this._isBRMode()) {
+        actor._mateDrop = false;
+        actor._mateDropDone = true;
+        actor._mateDropPhase = null;
+        this._showBanner('COÉQUIPIER RAPPELÉ', `${actor.name} est de retour dans la partie !`, 2.4);
+        this.audio.playRevive?.();
+      }
+    }
+    this._addReturnFeed(actor);
+    this._updateHUD?.();
+    return true;
+};
+
+// Bot (coéquipier Duo ou bot ennemi en binôme) : tente de racheter son
+// coéquipier mort à la boutique.
+StrikeArenaGame.prototype._buybackSquadmate = function (bot, mate, station) {
+    if (this.mode !== 'duo' || !bot || !bot.alive || !mate || mate.alive) return false;
+    if (bot.squadId == null || bot.squadId !== mate.squadId) return false;
+    const cost = GAME_CONFIG.buybackCost || 2000;
+    if ((bot.money || 0) < cost) return false;
+    bot.money -= cost;
+    return this._respawnTeammateAtStation(mate, station, bot);
+};
+
+// Joueur : rachète son coéquipier bot mort depuis le menu de la boutique.
+StrikeArenaGame.prototype._buyBackMateAtStation = function (station) {
+    const p = this.player;
+    if (this.mode !== 'duo' || !p || !p.alive) return false;
+    const mate = this.bots.find((b) => b && !b.isPlayer && b.squadId === p.squadId);
+    if (!mate || mate.alive) return false;
+    const cost = GAME_CONFIG.buybackCost || 2000;
+    if ((p.money || 0) < cost) return false;
+    const st = station || this.activeStation;
+    p.money -= cost;
+    this._closeStationMenu?.(this.gamepad?.isRecentlyActive?.(), true);
+    this._respawnTeammateAtStation(mate, st, p);
+    return true;
+  };
+
 StrikeArenaGame.prototype._getListenerInfo = function () {
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
     right.y = 0;
@@ -1158,6 +1303,7 @@ StrikeArenaGame.prototype._botContext = function () {
       roundSiteTarget: this.roundSiteTarget,
       zone: this.zone,
       lootPickups: this.lootPickups,
+      downedAllies: this.allActors,
       ctf: this.ctf,
       playerDowned: !!this.player.downed,
       // Trêve de largage en Battle Royale : les bots en profitent pour s'équiper
@@ -1169,6 +1315,18 @@ StrikeArenaGame.prototype._botContext = function () {
       requestBotLoadoutDrop: (bot, station) => this._requestBotLoadoutDrop(bot, station),
       claimBotLoadoutDrop: (bot, drop) => this._claimBotLoadoutDrop(bot, drop),
       grantBotLoadout: (bot) => this._grantBotLoadout(bot),
+      requestMateLoadoutDrop: (bot) => this._requestMateLoadoutDrop(bot),
+      buybackSquadmate: (bot, mate, station) => this._buybackSquadmate(bot, mate, station),
+      playBotPlate: (bot) => {
+        if (!bot || !this.player?.pos) return;
+        if (bot.pos.distanceTo(this.player.pos) > 35) return;
+        this.audio.playPlate?.();
+      },
+      playBotPlateStart: (bot) => {
+        if (!bot || !this.player?.pos) return;
+        if (bot.pos.distanceTo(this.player.pos) > 35) return;
+        this.audio.playPlateStart?.();
+      },
       // Pass calling bot as second argument to getEnemies, allowing self-exclusion
       getEnemies: (team, caller) => this.getEnemies(team, caller),
       plantBomb: (bot, siteId) => this._plantBomb(bot, siteId),
@@ -1200,6 +1358,7 @@ StrikeArenaGame.prototype._botContext = function () {
       onBotRevived: (bot, reviver) => {
         this.audio.playRevive?.();
         if (reviver?.isPlayer) this._showBanner('COÉQUIPIER RÉANIMÉ', `${bot.name} est de retour !`, 1.8);
+        this._addReturnFeed(bot, 'a été réanimé');
       },
       handleBotShot: (bot, w, origin, dir) => {
         const listener = this._getListenerInfo();

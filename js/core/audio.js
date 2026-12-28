@@ -39,6 +39,7 @@ const SFX_URLS = {
   knife_slash: 'assets/sfx/knife_slash.ogg',
   grenade_throw: 'assets/sfx/grenade_throw.ogg',
   armor_plate: 'assets/sfx/armor_plate.ogg',
+  inserting_metal_armor: 'assets/sfx/Inserting_metal_armor.ogg',
   flashbang: 'assets/sfx/flashbang.ogg',
   victory_crowd: 'assets/sfx/Joyful_crowd_cheering.ogg',
   laser_death_cyberpunk_skin: 'assets/sfx/laser_death_cyberpunk_skin.ogg',
@@ -615,21 +616,22 @@ export class AudioEngine {
     if (!ok) this.playHurt();
   }
 
-  // Pose d'une plaque d'armure (style Warzone) : clic d'insertion puis verrouillage
+  // Pose d'une plaque d'armure (style Warzone) : insertion de la plaque
+  // (son fourni Inserting_metal_armor.ogg, normalisé et détouré, ~0,47 s)
   playPlateStart() {
     this.ensureContext();
-    this._playTone(760, 460, 0.05, 0.12, 'square');
-    this._playNoiseBurst(0.05, 2400, 0.1, 0, 'bandpass');
+    const ok = this._playBuffer('inserting_metal_armor', { volume: 0.85, rate: 0.98 + Math.random() * 0.04 });
+    if (!ok) {
+      this._playTone(760, 460, 0.05, 0.12, 'square');
+      this._playNoiseBurst(0.05, 2400, 0.1, 0, 'bandpass');
+    }
   }
 
-  // Verrouillage de la plaque posée
+  // Verrouillage de la plaque posée (petit clic métallique)
   playPlate() {
     this.ensureContext();
-    const ok = this._playBuffer('armor_plate', { volume: 0.7, rate: 0.97 + Math.random() * 0.06 });
-    if (!ok) {
-      this._playBuffer('bolt_cock', { volume: 0.45, rate: 1.3 });
-      this._playTone(430, 250, 0.07, 0.12, 'square');
-    }
+    this._playTone(430, 250, 0.07, 0.12, 'square');
+    this._playNoiseBurst(0.04, 1800, 0.08, 0, 'bandpass');
   }
 
   // Lancer d'une grenade

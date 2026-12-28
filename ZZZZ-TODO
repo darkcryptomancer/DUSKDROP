@@ -140,6 +140,66 @@
 #     murs, y compris à terre et pendant le largage), téléportation de secours
 #     au-delà de 55 m, réinitialisation au respawn — validé, commité et poussé.
 #   Prochain : item 27 — mise en place de glissade même pour les bots.
+#   Demande utilisateur (après commit item 26) — Coéquipier Duo : largage de
+#     loadout personnel, partage et plaques d'armure :
+#     - le coéquipier démarre en Duo avec 0 $ comme tous les bots (voir plus
+#       bas) et un loadout personnel généré (`_setupBotLoadout` : arme
+#       principale + skin, secondaire, létal, tactique, 2–3 plaques, perk) ;
+#     - à l'atterrissage, après un court délai, dès qu'il a ≥ 2500 $
+#       (`GAME_CONFIG.loadoutDropCost`), il demande son propre largage
+#       (`_requestMateLoadoutDrop` → fusée/caisse partagée, `loadoutState`
+#       'wait' → 'called' → 'claim') et va récupérer sa caisse ;
+#     - sa caisse est partagée (`shared`) : visible sur radar/carte et ouvrable
+#       par le joueur (prompt « Largage du coéquipier — prendre le meilleur ») ;
+#       le joueur garde la meilleure arme entre son équipement et celui de la
+#       caisse (`_applyLoadoutToPlayer` opts `keepBest`/`anyWeapon` : primaire
+#       et secondaire les plus chères, plaques/équipement au max, skin de
+#       l'arme prise), et le coéquipier reçoit son loadout personnel même si le
+#       joueur ouvre la caisse en premier ; si le coéquipier la récupère en
+#       premier, la caisse reste au sol pour le joueur ;
+#     - plaques d'armure de tous les bots (coéquipier Duo ET bots ennemis en
+#       BR/Duo) : ils transportent désormais un stock (`plates`, max 3) au lieu
+#       de consommer instantanément les plaques au sol ; ils ramassent les
+#       plaques dans leur inventaire (stock < 3, même armure pleine) et les
+#       posent eux-mêmes comme le joueur (1 s par plaque via
+#       `plateTimer`/`GAME_CONFIG.plateTime`, +50 armure, max 100) quand ils
+#       sont au calme (pas de tir pendant la pose, `timeSinceDamage >= 1,2 s`,
+#       non supprimés, pas en train de planter/désamorcer, pas d'ennemi visible
+#       à moins de 30 m) ; le loadout personnel du coéquipier lui donne 2–3
+#       plaques ; les autres bots constituent leur stock via le butin au sol ;
+#     - son fourni `Inserting_metal_armor.wav` converti en
+#       `assets/sfx/Inserting_metal_armor.ogg`, silence avant/après détouré et
+#       niveau normalisé (crête 0,85 ; le WAV fourni était très bas ~0,10),
+#       joué par `AudioEngine.playPlateStart` au début de la pose (joueur et
+#       bots à moins de 35 m) ; le verrouillage de fin (`playPlate`) est un
+#       petit clic.
+#     - plus de caisses de loadout pour les bots ennemis : `_requestBotLoadoutDrop`
+#       applique directement `_grantBotLoadout` (arme + skin) après leur passage
+#       en boutique, sans fusée ni caisse au sol (seule la caisse partagée du
+#       coéquipier Duo reste visible et ouvrable).
+#     - argent de départ en BR/Duo : tous les bots (ennemis compris, y compris
+#       le coéquipier Duo) démarrent avec 0 $ en poche (`_setupBotLoadout`,
+#       branche `simulateDrop`) ; le joueur garde `brStartMoney` (3000 $) ;
+#     - rappel en boutique en Duo (`GAME_CONFIG.buybackCost = 2000` $) :
+#       `_buybackSquadmate` / `_respawnTeammateAtStation` / `_buyBackMateAtStation`.
+#       Le bot coéquipier vivant va à la boutique la plus proche dès qu'il a
+#       2000 $ (même priorité que la survie, `BotAI.update` : `duoDeadMate` +
+#       `buybackStation`, achat à ≤ 3,4 m) et paie pour faire revenir le joueur
+#       mort près de la boutique (`_respawnPlayer`, spectateur/killcam nettoyés,
+#       bannière « RAPPELÉ ») ; le joueur peut acheter « RAPPEL DU COÉQUIPIER »
+#       (2000 $) dans le menu de la boutique quand son coéquipier bot est mort
+#       (item ajouté dans `_renderStationMenu`, `_buyStationItem('reviveMate')`,
+#       respawn du bot près de la boutique avec son arme/skin/loadout/plaques
+#       restaurés) ; les binômes de bots ennemis font de même automatiquement
+#       (le survivant achète le retour de son coéquipier mort) ;
+#     - mort en Duo : plus de killcam du tueur pour le joueur, il suit
+#       directement son coéquipier bot en vue spectateur 3e personne (comme
+#       dans Warzone, `_onKill` branche `duo`) en attendant le rappel ;
+#     - HUD : `_addReturnFeed` ajoute dans le killfeed (« hub ») une ligne
+#       « <nom> est revenu dans la partie » / « Vous êtes revenu dans la partie »
+#       à chaque rappel boutique ou réanimation (joueur, coéquipier, bots
+#       ennemis), avec style `.kf-item.kf-return` dans `css/style.css`.
+#     Validé par l'utilisateur, commité et poussé.
 #   Nouvelle demande : au largage de loadout en jeu, laisser le joueur choisir
 #   son loadout comme dans Warzone — implémenté (boutique en jeu : LARGAGE DE
 #   LOADOUT ouvre le choix parmi les 5 loadouts avec armes/équipement/perk et

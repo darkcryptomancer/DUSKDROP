@@ -687,6 +687,18 @@ StrikeArenaGame.prototype._renderStationMenu = function () {
       money >= 600,
       () => this._buyStationItem('ammo')
     ));
+    const duoMate = this.mode === 'duo'
+      ? this.bots.find((b) => b && !b.isPlayer && b.squadId === p.squadId)
+      : null;
+    if (duoMate && !duoMate.alive) {
+      const cost = GAME_CONFIG.buybackCost || 2000;
+      list.appendChild(makeBtn(
+        'RAPPEL DU COÉQUIPIER', cost,
+        `Ramène ${duoMate.name} dans la partie près de la boutique.`,
+        money >= cost,
+        () => this._buyStationItem('reviveMate')
+      ));
+    }
     if (this.gamepad.isRecentlyActive()) this._updateStationFocus();
   };
 
@@ -790,6 +802,9 @@ StrikeArenaGame.prototype._buyStationItem = function (id) {
         if (w && w.magSize > 0 && st) st.res = st.maxRes ?? w.reserveAmmo;
       }
       this._renderStationMenu();
+    } else if (id === 'reviveMate') {
+      if (!this._buyBackMateAtStation(this.activeStation)) return;
+      return;
     }
     this._updateHUD();
   };

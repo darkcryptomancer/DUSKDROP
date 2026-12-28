@@ -120,13 +120,17 @@ export class BotAgent {
     this.reviveProgress = 0;
     this.reviveCooldown = 0;
     this.parachuting = false;
+    // Plaques d'armure transportées et temps de pose (comme le joueur)
+    this.plates = 0;
+    this.plateTimer = 0;
 
     // Loadout simulé (Battle Royale / Duo) et skin d'arme du bot.
     this.weaponSkin = null;
+    this.loadout = null; // Loadout personnel (coéquipier Duo) : arme, équipement, plaques
     this.loadoutWeaponId = null;
     this.loadoutSkin = null;
     this.loadoutClaimed = false;
-    this.loadoutState = 'none'; // 'seek' | 'called' | 'claim' | 'mate' | 'done'
+    this.loadoutState = 'none'; // 'wait' | 'seek' | 'called' | 'claim' | 'done'
     this.loadoutDrop = null;
     this.loadoutDropPending = false;
     this.loadoutDelay = 0;
@@ -198,6 +202,9 @@ BotAgent.prototype.respawn = function (spawnPos) {
     this.velY = 0;
     this.onGround = spawnPos.y <= 0.01;
     this.parachuting = false;
+    this.plates = 0;
+    this.plateTimer = 0;
+    this.loadout = null;
     if (this.canopy) this.canopy.visible = false;
     this.yaw = Number.isFinite(spawnPos.x) && Number.isFinite(spawnPos.z)
       ? Math.atan2(-spawnPos.x, -spawnPos.z) // Face au centre de la carte
@@ -296,6 +303,8 @@ BotAgent.prototype.prepareParachuteDrop = function () {
     this._mateLootTarget = null;
     this._mateLootTime = 0;
     this._mateLootCooldown = 0;
+    this.plates = 0;
+    this.plateTimer = 0;
     this.suppressed = 0;
     this.tacSprintActive = false;
     this.slideTimer = 0;
@@ -399,6 +408,7 @@ BotAgent.prototype.takeDamage = function (amount, isHeadshot) {
         this.reviveProgress = 0;
         this.hp = 0;
         this.slideTimer = 0;
+        this.plateTimer = 0;
         this.parachuting = false;
         if (this.canopy) this.canopy.visible = false;
         this.tacSprintActive = false;
@@ -424,6 +434,7 @@ BotAgent.prototype.revive = function (hp = 50) {
     this.hp = Math.min(this.maxHp, hp);
     this.timeSinceDamage = 0;
     this.armor = 0;
+    this.plateTimer = 0;
     this.suppressed = 0;
     this._playAnim?.('Idle');
     return true;
@@ -439,6 +450,8 @@ BotAgent.prototype.die = function () {
     this.deaths++;
     this.hasBomb = false;
     this.armor = 0;
+    this.plates = 0;
+    this.plateTimer = 0;
     this.hasHelmet = false;
     if (this.c4Pack) this.c4Pack.visible = false;
     if (this.canopy) this.canopy.visible = false;

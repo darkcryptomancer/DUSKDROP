@@ -603,6 +603,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
             p.timeSinceDamage = 0;
             this.audio.playRevive?.();
             this._showBanner('RÉANIMÉ', `${mate.name} vous a remis sur pied !`, 1.8);
+            this._addReturnFeed(p, 'avez été réanimé');
             this.viewModel.setVisible(true);
             $('crosshair').classList.remove('hidden');
             $('downed-hud')?.classList.add('hidden');
@@ -1195,6 +1196,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
               if (this.matchStats) this.matchStats.revives++;
               this.audio.playRevive?.();
               this._showBanner('COÉQUIPIER RÉANIMÉ', `${downedMate.name} est de retour !`, 1.8);
+              this._addReturnFeed(downedMate, 'a été réanimé');
               promptText = '';
               progress = -1;
             }
@@ -1222,7 +1224,11 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       } else {
         const drop = (this.loadoutDrops || []).find((d) =>
           d.landed && !d.botDrop && Math.hypot(p.pos.x - d.pos.x, p.pos.z - d.pos.z) < 2.8);
-        if (drop) promptText = `Ouvrir le largage de loadout ${key}`;
+        if (drop) {
+          promptText = drop.shared
+            ? `Largage du coéquipier — prendre le meilleur ${key}`
+            : `Ouvrir le largage de loadout ${key}`;
+        }
       }
     }
 

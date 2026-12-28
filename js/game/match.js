@@ -777,11 +777,25 @@ StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) 
   const p = this.player;
   const prof = this.profile;
   if (!p || !loadout) return false;
-  const primaryId = loadout.primary && WEAPONS[loadout.primary] && prof?.weaponUnlocked?.(loadout.primary)
-    ? loadout.primary : null;
-  const requestedSecondary = loadout.secondary && WEAPONS[loadout.secondary] && prof?.weaponUnlocked?.(loadout.secondary)
-    ? loadout.secondary : null;
-  const secondaryId = requestedSecondary || 'usp';
+  const canUse = (id) => !!(id && WEAPONS[id] && (opts.anyWeapon || prof?.weaponUnlocked?.(id)));
+  const requestedPrimary = canUse(loadout.primary) ? loadout.primary : null;
+  const requestedSecondary = canUse(loadout.secondary) ? loadout.secondary : null;
+  const prevPrimary = p.primaryId;
+  const prevSecondary = p.pistolId;
+  const prevLootSkins = p.lootSkins || {};
+  const prevLoadoutIds = p.loadoutWeaponIds instanceof Set ? p.loadoutWeaponIds : null;
+  let primaryId = requestedPrimary;
+  let secondaryId = requestedSecondary || 'usp';
+  if (opts.keepBest) {
+    // Caisse partagée du coéquipier Duo : on garde la meilleure arme entre
+    // l'équipement actuel du joueur et celui contenu dans la caisse.
+    const score = (id) => (id && WEAPONS[id] ? (WEAPONS[id].price || 0) : -1);
+    const usableCur = (id) => !!(id && WEAPONS[id] && p.ammo?.[id]);
+    const curPrimary = usableCur(prevPrimary) ? prevPrimary : null;
+    if (curPrimary && score(curPrimary) >= score(primaryId)) primaryId = curPrimary;
+    const curSecondary = usableCur(prevSecondary) ? prevSecondary : null;
+    if (curSecondary && score(curSecondary) >= score(secondaryId)) secondaryId = curSecondary;
+  }
   // Chargeur amélioré (boutique) : uniquement sur les armes du loadout.
   // maxMag / maxRes mémorisent les capacités améliorées pour les rechargements,
   // réapparitions et caisses de munitions ; le butin garde les stats de base.
@@ -791,24 +805,35 @@ StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) 
     const res = Math.round(w.reserveAmmo * magMult);
     return { mag, res, maxMag: mag, maxRes: res };
   };
+  const keptPrimary = !!(opts.keepBest && primaryId && primaryId === prevPrimary && p.ammo?.[primaryId]);
+  const keptSecondary = !!(opts.keepBest && secondaryId && secondaryId === prevSecondary && p.ammo?.[secondaryId]);
   p.primaryId = primaryId;
-  if (primaryId) {
+  if (primaryId && !keptPrimary) {
     const w = WEAPONS[primaryId];
     p.ammo[primaryId] = loadoutAmmo(w);
   }
   p.pistolId = secondaryId;
-  if (secondaryId) {
+  if (secondaryId && !keptSecondary) {
     const w = WEAPONS[secondaryId];
     p.ammo[secondaryId] = loadoutAmmo(w);
   }
-  p.heCount = loadout.lethal === 'he' ? 1 : 0;
-  p.mineCount = loadout.lethal === 'mine' ? 1 : 0;
-  p.flashCount = loadout.tactical === 'flash' ? 1 : 0;
-  p.plates = Math.max(0, Math.min(3, loadout.plates || 0));
-  p.perk = loadout.perk || 'none';
+  if (opts.keepBest) {
+    p.heCount = Math.max(p.heCount || 0, loadout.lethal === 'he' ? 1 : 0);
+    p.mineCount = Math.max(p.mineCount || 0, loadout.lethal === 'mine' ? 1 : 0);
+    p.flashCount = Math.max(p.flashCount || 0, loadout.tactical === 'flash' ? 1 : 0);
+    p.plates = Math.max(0, Math.min(3, Math.max(p.plates || 0, loadout.plates || 0)));
+    if (!p.perk || p.perk === 'none') p.perk = loadout.perk || 'none';
+  } else {
+    p.heCount = loadout.lethal === 'he' ? 1 : 0;
+    p.mineCount = loadout.lethal === 'mine' ? 1 : 0;
+    p.flashCount = loadout.tactical === 'flash' ? 1 : 0;
+    p.plates = Math.max(0, Math.min(3, loadout.plates || 0));
+    p.perk = loadout.perk || 'none';
+  }
   // Perk « Munitions » : +30 % de réserve sur les armes du loadout
   if (p.perk === 'ammo') {
     for (const id of [primaryId, secondaryId].filter(Boolean)) {
+      if ((id === primaryId && keptPrimary) || (id === secondaryId && keptSecondary)) continue;
       const st = p.ammo[id];
       if (st) {
         st.res = Math.round(st.res * 1.3);
@@ -818,20 +843,36 @@ StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) 
   }
   // Seules les armes explicitement issues du loadout peuvent porter le skin
   // boutique équipé (le pistolet de secours 'usp' non choisi reste sans skin).
-  // Les skins d'armes récupérées au sol (bots) sont remplacés par le loadout.
-  p.lootSkins = {};
-  p.loadoutWeaponIds = new Set([primaryId, requestedSecondary].filter(Boolean));
+  // Les skins d'armes récupérées au sol (bots) sont remplacés par le loadout,
+  // sauf en mode « meilleur des deux » où ceux des armes conservées restent.
+  let nextLootSkins = {};
+  if (opts.keepBest) {
+    for (const id of [primaryId, secondaryId].filter(Boolean)) {
+      const kept = (id === prevPrimary && prevLootSkins[id]) || (id === prevSecondary && prevLootSkins[id]);
+      if (kept) nextLootSkins[id] = prevLootSkins[id];
+      else if (loadout.skin && (id === requestedPrimary || id === requestedSecondary)) nextLootSkins[id] = loadout.skin;
+    }
+  }
+  p.lootSkins = nextLootSkins;
+  p.loadoutWeaponIds = new Set([requestedPrimary, requestedSecondary].filter(Boolean));
+  if (opts.keepBest) {
+    if (prevLoadoutIds?.has(primaryId)) p.loadoutWeaponIds.add(primaryId);
+    if (prevLoadoutIds?.has(secondaryId)) p.loadoutWeaponIds.add(secondaryId);
+  }
   // Skins d'arme (boutique, loadout uniquement) et camouflages XP de collection
   for (const id of [primaryId, secondaryId].filter(Boolean)) {
     const inLoadout = p.loadoutWeaponIds.has(id);
-    this.viewModel?.applyWeaponSkin?.(id, prof?.weaponSkinFor?.(id, { loadout: inLoadout }) ?? null);
+    const skin = this._skinForPlayerWeapon
+      ? this._skinForPlayerWeapon(id, p)
+      : (prof?.weaponSkinFor?.(id, { loadout: inLoadout }) ?? null);
+    this.viewModel?.applyWeaponSkin?.(id, skin);
   }
   this._equipWeapon(primaryId || secondaryId || 'knife');
   if (opts.announce) {
     const parts = [];
     if (primaryId) parts.push(WEAPONS[primaryId].name);
     if (secondaryId) parts.push(WEAPONS[secondaryId].name);
-    this._showBanner('LOADOUT RÉCUPÉRÉ', parts.join(' • ') || 'Équipement équipé', 2.2);
+    this._showBanner(opts.keepBest ? 'LARGAGE DU COÉQUIPIER' : 'LOADOUT RÉCUPÉRÉ', parts.join(' • ') || 'Équipement équipé', 2.2);
     this.audio.playPickup?.();
   }
   this._updateHUD();
