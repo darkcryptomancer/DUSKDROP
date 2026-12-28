@@ -749,8 +749,12 @@ StrikeArenaGame.prototype._onKill = function (killer, victim, weapon, isHead) {
         if (this.matchStats && isHead) this.matchStats.headshots++;
         this.profile.recordKill(!!isHead);
         setWeaponSkinKillCount(this.profile.stats.kills || 0);
-        const xpGain = isHead ? 40 : 25;
-        this._awardProgress(isHead ? 18 : 12, xpGain, isHead ? 'Éliminations à la tête' : 'Éliminations');
+        const baseXpGain = isHead ? 40 : 25;
+        // Boost 2X XP : le multiplicateur s'applique au profil (dans _awardProgress),
+        // à l'XP d'arme et aux retours visuels de la partie.
+        const xpMult = this.activeBoosts?.xp2 ? 2 : 1;
+        const xpGain = baseXpGain * xpMult;
+        this._awardProgress(isHead ? 18 : 12, baseXpGain, isHead ? 'Éliminations à la tête' : 'Éliminations');
         // XP d'arme : fait monter le niveau de l'arme utilisée (débloque les accessoires)
         if (WEAPONS[this.player.activeId]) this.profile.addWeaponXp(this.player.activeId, xpGain);
         // Retour visuel au-dessus de la victime, façon Warzone

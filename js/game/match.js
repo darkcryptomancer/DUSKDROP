@@ -1518,7 +1518,7 @@ StrikeArenaGame.prototype._finishMatch = function () {
       scoreText: `${this.score.CT} — ${this.score.T}`,
       resultText: t('end.stats.mp', {
         kills: this.player.kills, deaths: this.player.deaths, money: this.player.money,
-        credits: reward, xp: xpGain,
+        credits: reward, xp: xpGain * (this.activeBoosts?.xp2 ? 2 : 1),
       }),
       modeLabel: isDm ? 'MATCH À MORT 4v4' : isCtf ? 'CAPTURE DE DRAPEAU 4v4' : 'ANTITERRORISTE 4v4',
     });

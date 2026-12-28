@@ -3,7 +3,7 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 24 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#   Validés : items 1 à 25 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie ; 11 — sons des armes identiques bots/joueur ; 12 — IA
 #     couverture/fuite + repli dans les bâtiments ; 13 — bots largués avec le
@@ -89,7 +89,18 @@
 #     réinitialiser, puces pour changer d'arme AK-47/M4A1/AWP/MP5/USP ; B
 #     manette / Échap referment). Notes utilisateur liées (couleurs partielles
 #     + textures réelles/animées) traitées dans le même lot — validé et commité.
-#   Prochain : item 25 — Achat de boost (2X xp, seconde vie).
+#   Item 25 (validé et commité) — Achat de boost (2X xp, seconde vie) :
+#     boutique (filtre BOOSTS + fiche article avec stock) : Boost 2X XP (rare,
+#     400 cr) et Seconde vie (épique, 700 cr), achat en crédits, stock
+#     cumulable affiché (×N), gratuit/illimité pour le profil admin. Le 2X XP
+#     est consommé au début de la partie suivante et double l'XP profil, l'XP
+#     d'arme et les retours visuels (+XP kill / écran de fin / récap 4v4) ;
+#     la Seconde vie n'est consommée que lorsqu'elle sauve le joueur (retour
+#     à 50 PV, armure 0, une fois par partie, bannière « SECONDE VIE ») et
+#     reste conservée sinon (mention « BOOST SECONDE VIE CONSERVÉ » en fin de
+#     partie). Bannière des boosts actifs au démarrage, mention « boost 2X XP
+#     actif » dans l'écran de fin. Prochain : item 26 — coéquipier Duo qui
+#     suit et reste visible.
 #   Nouvelle demande : au largage de loadout en jeu, laisser le joueur choisir
 #   son loadout comme dans Warzone — implémenté (boutique en jeu : LARGAGE DE
 #   LOADOUT ouvre le choix parmi les 5 loadouts avec armes/équipement/perk et
@@ -219,7 +230,7 @@
 [x] - Ecran de fin de mission dynamique comme warzone avec expérience, argent gagné, arme, composant débloqués, stats etc et après top un si il y a le cas montrer une animation de victoire (regarder les notes utilisateurs en plus)
 [x] - Réticules différents (à acheter en composant)
 [x] - Skin d'armes à acheter dans la boutique (voir dans les notes en plus de l'utilisateur pour les skins d'arme)
-[ ] - Achat de boost (2X xp, seconde vie)
+[x] - Achat de boost (2X xp, seconde vie)
 [ ] - En mode duo il faut que le bot coéquipié me suive tout le temps et soit visible
 [ ] - mise en place de glissade même pour les bots
 [ ] - Course tactique des bots
