@@ -1429,14 +1429,19 @@ StrikeArenaGame.prototype._botContext = function () {
       requestMateLoadoutDrop: (bot) => this._requestMateLoadoutDrop(bot),
       buybackSquadmate: (bot, mate, station) => this._buybackSquadmate(bot, mate, station),
       playBotPlate: (bot) => {
-        if (!bot || !this.player?.pos) return;
-        if (bot.pos.distanceTo(this.player.pos) > 35) return;
-        this.audio.playPlate?.();
+        if (!bot) return;
+        const listener = this._getListenerInfo();
+        this.audio.playPlate?.({ pos: bot.pos, ...listener });
       },
       playBotPlateStart: (bot) => {
-        if (!bot || !this.player?.pos) return;
-        if (bot.pos.distanceTo(this.player.pos) > 35) return;
-        this.audio.playPlateStart?.();
+        if (!bot) return;
+        const listener = this._getListenerInfo();
+        this.audio.playPlateStart?.({ pos: bot.pos, ...listener });
+      },
+      playBotLadder: (bot, descending = false) => {
+        if (!bot) return;
+        const listener = this._getListenerInfo();
+        this.audio.playLadderClimb?.({ pos: bot.pos, ...listener }, descending);
       },
       // Pass calling bot as second argument to getEnemies, allowing self-exclusion
       getEnemies: (team, caller) => this.getEnemies(team, caller),
@@ -1471,7 +1476,10 @@ StrikeArenaGame.prototype._botContext = function () {
         this._onKill(null, bot, { name: 'Hémorragie', killReward: 0 }, false);
       },
       onBotRevived: (bot, reviver) => {
-        this.audio.playRevive?.();
+        if (bot?.pos) {
+          const listener = this._getListenerInfo();
+          this.audio.playRevive?.({ pos: bot.pos, ...listener });
+        }
         if (reviver?.isPlayer) this._showBanner('COÉQUIPIER RÉANIMÉ', `${bot.name} est de retour !`, 1.8);
         this._addReturnFeed(bot, 'a été réanimé');
       },

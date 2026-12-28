@@ -407,7 +407,7 @@ BotAgent.prototype.update = function (dt, ctx) {
 
     // Un bot accroché à une échelle est verrouillé sur la montée/descente
     if (this.climbLadder) {
-      this._updateBotLadder(dt);
+      this._updateBotLadder(dt, ctx);
       return;
     }
 
@@ -720,7 +720,7 @@ BotAgent.prototype.update = function (dt, ctx) {
       const ladderCmd = this._updateBotLadderIntent(dt, ctx, bestEnemy, followPlayer);
       if (ladderCmd?.attach) {
         this._startBotLadder(ladderCmd.ladder, ladderCmd.dir);
-        this._updateBotLadder(dt);
+        this._updateBotLadder(dt, ctx);
         return;
       }
       if (ladderCmd && (ladderCmd.mx || ladderCmd.mz)) botLadderMove = ladderCmd;
@@ -2000,11 +2000,13 @@ BotAgent.prototype._startBotLadder = function (ladder, dir) {
     this._ladderGoalLadder = null;
     this._exploreLadder = null;
     this._roofTime = 0;
+    this._ladderSoundDir = 0;
+    this._ladderSoundDist = 0;
     if (dir < 0) this.pos.y = ladder.topY - 0.06;
     this.walkPhase = 0;
   };
 
-BotAgent.prototype._updateBotLadder = function (dt) {
+BotAgent.prototype._updateBotLadder = function (dt, ctx = null) {
     const l = this.climbLadder;
     if (!l) return;
     const dir = this.climbDir || 1;
@@ -2012,7 +2014,24 @@ BotAgent.prototype._updateBotLadder = function (dt) {
     this.onGround = false;
     this.pos.x += (l.x - this.pos.x) * Math.min(1, dt * 14);
     this.pos.z += (l.z - this.pos.z) * Math.min(1, dt * 14);
+    const prevY = this.pos.y;
     this.pos.y += dir * GAME_CONFIG.ladderSpeed * 0.88 * dt;
+    // Son métallique d'échelle spatialisé (seulement près du joueur) :
+    // premier appui / changement de sens puis tous les 1,7 m.
+    const movedY = Math.abs(this.pos.y - prevY);
+    if (movedY > 0.0005) {
+      if (this._ladderSoundDir !== dir) {
+        this._ladderSoundDir = dir;
+        this._ladderSoundDist = 0;
+        ctx?.playBotLadder?.(this, dir < 0);
+      } else {
+        this._ladderSoundDist = (this._ladderSoundDist || 0) + movedY;
+        if (this._ladderSoundDist > 1.7) {
+          this._ladderSoundDist = 0;
+          ctx?.playBotLadder?.(this, dir < 0);
+        }
+      }
+    }
     this.walkPhase += dt * 8;
     this.yaw = this._lerpAngle(this.yaw, Math.atan2(l.inX, l.inZ), Math.min(1, dt * 10));
     if (dir > 0 && this.pos.y >= l.topY - 0.05) {

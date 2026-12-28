@@ -329,7 +329,7 @@ export class AudioEngine {
     src.start(now);
   }
 
-  _playTone(freqStart, freqEnd, duration, volume, type = 'sine', delay = 0) {
+  _playTone(freqStart, freqEnd, duration, volume, type = 'sine', delay = 0, pan = null) {
     if (!this.ctx) return;
     const now = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
@@ -342,7 +342,14 @@ export class AudioEngine {
     gain.gain.setValueAtTime(volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
-    gain.connect(this.sfxGain);
+    if (pan !== null && this.ctx.createStereoPanner) {
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.value = pan;
+      gain.connect(panner);
+      panner.connect(this.sfxGain);
+    } else {
+      gain.connect(this.sfxGain);
+    }
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
@@ -665,19 +672,28 @@ export class AudioEngine {
   }
 
   // Pose d'une plaque d'armure (style Warzone) : insertion de la plaque
-  // (son fourni Inserting_metal_armor.ogg, normalisé et détouré, ~0,47 s)
-  playPlateStart() {
+  // (son fourni Inserting_metal_armor.ogg, normalisé et détouré, ~0,47 s).
+  // Spatialisé pour les bots : audible seulement à proximité du joueur.
+  playPlateStart(spatial = null) {
     this.ensureContext();
-    const ok = this._playBuffer('inserting_metal_armor', { volume: 0.85, rate: 0.98 + Math.random() * 0.04 });
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 24)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    const ok = this._playBuffer('inserting_metal_armor', {
+      volume: 0.85 * gain,
+      rate: 0.98 + Math.random() * 0.04,
+      pan,
+    });
     if (!ok) {
-      this._playTone(760, 460, 0.05, 0.12, 'square');
-      this._playNoiseBurst(0.05, 2400, 0.1, 0, 'bandpass');
+      this._playTone(760, 460, 0.05, 0.12 * gain, 'square', 0, pan);
+      this._playNoiseBurst(0.05, 2400, 0.1 * gain, pan, 'bandpass');
     }
   }
 
   // Fin de pose de la plaque : plus de bip/verrouillage, seul le son
   // d'insertion (playPlateStart) est joué.
-  playPlate() {}
+  playPlate(spatial = null) {}
 
   // Lancer d'une grenade
   playGrenadeThrow() {
@@ -944,12 +960,16 @@ export class AudioEngine {
     this._playTone(f, f, 0.06, 0.16, 'square');
   }
 
-  // Réanimation d'un coéquipier
-  playRevive() {
+  // Réanimation d'un coéquipier (spatialisée si fournie, ex. bot ranimé)
+  playRevive(spatial = null) {
     this.ensureContext();
-    this._playTone(392, 523, 0.12, 0.2, 'triangle');
-    this._playTone(523, 784, 0.16, 0.22, 'triangle', 0.12);
-    this._playTone(784, 1046, 0.22, 0.2, 'sine', 0.26);
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 24)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    this._playTone(392, 523, 0.12, 0.2 * gain, 'triangle', 0, pan);
+    this._playTone(523, 784, 0.16, 0.22 * gain, 'triangle', 0.12, pan);
+    this._playTone(784, 1046, 0.22, 0.2 * gain, 'sine', 0.26, pan);
   }
 
   // Joueur à terre : battement sourd

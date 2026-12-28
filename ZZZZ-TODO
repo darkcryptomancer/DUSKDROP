@@ -139,7 +139,7 @@
 #     d'allié chevron bleu à taille constante à l'écran (visible à travers les
 #     murs, y compris à terre et pendant le largage), téléportation de secours
 #     au-delà de 55 m, réinitialisation au respawn — validé, commité et poussé.
-#   Prochain : item 33 — On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur.
+#   Prochain : item 34 — Vérifier si tous les sons sont bien affectés (armes, objet etc).
 #   Demande utilisateur (après commit item 26) — Coéquipier Duo : largage de
 #     loadout personnel, partage et plaques d'armure :
 #     - le coéquipier démarre en Duo avec 0 $ comme tous les bots (voir plus
@@ -519,6 +519,38 @@
 #       endurance qui baisse, `Run_Gun` + buste penché 0,11, aucun ancien
 #       champ `tacSprintTimer`/`tacSprintCooldown`) ; `node --check` OK ;
 #       validé par l'utilisateur, commité et poussé.
+#   Item 33 — Entendre les pas et sons des bots uniquement à proximité du
+#   joueur, en stéréo (validé et commité) :
+#     - les sons de bots déjà spatialisés (pas 22 m, rechargement 24 m,
+#       glissade 28 m, ouverture de caisse 28 m, parachute 55 m, cri de mort
+#       42 m, impact balle 70 m, tirs 75 m / 95 m sniper) utilisent
+#       `_computeSpatial` : gain `(1 - dist/maxDist)^1,55`, coupure sous 0,03
+#       et panoramique stéréo `StereoPannerNode` borné à ±0,95 selon la droite
+#       de la caméra du joueur (`_getListenerInfo`) ; les sons du joueur
+#       restent centrés à plein volume ;
+#     - corrigé : `playPlateStart(spatial)` et `playRevive(spatial)` sont
+#       désormais spatialisés (avant : plaque de bot à plein volume jusqu'à
+#       35 m et réanimation de n'importe quel bot audible partout) ;
+#       `_playTone(..., pan)` accepte un panoramique pour les tonalités de
+#       réanimation ; `ctx.playBotPlateStart`, `ctx.onBotRevived` et le
+#       nouveau `ctx.playBotLadder` passent `{ pos: bot.pos, ...listener }` ;
+#     - échelles des bots : `BotAI._updateBotLadder(dt, ctx)` joue
+#       `up_to_metal_ladder` spatialisé au premier appui/changement de sens
+#       puis tous les 1,7 m (montée rate ~1,0, descente ~0,86–0,94 ;
+#       `_ladderSoundDir/_ladderSoundDist` réinitialisés dans
+#       `_startBotLadder`) ;
+#     - vérifié en Chrome headless avec espions `_playBuffer`/`_playTone` :
+#       bot à 4 m à droite → pan +0,95 (gauche −0,95), à 60/110 m → aucun son
+#       pour pas, rechargement, glissade, caisse, plaque, échelle, réanimation,
+#       tir lointain, mort, parachute, impact ; sons joueur non spatialisés
+#       inchangés (pan 0, pas 0,19, plaque 0,85, tir 0,585, réanimation
+#       0,2/0,22/0,2) ; callbacks `ctx.playBotFootstep/playBotReload/
+#       playBotSlide/playBotPlateStart/onBotRevived/playBotLadder` près/loin
+#       OK ; caisse réelle ouverte par un bot près → `open_crate` pan 0,93,
+#       loin → rien ; échelle de bot intégrée : 3 appels montée (pan −0,89,
+#       rate ~1,02), 2 appels descente (rate ~0,92), 0 appel joueur à 100 m ;
+#       `test_bot_ladders.py` OK ; `node --check` OK ; validé par
+#       l'utilisateur, commité et poussé.
 #   Distribution itch.io (décision utilisateur, à faire) :
 #     - version navigateur HTML5 sur itch.io = démo avec par exemple une
 #       seule map et de nombreuses options désactivées (achat boutique, etc.) ;
@@ -725,7 +757,7 @@
 [x] - on passe encore à travers certains obstacles (murs, toits, objets)
 [x] - En cas de top un, mettre une animation du joueur content en solo et duo avec musique
 [x] - Rendre temporaire la course tactic comme warzone
-[ ] - On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
+[x] - On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
 [ ] - Vérifier si tous les sons sont bien affectés (armes, objet etc)
 [ ] - bâtiments visitable à étage avec escalier (plusieurs étages avec accès au toit)
 [ ] - bâtiment visitable avec look caserne, police, bank, poste etc (voir https://touhid-hz.github.io/shooter-asset-library/)
