@@ -3,7 +3,7 @@
 # Revue item par item des 50 points du TODO (validation utilisateur).
 #
 # REVUE DES 50 ITEMS
-#   Validés : items 1 à 25 (dont 7 — loadout façon Warzone ; 9 — chargeurs
+#   Validés : items 1 à 26 (dont 7 — loadout façon Warzone ; 9 — chargeurs
 #     améliorés sur le loadout uniquement ; 10 — types de munitions par
 #     catégorie ; 11 — sons des armes identiques bots/joueur ; 12 — IA
 #     couverture/fuite + repli dans les bâtiments ; 13 — bots largués avec le
@@ -110,6 +110,36 @@
 #     d'arme de fin de partie et arme lâchée lors d'un échange). Les skins de
 #     butin sont remis à zéro à l'application du loadout et à l'achat d'arme
 #     en partie ; les armes achetées/butin sans skin gardent le camouflage XP.
+#   Item 26 (validé et commité) — Coéquipier Duo qui suit en permanence
+#     et reste visible (+ infos utilisateur liées : distance un peu plus grande,
+#     ramasse les armes des bots éliminés si meilleures, tire sur les ennemis,
+#     réanimation mutuelle) : largage crédible (le coéquipier saute juste
+#     devant-droite du joueur, chute libre allongée à plat ventre en formation
+#     souple devant-droite/légèrement en dessous avec sa propre physique, ouvre
+#     sa propre voile peu après le joueur ou à l'altitude auto, glisse vers le
+#     point de poser estimé du joueur et atterrit près de lui — plus de
+#     position collée ni de téléportation à l'atterrissage), suivi souple en
+#     formation épaule avant-droite plus éloignée (~5,2 m : 2,8 m à droite,
+#     4,4 m devant, `MATE_FOLLOW` dans BotAI.js), zone morte 0,9 m autour de la
+#     place + vitesse proportionnelle à l'écart (fini la vitesse plancher
+#     10,6 m/s qui faisait trembler/osciller le bot sur sa place), petit recul
+#     si le joueur s'approche à moins de 2,8 m, glissade aléatoire désactivée en
+#     suivi ; initiatives personnelles : va ramasser un butin utile (meilleure
+#     arme d'un bot éliminé, munitions, plaque) dans un rayon de 15 m autour de
+#     lui / 17 m autour du joueur et termine sa course tant que le joueur reste
+#     à portée (laisse 20 m, 8 s max, pause 2,2 s après échec) au lieu
+#     d'interrompre à chaque déplacement du joueur, puis revient en formation ;
+#     accélération de rattrapage/réanimation jusqu'à 14,8 m/s, tir conservé en
+#     combat y compris pendant la trêve de largage
+#     (getEnemies : le binôme du joueur — joueur + coéquipier — reste ciblé par
+#     les bots ennemis et le coéquipier peut viser/tirer sur tous les binômes
+#     ennemis au lieu d'être filtré comme les autres bots), repli/couvertures/
+#     poursuites désactivés pour ne pas quitter le joueur, réanimation mutuelle
+#     conservée, marqueur
+#     d'allié chevron bleu à taille constante à l'écran (visible à travers les
+#     murs, y compris à terre et pendant le largage), téléportation de secours
+#     au-delà de 55 m, réinitialisation au respawn — validé, commité et poussé.
+#   Prochain : item 27 — mise en place de glissade même pour les bots.
 #   Nouvelle demande : au largage de loadout en jeu, laisser le joueur choisir
 #   son loadout comme dans Warzone — implémenté (boutique en jeu : LARGAGE DE
 #   LOADOUT ouvre le choix parmi les 5 loadouts avec armes/équipement/perk et
@@ -240,7 +270,7 @@
 [x] - Réticules différents (à acheter en composant)
 [x] - Skin d'armes à acheter dans la boutique (voir dans les notes en plus de l'utilisateur pour les skins d'arme)
 [x] - Achat de boost (2X xp, seconde vie)
-[ ] - En mode duo il faut que le bot coéquipié me suive tout le temps et soit visible
+[x] - En mode duo il faut que le bot coéquipié me suive tout le temps et soit visible
 [ ] - mise en place de glissade même pour les bots
 [ ] - Course tactique des bots
 [ ] - Gestion de montée à l'echelle à améliorer

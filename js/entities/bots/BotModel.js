@@ -448,8 +448,12 @@ BotAgent.prototype._buildMesh = function (textures, models, modelAnimations) {
       cx.strokeStyle = 'rgba(8,16,24,0.9)'; cx.lineWidth = 4; cx.stroke();
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
-      const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
-      marker.scale.set(0.55, 0.55, 1);
+      const marker = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: tex, transparent: true, depthTest: false, depthWrite: false,
+        fog: false, sizeAttenuation: false,
+      }));
+      // Taille constante à l'écran : toujours repérable même à distance
+      marker.scale.set(0.055, 0.055, 1);
       marker.position.set(0, 2.75, 0);
       marker.renderOrder = 25;
       this.allyMarker = marker;

@@ -1125,6 +1125,13 @@ StrikeArenaGame.prototype._botContext = function () {
       c.mode = this.mode;
       c.playerPos = this.player.pos;
       c.playerSquadId = this.player.squadId;
+      c.playerAlive = this.player.alive;
+      c.playerDowned = !!this.player.downed;
+      c.playerDropState = this.player.dropState;
+      c.playerYaw = this.player.yaw;
+      c.playerDropVX = this.player.dropVX || 0;
+      c.playerDropVZ = this.player.dropVZ || 0;
+      c.playerVelY = this.player.velY || 0;
       c.poiNodes = this.map.poiNodes;
       c.bombState = this.bombState;
       c.roundSiteTarget = this.roundSiteTarget;
@@ -1133,7 +1140,6 @@ StrikeArenaGame.prototype._botContext = function () {
       c.calmActive = (this.mode === 'br' || this.mode === 'duo') && this.brCalmTimer > 0;
       c.downedAllies = this.allActors;
       c.ctf = this.ctf;
-      c.playerDowned = !!this.player.downed;
       return c;
     }
     const ctx = {
@@ -1141,6 +1147,12 @@ StrikeArenaGame.prototype._botContext = function () {
       mode: this.mode,
       playerPos: this.player.pos,
       playerSquadId: this.player.squadId,
+      playerAlive: this.player.alive,
+      playerDropState: this.player.dropState,
+      playerYaw: this.player.yaw,
+      playerDropVX: this.player.dropVX || 0,
+      playerDropVZ: this.player.dropVZ || 0,
+      playerVelY: this.player.velY || 0,
       poiNodes: this.map.poiNodes,
       bombState: this.bombState,
       roundSiteTarget: this.roundSiteTarget,

@@ -160,9 +160,16 @@ export class StrikeArenaGame {
       if (this.mode === 'duo' && caller && caller.squadId != null) {
         list = list.filter((a) => a.squadId !== caller.squadId);
       }
-      // Trêve après le largage : les bots s'ignorent entre eux (le joueur reste une cible)
+      // Trêve après le largage : les bots s'ignorent entre eux. Le binôme du
+      // joueur (joueur + coéquipier Duo) reste une cible et le coéquipier peut
+      // riposter / défendre le joueur.
       if (caller && !caller.isPlayer && this.brCalmTimer > 0) {
-        return list.filter((a) => a.isPlayer);
+        const playerSquad = this.mode === 'duo' ? (this.player.squadId ?? 0) : null;
+        const callerIsMate = playerSquad != null && caller.squadId === playerSquad;
+        if (!callerIsMate) {
+          return list.filter((a) => a.isPlayer
+            || (playerSquad != null && a.squadId === playerSquad));
+        }
       }
       return list;
     }
