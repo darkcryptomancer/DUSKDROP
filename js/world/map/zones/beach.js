@@ -42,7 +42,7 @@ TacticalMap.prototype._buildBeachZone = function () {
     this._addCeilingLamp(-45, -137, 3.3);
     this._addCeilingLamp(-36, -137, 3.3);
     this._addSign('BAR LE LAGON', -42, 2.95, -129.78, 0, 'rgba(20,55,90,0.92)', '#e6f4ff', '#e5a93c', 0.55);
-    this._addBox(-42, 2.68, -129.5, 3.4, 0.12, 0.85, 'awningOchre', { collide: false, shootable: false, radar: false, castShadow: false });
+    this._addBox(-42, 2.68, -129.5, 3.4, 0.12, 0.85, 'awningOchre', { shootable: false, radar: false, castShadow: false });
     // Échelle extérieure (mur sud) → toit
     this._addLadder(-49, -144, 0, -1, 3.8);
 
@@ -66,7 +66,7 @@ TacticalMap.prototype._buildBeachZone = function () {
       this._addBox(2.1, -0.05, z, 0.2, 0.75, 0.2, 'deckWoodDark', { collide: false, shootable: false, radar: false });
     }
     for (const sx of [-2.15, 2.15]) {
-      this._addBox(sx, 0.86, -146, 0.08, 0.08, 41, 'deckWoodDark', { collide: false, shootable: false, radar: false });
+      this._addBox(sx, 0.86, -146, 0.08, 0.08, 41, 'deckWoodDark', { shootable: false, radar: false });
     }
 
     // ===== PLAGE : parasols, bateaux, rochers, détails =====

@@ -135,6 +135,9 @@ TacticalMap.prototype._buildCivicZone = function () {
     // Cellules (mur ouest)
     this._addWallZ(cx - 7, cz, 12, 3.2, 0.18, 'metalDark', [door(cz, 1.4)], { tag: 'bars', radar: false });
     for (let i = -5; i <= 5; i += 0.55) {
+      // Laisse l'embrasure de la porte (largeur 1,4 m) libre de barreaux
+      // visuels : on ne traverse plus une grille en passant la porte.
+      if (Math.abs(i) < 0.75) continue;
       this._addBox(cx - 7, 0, cz + i, 0.07, 3.0, 0.07, 'metalDark', { collide: false, shootable: false, radar: false });
     }
     this._addBox(cx - 10.5, 0, cz - 3, 1.4, 0.5, 2.0, 'metal', { radar: false });

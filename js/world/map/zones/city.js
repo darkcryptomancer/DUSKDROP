@@ -289,7 +289,7 @@ TacticalMap.prototype._buildProps = function () {
     this._addStall(-46, 12.5, true, 'awningOchre');
 
     // --- Auvents & auvents d'entrée (visuels) ---
-    const visOpts = { collide: false, shootable: false, radar: false, castShadow: false };
+    const visOpts = { shootable: false, radar: false, castShadow: false };
     this._addBox(13.55, 2.62, 26, 0.95, 0.12, 3.0, 'awningRed', visOpts);
     this._addBox(26, 2.62, 13.55, 3.0, 0.12, 0.95, 'awningRed', visOpts);
     this._addBox(-40, 2.72, -15.6, 2.6, 0.12, 0.9, 'awningOchre', visOpts);

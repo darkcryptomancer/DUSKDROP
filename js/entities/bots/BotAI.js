@@ -379,11 +379,12 @@ BotAgent.prototype.update = function (dt, ctx) {
     // détection, aucun tir, aucun ramassage de butin ni changement d'arme.
     if (this.parachuting) {
       const fall = Math.abs(this.velY) * dt;
-      const steps = Math.max(1, Math.min(24, Math.ceil(fall / 0.45)));
+      const steps = Math.max(1, Math.min(24, Math.ceil(fall / 0.2)));
       const sdt = dt / steps;
       for (let s = 0; s < steps; s++) {
         this.pos.y += this.velY * sdt;
         const col = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+        if (col.hitCeiling && this.velY > 0) this.velY = 0;
         if (col.onGround) {
           this.pos.y = col.groundY;
           this.parachuting = false;
@@ -707,6 +708,12 @@ BotAgent.prototype.update = function (dt, ctx) {
     let tacSprintWanted = false;
     const frameStartX = this.pos.x;
     const frameStartZ = this.pos.z;
+    // Normales murales accumulées pendant le déplacement horizontal par
+    // petits pas (conservées pour l'anti-blocage même si la résolution
+    // verticale ne retrouve plus le contact une fois le bot repoussé).
+    let preWallHit = false;
+    let preWallNX = 0;
+    let preWallNZ = 0;
     // Échelles : approche / descente d'un toit ; l'accroche est immédiate.
     let botLadderMove = null;
     if (!busyWithBomb) {
@@ -1585,6 +1592,7 @@ BotAgent.prototype.update = function (dt, ctx) {
           this.pos.x += dx / hSteps;
           this.pos.z += dz / hSteps;
           const col = this.map.resolvePosition(this.pos, 0.42, 1.26, this.velY);
+          if (col.hitCeiling && this.velY > 0) this.velY = 0;
           if (col.onGround) this.onGround = col.onGround;
         }
         const moved = Math.hypot(this.pos.x - startX, this.pos.z - startZ);
@@ -1657,8 +1665,23 @@ BotAgent.prototype.update = function (dt, ctx) {
             this.stepTimer = 0.42;
             ctx.playBotSlide?.(this);
           } else {
-            this.pos.x += dirX * speedNow * dt;
-            this.pos.z += dirZ * speedNow * dt;
+            // Déplacement horizontal par petits pas (≤ 0,22 m) : aux vitesses
+            // de poursuite Duo / course tactique, un pas unique pouvait couper
+            // les angles des murs et des objets fins.
+            const moveDx = dirX * speedNow * dt;
+            const moveDz = dirZ * speedNow * dt;
+            const hSteps = Math.max(1, Math.ceil(Math.hypot(moveDx, moveDz) / 0.22));
+            for (let s = 0; s < hSteps; s++) {
+              this.pos.x += moveDx / hSteps;
+              this.pos.z += moveDz / hSteps;
+              const colH = this.map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+              if (colH.hit) {
+                preWallHit = true;
+                preWallNX += colH.hitNX;
+                preWallNZ += colH.hitNZ;
+              }
+              if (colH.hitCeiling && this.velY > 0) this.velY = 0;
+            }
           }
 
           this.walkPhase += dt * (this.tacSprintActive ? 14 : 9);
@@ -1686,12 +1709,12 @@ BotAgent.prototype.update = function (dt, ctx) {
     }
     this.velY -= GAME_CONFIG.gravity * dt;
     const fall = Math.abs(this.velY) * dt;
-    const steps = Math.max(1, Math.min(8, Math.ceil(fall / 0.45)));
+    const steps = Math.max(1, Math.min(12, Math.ceil(fall / 0.2)));
     const sdt = dt / steps;
     const bodyH = this.slideTimer > 0 ? 1.26 : 1.8;
-    let wallHit = false;
-    let wallNX = 0;
-    let wallNZ = 0;
+    let wallHit = preWallHit;
+    let wallNX = preWallNX;
+    let wallNZ = preWallNZ;
     for (let s = 0; s < steps; s++) {
       this.pos.y += this.velY * sdt;
       const col = this.map.resolvePosition(this.pos, 0.42, bodyH, this.velY);
@@ -1699,6 +1722,10 @@ BotAgent.prototype.update = function (dt, ctx) {
         wallHit = true;
         wallNX += col.hitNX;
         wallNZ += col.hitNZ;
+      }
+      if (col.hitCeiling && this.velY > 0) {
+        this.velY = 0;
+        break;
       }
       this.onGround = col.onGround;
       if (col.onGround) { this.velY = 0; break; }
@@ -2109,16 +2136,27 @@ BotAgent.prototype._updateMateDrop = function (dt, ctx) {
     }
 
     // Intégration horizontale puis verticale par petits pas (toits compris)
-    this.pos.x += this._mateDropVX * dt;
-    this.pos.z += this._mateDropVZ * dt;
-    const fallDist = Math.abs(this.velY) * dt;
-    const steps = Math.max(1, Math.min(24, Math.ceil(fallDist / 0.22)));
-    const sdt = dt / steps;
+    const hDx = this._mateDropVX * dt;
+    const hDz = this._mateDropVZ * dt;
+    const hSteps = Math.max(1, Math.ceil(Math.hypot(hDx, hDz) / 0.22));
     let landed = false;
-    for (let s = 0; s < steps; s++) {
-      this.pos.y += this.velY * sdt;
-      const col = map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
-      if (col.onGround) { landed = true; break; }
+    for (let s = 0; s < hSteps; s++) {
+      this.pos.x += hDx / hSteps;
+      this.pos.z += hDz / hSteps;
+      const colH = map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+      if (colH.hitCeiling && this.velY > 0) this.velY = 0;
+      if (colH.onGround) { landed = true; break; }
+    }
+    if (!landed) {
+      const fallDist = Math.abs(this.velY) * dt;
+      const steps = Math.max(1, Math.min(24, Math.ceil(fallDist / 0.2)));
+      const sdt = dt / steps;
+      for (let s = 0; s < steps; s++) {
+        this.pos.y += this.velY * sdt;
+        const col = map.resolvePosition(this.pos, 0.42, 1.8, this.velY);
+        if (col.hitCeiling && this.velY > 0) this.velY = 0;
+        if (col.onGround) { landed = true; break; }
+      }
     }
 
     this.onGround = landed;

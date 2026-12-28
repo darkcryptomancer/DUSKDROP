@@ -45,7 +45,7 @@ TacticalMap.prototype._buildAirportZone = function () {
       this._addBox(184.8, 0.05, z, 0.22, 0.16, 0.22, 'lampGlow', { collide: false, shootable: false, radar: false, castShadow: false });
     }
     // Manche à air
-    this._addBox(157, 0, 14, 0.14, 3.6, 0.14, 'lampPole', { collide: false, shootable: false, radar: false });
+    this._addBox(157, 0, 14, 0.14, 3.6, 0.14, 'lampPole', { shootable: false, radar: false });
     const sock = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.6, 8), this.matCache.awningRed);
     sock.rotation.z = Math.PI / 2;
     sock.position.set(157.8, 3.4, 14);
@@ -69,7 +69,7 @@ TacticalMap.prototype._buildAirportZone = function () {
     this._addCeilingLamp(114, 36, 4.8);
     this._addBox(108, 5.3, 34, 1.2, 0.6, 1.0, 'metal', { radar: false });
     this._addSign('AÉROPORT', 113, 4.15, 9.78, Math.PI, 'rgba(20,55,90,0.92)', '#e6f4ff', '#5ca9e6', 0.8);
-    this._addBox(120, 2.7, 9.45, 3.6, 0.12, 0.85, 'awningBlue', { collide: false, shootable: false, radar: false, castShadow: false });
+    this._addBox(120, 2.7, 9.45, 3.6, 0.12, 0.85, 'awningBlue', { shootable: false, radar: false, castShadow: false });
     // Échelle extérieure (mur est) → toit
     this._addLadder(128, 26, 1, 0, 5.3);
 

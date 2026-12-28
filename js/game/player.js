@@ -607,6 +607,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         p.velY -= GAME_CONFIG.gravity * dt;
         p.pos.y += p.velY * dt;
         const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, 0.8, p.velY);
+        if (col.hitCeiling && p.velY > 0) p.velY = 0;
         if (col.onGround) { p.velY = 0; p.onGround = true; }
       }
       // Abandon volontaire : maintenir G (clavier) ou B (manette) 1.5 s
@@ -997,7 +998,8 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
       for (let s = 0; s < hSteps; s++) {
         p.pos.x += dx / hSteps;
         p.pos.z += dz / hSteps;
-        this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, p.crouching ? 1.26 : GAME_CONFIG.playerHeight, p.velY);
+        const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, p.crouching ? 1.26 : GAME_CONFIG.playerHeight, p.velY);
+        if (col.hitCeiling && p.velY > 0) p.velY = 0;
       }
       const moved = Math.hypot(p.pos.x - startX, p.pos.z - startZ);
       // Contre un mur : la glissade s'arrête au lieu de glisser sur place
@@ -1021,7 +1023,8 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         for (let s = 0; s < hSteps; s++) {
           p.pos.x += dx / hSteps;
           p.pos.z += dz / hSteps;
-          this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, p.crouching ? 1.26 : GAME_CONFIG.playerHeight, p.velY);
+          const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, p.crouching ? 1.26 : GAME_CONFIG.playerHeight, p.velY);
+          if (col.hitCeiling && p.velY > 0) p.velY = 0;
         }
         this._playerSpeed = Math.hypot(dx, dz) / dt;
         moveNorm = (speed * clampedLen) / GAME_CONFIG.runSpeed;
@@ -1190,6 +1193,11 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         p.pos.y += p.velY * vdt;
         this._clampWindowHeight(p);
         const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, h, p.velY);
+        if (col.hitCeiling && p.velY > 0) {
+          // Tête contre un linteau / plafond : la montée s'arrête sur place.
+          p.velY = 0;
+          break;
+        }
         if (col.onGround) {
           fallImpact = Math.max(0, -p.velY);
           p.velY = 0;

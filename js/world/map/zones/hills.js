@@ -113,15 +113,16 @@ TacticalMap.prototype._buildHillsZone = function () {
     this._addProp('toon_barrel', -68.2, 193.2, { targetH: 1.05, baseY: 6.6, tag: 'barrel' });
     this._addBench(-76, 187.5, 0, 6.6);
 
-    // ===== BUNKER / OBSERVATOIRE au sommet : x[-66,-52], z[182,192] =====
+    // ===== BUNKER / OBSERVATOIRE au sommet (plateau T3, baseY 6.6) =====
+    const topY = 6.6;
     this._roomShell(-59, 187, 14, 10, 3.2, 'wallSandstone', {
       n: [win(-56, 1.4, 1.2, 2.1)],
       s: [win(-62, 1.4, 1.2, 2.1)],
       w: [door(185.5, 2.0)],
       e: [win(187, 1.4, 1.2, 2.1)],
-    });
-    this._addBox(-55.5, 0, 189.6, 1.8, 0.9, 1.2, 'metal', { radar: false });
-    this._addBox(-63.5, 0, 189.8, 1.4, 0.7, 1.0, 'crateDark', { radar: false });
-    this._addCeilingLamp(-59, 187, 3.0);
-    this._addSign('OBSERVATOIRE', -59, 3.0, 181.78, Math.PI, 'rgba(28,32,38,0.92)', '#ffe6c7', '#e5a93c', 0.5);
+    }, { baseY: topY });
+    this._addBox(-55.5, topY, 189.6, 1.8, 0.9, 1.2, 'metal', { radar: false });
+    this._addBox(-63.5, topY, 189.8, 1.4, 0.7, 1.0, 'crateDark', { radar: false });
+    this._addCeilingLamp(-59, 187, topY + 3.0);
+    this._addSign('OBSERVATOIRE', -59, topY + 3.0, 181.78, Math.PI, 'rgba(28,32,38,0.92)', '#ffe6c7', '#e5a93c', 0.5);
   };

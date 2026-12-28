@@ -554,8 +554,6 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
     const k = Math.min(1, dt * accel);
     p.dropVX = (p.dropVX || 0) + (targetVX - (p.dropVX || 0)) * k;
     p.dropVZ = (p.dropVZ || 0) + (targetVZ - (p.dropVZ || 0)) * k;
-    p.pos.x += p.dropVX * dt;
-    p.pos.z += p.dropVZ * dt;
   } else {
     // Chute libre : piquer accélère la descente et réduit la portance.
     // Juste après un largage volontaire de la voile, l'accélération est
@@ -570,11 +568,22 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
     const k = Math.min(1, dt * (cutBoost ? 5.5 : 2.6));
     p.dropVX = (p.dropVX || 0) + (targetVX - (p.dropVX || 0)) * k;
     p.dropVZ = (p.dropVZ || 0) + (targetVZ - (p.dropVZ || 0)) * k;
-    p.pos.x += p.dropVX * dt;
-    p.pos.z += p.dropVZ * dt;
 
     // Ouverture automatique près de la surface (toits compris), sauf juste après un largage volontaire
     if (alt < cfg.autoDeployAltitude && p.dropCutCooldown <= 0) this._toggleParachute();
+  }
+
+  // Déplacement horizontal par petits pas (≤ 0,22 m) : sous voile, la vitesse
+  // avant peut dépasser 20 m/s ; un pas unique à faible cadence traversait les
+  // murs et les props fins sans jamais les toucher.
+  const hDx = p.dropVX * dt;
+  const hDz = p.dropVZ * dt;
+  const hSteps = Math.max(1, Math.ceil(Math.hypot(hDx, hDz) / 0.22));
+  for (let s = 0; s < hSteps; s++) {
+    p.pos.x += hDx / hSteps;
+    p.pos.z += hDz / hSteps;
+    const colH = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, GAME_CONFIG.playerHeight, p.velY);
+    if (colH.hitCeiling && p.velY > 0) p.velY = 0;
   }
 
   // Intégration verticale par petits pas (≤ 0,2 m) pour ne pas traverser les
@@ -587,6 +596,7 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
   for (let i = 0; i < steps; i++) {
     p.pos.y += p.velY * sdt;
     const col = this.map.resolvePosition(p.pos, GAME_CONFIG.playerRadius, GAME_CONFIG.playerHeight, p.velY);
+    if (col.hitCeiling && p.velY > 0) p.velY = 0;
     if (col.onGround) {
       this._landDrop(impact);
       return;

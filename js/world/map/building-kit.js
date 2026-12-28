@@ -554,8 +554,11 @@ TacticalMap.prototype._addEnvBuildingShell = function (cx, cz, w, d, topY, openi
     for (let i = 0; i < count; i++) {
       const ox = (r() - 0.5) * Math.max(0, w - 3.2);
       const oz = (r() - 0.5) * Math.max(0, d - 3.2);
-      this._addPropModel('env_part_ac_unit', cx + ox, topY, cz + oz, {
-        targetH: 1.05, rotY: r() * Math.PI * 2, shootable: false, castShadow: true,
+      // Unité de clim de toit : collider réel pour ne plus la traverser en
+      // marchant sur le toit.
+      this._addProp('env_part_ac_unit', cx + ox, cz + oz, {
+        baseY: topY, targetH: 1.05, rotY: r() * Math.PI * 2,
+        tag: 'ac_unit', shootable: false, castShadow: true,
       });
     }
   }

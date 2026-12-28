@@ -88,10 +88,16 @@ TacticalMap.prototype._addCactus = function (x, z, baseY = 0) {
 
 TacticalMap.prototype._addBench = function (x, z, rotY = 0, baseY = 0) {
     if (!this.models || !this.models.bench) return;
-    this._addPropModel('bench', x, baseY, z, { targetH: 0.95, rotY, surface: 'wood' });
+    const w = this._addPropModel('bench', x, baseY, z, { targetH: 0.95, rotY, surface: 'wood' });
+    if (!w) return;
+    // Collider aligné sur l'orientation réelle du banc (un banc tourné à 90°
+    // avait auparavant un collider resté le long de X : on le traversait par
+    // la longueur et on butait dans un obstacle invisible sur les côtés).
+    w.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(w);
     this.colliders.push({
-      minX: x - 0.9, maxX: x + 0.9, minY: baseY, maxY: baseY + 0.95,
-      minZ: z - 0.35, maxZ: z + 0.35, tag: 'bench', isCrate: false,
+      minX: box.min.x, maxX: box.max.x, minY: baseY, maxY: baseY + 0.95,
+      minZ: box.min.z, maxZ: box.max.z, tag: 'bench', isCrate: false,
     });
   };
 
@@ -285,10 +291,10 @@ TacticalMap.prototype._addStall = function (x, z, alongX, awningKey = 'awningRed
     const hd = td / 2 + 0.1;
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        this._addBox(x + sx * hw, 0, z + sz * hd, 0.08, 2.5, 0.08, 'lampPole', { collide: false, shootable: false, radar: false, castShadow: false });
+        this._addBox(x + sx * hw, 0, z + sz * hd, 0.08, 2.5, 0.08, 'lampPole', { shootable: false, radar: false, castShadow: false });
       }
     }
-    this._addBox(x, 2.5, z, tw + 0.7, 0.12, td + 0.7, awningKey, { collide: false, shootable: false, radar: false, castShadow: true });
+    this._addBox(x, 2.5, z, tw + 0.7, 0.12, td + 0.7, awningKey, { shootable: false, radar: false, castShadow: true });
   };
 
 TacticalMap.prototype._addSandbags = function (x, z, length, alongX = true) {
@@ -312,17 +318,27 @@ TacticalMap.prototype._addPlanter = function (x, z) {
     this._addBox(x, 2.55, z, 2.0, 0.07, 0.34, 'leaf', { collide: false, shootable: false, radar: false });
     this._addBox(x, 2.55, z, 0.34, 0.07, 2.0, 'leaf', { collide: false, shootable: false, radar: false });
     this._addBox(x, 2.66, z, 1.3, 0.06, 1.3, 'leaf', { collide: false, shootable: false, radar: false });
+    // Tronc du palmier : solide au-dessus du bac (on ne le traverse plus en
+    // marchant sur le rebord du bac).
+    this.colliders.push({
+      minX: x - 0.1, maxX: x + 0.1, minY: 0.55, maxY: 2.65,
+      minZ: z - 0.1, maxZ: z + 0.1, tag: 'planter_trunk', isCrate: false,
+    });
   };
 
 TacticalMap.prototype._addTower = function (x, z) {
     this._addBox(x, 0, z, 3.2, 3.2, 3.2, 'wallSandstone', { tag: 'tower' });
     this._addBox(x, 3.2, z, 2.4, 4.6, 2.4, 'wallPlaster', { radar: false });
-    this._addBox(x, 7.8, z, 3.0, 0.3, 3.0, 'trim', { collide: false, radar: false });
+    this._addBox(x, 7.8, z, 3.0, 0.3, 3.0, 'trim', { radar: false });
     const roof = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.2, 4), this.matCache.towerRoof);
     roof.position.set(x, 9.2, z);
     roof.rotation.y = Math.PI / 4;
     roof.castShadow = true;
     this.group.add(roof);
+    this.colliders.push({
+      minX: x - 2.1, maxX: x + 2.1, minY: 8.1, maxY: 10.3,
+      minZ: z - 2.1, maxZ: z + 2.1, tag: 'tower_roof', isCrate: false,
+    });
   };
 
 TacticalMap.prototype._addWaterTower = function (x, z) {
@@ -335,6 +351,14 @@ TacticalMap.prototype._addWaterTower = function (x, z) {
     top.position.set(x, 6.45, z);
     top.castShadow = true;
     this.group.add(top);
+    this.colliders.push({
+      minX: x - 2.1, maxX: x + 2.1, minY: 3.4, maxY: 5.9,
+      minZ: z - 2.1, maxZ: z + 2.1, tag: 'watertower_tank', isCrate: false,
+    });
+    this.colliders.push({
+      minX: x - 2.2, maxX: x + 2.2, minY: 5.9, maxY: 7.0,
+      minZ: z - 2.2, maxZ: z + 2.2, tag: 'watertower_top', isCrate: false,
+    });
   };
 
   // -------------------------------------------------------------------------
@@ -363,11 +387,17 @@ TacticalMap.prototype._addRamp = function (minX, maxX, minZ, maxZ, axis, h0, h1,
   };
 
 TacticalMap.prototype._addParasol = function (x, z, colorKey = 'awningRed') {
-    this._addBox(x, 0, z, 0.09, 2.15, 0.09, 'lampPole', { collide: false, shootable: false, radar: false, castShadow: false });
+    this._addBox(x, 0, z, 0.09, 2.15, 0.09, 'lampPole', { shootable: false, radar: false, castShadow: false });
     const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.55, 8), this.matCache[colorKey]);
     canopy.position.set(x, 2.32, z);
     canopy.castShadow = true;
     this.group.add(canopy);
+    // Toile du parasol : solide par le dessous (on marche dessous, mais un
+    // saut ne traverse plus la toile).
+    this.colliders.push({
+      minX: x - 1.5, maxX: x + 1.5, minY: 2.32 - 0.275, maxY: 2.32 + 0.275,
+      minZ: z - 1.5, maxZ: z + 1.5, tag: 'parasol', isCrate: false,
+    });
     this._addBox(x + 0.9, 0.01, z - 0.5, 0.85, 0.04, 1.9, colorKey, { collide: false, shootable: false, radar: false, castShadow: false });
   };
 
@@ -398,5 +428,9 @@ TacticalMap.prototype._addAirplane = function (x, z) {
     add(new THREE.BoxGeometry(2.66, 0.25, 11.6), 'planeStripe', 0, 2.2, 0);
     this.group.add(g);
     this.colliders.push({ minX: x - 1.45, maxX: x + 1.45, minY: 0, maxY: 3.3, minZ: z - 7.4, maxZ: z + 7.4, tag: 'plane', isCrate: false });
-    this.colliders.push({ minX: x - 7.6, maxX: x + 7.6, minY: 0, maxY: 3.4, minZ: z - 1.9, maxZ: z + 0.7, tag: 'plane', isCrate: false });
+    // Ailes + réacteurs (les nacelles dépassent légèrement vers l'arrière)
+    this.colliders.push({ minX: x - 7.6, maxX: x + 7.6, minY: 0, maxY: 3.4, minZ: z - 1.9, maxZ: z + 1.5, tag: 'plane', isCrate: false });
+    // Stabilisateur horizontal : on passe dessous (2,26 m), mais la tête
+    // bute par le dessous en sautant.
+    this.colliders.push({ minX: x - 2.6, maxX: x + 2.6, minY: 2.26, maxY: 2.44, minZ: z - 6.5, maxZ: z - 4.7, tag: 'plane', isCrate: false });
   };

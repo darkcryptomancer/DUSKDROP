@@ -190,6 +190,11 @@ TacticalMap.prototype._addBuyStation = function (x, z, rotY = 0) {
     minX: x - 1.1, maxX: x + 1.1, minY: 0, maxY: 1.1,
     minZ: z - 0.45, maxZ: z + 0.45, tag: 'shop', isCrate: false,
   });
+  // Auvent du comptoir : on passe dessous, mais un saut ne le traverse plus.
+  this.colliders.push({
+    minX: x - 1.3, maxX: x + 1.3, minY: 2.25, maxY: 2.37,
+    minZ: z - 0.7, maxZ: z + 0.7, tag: 'shop_roof', isCrate: false,
+  });
   this._addSign('SHOP', x, 2.75, z - 0.55, Math.PI, 'rgba(20,60,40,0.94)', '#eafff2', '#7ee787', 0.35);
   this.buyStations.push({ x, z, y: 0, pos: new THREE.Vector3(x, 0, z), mesh: g });
 };
@@ -221,7 +226,7 @@ TacticalMap.prototype._buildMapNeige = function () {
     T: [new THREE.Vector3(20, 0, 120), new THREE.Vector3(10, 0, 120), new THREE.Vector3(30, 0, 120), new THREE.Vector3(20, 0, 112)],
     BR: [
       new THREE.Vector3(-120, 0, -120), new THREE.Vector3(120, 0, -120), new THREE.Vector3(-120, 0, 120), new THREE.Vector3(120, 0, 120),
-      new THREE.Vector3(0, 0, 0), new THREE.Vector3(-60, 0, 0), new THREE.Vector3(60, 0, 0), new THREE.Vector3(0, 0, -80),
+      new THREE.Vector3(0, 0, 12), new THREE.Vector3(-60, 0, 0), new THREE.Vector3(60, 0, 0), new THREE.Vector3(0, 0, -80),
       new THREE.Vector3(0, 0, 80), new THREE.Vector3(-100, 0, 0), new THREE.Vector3(100, 0, 0), new THREE.Vector3(-60, 0, 100),
       new THREE.Vector3(60, 0, 100), new THREE.Vector3(-60, 0, -100), new THREE.Vector3(60, 0, -100),
     ],
@@ -409,8 +414,8 @@ TacticalMap.prototype._buildMapNeige = function () {
   // ===== TREMPLIN DE SAUT =====
   this._addRamp(55, 65, 8, 28, 'z', 0, 4.0, 'hillTop');
   this._addBox(60, 4.0, 33, 10, 0.3, 10, 'hillTop', { tag: 'platform', radar: false });
-  this._addBox(55.2, 4.3, 33, 0.3, 1.0, 10, 'metalDark', { collide: false, shootable: false, radar: false });
-  this._addBox(64.8, 4.3, 33, 0.3, 1.0, 10, 'metalDark', { collide: false, shootable: false, radar: false });
+  this._addBox(55.2, 4.3, 33, 0.3, 1.0, 10, 'metalDark', { shootable: false, radar: false });
+  this._addBox(64.8, 4.3, 33, 0.3, 1.0, 10, 'metalDark', { shootable: false, radar: false });
   this._addBreakableCrate(60, 4.3, 1.0, 1.0, 1.0, 'crate', 4.3);
 
   // ===== PLACE CENTRALE : statue, bancs, lampadaires =====
@@ -429,7 +434,9 @@ TacticalMap.prototype._buildMapNeige = function () {
   }
   for (const x of [-100, -60, 60, 100]) {
     this._addLamp(x, -7.5, 0, 1);
-    this._addLamp(x, 7.5, 0, -1);
+    // Lampadaire décalé à x=70 côté nord : celui de x=60, z=7.5 bouchait
+    // l'entrée centrale du tremplin (x[55,65], z≥8).
+    this._addLamp(x === 60 ? 70 : x, 7.5, 0, -1);
   }
 
   // Véhicules, conteneurs, barils, caisses
@@ -990,10 +997,11 @@ TacticalMap.prototype._buildMapAtoll = function () {
   // ===== TEMPLE / RUINES (centre-sud) =====
   {
     const cx = 0, cz = -25;
-    // Plateforme surélevée + escalier
+    // Plateforme surélevée + escalier (la rampe s'arrête au bord de la
+    // plateforme, à z=-37, pour ne pas s'enfoncer sous son collider)
     this._addBox(cx, 0, cz, 30, 0.5, 24, 'cliff', { tag: 'temple', radar: false });
     this._addBox(cx, 0.5, cz, 28, 0.04, 22, 'hillTop', { collide: false, castShadow: false, radar: false });
-    this._addRamp(-4, 4, -40, -31, 'z', 0, 0.5, 'hillTop');
+    this._addRamp(-4, 4, -40, -37, 'z', 0, 0.5, 'hillTop');
     // Colonnes
     for (const [px, pz] of [[-11, -13], [11, -13], [-11, 13], [11, 13], [-11, 0], [11, 0]]) {
       this._addBox(cx + px, 0.5, cz + pz, 1.2, 4.2, 1.2, 'wallSandstone', { tag: 'column', radar: false });
@@ -1075,7 +1083,9 @@ TacticalMap.prototype._buildMapAtoll = function () {
     const cx = 80, cz = 90;
     this._addBox(cx, 0, cz, 40, 4.0, 40, 'cliff', { tag: 'hill', radar: false });
     this._addBox(cx, 4.0, cz, 38, 0.04, 38, 'hillTop', { collide: false, castShadow: false, radar: false });
-    this._addRamp(76, 84, 64, 80, 'z', 0, 4.0, 'hillTop');
+    // Rampe hors du volume de la colline : elle atteint 4 m pile au bord sud
+    // (z=70) au lieu de s'enfoncer dans le collider de la colline (z≥70).
+    this._addRamp(76, 84, 54, 70, 'z', 0, 4.0, 'hillTop');
     const b = this._roomShell(cx, cz, 14, 12, 3.2, 'wallSandstone', {
       s: [door(cx, 2.0), win(cx - 4, 1.4, 1.0, 2.2)],
       n: [win(cx, 1.4, 1.0, 2.2)],

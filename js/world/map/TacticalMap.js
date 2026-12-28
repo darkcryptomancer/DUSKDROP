@@ -429,6 +429,7 @@ TacticalMap.prototype.resolvePosition = function (pos, radius, height, velocityY
     let groundY = 0;
     let pushX = 0;
     let pushZ = 0;
+    let hitCeiling = false;
 
     const minX = this.bounds.minX + radius;
     const maxX = this.bounds.maxX - radius;
@@ -462,8 +463,20 @@ TacticalMap.prototype.resolvePosition = function (pos, radius, height, velocityY
         continue;
       }
 
-      // Si on est vraiment en dessous de l'obstacle (linteau)
+      // Si on est vraiment en dessous de l'obstacle (linteau, plafond, auvent)
       if (pos.y + height <= c.minY + 0.05) {
+        continue;
+      }
+
+      // Obstacle au-dessus de la tête (linteau de porte, dessous de toit ou
+      // de dalle, auvent…) : on bloque la montée au lieu de pousser
+      // horizontalement. Avant, sauter sous un linteau ou dans une pièce au
+      // plafond bas (cabane, kiosque) poussait le joueur/le bot à travers le
+      // mur ou le toit jusqu'à la face la plus proche du collider.
+      const clampY = c.minY - height;
+      if (c.minY > pos.y + 0.35 && clampY >= 0 && clampY >= pos.y - 0.30) {
+        pos.y = clampY;
+        hitCeiling = true;
         continue;
       }
 
@@ -516,6 +529,7 @@ TacticalMap.prototype.resolvePosition = function (pos, radius, height, velocityY
       hit: pushLen > 1e-6,
       hitNX: pushLen > 1e-6 ? pushX / pushLen : 0,
       hitNZ: pushLen > 1e-6 ? pushZ / pushLen : 0,
+      hitCeiling,
     };
   };
 

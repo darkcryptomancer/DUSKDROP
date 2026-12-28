@@ -139,7 +139,7 @@
 #     d'allié chevron bleu à taille constante à l'écran (visible à travers les
 #     murs, y compris à terre et pendant le largage), téléportation de secours
 #     au-delà de 55 m, réinitialisation au respawn — validé, commité et poussé.
-#   Prochain : item 30 — on passe encore à travers certains obstacles (murs, toits, objets).
+#   Prochain : item 31 — En cas de top un, mettre une animation du joueur content en solo et duo avec musique.
 #   Demande utilisateur (après commit item 26) — Coéquipier Duo : largage de
 #     loadout personnel, partage et plaques d'armure :
 #     - le coéquipier démarre en Duo avec 0 $ comme tous les bots (voir plus
@@ -406,6 +406,51 @@
 #   Demande utilisateur — Fond du lobby remplacé par
 #   `assets/images/lobby_background.webp` (`.wz-lobby-bg`, 3860×2180) —
 #   validé par l'utilisateur, commité et poussé.
+#   Item 30 — Collisions (murs, toits, objets) (validé et commité) :
+#     - `TacticalMap.resolvePosition` renvoie `hitCeiling` et traite les
+#       obstacles au-dessus de la tête (linteaux de porte, plafonds bas,
+#       dalles d'étage, auvents, queue d'avion) en bloquant la montée
+#       (`pos.y = c.minY - height`) au lieu de pousser horizontalement : avant,
+#       sauter sous un linteau ou dans une pièce basse (cabane de plage h=3,0,
+#       case sur pilotis) éjectait le joueur/le bot à travers le mur ou le toit
+#       vers la face la plus proche du collider ;
+#     - `player.js` remet `velY = 0` sur `hitCeiling` (marche/glissade et boucle
+#       verticale) ; `drop.js` ajoute des sous-pas horizontaux ≤ 0,22 m sous
+#       voile (vitesse avant jusqu'à ~28 m/s : plus de traversée des murs à
+#       faible cadence) et coupe la vitesse verticale sur `hitCeiling` ;
+#       `BotAI.js` : sous-pas horizontaux ≤ 0,22 m au déplacement normal (avec
+#       accumulation `preWallHit/preWallNX/preWallNZ` pour l'anti-blocage),
+#       sous-pas verticaux ≤ 0,2 m (au lieu de 0,45 m, au-dessus de la tolérance
+#       de pose 0,35 m), `hitCeiling` géré au saut/parachute/largage Duo et
+#       sous-pas horizontaux dans `_updateMateDrop` ;
+#     - colliders d'objets : unités de climatisation de toit (`ac_unit` via
+#       `_addProp`), bancs orientés (Box3 : un banc tourné à 90° gardait son
+#       collider le long de X), auvents d'entrée (villes/plage/aéroport), étals
+#       (poteaux + toile), parasols (mât + toile), auvent de comptoir boutique,
+#       troncs de jardinières, châteaux d'eau (cuve + toit), toits de tour,
+#       avions (ailes/réacteurs + stabilisateur horizontal à 2,26 m), rambardes
+#       du tremplin de Neige et du ponton de Sable, barreaux de cellule laissant
+#       l'embrasure de porte libre ;
+#     - cartes : bunker/observatoire des collines de Sable remonté au sommet du
+#       plateau T3 (`baseY: 6.6` au lieu d'être enterré dans la falaise) ;
+#       rampe du temple d'Atoll recalée à z[-40,-37] et rampe du volcan à
+#       z[54,70] (fin pile au bord de la colline) ; lampadaire de Neige
+#       (60, 7,5) décalé à x=70 pour dégager le tremplin ; spawn BR central de
+#       Neige déplacé de (0,0,0) (statue) à (0,0,12) ;
+#     - vérifié en Chrome headless : 4 cartes + 4 arènes, 0 échec sur les sauts
+#       sous linteaux (Sable 32, Neige 7, Métropole 10, Atoll 5 ; arènes
+#       22/22/28/22), 0 échec dans les pièces à plafond bas (Sable 4, Neige 1,
+#       Atoll 6), 0 échec d'atterrissage/saut sur les toits, 0 échec de montée
+#       des rampes (Sable 6, Neige 2, Métropole 6, Atoll 2) ; tests spécifiques
+#       OK : mur plein bloqué en course+saut, porte traversée en course+saut
+#       sans éjection, fenêtre toujours franchissable, cabane basse sans
+#       téléportation, banc tourné bloquant, AC de toit bloquant, auvent et
+#       parasol bloquant le saut, bunker des collines accessible, parachute à
+#       28 m/s sans tunneling, glissade sans tunneling ; bots : chute sur 18
+#       toits OK, saut en cabane basse OK, course 30 m/s et glissade 18 m/s
+#       bloquées par le mur ; échelles : 44/44 montées et descentes, 590 sons
+#       de montée, test bots échelles OK ; spawns Neige dégagés ; `node --check`
+#       OK ; validé par l'utilisateur, commité et poussé.
 #   Distribution itch.io (décision utilisateur, à faire) :
 #     - version navigateur HTML5 sur itch.io = démo avec par exemple une
 #       seule map et de nombreuses options désactivées (achat boutique, etc.) ;
@@ -609,7 +654,7 @@
 [x] - mise en place de glissade même pour les bots
 [x] - Course tactique des bots
 [x] - Gestion de montée à l'echelle à améliorer
-[ ] - on passe encore à travers certains obstacles (murs, toits, objets)
+[x] - on passe encore à travers certains obstacles (murs, toits, objets)
 [ ] - En cas de top un, mettre une animation du joueur content en solo et duo avec musique 
 [ ] - Rendre temporaire la course tactic comme warzone
 [ ] - On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
