@@ -354,10 +354,14 @@ export class AudioEngine {
     osc.stop(now + duration + 0.02);
   }
 
-  playGunshot(soundType, spatial = null) {
+  playGunshot(soundType, spatial = null, weaponCategory = null) {
     this.ensureContext();
+    const category = weaponCategory
+      || (soundType === 'sniper' ? 'sniper' : soundType === 'shotgun' ? 'shotgun' : null);
+    const isSniper = category === 'sniper' || soundType === 'sniper';
+    const isShotgun = category === 'shotgun' || soundType === 'shotgun';
     const { gain, pan } = spatial
-      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, soundType === 'sniper' ? 95 : 75)
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, isSniper ? 95 : 75)
       : { gain: 1, pan: 0 };
     if (gain < 0.02) return;
 
@@ -388,16 +392,12 @@ export class AudioEngine {
     } else if (soundType === 'sniper') {
       const ok = this._playBuffer('sniper', { volume: baseVol * 1.08, rate: jitter * 0.92, pan, filterFreq });
       if (!ok) this._playNoiseBurst(0.42, 650, baseVol * 0.85, pan, 'lowpass');
-      if (!isRemote) {
-        this._playBuffer('bolt_cock', { volume: 0.45, rate: 0.95, delay: 0.55 });
-      }
     } else if (soundType === 'uzi') {
       const ok = this._playBuffer('uzi_shot', { volume: baseVol * 0.62, rate: jitter, pan, filterFreq });
       if (!ok) this._playNoiseBurst(0.06, 2400, baseVol * 0.35, pan);
     } else if (soundType === 'shotgun') {
       const ok = this._playBuffer('shotgun_shot', { volume: baseVol * 0.85, rate: jitter, pan, filterFreq });
       if (!ok) this._playNoiseBurst(0.28, 700, baseVol * 0.9, pan, 'lowpass');
-      this._playBuffer('shotgun_pump', { volume: baseVol * 0.5, rate: 0.97 + Math.random() * 0.06, pan, delay: 0.32 });
     } else if (soundType === 'rocket') {
       const ok = this._playBuffer('rocket_launch', { volume: baseVol * 0.9, rate: jitter, pan });
       if (!ok) this.playRocketLaunch(pan);
@@ -420,6 +420,28 @@ export class AudioEngine {
       const ok = this._playBuffer(soundType, { volume: vol, rate: jitter, pan, filterFreq, fadeOut: 0.12 });
       if (!ok) this._playNoiseBurst(0.14, 1300, baseVol * 0.55, pan);
     }
+    // Effets secondaires liés à la famille d'arme : les armes du catalogue
+    // ayant leur propre sample (awp_shot, mossberg_590_shot, etc.) passaient
+    // par la branche générique et n'avaient donc jamais leur rechargement
+    // manuel (pompe) ni leur culasse (bolt_cock).
+    if (isShotgun) {
+      this._playBuffer('shotgun_pump', {
+        volume: baseVol * 0.5,
+        rate: 0.97 + Math.random() * 0.06,
+        pan,
+        delay: 0.32,
+        filterFreq,
+      });
+    }
+    if (isSniper) {
+      this._playBuffer('bolt_cock', {
+        volume: isRemote ? gain * 0.45 : 0.45,
+        rate: 0.95,
+        pan,
+        delay: 0.55,
+        filterFreq,
+      });
+    }
   }
 
   // Départ de roquette : souffle + sifflement descendant
@@ -431,7 +453,7 @@ export class AudioEngine {
 
   playReload(category, spatial = null) {
     this.ensureContext();
-    const key = category === 'pistol' ? 'reload_pistol' : 'reload_rifle';
+    const key = (category === 'pistol' || category === 'revolver') ? 'reload_pistol' : 'reload_rifle';
     const { gain, pan } = spatial
       ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 24)
       : { gain: 1, pan: 0 };
@@ -669,6 +691,37 @@ export class AudioEngine {
     this.ensureContext();
     const ok = this._playBuffer('bullet_hit_on_body', { volume: 0.85, rate: 0.96 + Math.random() * 0.08 });
     if (!ok) this.playHurt();
+  }
+
+  // Changement d'arme (joueur) : petit cliquetis mécanique discret
+  playEquip() {
+    this.ensureContext();
+    this._playNoiseBurst(0.055, 1500, 0.1, 0, 'bandpass');
+    this._playTone(540, 390, 0.06, 0.1, 'triangle');
+  }
+
+  // Porte battante (joueur à proximité) : léger grincement + loquet
+  playDoor(spatial = null, closing = false) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 20)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    this._playNoiseBurst(closing ? 0.1 : 0.13, closing ? 520 : 820, 0.16 * gain, pan, 'bandpass');
+    this._playTone(closing ? 300 : 360, closing ? 190 : 250, 0.16, 0.12 * gain, 'triangle', 0, pan);
+    this._playTone(closing ? 190 : 250, closing ? 140 : 180, 0.08, 0.06 * gain, 'square', 0.05, pan);
+  }
+
+  // Caisse en bois brisée (objet destructible) : craquement + éclats
+  playWoodBreak(spatial = null) {
+    this.ensureContext();
+    const { gain, pan } = spatial
+      ? this._computeSpatial(spatial.pos, spatial.listenerPos, spatial.listenerRight, 34)
+      : { gain: 1, pan: 0 };
+    if (gain < 0.03) return;
+    this._playNoiseBurst(0.18, 520, 0.42 * gain, pan, 'bandpass');
+    this._playNoiseBurst(0.12, 1200, 0.2 * gain, pan, 'highpass');
+    this._playTone(180, 70, 0.16, 0.18 * gain, 'triangle', 0, pan);
   }
 
   // Pose d'une plaque d'armure (style Warzone) : insertion de la plaque

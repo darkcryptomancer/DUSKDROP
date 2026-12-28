@@ -415,7 +415,8 @@ StrikeArenaGame.prototype._loop = function (now) {
       } else {
         this._updateTimers(dt);
         this._updatePlayer(dt);
-        this.map?.updateDoors?.(this.player.pos, dt);
+        this._doorSoundCb ||= (door, opening) => this._playDoorSound(door, opening);
+        this.map?.updateDoors?.(this.player.pos, dt, this._doorSoundCb);
         if (this.map?.updateShadowFocus && this.map.updateShadowFocus(this.player.pos)) {
           this.renderer.shadowMap.needsUpdate = true;
         }

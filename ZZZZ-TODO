@@ -139,7 +139,7 @@
 #     d'allié chevron bleu à taille constante à l'écran (visible à travers les
 #     murs, y compris à terre et pendant le largage), téléportation de secours
 #     au-delà de 55 m, réinitialisation au respawn — validé, commité et poussé.
-#   Prochain : item 34 — Vérifier si tous les sons sont bien affectés (armes, objet etc).
+#   Prochain : item 35 — bâtiments visitable à étage avec escalier (plusieurs étages pas que un avec accès au toit) et ces bâtiments ont des pièces à l'interieur.
 #   Demande utilisateur (après commit item 26) — Coéquipier Duo : largage de
 #     loadout personnel, partage et plaques d'armure :
 #     - le coéquipier démarre en Duo avec 0 $ comme tous les bots (voir plus
@@ -551,6 +551,41 @@
 #       rate ~1,02), 2 appels descente (rate ~0,92), 0 appel joueur à 100 m ;
 #       `test_bot_ladders.py` OK ; `node --check` OK ; validé par
 #       l'utilisateur, commité et poussé.
+#   Item 34 — Vérifier si tous les sons sont bien affectés (armes, objets…)
+#   (validé et commité) :
+#     - audit : les 88 clés `SFX_URLS` pointent vers des fichiers `.ogg`
+#       existants et les 41 armes de `WEAPONS` (40 armes à feu + baïonnette)
+#       résolvent toutes un sample chargé ;
+#     - corrigé : `playGunshot(soundType, spatial, weaponCategory)` reçoit la
+#       catégorie d'arme depuis `_tryPlayerFire`, `ctx.handleBotShot` et
+#       `_rangeShoot` (stand de tir) ; les armes du catalogue avec leur propre
+#       sample (`awp_shot`, `mossberg_590_shot`, etc.) passaient par la branche
+#       générique et n'avaient jamais leur son secondaire : désormais les 6
+#       fusils à pompe jouent `shotgun_pump` (delay 0,32 s) et les 6 snipers
+#       jouent `bolt_cock` (delay 0,55 s), une seule fois, versions bots
+#       comprises (spatialisées/filtrées comme le tir) ; `playReload` classe
+#       aussi `revolver` avec `reload_pistol` ;
+#     - objets : nouveau `playDoor(spatial, closing)` (grincement + loquet
+#       synthétisés, portée 20 m, panoramique) ; `TacticalMap.updateDoors`
+#       mémorise `d.want` et notifie aux transitions ouvert/fermé ; `_loop`
+#       transmet un callback stable `_doorSoundCb` → `_playDoorSound` (position
+#       de la porte + listener) ; nouveau `playWoodBreak(spatial)` pour les
+#       caisses en bois dans `_breakObject` (barils : `playMetalImpact`
+#       spatialisé) ; `playEquip()` discret au changement d'arme effectif
+#       (`prevId && prevId !== id`) ; ramassage de la C4 au sol joue
+#       `playPickup` ;
+#     - vérifié en Chrome headless (`test_item34.py`) : 41/41 armes OK,
+#       6/6 fusils à pompe avec pompe, 6/6 snipers avec culasse, aucun son
+#       secondaire sur les autres familles ; bot sniper proche → `awp_shot` +
+#       `bolt_cock` pan 0,95, bot fusil à pompe proche → `mossberg_590_shot` +
+#       `shotgun_pump` pan 0,95 ; rechargements pistol/revolver →
+#       `reload_pistol`, smg/rifle/bullpup/shotgun/sniper → `reload_rifle` ;
+#       porte proche → 1 bruit + 2 tons pan 0,95, porte loin → 0 ; intégration
+#       `updateDoors` → 1 ouverture puis 1 fermeture sans doublon ; caisse en
+#       bois détruite → `playWoodBreak` uniquement ; métal proche →
+#       `bullet_loud_metal_impact` ; changement d'arme → `playEquip` 1 fois
+#       (pas si même arme) ; `test_item33.py` de régression OK ; `node --check`
+#       OK ; validé par l'utilisateur, commité et poussé.
 #   Distribution itch.io (décision utilisateur, à faire) :
 #     - version navigateur HTML5 sur itch.io = démo avec par exemple une
 #       seule map et de nombreuses options désactivées (achat boutique, etc.) ;
@@ -758,7 +793,7 @@
 [x] - En cas de top un, mettre une animation du joueur content en solo et duo avec musique
 [x] - Rendre temporaire la course tactic comme warzone
 [x] - On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
-[ ] - Vérifier si tous les sons sont bien affectés (armes, objet etc)
+[x] - Vérifier si tous les sons sont bien affectés (armes, objet etc)
 [ ] - bâtiments visitable à étage avec escalier (plusieurs étages avec accès au toit)
 [ ] - bâtiment visitable avec look caserne, police, bank, poste etc (voir https://touhid-hz.github.io/shooter-asset-library/)
 [ ] - pull de destruction

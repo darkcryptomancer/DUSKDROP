@@ -209,7 +209,10 @@ StrikeArenaGame.prototype._equipWeapon = function (id) {
     // du loadout actif, sinon camouflage XP de collection propre à l'arme.
     const skin = this._skinForPlayerWeapon(id) ?? null;
     this.viewModel.applyWeaponSkin?.(id, skin);
-    if (prevId && prevId !== id) this._playTalkingWeaponLine?.('equip', id);
+    if (prevId && prevId !== id) {
+      this.audio.playEquip?.();
+      this._playTalkingWeaponLine?.('equip', id);
+    }
     this._updateHUD();
   };
 
@@ -1230,6 +1233,7 @@ StrikeArenaGame.prototype._updatePlayer = function (dt) {
         p.hasBomb = true;
         this.bombState.dropped = false;
         this.bombState.mesh.visible = false;
+        this.audio.playPickup?.();
         this._showBanner('C4 RÉCUPÉRÉE', 'Direction Site A ou B', 1.5);
       }
     }

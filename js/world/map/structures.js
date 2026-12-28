@@ -129,6 +129,7 @@ TacticalMap.prototype._addDoorPanel = function (hingeX, hingeZ, width, height, a
       height,
       open: 0,
       target: 0,
+      want: 0,
       sign: 1,
       cx: hingeX + (alongX ? width / 2 : 0),
       cz: hingeZ + (alongX ? 0 : width / 2),
@@ -137,7 +138,7 @@ TacticalMap.prototype._addDoorPanel = function (hingeX, hingeZ, width, height, a
   };
 
   // Ouvre / ferme les portes proches d'une position (joueur ou bot)
-TacticalMap.prototype.updateDoors = function (pos, dt = 0.016) {
+TacticalMap.prototype.updateDoors = function (pos, dt = 0.016, onStateChange = null) {
     if (!this.doors || !this.doors.length || !pos) return;
     for (const d of this.doors) {
       const dx = pos.x - d.cx;
@@ -147,6 +148,10 @@ TacticalMap.prototype.updateDoors = function (pos, dt = 0.016) {
       if (want && dist < 2.6) {
         // Sens d'ouverture : pousser la porte du côté opposé au joueur
         d.sign = d.alongX ? (dz >= 0 ? 1 : -1) : (dx >= 0 ? -1 : 1);
+      }
+      if (want !== d.want) {
+        d.want = want;
+        if (typeof onStateChange === 'function') onStateChange(d, want === 1);
       }
       d.target = want;
       if (d.open !== d.target) {

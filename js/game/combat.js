@@ -130,7 +130,7 @@ StrikeArenaGame.prototype._tryPlayerFire = function () {
     if (w.category === 'melee') {
       p.fireCooldown = w.fireRate;
       this.viewModel.triggerFire(true);
-      this.audio.playGunshot('knife');
+      this.audio.playGunshot('knife', null, w.category);
       this._performRaycastShot(w, true);
       return;
     }
@@ -146,7 +146,7 @@ StrikeArenaGame.prototype._tryPlayerFire = function () {
 
     st.mag--;
     p.fireCooldown = w.fireRate;
-    this.audio.playGunshot(w.sound);
+    this.audio.playGunshot(w.sound, null, w.category);
     this.viewModel.triggerFire(false);
     this._spawnShellCasing(w);
     if (this.gamepad.isRecentlyActive()) {
@@ -565,7 +565,8 @@ StrikeArenaGame.prototype._breakObject = function (mesh, point) {
     if (kind === 'crate' && Math.random() < 0.55) {
       this._spawnAmmoLoot(pos.clone());
     }
-    this.audio.playMetalImpact?.({ pos, ...this._getListenerInfo() });
+    if (kind === 'barrel') this.audio.playMetalImpact?.({ pos, ...this._getListenerInfo() });
+    else this.audio.playWoodBreak?.({ pos, ...this._getListenerInfo() });
     return true;
   };
 
@@ -1361,6 +1362,16 @@ StrikeArenaGame.prototype._buyBackMateAtStation = function (station) {
     return true;
   };
 
+// Son des portes battantes (ouverture / fermeture) près du joueur
+StrikeArenaGame.prototype._playDoorSound = function (door, opening) {
+    if (!door || !this.audio?.playDoor) return;
+    const listener = this._getListenerInfo();
+    this.audio.playDoor({
+      pos: { x: door.cx, y: (door.baseY || 0) + 1.15, z: door.cz },
+      ...listener,
+    }, !opening);
+  };
+
 StrikeArenaGame.prototype._getListenerInfo = function () {
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
     right.y = 0;
@@ -1485,7 +1496,7 @@ StrikeArenaGame.prototype._botContext = function () {
       },
       handleBotShot: (bot, w, origin, dir) => {
         const listener = this._getListenerInfo();
-        this.audio.playGunshot(w.sound, { pos: origin, ...listener });
+        this.audio.playGunshot(w.sound, { pos: origin, ...listener }, w.category);
 
         const maxDist = this.map.raycastColliders(origin, dir, 110);
 

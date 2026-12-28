@@ -3009,7 +3009,7 @@ StrikeArenaGame.prototype._rangeShoot = function () {
   r.cooldown = r.w.fireRate || 0.1;
   r.flash = 1;
   r.shake = 1;
-  this.audio.playGunshot(r.w.sound || 'rifle_t');
+  this.audio.playGunshot(r.w.sound || 'rifle_t', null, r.w.category);
 
   // Zone touchée : tête (cercle) puis corps
   const mx = r.mouse.x;
