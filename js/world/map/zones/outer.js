@@ -50,7 +50,7 @@ TacticalMap.prototype._buildOuterRing = function () {
   this._addModelCar('car_truck', -100, 216, true);
   this._addProp('toon_broken_car', 100, 219, { targetLen: 4.8, rotY: 0.4, tag: 'car', surface: 'metal' });
   this._addProp('toon_tires', 96, 222, { rotY: 0.9, tag: 'tires' });
-  for (const [cx, cz] of [[-30, 246], [86, 240], [-186, 228], [170, 244], [-10, 212]]) this._addCactus(cx, cz);
+  for (const [cx, cz] of [[-36, 236], [86, 240], [-186, 228], [170, 244], [-10, 212]]) this._addCactus(cx, cz);
   for (const [tx, tz, tk, th] of [[-140, 240, 'q_dead_2', 6.0], [196, 218, 'q_twisted_1', 5.6], [-196, 216, 'palm', 4.6], [20, 210, 'q_pine_1', 5.8]]) {
     this._addTree(tx, tz, tk, th);
   }

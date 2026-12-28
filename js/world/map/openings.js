@@ -2,6 +2,10 @@
 // at : position sur le mur, width : largeur, bottom/top : hauteur de l'ouverture
 
 export const door = (at, width = 1.75) => ({ at, width, bottom: 0, top: 2.35 });
+// Porte condamnée / non ouvrable : même embrasure mais panneau fixe avec
+// planches croisées, voyant rouge et collision (visuellement distincte des
+// portes automatiques à voyant vert).
+export const lockedDoor = (at, width = 1.75) => ({ at, width, bottom: 0, top: 2.35, locked: true });
 // Fenêtres agrandies et franchissables : l'ouverture (2 m de haut) dépasse la
 // taille du joueur, avec un appui bas qu'on peut sauter.
 export const win = (at, width = 2.0, bottom = 0.6, top = 2.6) => ({

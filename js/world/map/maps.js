@@ -3,7 +3,7 @@
 // sol, rues, bâtiments, points d'intérêt, spawns, sites et graphe de navigation.
 import * as THREE from 'three';
 import { TacticalMap } from './TacticalMap.js';
-import { door, win } from './openings.js';
+import { door, win, lockedDoor } from './openings.js';
 
 export const MAP_PRESETS = {
   sable: {
@@ -281,7 +281,7 @@ TacticalMap.prototype._buildMapNeige = function () {
     const cx = 0, cz = 75, w = 34, d = 22;
     const b = this._buildTwoStory(cx, cz, w, d, 'wallSandstone', {
       s: [door(cx, 2.4), win(cx - 10, 2.0), win(cx + 10, 2.0)],
-      n: [win(cx - 10, 2.0), win(cx + 10, 2.0)],
+      n: [win(cx - 10, 2.0), win(cx + 10, 2.0), lockedDoor(cx, 1.6)],
       w: [win(cz, 2.0)],
       e: [win(cz, 2.0)],
     }, {
@@ -290,28 +290,31 @@ TacticalMap.prototype._buildMapNeige = function () {
       w: [win(cz, 2.0)],
       e: [win(cz, 2.0)],
     }, { tag: 'station' });
-    // Rez-de-chaussée : accueil, bancs, casiers
-    this._addBox(cx - 10, 0, cz - 4, 6.0, 1.05, 1.2, 'woodDark', { radar: false });
-    this._addBox(cx - 11.5, 0, cz + 4, 1.0, 2.0, 5.0, 'metal', { radar: false });
+    // Rez-de-chaussée : accueil (pièce ouest), casiers, bancs et caisses (hall)
+    this._addBox(cx - 12.5, 0, cz - 5, 5.0, 1.05, 1.2, 'woodDark', { radar: false });
+    this._addBox(cx - 15.5, 0, cz + 7.2, 1.0, 2.0, 4.5, 'metal', { radar: false });
     this._addBox(cx - 3, 0, cz - 7.5, 4.0, 0.5, 0.9, 'woodDark', { radar: false });
     this._addBox(cx - 3, 0, cz + 7.5, 4.0, 0.5, 0.9, 'woodDark', { radar: false });
     this._addBreakableCrate(cx - 6, cz + 2, 1.1, 1.1, 1.1, 'crate');
     this._addBreakableCrate(cx - 6, cz + 3.2, 1.0, 0.9, 1.0, 'crateDark');
-    this._addCeilingLamp(cx - 8, cz, b.fh - 0.25);
+    this._addCeilingLamp(cx - 4, cz, b.fh - 0.25);
     this._addCeilingLamp(cx + 2, cz, b.fh - 0.25);
-    // Étage : dortoir, lits, table
+    // Étage 1 : dortoirs (lits dans les pièces), casiers, table
     const uy = b.slabTop;
-    for (let i = 0; i < 4; i++) {
-      const bx = cx - 11 + i * 3.4;
-      this._addBox(bx, uy, cz - 8.5, 2.2, 0.45, 1.0, 'woodDark', { radar: false });
-      this._addBox(bx, uy + 1.0, cz - 8.5, 2.2, 0.45, 1.0, 'woodDark', { radar: false });
-      this._addBox(bx - 1.0, uy, cz - 8.5, 0.12, 1.5, 1.0, 'metalDark', { radar: false });
-      this._addBox(bx + 1.0, uy, cz - 8.5, 0.12, 1.5, 1.0, 'metalDark', { radar: false });
+    for (const [bx, bz] of [
+      [cx - 14.6, cz - 5.2], [cx - 11.9, cz - 5.2],
+      [cx - 14.6, cz + 1.5], [cx - 11.9, cz + 1.5],
+    ]) {
+      this._addBox(bx, uy, bz, 2.2, 0.45, 1.0, 'woodDark', { radar: false });
+      this._addBox(bx, uy + 1.0, bz, 2.2, 0.45, 1.0, 'woodDark', { radar: false });
+      this._addBox(bx - 1.0, uy, bz, 0.12, 1.5, 1.0, 'metalDark', { radar: false });
+      this._addBox(bx + 1.0, uy, bz, 0.12, 1.5, 1.0, 'metalDark', { radar: false });
     }
-    this._addBox(cx - 9, uy, cz + 7.5, 6.0, 1.9, 0.8, 'metal', { radar: false });
-    this._addBox(cx - 2, uy, cz + 1, 3.2, 0.8, 1.4, 'woodDark', { radar: false });
-    this._addBreakableCrate(cx - 1, cz - 3, 1.0, 1.0, 1.0, 'crate', uy);
-    this._addCeilingLamp(cx - 8, cz, uy + b.fh - 0.25);
+    this._addBox(cx - 12.3, uy, cz + 6.5, 5.0, 1.9, 0.8, 'metal', { radar: false });
+    this._addBox(cx + 3, uy, cz - 1, 3.2, 0.8, 1.4, 'woodDark', { radar: false });
+    this._addBreakableCrate(cx - 4, cz - 2, 1.0, 1.0, 1.0, 'crate', uy);
+    this._addBreakableCrate(cx - 12, cz + 5, 1.0, 1.0, 1.0, 'crateDark', b.slabTops[2]);
+    this._addCeilingLamp(cx - 4, cz, uy + b.fh - 0.25);
     this._addCeilingLamp(cx + 2, cz, uy + b.fh - 0.25);
     this._addLadder(b.x1, cz, 1, 0, b.roofY);
     this._addSign('STATION', cx, 3.5, b.z0 - 0.22, Math.PI, 'rgba(30,55,85,0.94)', '#eaf4ff', '#8fc8ff', 0.9);
@@ -584,7 +587,7 @@ TacticalMap.prototype._buildMapMetropole = function () {
     const cx = -45, cz = 45, w = 30, d = 26;
     const b = this._buildTwoStory(cx, cz, w, d, 'wallPlaster', {
       s: [door(cx, 2.4), win(cx - 8, 2.0), win(cx + 8, 2.0)],
-      n: [win(cx - 8, 2.0), win(cx + 8, 2.0)],
+      n: [win(cx - 8, 2.0), win(cx + 8, 2.0), lockedDoor(cx, 1.6)],
       w: [win(cz, 2.0)],
       e: [win(cz, 2.0)],
     }, {
@@ -593,83 +596,91 @@ TacticalMap.prototype._buildMapMetropole = function () {
       w: [win(cz, 2.0)],
       e: [win(cz, 2.0)],
     }, { tag: 'hotel' });
-    this._addBox(cx - 9, 0, cz - 5, 6.0, 1.1, 1.2, 'woodDark', { radar: false });
-    this._addBox(cx - 10, 0, cz + 5, 1.0, 2.0, 5.0, 'metal', { radar: false });
+    this._addBox(cx - 11.5, 0, cz - 6, 5.0, 1.1, 1.2, 'woodDark', { radar: false });
+    this._addBox(cx - 11.5, 0, cz + 8.5, 1.0, 2.0, 4.5, 'metal', { radar: false });
     this._addBreakableCrate(cx - 5, cz + 3, 1.1, 1.1, 1.1, 'crate');
-    this._addCeilingLamp(cx - 7, cz, b.fh - 0.25);
+    this._addCeilingLamp(cx - 3, cz, b.fh - 0.25);
     this._addCeilingLamp(cx + 2, cz, b.fh - 0.25);
     const uy = b.slabTop;
-    for (let i = 0; i < 4; i++) {
-      const bx = cx - 10 + i * 3.4;
-      this._addBox(bx, uy, cz - 9.5, 2.2, 0.45, 1.0, 'woodDark', { radar: false });
-      this._addBox(bx, uy + 1.0, cz - 9.5, 2.2, 0.45, 1.0, 'woodDark', { radar: false });
+    for (const [bx, bz] of [
+      [cx - 12.5, cz - 8], [cx - 9.8, cz - 8],
+      [cx - 12.5, cz - 2], [cx - 9.8, cz - 2],
+    ]) {
+      this._addBox(bx, uy, bz, 2.2, 0.45, 1.0, 'woodDark', { radar: false });
+      this._addBox(bx, uy + 1.0, bz, 2.2, 0.45, 1.0, 'woodDark', { radar: false });
     }
-    this._addBox(cx - 8, uy, cz + 8.5, 5.0, 1.9, 0.8, 'metal', { radar: false });
-    this._addBreakableCrate(cx - 1, cz - 3, 1.0, 1.0, 1.0, 'crate', uy);
-    this._addCeilingLamp(cx - 7, cz, uy + b.fh - 0.25);
+    this._addBox(cx - 11.5, uy, cz + 6.5, 5.0, 1.9, 0.8, 'metal', { radar: false });
+    this._addBreakableCrate(cx - 3, cz - 3, 1.0, 1.0, 1.0, 'crate', uy);
+    this._addBreakableCrate(cx - 11, cz + 2, 1.0, 1.0, 1.0, 'crateDark', b.slabTops[2]);
+    this._addCeilingLamp(cx - 3, cz, uy + b.fh - 0.25);
     this._addCeilingLamp(cx + 2, cz, uy + b.fh - 0.25);
     this._addLadder(b.x1, cz, 1, 0, b.roofY);
     this._addSign('HÔTEL', cx, 3.6, b.z0 - 0.22, Math.PI, 'rgba(200,40,120,0.92)', '#ffe6f4', '#ff5aa8', 0.9);
   }
 
-  // ===== BANQUE (nord-est) : 2 étages =====
+  // ===== BANQUE (nord-est) : étages =====
   {
     const cx = 45, cz = 45, w = 28, d = 24;
     const b = this._buildTwoStory(cx, cz, w, d, 'wallAccent', {
-      s: [door(cx, 2.4), win(cx - 7, 2.0), win(cx + 7, 2.0)],
-      n: [win(cx - 7, 2.0), win(cx + 7, 2.0)],
+      s: [door(cx, 2.4), win(cx - 9, 2.0), win(cx + 9, 2.0)],
+      n: [win(cx - 9, 2.0), win(cx + 9, 2.0), lockedDoor(cx, 1.6)],
       w: [win(cz, 2.0)],
       e: [win(cz, 2.0)],
     }, {
-      s: [win(cx - 7, 2.0), win(cx + 7, 2.0)],
-      n: [win(cx - 7, 2.0), win(cx + 7, 2.0)],
+      s: [win(cx - 9, 2.0), win(cx + 9, 2.0)],
+      n: [win(cx - 9, 2.0), win(cx + 9, 2.0)],
       w: [win(cz, 2.0)],
       e: [win(cz, 2.0)],
     }, { tag: 'bank' });
-    this._addBox(cx - 6, 0, cz - 5, 6.0, 1.1, 1.0, 'woodDark', { radar: false });
+    this._addBox(cx - 10.2, 0, cz - 5, 5.0, 1.1, 1.0, 'woodDark', { radar: false });
     this._addBox(cx + 5, 0, cz - 5, 3.0, 2.4, 2.4, 'metal', { radar: false });
     this._addBox(cx + 5, 0, cz + 5, 3.0, 2.4, 2.4, 'metal', { radar: false });
-    this._addBreakableCrate(cx - 7, cz + 2, 1.0, 1.0, 1.0, 'crateDark');
-    this._addCeilingLamp(cx - 6, cz, b.fh - 0.25);
+    this._addBreakableCrate(cx - 10, cz + 2, 1.0, 1.0, 1.0, 'crateDark');
+    this._addCeilingLamp(cx - 2, cz, b.fh - 0.25);
     this._addCeilingLamp(cx + 2, cz, b.fh - 0.25);
     const uy = b.slabTop;
-    for (let i = 0; i < 4; i++) this._addBox(cx - 9 + i * 2.4, uy, cz - 8.5, 1.6, 1.6, 1.4, 'metal', { radar: false });
-    this._addBox(cx - 8, uy, cz + 8.5, 5.0, 1.0, 0.9, 'woodDark', { radar: false });
-    this._addBreakableCrate(cx - 1, cz - 3, 1.0, 1.0, 1.0, 'crate', uy);
-    this._addCeilingLamp(cx - 6, cz, uy + b.fh - 0.25);
+    for (const [bx, bz] of [
+      [cx - 11.8, cz - 9.5], [cx - 9.2, cz - 9.5],
+      [cx - 11.8, cz - 7.7], [cx - 9.2, cz - 7.7],
+    ]) this._addBox(bx, uy, bz, 1.6, 1.6, 1.4, 'metal', { radar: false });
+    this._addBox(cx - 11.5, uy, cz + 7, 4.5, 1.0, 0.9, 'woodDark', { radar: false });
+    this._addBreakableCrate(cx - 3.5, cz - 3, 1.0, 1.0, 1.0, 'crate', uy);
+    this._addBreakableCrate(cx - 10, cz + 2, 1.0, 1.0, 1.0, 'crateDark', b.slabTops[2]);
+    this._addCeilingLamp(cx - 2, cz, uy + b.fh - 0.25);
     this._addCeilingLamp(cx + 2, cz, uy + b.fh - 0.25);
     this._addLadder(b.x1, cz, 1, 0, b.roofY);
     this._addSign('BANQUE', cx, 3.6, b.z0 - 0.22, Math.PI, 'rgba(40,120,200,0.92)', '#e6f4ff', '#5ca9e6', 0.9);
   }
 
-  // ===== COMMISSARIAT (sud-ouest) : 2 étages =====
+  // ===== COMMISSARIAT (sud-ouest) : étages =====
   {
     const cx = -45, cz = -45, w = 28, d = 24;
     const b = this._buildTwoStory(cx, cz, w, d, 'wallPlaster', {
-      s: [win(cx - 7, 2.0), win(cx + 7, 2.0)],
-      n: [door(cx, 2.4), win(cx - 7, 2.0), win(cx + 7, 2.0)],
+      s: [win(cx - 9, 2.0), win(cx + 9, 2.0), lockedDoor(cx, 1.6)],
+      n: [door(cx, 2.4), win(cx - 9, 2.0), win(cx + 9, 2.0)],
       w: [win(cz, 2.0)],
       e: [win(cz, 2.0)],
     }, {
-      s: [win(cx - 7, 2.0), win(cx + 7, 2.0)],
-      n: [win(cx - 7, 2.0), win(cx + 7, 2.0)],
+      s: [win(cx - 9, 2.0), win(cx + 9, 2.0)],
+      n: [win(cx - 9, 2.0), win(cx + 9, 2.0)],
       w: [win(cz, 2.0)],
       e: [win(cz, 2.0)],
     }, { tag: 'police' });
-    this._addBox(cx - 6, 0, cz + 5, 5.0, 1.05, 1.0, 'woodDark', { radar: false });
-    this._addBox(cx - 6, 0, cz - 5, 5.0, 1.05, 1.0, 'woodDark', { radar: false });
-    this._addWallZ(cx - 7, cz, 12, 3.2, 0.18, 'metalDark', [door(cz, 1.4)], { tag: 'bars', radar: false });
+    this._addBox(cx - 11, 0, cz + 5, 4.5, 1.05, 1.0, 'woodDark', { radar: false });
+    this._addBox(cx - 11, 0, cz - 5, 4.5, 1.05, 1.0, 'woodDark', { radar: false });
     this._addBreakableCrate(cx - 2, cz + 2, 1.0, 1.0, 1.0, 'crateDark');
-    this._addCeilingLamp(cx - 6, cz, b.fh - 0.25);
+    this._addCeilingLamp(cx - 2, cz, b.fh - 0.25);
     this._addCeilingLamp(cx + 2, cz, b.fh - 0.25);
     const uy = b.slabTop;
-    for (let i = 0; i < 3; i++) {
-      const bx = cx - 9 + i * 4.2;
-      this._addBox(bx, uy, cz - 8.5, 2.4, 0.8, 1.1, 'woodDark', { radar: false });
+    for (const [dx, dz] of [
+      [cx - 12, cz - 8.5], [cx - 9.3, cz - 8.5], [cx - 11, cz - 2],
+    ]) {
+      this._addBox(dx, uy, dz, 2.4, 0.8, 1.1, 'woodDark', { radar: false });
     }
-    this._addBox(cx - 9, uy, cz + 8.5, 5.0, 1.9, 0.8, 'metal', { radar: false });
-    this._addBreakableCrate(cx - 1, cz - 3, 1.0, 1.0, 1.0, 'crate', uy);
-    this._addCeilingLamp(cx - 6, cz, uy + b.fh - 0.25);
+    this._addBox(cx - 11.3, uy, cz + 7, 4.5, 1.9, 0.8, 'metal', { radar: false });
+    this._addBreakableCrate(cx - 3.5, cz - 3, 1.0, 1.0, 1.0, 'crate', uy);
+    this._addBreakableCrate(cx - 11, cz + 2, 1.0, 1.0, 1.0, 'crateDark', b.slabTops[2]);
+    this._addCeilingLamp(cx - 2, cz, uy + b.fh - 0.25);
     this._addCeilingLamp(cx + 2, cz, uy + b.fh - 0.25);
     this._addLadder(b.x1, cz, 1, 0, b.roofY);
     this._addSign('COMMISSARIAT', cx, 3.6, b.z0 - 0.22, Math.PI, 'rgba(20,45,80,0.94)', '#e6f4ff', '#5ca9e6', 0.9);
@@ -679,7 +690,7 @@ TacticalMap.prototype._buildMapMetropole = function () {
   {
     const cx = 45, cz = -45, w = 30, d = 26;
     const b = this._buildTwoStory(cx, cz, w, d, 'wallAccent', {
-      s: [win(cx - 8, 2.0), win(cx + 8, 2.0)],
+      s: [win(cx - 8, 2.0), win(cx + 8, 2.0), lockedDoor(cx, 1.6)],
       n: [door(cx, 2.4), win(cx - 8, 2.0), win(cx + 8, 2.0)],
       w: [win(cz, 2.0)],
       e: [win(cz, 2.0)],
@@ -689,17 +700,20 @@ TacticalMap.prototype._buildMapMetropole = function () {
       w: [win(cz, 2.0)],
       e: [win(cz, 2.0)],
     }, { tag: 'mall' });
-    this._addBox(cx - 9, 0, cz - 6, 5.0, 1.1, 1.2, 'woodDark', { radar: false });
-    this._addBox(cx - 9, 0, cz + 6, 5.0, 1.1, 1.2, 'woodDark', { radar: false });
+    this._addBox(cx - 10, 0, cz - 6, 4.8, 1.1, 1.2, 'woodDark', { radar: false });
+    this._addBox(cx - 10, 0, cz + 6, 4.8, 1.1, 1.2, 'woodDark', { radar: false });
     this._addBreakableCrate(cx - 4, cz + 3, 1.1, 1.1, 1.1, 'crate');
     this._addBreakableCrate(cx - 4, cz + 4.2, 1.0, 0.9, 1.0, 'crateDark');
-    this._addCeilingLamp(cx - 7, cz, b.fh - 0.25);
+    this._addCeilingLamp(cx - 3, cz, b.fh - 0.25);
     this._addCeilingLamp(cx + 2, cz, b.fh - 0.25);
     const uy = b.slabTop;
-    for (let i = 0; i < 4; i++) this._addBox(cx - 10 + i * 3.0, uy, cz - 9.5, 2.0, 1.2, 1.4, 'crateDark', { radar: false });
-    this._addBox(cx - 8, uy, cz + 8.5, 5.0, 1.0, 0.9, 'woodDark', { radar: false });
-    this._addBreakableCrate(cx - 1, cz - 3, 1.0, 1.0, 1.0, 'crate', uy);
-    this._addCeilingLamp(cx - 7, cz, uy + b.fh - 0.25);
+    for (let i = 0; i < 4; i++) {
+      this._addBox(cx - 12.4 + (i % 2) * 2.6, uy, cz - 11.1 + Math.floor(i / 2) * 5.3, 2.0, 1.2, 1.4, 'crateDark', { radar: false });
+    }
+    this._addBox(cx - 12.5, uy, cz + 5.2, 4.5, 1.0, 0.9, 'woodDark', { radar: false });
+    this._addBreakableCrate(cx - 3.5, cz - 3, 1.0, 1.0, 1.0, 'crate', uy);
+    this._addBreakableCrate(cx - 10, cz + 2, 1.0, 1.0, 1.0, 'crateDark', b.slabTops[2]);
+    this._addCeilingLamp(cx - 3, cz, uy + b.fh - 0.25);
     this._addCeilingLamp(cx + 2, cz, uy + b.fh - 0.25);
     this._addLadder(b.x1, cz, 1, 0, b.roofY);
     this._addSign('MARCHÉ', cx, 3.6, b.z0 - 0.22, Math.PI, 'rgba(200,160,40,0.92)', '#fff6d6', '#ffd75e', 0.9);
@@ -726,22 +740,27 @@ TacticalMap.prototype._buildMapMetropole = function () {
   {
     const cx = 135, cz = 45;
     const b = this._buildTwoStory(cx, cz, 24, 22, 'wallPlaster', {
-      s: [door(cx, 2.0), win(cx - 6, 1.8), win(cx + 6, 1.8)],
-      n: [win(cx - 6, 1.8), win(cx + 6, 1.8)],
+      s: [door(cx, 2.0), win(cx - 8, 1.8), win(cx + 8, 1.8)],
+      n: [win(cx - 8, 1.8), win(cx + 8, 1.8), lockedDoor(cx, 1.6)],
       w: [win(cz, 1.8)],
       e: [win(cz, 1.8)],
     }, {
-      s: [win(cx - 6, 1.8), win(cx + 6, 1.8)],
-      n: [win(cx - 6, 1.8), win(cx + 6, 1.8)],
+      s: [win(cx - 8, 1.8), win(cx + 8, 1.8)],
+      n: [win(cx - 8, 1.8), win(cx + 8, 1.8)],
       w: [win(cz, 1.8)],
       e: [win(cz, 1.8)],
     }, { tag: 'residence' });
-    this._addBox(cx - 7, 0, cz - 5, 4.0, 0.8, 1.0, 'woodDark', { radar: false });
+    this._addBox(cx - 9.1, 0, cz - 5.5, 3.8, 0.8, 1.0, 'woodDark', { radar: false });
     this._addBreakableCrate(cx - 4, cz + 3, 1.0, 1.0, 1.0, 'crate');
-    this._addCeilingLamp(cx - 6, cz, b.fh - 0.25);
+    this._addCeilingLamp(cx - 3, cz, b.fh - 0.25);
+    this._addCeilingLamp(cx + 2, cz, b.fh - 0.25);
     const uy = b.slabTop;
-    for (let i = 0; i < 3; i++) this._addBox(cx - 8 + i * 3.4, uy, cz - 8, 2.2, 0.45, 1.0, 'woodDark', { radar: false });
-    this._addCeilingLamp(cx - 6, cz, uy + b.fh - 0.25);
+    for (const bz of [cz - 7, cz + 1.5, cz + 5.5]) {
+      this._addBox(cx - 9, uy, bz, 2.2, 0.45, 1.0, 'woodDark', { radar: false });
+    }
+    this._addBreakableCrate(cx - 9, cz + 2, 1.0, 1.0, 1.0, 'crateDark', b.slabTops[2]);
+    this._addCeilingLamp(cx - 3, cz, uy + b.fh - 0.25);
+    this._addCeilingLamp(cx + 2, cz, uy + b.fh - 0.25);
     this._addLadder(b.x1, cz, 1, 0, b.roofY);
     this._addSign('RÉSIDENCE', cx, 3.6, b.z0 - 0.22, Math.PI, 'rgba(28,32,38,0.92)', '#eef3f8', '#9aa9b8', 0.8);
   }
@@ -767,22 +786,25 @@ TacticalMap.prototype._buildMapMetropole = function () {
   {
     const cx = 135, cz = -45;
     const b = this._buildTwoStory(cx, cz, 24, 22, 'wallAccent', {
-      s: [win(cx - 6, 1.8), win(cx + 6, 1.8)],
-      n: [door(cx, 2.0), win(cx - 6, 1.8), win(cx + 6, 1.8)],
+      s: [win(cx - 8, 1.8), win(cx + 8, 1.8), lockedDoor(cx, 1.6)],
+      n: [door(cx, 2.0), win(cx - 8, 1.8), win(cx + 8, 1.8)],
       w: [win(cz, 1.8)],
       e: [win(cz, 1.8)],
     }, {
-      s: [win(cx - 6, 1.8), win(cx + 6, 1.8)],
-      n: [win(cx - 6, 1.8), win(cx + 6, 1.8)],
+      s: [win(cx - 8, 1.8), win(cx + 8, 1.8)],
+      n: [win(cx - 8, 1.8), win(cx + 8, 1.8)],
       w: [win(cz, 1.8)],
       e: [win(cz, 1.8)],
     }, { tag: 'pharmacy' });
-    this._addBox(cx - 7, 0, cz + 5, 5.0, 1.1, 1.0, 'woodDark', { radar: false });
+    this._addBox(cx - 9.2, 0, cz + 6, 4.5, 1.1, 1.0, 'woodDark', { radar: false });
     this._addBreakableCrate(cx - 4, cz - 3, 1.0, 1.0, 1.0, 'crate');
-    this._addCeilingLamp(cx - 6, cz, b.fh - 0.25);
+    this._addCeilingLamp(cx - 3, cz, b.fh - 0.25);
+    this._addCeilingLamp(cx + 2, cz, b.fh - 0.25);
     const uy = b.slabTop;
-    this._addBox(cx - 7, uy, cz - 8, 4.0, 1.8, 0.8, 'metal', { radar: false });
-    this._addCeilingLamp(cx - 6, cz, uy + b.fh - 0.25);
+    this._addBox(cx - 9.2, uy, cz - 7, 3.8, 1.8, 0.8, 'metal', { radar: false });
+    this._addBreakableCrate(cx - 9, cz + 2, 1.0, 1.0, 1.0, 'crateDark', b.slabTops[2]);
+    this._addCeilingLamp(cx - 3, cz, uy + b.fh - 0.25);
+    this._addCeilingLamp(cx + 2, cz, uy + b.fh - 0.25);
     this._addLadder(b.x1, cz, 1, 0, b.roofY);
     this._addSign('PHARMACIE', cx, 3.6, b.z0 - 0.22, Math.PI, 'rgba(30,100,70,0.94)', '#eafff2', '#7ee787', 0.8);
   }

@@ -586,6 +586,71 @@
 #       `bullet_loud_metal_impact` ; changement d'arme → `playEquip` 1 fois
 #       (pas si même arme) ; `test_item33.py` de régression OK ; `node --check`
 #       OK ; validé par l'utilisateur, commité et poussé.
+#   Item 35 — Bâtiments visitables à étages avec escalier (plusieurs étages,
+#   accès au toit) et pièces à l'intérieur (validé et commité) :
+#     - les 15 bâtiments visitables à étage passent à 3 niveaux : RDC + 2
+#       étages + toit (hauteur d'étage 4,2 m, dalle 0,25 m, surfaces 0 /
+#       4,45 / 8,9 m, toit praticable 13,4 m ; `b.levels`, `b.storyRise`,
+#       `b.slabTops`, `b.roomsByFloor`) : à Sable II, les 5 grands bâtiments
+#       de la ville (entrepôts A et B, appartements Les Palmiers, café Le
+#       Sable, résidence Est ; kiosque laissé simple) en plus de la caserne,
+#       du commissariat et de la banque des dunes nord ; à Neige, la station ;
+#       à Métropole, l'hôtel, la banque, le commissariat, le marché, la
+#       résidence et la pharmacie ;
+#     - escalier intérieur praticable à volées alternées sur deux colonnes le
+#       long du mur est (3 volées : RDC→étage 1→étage 2→toit) : rampes de
+#       collision `_addRamp`, marches visuelles, parois latérales collidables,
+#       dalles/plafond/toit percés de trémies (`_addBoxHole`, `roofHole` /
+#       `ceilingHole` de `_roomShell`), garde-corps et rail autour de la
+#       trémie du toit ; `opts.stairOffsetZ` décale la cage d'escalier (ex.
+#       entrepôt B pour dégager le grand portail est) ; l'échelle extérieure
+#       existante monte désormais au nouveau toit (roofY 13,4) et les clims
+#       de toit évitent la trémie ;
+#     - portes différenciées visuellement : portes automatiques ouvrables =
+#       hublot vitré + poignée + voyant vert fixe au-dessus de l'embrasure
+#       (`_addDoorPanel`) ; portes non ouvrables / condamnées = panneau sombre
+#       + planches croisées sur les deux faces + voyant rouge + collision
+#       pleine sans ouverture (`lockedDoor()` dans openings.js,
+#       `_addLockedDoor` dans structures.js) ; une porte condamnée par
+#       bâtiment multi-étages (15 au total) ; les portes sans voyant vert des
+#       façades non visitables restent décoratives ;
+#     - `TacticalMap.rampHeightAt(x, z, refY)` choisit la rampe praticable au
+#       niveau des pieds (volées superposées) ; utilisé par `resolvePosition`
+#       et `surfaceHeightAt` ;
+#     - pièces intérieures : `_addInteriorRooms` cloisonne chaque étage en
+#       3 pièces à l'ouest (cloisons `tag:'partition'` aux tiers sans boucher
+#       les fenêtres latérales, portes automatiques vers le couloir/est,
+#       éclairage par pièce) ; `_envFurnishRoom` limité aux pièces avec
+#       `keepClear` (couloir et abords des portes) ; `updateDoors` ne pilote
+#       que les portes du même étage (`baseY`) ; coque Quaternius unique
+#       découpée pour les ouvertures de tous les étages (`openingsByFloor`) ;
+#     - butin : `FLOOR_LOOT_SPOTS` enrichi aux étages supérieurs (y=4,45 /
+#       8,9 m, dont les 5 grands bâtiments de Sable II), `_spreadLootPos`
+#       séparé par niveau, `_lootSpotClear` / `_findFreeLootSpot` décalent
+#       automatiquement un point de dépôt bloqué par un meuble ou une
+#       cloison ;
+#     - mobilier des bâtiments de Sable II adapté aux cloisons (comptoirs,
+#       casiers, lits, bureaux, coffres, rayons et caisses dans les pièces
+#       ouest ou le couloir) ; cactus de Sable déplacé hors de la banque ;
+#       fenêtres latérales/avant décalées quand une cloison touchait leur
+#       embrasure ; nœuds/arêtes de navigation de Sable II recalés sur les
+#       nouvelles portes ouest/sud (Palmiers, café, résidence) ;
+#     - vérifié Chrome headless (`test_item35_full.py`) : 15/15 bâtiments
+#       (27 cloisons, 8 morceaux de dalle, 4 morceaux de toit, 3 volées,
+#       portes aux Y 0/4,45/8,9 + 1 porte condamnée bloquante chacun) ;
+#       135/135 portes de pièces franchissables (3 × 3 × 15) ; 15/15 montées
+#       et descentes réelles `_updatePlayer` RDC→étage 1→étage 2→toit (13,4)
+#       et retour (0) ; 15/15 échelles extérieures au toit (roofY 13,4),
+#       montée/descente joueur OK ; porte de pièce ouverte uniquement à
+#       l'étage du joueur ; 201 points de butin valides (0 bloqué), spawn
+#       réel sans chevauchement (Sable 81 dont 32 en étage, Neige 33 dont 7,
+#       Métropole 60 dont 24, Atoll 27) ; 23/23 arêtes de navigation testées
+#       franchissables dans les bâtiments de Sable II ; 8/8 portes
+#       condamnées bloquent le passage ; voyants verts/rouges présents après
+#       bake ; régressions `test_item34.py`, `test_item33.py`,
+#       `test_collisions_item30.py`, `test_all_ladders2.py` (44/44
+#       montées/descentes), `test_bot_ladders.py` OK ; `node --check` OK ;
+#       validé par l'utilisateur, commité et poussé.
 #   Distribution itch.io (décision utilisateur, à faire) :
 #     - version navigateur HTML5 sur itch.io = démo avec par exemple une
 #       seule map et de nombreuses options désactivées (achat boutique, etc.) ;
@@ -794,7 +859,7 @@
 [x] - Rendre temporaire la course tactic comme warzone
 [x] - On doit entendre les pas et les sons (ouverture de caisse, tir etc) des bots qu'à proximité du joueur
 [x] - Vérifier si tous les sons sont bien affectés (armes, objet etc)
-[ ] - bâtiments visitable à étage avec escalier (plusieurs étages avec accès au toit)
+[x] - bâtiments visitable à étage avec escalier (plusieurs étages avec accès au toit)
 [ ] - bâtiment visitable avec look caserne, police, bank, poste etc (voir https://touhid-hz.github.io/shooter-asset-library/)
 [ ] - pull de destruction
 [ ] - Bake possible ou pas ?

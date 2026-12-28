@@ -445,16 +445,22 @@ TacticalMap.prototype._addEnvBuildingShell = function (cx, cz, w, d, topY, openi
   const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
   // Toutes les ouvertures réelles (portes ET fenêtres franchissables) sont
   // découpées dans les façades : traverser une fenêtre ne fait plus passer
-  // à travers une texture opaque de façade.
-  for (const side of ['s', 'n', 'w', 'e']) {
-    for (const o of openings?.[side] || []) {
-      const bottom = (o.bottom ?? 0) <= 0.05 ? baseY - 1.5 : baseY + (o.bottom ?? 0) + 0.015;
-      const top = baseY + Math.max(0.8, (o.top ?? 2.35) - 0.02);
-      const halfW = Math.max(0.35, (o.width || 1.8) / 2 - 0.015);
-      holes.push({
-        side,
-        u0: o.at - halfW, u1: o.at + halfW, y0: bottom, y1: top,
-      });
+  // à travers une texture opaque de façade. Les bâtiments à étages passent
+  // leurs ouvertures par niveau (opts.openingsByFloor) pour découper aussi
+  // les fenêtres des étages supérieurs.
+  const openingGroups = opts.openingsByFloor || [{ openings, baseY }];
+  for (const grp of openingGroups) {
+    const floorY = grp.baseY || 0;
+    for (const side of ['s', 'n', 'w', 'e']) {
+      for (const o of grp.openings?.[side] || []) {
+        const bottom = (o.bottom ?? 0) <= 0.05 ? floorY - 1.5 : floorY + (o.bottom ?? 0) + 0.015;
+        const top = floorY + Math.max(0.8, (o.top ?? 2.35) - 0.02);
+        const halfW = Math.max(0.35, (o.width || 1.8) / 2 - 0.015);
+        holes.push({
+          side,
+          u0: o.at - halfW, u1: o.at + halfW, y0: bottom, y1: top,
+        });
+      }
     }
   }
 
@@ -551,12 +557,18 @@ TacticalMap.prototype._addEnvBuildingShell = function (cx, cz, w, d, topY, openi
   if (flatRoof && this.models?.env_part_ac_unit && Math.max(w, d) >= 8 && topY - baseY >= 3.2) {
     const r = rng(hashCoords(cx, cz, 991));
     const count = w * d > 350 ? 2 : 1;
+    const hole = opts.roofHole;
     for (let i = 0; i < count; i++) {
       const ox = (r() - 0.5) * Math.max(0, w - 3.2);
       const oz = (r() - 0.5) * Math.max(0, d - 3.2);
+      const acX = cx + ox;
+      const acZ = cz + oz;
+      // Ne pose pas de clim au-dessus de la trémie d'escalier du toit.
+      if (hole && acX > hole.minX - 1.5 && acX < hole.maxX + 1.5
+        && acZ > hole.minZ - 1.5 && acZ < hole.maxZ + 1.5) continue;
       // Unité de clim de toit : collider réel pour ne plus la traverser en
       // marchant sur le toit.
-      this._addProp('env_part_ac_unit', cx + ox, cz + oz, {
+      this._addProp('env_part_ac_unit', acX, acZ, {
         baseY: topY, targetH: 1.05, rotY: r() * Math.PI * 2,
         tag: 'ac_unit', shootable: false, castShadow: true,
       });
@@ -772,6 +784,9 @@ TacticalMap.prototype._envFurnishRoom = function (cx, cz, w, d, baseY, openings 
     if (b.minX < usable.x0 - 0.62 || b.maxX > usable.x1 + 0.62 || b.minZ < usable.z0 - 0.62 || b.maxZ > usable.z1 + 0.62) return true;
     for (const z of doorZones) {
       if (b.maxX > z.minX - 0.25 && b.minX < z.maxX + 0.25 && b.maxZ > z.minZ - 0.25 && b.minZ < z.maxZ + 0.25) return true;
+    }
+    for (const z of opts.keepClear || []) {
+      if (b.maxX > z.minX && b.minX < z.maxX && b.maxZ > z.minZ && b.minZ < z.maxZ) return true;
     }
     for (const c of this.colliders) {
       if (c.maxY <= baseY + 0.08 || c.minY >= baseY + 1.25) continue;

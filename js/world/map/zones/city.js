@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { TacticalMap } from '../TacticalMap.js';
 import { createSiteFloorTexture } from '../textures.js';
-import { door, win } from '../openings.js';
+import { door, win, lockedDoor } from '../openings.js';
 
   // -------------------------------------------------------------------------
   // Bâtiments visitables + mobilier intérieur
@@ -10,135 +10,186 @@ import { door, win } from '../openings.js';
 
 TacticalMap.prototype._buildBuildings = function () {
     // ===== ENTREPÔT A — SITE A (Sud-Est) : x[18,54], z[-48,-16] =====
-    this._roomShell(36, -32, 36, 32, 4.4, 'wallSandstone', {
-      n: [door(36, 2.4), win(24, 2.2), win(48, 2.2)],
-      s: [win(26, 2.4), win(46, 2.4)],
-      w: [door(-32, 4.2), win(-42, 1.8), win(-22, 1.8)],
-      e: [win(-32, 2.4), win(-42, 1.8)],
-    });
-    // Couverture intérieure + mobilier (hors couloirs de navigation)
-    this._addBox(45, 0, -28, 2.2, 1.7, 2.2, 'crate', { radar: false });
-    this._addBox(45, 0, -40, 2.1, 1.9, 2.1, 'crateDark', { radar: false });
-    this._addBox(45, 1.9, -40, 1.7, 1.25, 1.7, 'crate', { radar: false });
-    this._addBox(27, 0, -25, 2.0, 1.5, 2.0, 'crate', { radar: false });
-    this._addBox(27, 0, -40, 2.2, 1.6, 2.2, 'crateDark', { radar: false });
-    this._addBox(23.5, 0, -39.5, 1.8, 1.3, 1.8, 'crate', { radar: false });
-    // Étagères le long des murs
-    this._addBox(47, 0, -46.9, 8.0, 1.9, 0.85, 'metal', { radar: false });
-    this._addBox(46, 0, -17.05, 6.0, 1.8, 0.8, 'metal', { radar: false });
-    this._addBarrel(20.6, -44.8, 'barrelRed');
-    this._addBarrel(20.6, -43.5, 'barrelBlue');
-    // Caisses destructibles (pool de destruction)
-    this._addBreakableCrate(30.5, -30.5, 1.1, 1.1, 1.1, 'crate');
-    this._addBreakableCrate(31.6, -30.5, 1.0, 0.9, 1.0, 'crateDark');
-    this._addBreakableCrate(40.5, -36.5, 1.1, 1.1, 1.1, 'crate');
-    this._addCeilingLamp(27, -24, 4.2);
-    this._addCeilingLamp(45, -38, 4.2);
-    this._addCeilingLamp(36, -30, 4.2);
-    // Toit : unités de ventilation
-    this._addBox(26, 4.7, -40, 1.4, 0.7, 1.1, 'metal', { radar: false });
-    this._addBox(47, 4.7, -22, 1.2, 0.6, 1.2, 'metal', { radar: false });
-    // Échelle extérieure (mur ouest) → toit
-    this._addLadder(18, -24, -1, 0, 4.7);
+    {
+      const b = this._buildTwoStory(36, -32, 36, 32, 'wallSandstone', {
+        n: [door(36, 2.4), win(24, 2.2), win(48, 2.2)],
+        s: [win(23, 2.4), win(46, 2.4)],
+        w: [door(-32, 4.2), win(-42, 1.8), win(-22, 1.8)],
+        e: [win(-20, 2.4), win(-42, 1.8), lockedDoor(-24, 1.6)],
+      }, {
+        n: [win(24, 2.2), win(48, 2.2)],
+        s: [win(23, 2.4), win(46, 2.4)],
+        w: [win(-42, 1.8), win(-22, 1.8)],
+        e: [win(-20, 2.4), win(-42, 1.8)],
+      }, {
+        tag: 'warehouse',
+        // Couloir direct porte ouest (grand portail) → porte de pièce → hall
+        keepClear: [{ minX: 17.7, maxX: 27.25, minZ: -33.4, maxZ: -30.6 }],
+      });
+      // Rez-de-chaussée : caisses et étagères (pièces ouest + hall)
+      this._addBox(45, 0, -28, 2.2, 1.7, 2.2, 'crate', { radar: false });
+      this._addBox(45, 0, -42, 2.1, 1.9, 2.1, 'crateDark', { radar: false });
+      this._addBox(45, 1.9, -42, 1.7, 1.25, 1.7, 'crate', { radar: false });
+      this._addBox(22, 0, -42, 2.2, 1.6, 2.2, 'crateDark', { radar: false });
+      this._addBox(21.5, 0, -35.2, 1.2, 0.9, 1.2, 'crate', { radar: false });
+      this._addBox(22, 0, -22, 2.0, 1.5, 2.0, 'crate', { radar: false });
+      this._addBox(24, 0, -19, 1.4, 1.2, 1.2, 'crateDark', { radar: false });
+      this._addBox(44, 0, -46.9, 6.0, 1.9, 0.85, 'metal', { radar: false });
+      this._addBox(46, 0, -16.8, 6.0, 1.8, 0.8, 'metal', { radar: false });
+      this._addBarrel(20.6, -44.8, 'barrelRed');
+      this._addBarrel(20.6, -43.5, 'barrelBlue');
+      this._addBreakableCrate(30.5, -30.5, 1.1, 1.1, 1.1, 'crate');
+      this._addBreakableCrate(31.6, -30.5, 1.0, 0.9, 1.0, 'crateDark');
+      this._addBreakableCrate(40.5, -36.5, 1.1, 1.1, 1.1, 'crate');
+      this._addCeilingLamp(30, -24, b.fh - 0.25);
+      this._addCeilingLamp(45, -38, b.fh - 0.25);
+      this._addCeilingLamp(36, -30, b.fh - 0.25);
+      // Étage 1
+      const u1 = b.slabTop;
+      this._addBox(45, u1, -40, 2.1, 1.9, 2.1, 'crateDark', { radar: false });
+      this._addBox(45, u1 + 1.9, -40, 1.7, 1.25, 1.7, 'crate', { radar: false });
+      this._addBreakableCrate(40, -22, 1.1, 1.1, 1.1, 'crate', u1);
+      this._addCeilingLamp(32, -24, u1 + b.fh - 0.25);
+      this._addCeilingLamp(42, -42, u1 + b.fh - 0.25);
+      // Étage 2
+      this._addBreakableCrate(44, -42, 1.0, 1.0, 1.0, 'crateDark', b.slabTops[2]);
+      // Toit : unités de ventilation + échelle extérieure (mur ouest)
+      this._addBox(26, b.roofY, -40, 1.4, 0.7, 1.1, 'metal', { radar: false });
+      this._addBox(47, b.roofY, -22, 1.2, 0.6, 1.2, 'metal', { radar: false });
+      this._addLadder(18, -24, -1, 0, b.roofY);
+    }
 
     // ===== APPARTEMENTS LES PALMIERS (Sud-Ouest) : x[-52,-24], z[-46,-16] =====
-    this._roomShell(-38, -31, 28, 30, 4.6, 'wallPlaster', {
-      n: [door(-40, 2.0), win(-47, 1.7), win(-31, 1.8)],
-      s: [win(-47, 1.6), win(-33, 1.7)],
-      w: [door(-36, 1.7), win(-24, 1.6), win(-41, 1.5)],
-      e: [win(-24, 1.7), win(-41, 1.7)],
-    });
-    // Cloisons intérieures
-    this._addWallZ(-38, -31, 29.6, 4.55, 0.22, 'wallPlaster', [door(-34, 1.7)], { tag: 'partition' });
-    this._addWallX(-30, -44.95, 13.7, 4.55, 0.22, 'wallPlaster', [door(-45, 1.7)], { tag: 'partition' });
-    this._addWallX(-36, -31.1, 13.6, 4.55, 0.22, 'wallPlaster', [door(-30, 1.7)], { tag: 'partition' });
-    // Mobilier — pièce Nord-Ouest
-    this._addBox(-49, 0, -21, 1.5, 0.5, 2.0, 'crateDark', { radar: false });
-    this._addBox(-49, 0, -27, 1.4, 0.8, 0.9, 'woodDark', { radar: false });
-    this._addBox(-46, 0, -17.3, 1.6, 1.1, 1.2, 'crate', { radar: false });
-    // Pièce Sud-Ouest
-    this._addBox(-50, 0, -32, 1.2, 0.8, 0.9, 'woodDark', { radar: false });
-    this._addBox(-50, 0, -44, 1.5, 1.2, 1.5, 'crate', { radar: false });
-    this._addBox(-41, 0, -44, 1.4, 0.5, 1.9, 'crateDark', { radar: false });
-    // Pièce Nord-Est
-    this._addBox(-36, 0, -18, 1.6, 1.2, 1.4, 'crate', { radar: false });
-    this._addBox(-27, 0, -22, 1.4, 0.8, 1.4, 'woodDark', { radar: false });
-    this._addBox(-26, 0, -30, 1.4, 0.8, 0.9, 'woodDark', { radar: false });
-    // Pièce Sud-Est
-    this._addBox(-35, 0, -44, 1.6, 1.3, 1.4, 'crateDark', { radar: false });
-    this._addBox(-26, 0, -42.5, 1.2, 0.75, 1.8, 'crateDark', { radar: false });
-    this._addBarrel(-50.5, -45, 'barrelGreen');
-    this._addCeilingLamp(-44, -24, 4.4);
-    this._addCeilingLamp(-45, -38, 4.4);
-    this._addCeilingLamp(-31, -26, 4.4);
-    this._addCeilingLamp(-31, -41, 4.4);
-    // Toit
-    this._addBox(-45, 4.9, -40, 1.2, 0.6, 1.0, 'metal', { radar: false });
-    this._addBox(-30, 4.9, -22, 1.0, 0.7, 1.0, 'metal', { radar: false });
-    // Échelle extérieure (mur nord) → toit
-    this._addLadder(-26, -16, 0, 1, 4.9);
+    {
+      const b = this._buildTwoStory(-38, -31, 28, 30, 'wallPlaster', {
+        n: [door(-40, 2.0), win(-47, 1.7)],
+        s: [win(-47, 1.6), win(-33, 1.7), lockedDoor(-30, 1.6)],
+        w: [door(-41, 1.8), win(-31, 1.6), win(-22, 1.5)],
+        e: [win(-24, 1.7), win(-41, 1.7)],
+      }, {
+        n: [win(-47, 1.7)],
+        s: [win(-47, 1.6), win(-33, 1.7)],
+        w: [win(-31, 1.6), win(-22, 1.5)],
+        e: [win(-24, 1.7), win(-41, 1.7)],
+      }, {
+        tag: 'appartements',
+        // Porte ouest → pièce 1 → porte de pièce → hall
+        keepClear: [{ minX: -52.2, maxX: -44.0, minZ: -42.2, maxZ: -39.8 }],
+      });
+      // Rez-de-chaussée : mobilier dans les pièces et le hall
+      this._addBox(-50, 0, -44, 1.5, 1.2, 1.5, 'crate', { radar: false });
+      this._addBox(-47, 0, -37.2, 1.4, 0.8, 0.9, 'woodDark', { radar: false });
+      this._addBox(-50, 0, -29, 1.2, 0.8, 0.9, 'woodDark', { radar: false });
+      this._addBox(-50, 0, -34, 1.5, 1.2, 1.5, 'crate', { radar: false });
+      this._addBox(-46, 0, -19, 1.6, 1.2, 1.4, 'crate', { radar: false });
+      this._addBox(-33, 0, -40, 1.2, 0.75, 1.8, 'crateDark', { radar: false });
+      this._addBarrel(-50.5, -45, 'barrelGreen');
+      this._addBreakableCrate(-33, -43, 1.0, 1.0, 1.0, 'crate');
+      this._addCeilingLamp(-38, -24, b.fh - 0.25);
+      this._addCeilingLamp(-38, -38, b.fh - 0.25);
+      this._addCeilingLamp(-33, -31, b.fh - 0.25);
+      // Étage 1
+      const u1 = b.slabTop;
+      this._addBox(-50, u1, -32, 1.5, 1.2, 1.5, 'crate', { radar: false });
+      this._addBreakableCrate(-33, -24, 1.0, 1.0, 1.0, 'crate', u1);
+      this._addCeilingLamp(-38, -24, u1 + b.fh - 0.25);
+      this._addCeilingLamp(-38, -38, u1 + b.fh - 0.25);
+      // Étage 2
+      this._addBreakableCrate(-40, -41, 1.0, 1.0, 1.0, 'crateDark', b.slabTops[2]);
+      // Toit + échelle extérieure (mur nord)
+      this._addBox(-45, b.roofY, -40, 1.2, 0.6, 1.0, 'metal', { radar: false });
+      this._addBox(-32, b.roofY, -22, 1.0, 0.7, 1.0, 'metal', { radar: false });
+      this._addLadder(-26, -16, 0, 1, b.roofY);
+    }
 
     // ===== CAFÉ LE SABLE (Nord-Est) : x[14,38], z[14,38] =====
-    this._roomShell(26, 26, 24, 24, 4.0, 'wallAccent', {
-      n: [door(26, 1.7), win(34, 1.6)],
-      s: [door(26, 2.0), win(19, 1.8), win(34, 1.6)],
-      w: [door(26, 2.0), win(18, 1.8), win(34, 1.8)],
-      e: [win(20, 1.8), win(32, 1.8)],
-    });
-    // Cloisons cuisine (coin nord-est)
-    this._addWallX(32, 32.4, 10.8, 3.95, 0.22, 'wallPlaster', [door(32, 1.6)], { tag: 'partition' });
-    this._addWallZ(27, 35.0, 6.0, 3.95, 0.22, 'wallPlaster', [], { tag: 'partition' });
-    // Comptoir + tables
-    this._addBox(31, 0, 20, 1.2, 1.05, 5.0, 'woodDark', { radar: false });
-    this._addBox(18, 0, 19.5, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
-    this._addBox(18, 0, 30.5, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
-    this._addBox(18, 0, 34.8, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
-    this._addBox(22, 0, 17.6, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
-    this._addBox(34, 0, 27, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
-    this._addBox(35, 0, 20, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
-    this._addBox(35, 0, 30.5, 1.8, 1.2, 1.6, 'crate', { radar: false });
-    // Cuisine
-    this._addBox(35.5, 0, 35.5, 3.5, 1.0, 1.0, 'metal', { radar: false });
-    this._addBox(30, 0, 37.2, 4.0, 1.0, 0.8, 'metal', { radar: false });
-    this._addCeilingLamp(24, 24, 3.8);
-    this._addCeilingLamp(32, 22, 3.8);
-    this._addCeilingLamp(32, 35, 3.8);
-    // Toit terrasse : tables + unité
-    this._addBox(20, 4.3, 20, 1.2, 0.6, 1.0, 'metal', { radar: false });
-    this._addBox(33, 4.3, 22, 1.0, 0.5, 1.0, 'metal', { radar: false });
-    // Échelle extérieure (mur ouest) → toit terrasse
-    this._addLadder(14, 22, -1, 0, 4.3);
+    {
+      const b = this._buildTwoStory(26, 26, 24, 24, 'wallAccent', {
+        n: [door(26, 1.7), win(34, 1.6)],
+        s: [door(26, 2.0), win(19, 1.8), win(34, 1.6)],
+        w: [door(26, 2.0), win(18, 1.8), win(34, 1.8)],
+        e: [win(19, 1.8), win(33, 1.8), lockedDoor(36.2, 1.6)],
+      }, {
+        n: [win(34, 1.6)],
+        s: [win(19, 1.8), win(34, 1.6)],
+        w: [win(18, 1.8), win(34, 1.8)],
+        e: [win(19, 1.8), win(33, 1.8)],
+      }, {
+        tag: 'cafe',
+        keepClear: [{ minX: 13.8, maxX: 20.85, minZ: 24.9, maxZ: 27.1 }],
+      });
+      // Rez-de-chaussée : salle dans les pièces ouest, comptoir et cuisine au hall
+      this._addBox(16.5, 0, 16.5, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
+      this._addBox(16.5, 0, 20.5, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
+      this._addBox(17, 0, 23.5, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
+      this._addBox(17, 0, 28.5, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
+      this._addBox(17.2, 0, 33, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
+      this._addBox(17.2, 0, 36, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
+      this._addBox(31, 0, 20, 1.2, 1.05, 5.0, 'woodDark', { radar: false });
+      this._addBox(22, 0, 17.6, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
+      this._addBox(22, 0, 35, 1.4, 0.95, 1.4, 'crateDark', { radar: false });
+      this._addBox(28, 0, 36.5, 4.0, 1.0, 0.8, 'metal', { radar: false });
+      this._addBox(30.5, 0, 33.5, 1.0, 1.0, 2.5, 'metal', { radar: false });
+      this._addBreakableCrate(19.5, 35.5, 1.0, 1.0, 1.0, 'crate');
+      this._addCeilingLamp(24, 24, b.fh - 0.25);
+      this._addCeilingLamp(29, 34, b.fh - 0.25);
+      this._addCeilingLamp(24, 17, b.fh - 0.25);
+      // Étage 1
+      const u1 = b.slabTop;
+      this._addBreakableCrate(27, 22, 1.0, 1.0, 1.0, 'crateDark', u1);
+      this._addCeilingLamp(24, 24, u1 + b.fh - 0.25);
+      this._addCeilingLamp(29, 34, u1 + b.fh - 0.25);
+      // Étage 2
+      this._addBreakableCrate(28, 35, 1.0, 1.0, 1.0, 'crate', b.slabTops[2]);
+      // Toit terrasse : unités + échelle extérieure (mur ouest)
+      this._addBox(20, b.roofY, 20, 1.2, 0.6, 1.0, 'metal', { radar: false });
+      this._addBox(24, b.roofY, 34, 1.0, 0.5, 1.0, 'metal', { radar: false });
+      this._addLadder(14, 22, -1, 0, b.roofY);
+    }
 
     // ===== RÉSIDENCE EST (Nord-Est) : x[48,72], z[16,44] =====
-    this._roomShell(60, 30, 24, 28, 4.4, 'wallPlaster', {
-      n: [door(66, 1.7), win(52, 1.6), win(70, 1.4)],
-      s: [door(54, 2.0), win(49.4, 1.4), win(57.6, 1.4), win(68, 1.8)],
-      w: [door(26, 1.8), win(20, 1.6), win(34, 1.6)],
-      e: [win(22, 1.6), win(34, 1.6), win(40, 1.4)],
-    });
-    // Cloison centrale avec porte
-    this._addWallZ(60, 30, 27.6, 4.35, 0.22, 'wallPlaster', [door(34, 1.8)], { tag: 'partition' });
-    // Aile Ouest
-    this._addBox(57, 0, 19, 3.4, 1.05, 1.1, 'woodDark', { radar: false });
-    this._addBox(49.4, 0, 21, 1.1, 0.5, 2.4, 'crateDark', { radar: false });
-    this._addBox(57, 0, 40, 1.8, 1.4, 1.8, 'crate', { radar: false });
-    this._addBox(51, 0, 38, 1.4, 0.8, 1.4, 'woodDark', { radar: false });
-    this._addBox(51, 0, 30, 1.4, 0.8, 1.4, 'woodDark', { radar: false });
-    // Aile Est
-    this._addBox(69, 0, 26, 1.4, 0.8, 1.4, 'crateDark', { radar: false });
-    this._addBox(70.2, 0, 32, 1.2, 0.5, 2.2, 'crateDark', { radar: false });
-    this._addBox(62, 0, 19, 2.0, 1.6, 2.0, 'crate', { radar: false });
-    this._addBox(62, 0, 41, 1.4, 0.8, 1.4, 'woodDark', { radar: false });
-    this._addBox(70, 0, 41, 1.6, 1.3, 1.6, 'crateDark', { radar: false });
-    this._addCeilingLamp(54, 26, 4.2);
-    this._addCeilingLamp(53, 38, 4.2);
-    this._addCeilingLamp(66, 26, 4.2);
-    this._addCeilingLamp(66, 38, 4.2);
-    // Toit
-    this._addBox(55, 4.7, 36, 1.2, 0.6, 1.0, 'metal', { radar: false });
-    this._addBox(67, 4.7, 22, 1.2, 0.7, 1.2, 'metal', { radar: false });
-    // Échelle extérieure (mur ouest) → toit
-    this._addLadder(48, 30, -1, 0, 4.7);
+    {
+      const b = this._buildTwoStory(60, 30, 24, 28, 'wallPlaster', {
+        n: [door(66, 1.7), win(52, 1.6), win(70, 1.4), lockedDoor(60, 1.6)],
+        s: [door(60, 2.0), win(49.4, 1.4), win(57, 1.4), win(69, 1.6)],
+        w: [door(30, 1.8), win(20, 1.6), win(38, 1.6)],
+        e: [win(22, 1.6), win(38, 1.6), win(42, 1.4)],
+      }, {
+        n: [win(52, 1.6), win(70, 1.4)],
+        s: [win(49.4, 1.4), win(57, 1.4), win(69, 1.6)],
+        w: [win(20, 1.6), win(38, 1.6)],
+        e: [win(22, 1.6), win(38, 1.6), win(42, 1.4)],
+      }, {
+        tag: 'residence',
+        // Porte ouest → pièce 2 → porte de pièce → hall
+        keepClear: [{ minX: 47.8, maxX: 54.8, minZ: 28.9, maxZ: 31.1 }],
+      });
+      // Rez-de-chaussée : mobilier dans les pièces ouest + hall
+      this._addBox(49.5, 0, 18.5, 1.1, 0.5, 2.4, 'crateDark', { radar: false });
+      this._addBox(50, 0, 22.5, 1.4, 0.8, 1.4, 'woodDark', { radar: false });
+      this._addBox(50, 0, 27.5, 1.4, 0.8, 1.4, 'woodDark', { radar: false });
+      this._addBox(50, 0, 32.5, 1.4, 0.8, 1.4, 'crateDark', { radar: false });
+      this._addBox(50.5, 0, 41.5, 1.6, 1.3, 1.6, 'crate', { radar: false });
+      this._addBox(49.5, 0, 37, 1.4, 0.8, 1.4, 'woodDark', { radar: false });
+      this._addBox(64, 0, 20, 3.4, 1.05, 1.1, 'woodDark', { radar: false });
+      this._addBox(57, 0, 38, 1.4, 0.8, 1.4, 'woodDark', { radar: false });
+      this._addBox(64, 0, 38, 1.4, 0.8, 1.4, 'woodDark', { radar: false });
+      this._addBreakableCrate(62, 0, 41, 1.0, 1.0, 1.0, 'crate');
+      this._addCeilingLamp(58, 23, b.fh - 0.25);
+      this._addCeilingLamp(58, 37, b.fh - 0.25);
+      // Étage 1
+      const u1 = b.slabTop;
+      this._addBox(58, u1, 38, 1.4, 0.8, 1.4, 'woodDark', { radar: false });
+      this._addBreakableCrate(62, 22, 1.0, 1.0, 1.0, 'crate', u1);
+      this._addCeilingLamp(58, 23, u1 + b.fh - 0.25);
+      this._addCeilingLamp(58, 37, u1 + b.fh - 0.25);
+      // Étage 2
+      this._addBreakableCrate(64, 38, 1.0, 1.0, 1.0, 'crateDark', b.slabTops[2]);
+      // Toit : unités + échelle extérieure (mur ouest, au nord de la porte)
+      this._addBox(55, b.roofY, 36, 1.2, 0.6, 1.0, 'metal', { radar: false });
+      this._addBox(64, b.roofY, 22, 1.2, 0.7, 1.2, 'metal', { radar: false });
+      this._addLadder(48, 42, -1, 0, b.roofY);
+    }
 
     // ===== KIOSQUE (Sud-Est) : x[60,72], z[-46,-34] =====
     this._roomShell(66, -40, 12, 12, 3.2, 'wallAccent', {
@@ -156,32 +207,56 @@ TacticalMap.prototype._buildBuildings = function () {
     this._addLadder(72, -44, 1, 0, 3.5);
 
     // ===== ENTREPÔT B — SITE B (Nord-Ouest) : x[-58,-22], z[16,48] =====
-    this._roomShell(-40, 32, 36, 32, 4.4, 'wallSandstone', {
-      n: [win(-48, 2.4), win(-32, 2.4)],
-      s: [door(-40, 2.6), win(-52, 2.0), win(-28, 2.0)],
-      w: [win(24, 2.0), win(40, 2.0)],
-      e: [door(32, 4.2), win(22, 2.0), win(42, 2.0)],
-    });
-    this._addBox(-32, 0, 26, 2.2, 1.7, 2.2, 'crate', { radar: false });
-    this._addBox(-32, 0, 38, 2.1, 1.6, 2.1, 'crateDark', { radar: false });
-    this._addBox(-32, 1.6, 38, 1.7, 1.25, 1.7, 'crate', { radar: false });
-    this._addBox(-48, 0, 24, 2.0, 1.5, 2.0, 'crate', { radar: false });
-    this._addBox(-48, 0, 40, 2.2, 1.9, 2.2, 'crateDark', { radar: false });
-    this._addBox(-26, 0, 42, 1.8, 1.3, 1.8, 'crate', { radar: false });
-    this._addBox(-57.05, 0, 32, 0.9, 1.9, 7.0, 'metal', { radar: false });
-    this._addBarrel(-55, 18.5, 'barrelRed');
-    this._addBarrel(-54.1, 18.8, 'barrelBlue');
-    this._addBreakableCrate(-44.5, 28.5, 1.1, 1.1, 1.1, 'crate');
-    this._addBreakableCrate(-45.6, 28.5, 1.0, 0.9, 1.0, 'crateDark');
-    this._addBreakableCrate(-36.5, 40.5, 1.1, 1.1, 1.1, 'crate');
-    this._addCeilingLamp(-28, 26, 4.2);
-    this._addCeilingLamp(-50, 38, 4.2);
-    this._addCeilingLamp(-40, 30, 4.2);
-    this._addBox(-47, 4.7, 24, 1.4, 0.7, 1.1, 'metal', { radar: false });
-    this._addBox(-27, 4.7, 40, 1.2, 0.6, 1.2, 'metal', { radar: false });
-    // Échelle extérieure (mur est) → toit
-    this._addLadder(-22, 26, 1, 0, 4.7);
+    {
+      const b = this._buildTwoStory(-40, 32, 36, 32, 'wallSandstone', {
+        n: [win(-53, 2.4), win(-32, 2.4), lockedDoor(-45, 1.6)],
+        s: [door(-40, 2.6), win(-52, 2.0), win(-28, 2.0)],
+        w: [win(24, 2.0), win(40, 2.0)],
+        e: [door(32, 4.2)],
+      }, {
+        n: [win(-53, 2.4), win(-32, 2.4)],
+        s: [win(-52, 2.0), win(-28, 2.0)],
+        w: [win(24, 2.0), win(40, 2.0)],
+        e: [win(32, 2.0)],
+      }, {
+        tag: 'warehouse',
+        // Cage d'escalier décalée au sud pour dégager le grand portail est
+        stairOffsetZ: -8.2,
+      });
+      // Rez-de-chaussée
+      this._addBox(-32, 0, 26, 2.2, 1.7, 2.2, 'crate', { radar: false });
+      this._addBox(-32, 0, 38, 2.1, 1.6, 2.1, 'crateDark', { radar: false });
+      this._addBox(-32, 1.6, 38, 1.7, 1.25, 1.7, 'crate', { radar: false });
+      this._addBox(-46, 0, 24, 1.4, 1.2, 1.4, 'crateDark', { radar: false });
+      this._addBox(-26, 0, 42, 1.8, 1.3, 1.8, 'crate', { radar: false });
+      this._addBox(-54, 0, 22.5, 2.0, 1.5, 2.0, 'crate', { radar: false });
+      this._addBox(-53, 0, 34.3, 1.6, 1.2, 1.6, 'crateDark', { radar: false });
+      this._addBox(-54, 0, 42, 2.0, 1.5, 2.0, 'crate', { radar: false });
+      this._addBox(-53, 0, 45.5, 1.4, 0.8, 1.4, 'crateDark', { radar: false });
+      this._addBox(-57.05, 0, 32, 0.9, 1.9, 7.0, 'metal', { radar: false });
+      this._addBarrel(-55, 18.5, 'barrelRed');
+      this._addBarrel(-54.1, 18.8, 'barrelBlue');
+      this._addBreakableCrate(-44.5, 28.5, 1.1, 1.1, 1.1, 'crate');
+      this._addBreakableCrate(-45.6, 28.5, 1.0, 0.9, 1.0, 'crateDark');
+      this._addBreakableCrate(-36.5, 40.5, 1.1, 1.1, 1.1, 'crate');
+      this._addCeilingLamp(-30, 26, b.fh - 0.25);
+      this._addCeilingLamp(-50, 38, b.fh - 0.25);
+      this._addCeilingLamp(-40, 30, b.fh - 0.25);
+      // Étage 1
+      const u1 = b.slabTop;
+      this._addBox(-32, u1, 26, 2.0, 1.5, 2.0, 'crate', { radar: false });
+      this._addBreakableCrate(-36, 42, 1.0, 1.0, 1.0, 'crateDark', u1);
+      this._addCeilingLamp(-30, 26, u1 + b.fh - 0.25);
+      this._addCeilingLamp(-40, 38, u1 + b.fh - 0.25);
+      // Étage 2
+      this._addBreakableCrate(-44, 30, 1.0, 1.0, 1.0, 'crate', b.slabTops[2]);
+      // Toit : unités + échelle extérieure (mur est)
+      this._addBox(-47, b.roofY, 24, 1.4, 0.7, 1.1, 'metal', { radar: false });
+      this._addBox(-30, b.roofY, 40, 1.2, 0.6, 1.2, 'metal', { radar: false });
+      this._addLadder(b.x1, 26, 1, 0, b.roofY);
+    }
   };
+
 
   // -------------------------------------------------------------------------
   // Détails urbains : mobilier, véhicules, conteneurs, lampadaires...

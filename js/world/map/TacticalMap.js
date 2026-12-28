@@ -281,8 +281,15 @@ TacticalMap.prototype._segmentCandidates = function (x0, z0, x1, z1) {
     return out;
   };
 
-TacticalMap.prototype.rampHeightAt = function (x, z) {
+// Hauteur de rampe en (x, z). Sans refY : la plus haute rampe (surfaceHeightAt).
+// Avec refY (pieds du joueur/du bot) : la rampe praticable à ce niveau, pour
+// que des volées d'escalier superposées (bâtiments à 3 étages) ne renvoient
+// pas la hauteur de l'étage supérieur depuis le rez-de-chaussée.
+TacticalMap.prototype.rampHeightAt = function (x, z, refY = null) {
     let h = 0;
+    let best = 0;
+    let found = false;
+    const maxRef = refY == null ? Infinity : refY + 0.55;
     for (const r of this.ramps) {
       if (x < r.minX || x > r.maxX || z < r.minZ || z > r.maxZ) continue;
       const t = r.axis === 'z'
@@ -290,22 +297,27 @@ TacticalMap.prototype.rampHeightAt = function (x, z) {
         : (x - r.minX) / (r.maxX - r.minX);
       const yy = r.h0 + (r.h1 - r.h0) * Math.max(0, Math.min(1, t));
       if (yy > h) h = yy;
+      if (refY != null && yy <= maxRef && (!found || yy > best)) {
+        best = yy;
+        found = true;
+      }
     }
-    return h;
+    return refY == null ? h : (found ? best : 0);
   };
 
   // Hauteur de la surface solide la plus haute sous (x, z) : toits, plateformes,
   // caisses et rampes. Sert à l'altitude réelle du parachute au-dessus des bâtiments.
   // Un rayon > 0 échantillonne toute l'empreinte du joueur (bords de toit, acrotères).
   TacticalMap.prototype.surfaceHeightAt = function (x, z, fromY = Infinity, radius = 0) {
-    let h = this.rampHeightAt(x, z);
+    const rampRef = Number.isFinite(fromY) ? fromY : null;
+    let h = this.rampHeightAt(x, z, rampRef);
     if (radius > 0) {
       h = Math.max(
         h,
-        this.rampHeightAt(x - radius, z),
-        this.rampHeightAt(x + radius, z),
-        this.rampHeightAt(x, z - radius),
-        this.rampHeightAt(x, z + radius)
+        this.rampHeightAt(x - radius, z, rampRef),
+        this.rampHeightAt(x + radius, z, rampRef),
+        this.rampHeightAt(x, z - radius, rampRef),
+        this.rampHeightAt(x, z + radius, rampRef)
       );
     }
     const r = Math.max(0.05, radius);
@@ -440,7 +452,7 @@ TacticalMap.prototype.resolvePosition = function (pos, radius, height, velocityY
     if (pos.z < minZ) { pushZ += minZ - pos.z; pos.z = minZ; }
     else if (pos.z > maxZ) { pushZ += maxZ - pos.z; pos.z = maxZ; }
 
-    const rampY = this.rampHeightAt(pos.x, pos.z);
+    const rampY = this.rampHeightAt(pos.x, pos.z, pos.y);
     const cands = this._collectCandidates(
       pos.x - radius - 0.5, pos.x + radius + 0.5,
       pos.z - radius - 0.5, pos.z + radius + 0.5, []

@@ -97,26 +97,46 @@ TacticalMap.prototype._addBox = function (x, y, z, w, h, d, matKey, opts = {}) {
     }
   };
 
-  // Porte battante (visuelle, sans collision) : s'ouvre automatiquement quand
-  // le joueur ou un bot s'en approche. alongX = mur orienté le long de X.
+  // Porte battante automatique : s'ouvre quand le joueur s'en approche.
+  // Visuel distinctif : hublot vitré, poignée et voyant vert fixe au-dessus
+  // de l'embrasure (les portes non ouvrables ont un voyant rouge et des
+  // planches croisées, cf. _addLockedDoor). alongX = mur orienté le long de X.
 TacticalMap.prototype._addDoorPanel = function (hingeX, hingeZ, width, height, alongX, opts = {}) {
     const baseY = opts.baseY || 0;
     const group = new THREE.Group();
     group.position.set(hingeX, baseY, hingeZ);
     const mat = this._cachedMat('door_metal', 1, 1, { roughness: 0.62, metalness: 0.45, normalScale: 0.85 });
+    // Repère local de la face : x = largeur, y = hauteur, z = épaisseur
+    const face = new THREE.Group();
+    if (!alongX) face.rotation.y = -Math.PI / 2;
+    group.add(face);
     const panel = new THREE.Mesh(this._unitBox, mat);
-    panel.scale.set(alongX ? width : 0.08, height - 0.04, alongX ? 0.08 : width);
-    panel.position.set(alongX ? width / 2 : 0, (height - 0.04) / 2, alongX ? 0 : width / 2);
+    panel.scale.set(width, height - 0.04, 0.08);
+    panel.position.set(width / 2, (height - 0.04) / 2, 0);
     panel.castShadow = true;
     panel.receiveShadow = true;
     panel.userData.door = true;
     panel.userData.surface = 'metal';
-    group.add(panel);
+    face.add(panel);
+    // Hublot vitré : repère visuel d'une porte ouvrable
+    const glass = new THREE.Mesh(this._unitBox, this.matCache.windowGlass || this.matCache.metalDark);
+    glass.scale.set(Math.max(0.34, Math.min(0.62, width * 0.34)), 0.44, 0.11);
+    glass.position.set(width / 2, height * 0.68, 0);
+    glass.userData.surface = 'glass';
+    face.add(glass);
     // Poignée
     const handle = new THREE.Mesh(this._unitBox, this.matCache.metalDark);
-    handle.scale.set(alongX ? 0.08 : 0.14, 0.06, alongX ? 0.14 : 0.08);
-    handle.position.set(alongX ? width - 0.16 : 0.1, height * 0.48, alongX ? 0.1 : width - 0.16);
-    group.add(handle);
+    handle.scale.set(0.08, 0.06, 0.14);
+    handle.position.set(width - 0.16, height * 0.48, 0.09);
+    face.add(handle);
+    // Voyant vert fixe au-dessus de l'embrasure (visible des deux côtés)
+    const ledMat = this._doorLedOpenMat ||= new THREE.MeshBasicMaterial({ color: 0x35ff7a });
+    const led = new THREE.Mesh(this._unitBox, ledMat);
+    const cx = hingeX + (alongX ? width / 2 : 0);
+    const cz = hingeZ + (alongX ? 0 : width / 2);
+    led.scale.set(alongX ? width * 0.72 : 0.42, 0.07, alongX ? 0.42 : width * 0.72);
+    led.position.set(cx, baseY + height + 0.075, cz);
+    this.group.add(led);
     group.userData.door = true;
     this.group.add(group);
     (this.doors ||= []).push({
@@ -131,19 +151,85 @@ TacticalMap.prototype._addDoorPanel = function (hingeX, hingeZ, width, height, a
       target: 0,
       want: 0,
       sign: 1,
-      cx: hingeX + (alongX ? width / 2 : 0),
-      cz: hingeZ + (alongX ? 0 : width / 2),
+      cx,
+      cz,
     });
     return group;
   };
 
-  // Ouvre / ferme les portes proches d'une position (joueur ou bot)
+  // Porte non ouvrable / condamnée : panneau fixe sombre, planches croisées,
+  // voyant rouge et collision pleine (aucune ouverture automatique).
+TacticalMap.prototype._addLockedDoor = function (hingeX, hingeZ, width, height, alongX, opts = {}) {
+    const baseY = opts.baseY || 0;
+    const group = new THREE.Group();
+    group.position.set(hingeX, baseY, hingeZ);
+    const mat = this._cachedMat('door_metal', 1, 1, { roughness: 0.82, metalness: 0.35, normalScale: 0.9 });
+    const face = new THREE.Group();
+    if (!alongX) face.rotation.y = -Math.PI / 2;
+    group.add(face);
+    const panel = new THREE.Mesh(this._unitBox, mat);
+    panel.scale.set(width, height - 0.04, 0.1);
+    panel.position.set(width / 2, (height - 0.04) / 2, 0);
+    panel.castShadow = true;
+    panel.receiveShadow = true;
+    panel.userData.door = true;
+    panel.userData.surface = 'metal';
+    panel.userData.lockedDoor = true;
+    face.add(panel);
+    this.shootMeshes.push(panel);
+    // Planches croisées clouées sur les deux faces
+    const wood = this.matCache.woodDark || this.matCache.metalDark;
+    const plankLen = Math.hypot(width, height) * 0.94;
+    for (const zoff of [0.085, -0.085]) {
+      for (const ang of [Math.PI / 4, -Math.PI / 4]) {
+        const plank = new THREE.Mesh(this._unitBox, wood);
+        plank.scale.set(plankLen, 0.16, 0.05);
+        plank.position.set(width / 2, height / 2, zoff);
+        plank.rotation.z = ang;
+        plank.castShadow = true;
+        plank.receiveShadow = true;
+        plank.userData.door = true;
+        plank.userData.surface = 'wood';
+        face.add(plank);
+        this.shootMeshes.push(plank);
+      }
+    }
+    // Voyant rouge fixe au-dessus de l'embrasure
+    const ledMat = this._doorLedLockedMat ||= new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+    const led = new THREE.Mesh(this._unitBox, ledMat);
+    const cx = hingeX + (alongX ? width / 2 : 0);
+    const cz = hingeZ + (alongX ? 0 : width / 2);
+    led.scale.set(alongX ? width * 0.72 : 0.42, 0.07, alongX ? 0.42 : width * 0.72);
+    led.position.set(cx, baseY + height + 0.075, cz);
+    this.group.add(led);
+    this.group.add(group);
+    // Collision : la porte condamnée bloque le passage
+    const minX = alongX ? Math.min(hingeX, hingeX + width) : hingeX - 0.09;
+    const maxX = alongX ? Math.max(hingeX, hingeX + width) : hingeX + 0.09;
+    const minZ = alongX ? hingeZ - 0.09 : Math.min(hingeZ, hingeZ + width);
+    const maxZ = alongX ? hingeZ + 0.09 : Math.max(hingeZ, hingeZ + width);
+    const box = {
+      minX, maxX, minY: baseY, maxY: baseY + height,
+      minZ, maxZ, tag: 'door', isCrate: false, locked: true,
+    };
+    this.colliders.push(box);
+    if (baseY < 2.2) {
+      this.radarWalls.push({ x: minX, z: minZ, w: maxX - minX, d: maxZ - minZ, kind: 'door' });
+    }
+    return group;
+  };
+
+  // Ouvre / ferme les portes proches d'une position (joueur ou bot).
+// Les portes superposées d'un bâtiment à étages sont indépendantes : chaque
+// porte ne réagit qu'au passage au même niveau (baseY).
 TacticalMap.prototype.updateDoors = function (pos, dt = 0.016, onStateChange = null) {
     if (!this.doors || !this.doors.length || !pos) return;
     for (const d of this.doors) {
       const dx = pos.x - d.cx;
       const dz = pos.z - d.cz;
-      const dist = Math.hypot(dx, dz);
+      const dy = (pos.y || 0) - (d.baseY || 0);
+      const nearY = dy >= -1.4 && dy <= 3.2;
+      const dist = nearY ? Math.hypot(dx, dz) : Infinity;
       const want = dist < 2.6 ? 1 : 0;
       if (want && dist < 2.6) {
         // Sens d'ouverture : pousser la porte du côté opposé au joueur
@@ -187,8 +273,10 @@ TacticalMap.prototype._addWallX = function (z, xCenter, length, height, thicknes
       if (top < height - 0.04) {
         this._addBox(op.at, baseY + top, z, b - a, height - top, thickness, matKey, opts);
       }
-      // Porte battante pour les ouvertures de porte de taille standard
-      if (bottom <= 0.04 && top <= 2.7 && b - a >= 1.2 && b - a <= 2.8 && opts.door !== false) {
+      // Porte battante automatique, ou porte condamnée (voyant rouge + planches)
+      if (op.locked) {
+        this._addLockedDoor(a, z, b - a, top, true, { baseY });
+      } else if (bottom <= 0.04 && top <= 2.7 && b - a >= 1.2 && b - a <= 2.8 && opts.door !== false) {
         this._addDoorPanel(a, z, b - a, top, true, { baseY });
       }
       cursor = b;
@@ -223,7 +311,9 @@ TacticalMap.prototype._addWallZ = function (x, zCenter, length, height, thicknes
       if (top < height - 0.04) {
         this._addBox(x, baseY + top, op.at, thickness, height - top, b - a, matKey, opts);
       }
-      if (bottom <= 0.04 && top <= 2.7 && b - a >= 1.2 && b - a <= 2.8 && opts.door !== false) {
+      if (op.locked) {
+        this._addLockedDoor(x, a, b - a, top, false, { baseY });
+      } else if (bottom <= 0.04 && top <= 2.7 && b - a >= 1.2 && b - a <= 2.8 && opts.door !== false) {
         this._addDoorPanel(x, a, b - a, top, false, { baseY });
       }
       cursor = b;
@@ -231,6 +321,28 @@ TacticalMap.prototype._addWallZ = function (x, zCenter, length, height, thicknes
     if (cursor < z1 - 0.04) {
       this._addBox(x, baseY, (cursor + z1) / 2, thickness, height, z1 - cursor, matKey, opts);
     }
+  };
+
+  // Dalle / plafond / toit rectangulaire percé d'une trémie (escalier).
+  // hole = { minX, maxX, minZ, maxZ } ; sans trou valide, pose une boîte pleine.
+  TacticalMap.prototype._addBoxHole = function (cx, cz, w, d, y, h, matKey, hole, opts = {}) {
+    const x0 = cx - w / 2;
+    const x1 = cx + w / 2;
+    const z0 = cz - d / 2;
+    const z1 = cz + d / 2;
+    if (!hole) return this._addBox(cx, y, cz, w, h, d, matKey, opts);
+    const hx0 = Math.max(x0, hole.minX);
+    const hx1 = Math.min(x1, hole.maxX);
+    const hz0 = Math.max(z0, hole.minZ);
+    const hz1 = Math.min(z1, hole.maxZ);
+    if (hx0 <= x0 + 0.02 || hx1 >= x1 - 0.02 || hz0 <= z0 + 0.02 || hz1 >= z1 - 0.02) {
+      return this._addBox(cx, y, cz, w, h, d, matKey, opts);
+    }
+    if (hx0 > x0 + 0.02) this._addBox((x0 + hx0) / 2, y, cz, hx0 - x0, h, d, matKey, opts);
+    if (hx1 < x1 - 0.02) this._addBox((hx1 + x1) / 2, y, cz, x1 - hx1, h, d, matKey, opts);
+    if (hz0 > z0 + 0.02) this._addBox((hx0 + hx1) / 2, y, (z0 + hz0) / 2, hx1 - hx0, h, hz0 - z0, matKey, opts);
+    if (hz1 < z1 - 0.02) this._addBox((hx0 + hx1) / 2, y, (hz1 + z1) / 2, hx1 - hx0, h, z1 - hz1, matKey, opts);
+    return null;
   };
 
   // Coque de bâtiment : 4 murs avec ouvertures + dalle intérieure + toit + acrotère
@@ -252,7 +364,12 @@ TacticalMap.prototype._roomShell = function (cx, cz, w, d, h, matKey, openings =
       this._addBox(cx, baseY + 0.03, cz, w - t, 0.05, d - t, 'floorInterior', { collide: false, castShadow: false, radar: false });
     }
     if (opts.ceiling !== false) {
-      this._addBox(cx, baseY + h - 0.07, cz, w - t, 0.06, d - t, 'ceiling', { collide: false, shootable: false, radar: false, castShadow: false });
+      const ceilOpts = { collide: false, shootable: false, radar: false, castShadow: false };
+      if (opts.ceilingHole) {
+        this._addBoxHole(cx, cz, w - t, d - t, baseY + h - 0.07, 0.06, 'ceiling', opts.ceilingHole, ceilOpts);
+      } else {
+        this._addBox(cx, baseY + h - 0.07, cz, w - t, 0.06, d - t, 'ceiling', ceilOpts);
+      }
     }
 
     // Bandes décoratives de façade (corniche + plinthe)
@@ -271,7 +388,11 @@ TacticalMap.prototype._roomShell = function (cx, cz, w, d, h, matKey, openings =
     // Toit + acrotère
     if (opts.roof !== false) {
       const roofMat = opts.roofMat || 'roof';
-      this._addBox(cx, baseY + h, cz, w + 0.5, 0.3, d + 0.5, roofMat, { tag: 'roof' });
+      if (opts.roofHole) {
+        this._addBoxHole(cx, cz, w + 0.5, d + 0.5, baseY + h, 0.3, roofMat, opts.roofHole, { tag: 'roof' });
+      } else {
+        this._addBox(cx, baseY + h, cz, w + 0.5, 0.3, d + 0.5, roofMat, { tag: 'roof' });
+      }
       const py = baseY + h + 0.3;
       const ph = 0.42;
       const pt = 0.3;

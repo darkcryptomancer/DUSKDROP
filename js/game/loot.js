@@ -159,14 +159,35 @@ const FLOOR_LOOT_SPOTS = {
     [-52, -100], [46, -100],
     // Maisons visitables du faubourg nord
     [-140, 115], [-96, 115], [-52, 115],
-    // Caserne / Commissariat / Banque (bâtiments visitables à étage, dunes nord)
-    [-126, 244], [-114, 248], [-124, 250],
-    [144, 250], [146, 248], [134, 244],
-    [-24, 246], [-14, 250], [-20, 252],
+    // Caserne (RDC, étage 1 y=4,45, étage 2 y=8,9)
+    [-115, 241], [-115, 247], [-115, 252],
+    [-118, 240, 4.45], [-118, 247, 4.45],
+    [-115, 243, 8.9], [-115, 249, 8.9],
+    // Commissariat
+    [144, 241], [144, 247], [144, 252],
+    [142, 241, 4.45], [142, 247, 4.45],
+    [144, 244, 8.9], [144, 251, 8.9],
+    // Banque
+    [-22, 242], [-22, 247.5], [-22, 251.5],
+    [-21, 244, 4.45], [-21, 247, 4.45],
+    [-21, 243, 8.9], [-21, 250, 8.9],
+    // Entrepôt A / Palmiers / Café / Résidence Est / Entrepôt B (étages 1 et 2)
+    [32, -24, 4.45], [36, -42, 4.45],
+    [32, -42, 8.9], [40, -24, 8.9],
+    [-38, -22, 4.45], [-34, -42, 4.45],
+    [-38, -22, 8.9], [-34, -42, 8.9],
+    [23, 18, 4.45], [28, 35, 4.45],
+    [24, 34, 8.9], [23, 18, 8.9],
+    [58, 24, 4.45], [62, 34, 4.45],
+    [58, 24, 8.9], [62, 34, 8.9],
+    [-36, 30, 4.45], [-34, 44, 4.45],
+    [-40, 26, 8.9], [-38, 44, 8.9],
   ],
   neige: [
-    // Station (0, 75)
-    [5, 70], [9, 78], [2, 81], [12, 70], [-2, 75],
+    // Station (0, 75) : RDC, étage 1 (y=4,45), étage 2 (y=8,9)
+    [4, 69], [8, 77], [3, 81], [-4, 79], [-3, 71],
+    [6, 69, 4.45], [8, 78, 4.45], [1, 80, 4.45],
+    [5, 70, 8.9], [7, 78, 8.9], [2, 81, 8.9], [-3, 74, 8.9],
     // Refuges Ouest / Est (±85, 65)
     [-80, 62], [-78, 65], [-88, 64.5],
     [82, 64], [78, 65], [88, 64.5],
@@ -180,22 +201,34 @@ const FLOOR_LOOT_SPOTS = {
     [-96, -108], [-104, -112], [-96, -113],
   ],
   metropole: [
-    // Hôtel (-45, 45)
-    [-40, 36], [-36, 42], [-42, 52], [-34, 50],
+    // Hôtel (-45, 45) : RDC, étage 1 (4,45), étage 2 (8,9)
+    [-40, 36], [-40, 45], [-40, 54], [-47, 38],
+    [-40, 46, 4.45], [-47, 54, 4.45],
+    [-41, 38, 8.9], [-46, 49, 8.9],
     // Banque (45, 45)
-    [44, 36], [36, 44], [44, 54], [55, 55],
+    [41, 37], [48, 36], [41, 46], [48, 53],
+    [48, 46, 4.45], [41, 53, 4.45],
+    [48, 38, 8.9], [42, 47, 8.9],
     // Commissariat (-45, -45)
-    [-40, -38], [-36, -44], [-40, -52], [-56, -36],
+    [-41, -37], [-40, -45], [-41, -53], [-48, -39],
+    [-40, -46, 4.45], [-47, -37, 4.45],
+    [-41, -38, 8.9], [-46, -51, 8.9],
     // Marché (45, -45)
-    [50, -38], [54, -46], [48, -54], [44, -36],
+    [48, -37], [49, -45], [48, -53], [40, -47],
+    [50, -46, 4.45], [42, -36, 4.45],
+    [48, -39, 8.9], [42, -52, 8.9],
     // Tour de bureaux (-135, 45)
     [-130, 38], [-136, 44], [-130, 48], [-142, 52],
     // Résidence (135, 45)
-    [138, 40], [142, 46], [136, 52], [128, 46],
+    [137, 36], [138, 44], [138, 52], [132, 38],
+    [138, 46, 4.45], [132, 53, 4.45],
+    [137, 38, 8.9], [132, 46, 8.9],
     // Gare (-135, -45)
     [-130, -40], [-126, -44], [-134, -52], [-144, -52],
     // Pharmacie (135, -45)
-    [138, -40], [142, -46], [136, -52], [128, -52],
+    [138, -38], [138, -46], [138, -53], [132, -41],
+    [138, -45, 4.45], [132, -53, 4.45],
+    [137, -38, 8.9], [132, -45, 8.9],
     // École (45, 125)
     [46, 120], [50, 126], [44, 132], [58, 122],
   ],
@@ -217,7 +250,42 @@ const FLOOR_LOOT_SPOTS = {
   ],
 };
 
-StrikeArenaGame.prototype._spawnFloorLoot = function () {
+// Un point de dépôt de butin est libre s'il n'est ni dans un mur/meuble au
+// niveau y, ni dans le vide (dalle/plancher absent sous les pieds).
+StrikeArenaGame.prototype._lootSpotClear = function (x, y, z, radius = 0.42) {
+    const map = this.map;
+    if (!map) return true;
+    for (const c of map.colliders) {
+      if (c.maxY <= y + 0.08 || c.minY >= y + 1.65) continue;
+      const cx = Math.max(c.minX, Math.min(x, c.maxX));
+      const cz = Math.max(c.minZ, Math.min(z, c.maxZ));
+      if ((x - cx) * (x - cx) + (z - cz) * (z - cz) < radius * radius) return false;
+    }
+    if (map.surfaceHeightAt) {
+      const ground = Math.max(0, map.surfaceHeightAt(x, z, y + 0.35, 0.1));
+      if (Math.abs(ground - y) > 0.4) return false;
+    }
+    return true;
+  };
+
+  // Décale légèrement un point de butin bloqué (mobilier, cloison) vers le
+  // premier emplacement libre du même étage.
+  StrikeArenaGame.prototype._findFreeLootSpot = function (pos) {
+    const y = pos.y || 0;
+    if (this._lootSpotClear(pos.x, y, pos.z)) return pos;
+    const radii = [0.55, 0.9, 1.3, 1.8, 2.4, 3.2];
+    for (const r of radii) {
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const x = pos.x + Math.cos(a) * r;
+        const z = pos.z + Math.sin(a) * r;
+        if (this._lootSpotClear(x, y, z)) return new THREE.Vector3(x, y, z);
+      }
+    }
+    return pos;
+  };
+
+  StrikeArenaGame.prototype._spawnFloorLoot = function () {
     const interiorSpots = FLOOR_LOOT_SPOTS[this.mapId] || FLOOR_LOOT_SPOTS.sable;
     const weapons = [...WEAPON_IDS];
     for (let i = weapons.length - 1; i > 0; i--) {
@@ -227,7 +295,7 @@ StrikeArenaGame.prototype._spawnFloorLoot = function () {
     const types = Object.keys(AMMO_TYPES);
     let wi = 0;
     interiorSpots.forEach(([x, z, y = 0], i) => {
-      const pos = new THREE.Vector3(x, y, z);
+      const pos = this._findFreeLootSpot(new THREE.Vector3(x, y, z));
       const roll = i % 3;
       if (roll === 0) {
         const id = weapons[wi++ % weapons.length];
@@ -250,6 +318,9 @@ StrikeArenaGame.prototype._spreadLootPos = function (pos, minDist = 1.7) {
       for (const l of this.lootPickups) {
         const b = l.mesh?.position;
         if (!b) continue;
+        // Les étages d'un même bâtiment sont indépendants : ne pas écarter un
+        // butin d'étage à cause d'un autre situé à un autre niveau.
+        if (Math.abs((b.y || 0) - out.y) > 2.4) continue;
         let dx = out.x - b.x;
         let dz = out.z - b.z;
         let d = Math.hypot(dx, dz);
@@ -292,7 +363,8 @@ StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, p
     const g = new THREE.Group();
     const ox = (Math.random() - 0.5) * 0.35;
     const oz = (Math.random() - 0.5) * 0.35;
-    const spot = this._spreadLootPos(new THREE.Vector3(pos.x + ox, 0, pos.z + oz));
+    const spread = this._spreadLootPos(new THREE.Vector3(pos.x + ox, pos.y || 0, pos.z + oz));
+    const spot = this._findFreeLootSpot(spread);
     g.position.set(spot.x, pos.y || 0, spot.z);
 
     // Modèle 3D de l'arme (clone autonome avec le skin éventuel de l'arme
@@ -350,7 +422,8 @@ StrikeArenaGame.prototype._spawnAmmoLoot = function (pos, ammoType = null) {
     const pickup = { type: 'ammo', ammoType: type, opened: false, phase: Math.random() * 6 };
 
     const g = new THREE.Group();
-    const spot = this._spreadLootPos(new THREE.Vector3(pos.x, 0, pos.z));
+    const spread = this._spreadLootPos(new THREE.Vector3(pos.x, pos.y || 0, pos.z));
+    const spot = this._findFreeLootSpot(spread);
     g.position.set(spot.x, pos.y || 0, spot.z);
 
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.26), A.ammoBoxMat);
@@ -395,7 +468,8 @@ StrikeArenaGame.prototype._spawnPlateLoot = function (pos, count = 1) {
   const pickup = { type: 'plate', count, opened: false, phase: Math.random() * 6 };
 
   const g = new THREE.Group();
-  const spot = this._spreadLootPos(new THREE.Vector3(pos.x, 0, pos.z));
+  const spread = this._spreadLootPos(new THREE.Vector3(pos.x, pos.y || 0, pos.z));
+  const spot = this._findFreeLootSpot(spread);
   g.position.set(spot.x, pos.y || 0, spot.z);
 
   for (let i = 0; i < Math.min(3, count); i++) {
