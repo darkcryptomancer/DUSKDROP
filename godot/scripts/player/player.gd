@@ -299,8 +299,10 @@ func _build_body() -> void:
 
 func _view_preset(cat: String) -> Array:
 	match cat:
-		"pistol": return [0.52, Vector3(0.15, -0.13, -0.27)]
-		"smg": return [0.70, Vector3(0.14, -0.15, -0.31)]
+		# Pistolets et PM : réduits et un peu éloignés (ils paraissaient plus
+		# gros que les fusils à l'écran).
+		"pistol": return [0.42, Vector3(0.16, -0.155, -0.35)]
+		"smg": return [0.58, Vector3(0.16, -0.17, -0.37)]
 		# Fusils à pompe : reculés vers le corps comme les fusils d'assaut.
 		"shotgun": return [0.82, Vector3(0.195, -0.20, -0.30)]
 		"sniper": return [0.98, Vector3(0.14, -0.15, -0.36)]
