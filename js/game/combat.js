@@ -263,7 +263,7 @@ StrikeArenaGame.prototype._performRaycastShot = function (w, isMelee, extraSprea
           }
         }
       } else if (hit.object.userData?.breakable === 'glass') {
-        this._breakGlass(hit.object, hit.point);
+        this._breakGlass(hit.object, hit.point, hit.instanceId);
       } else if (hit.object.userData?.breakable === 'crate' || hit.object.userData?.breakable === 'barrel') {
         this._breakObject(hit.object, hit.point);
       } else if (!isMelee) {
@@ -571,7 +571,21 @@ StrikeArenaGame.prototype._breakObject = function (mesh, point) {
   };
 
 // Vitre cassée : retirée du décor et du raycast, avec éclats animés + son
-StrikeArenaGame.prototype._breakGlass = function (mesh, point) {
+StrikeArenaGame.prototype._breakGlass = function (mesh, point, instanceId) {
+  // Cas instancié : mesh = InstancedMesh (tir) ou descripteur de vitre (contact)
+  let pane = null;
+  if (mesh.isInstancedMesh) pane = this.map?.glassPanes?.[instanceId];
+  else if (mesh.instanceIndex !== undefined && mesh.instanceIndex >= 0) pane = mesh;
+  if (pane) {
+    if (pane.userData.broken) return;
+    pane.userData.broken = true;
+    this.map._writeGlassInstance?.(pane);
+    this.audio.playGlassBreak({ pos: point, ...this._getListenerInfo() });
+    this._alertBotsNear(point);
+    this._spawnGlassShards(point);
+    return;
+  }
+  // Repli : maillage de verre individuel
   if (mesh.userData.broken) return;
   mesh.userData.broken = true;
   const idx = this.map.shootMeshes.indexOf(mesh);

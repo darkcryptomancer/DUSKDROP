@@ -6,6 +6,17 @@ import { door } from './openings.js';
 import { mat } from '../../entities/weapons/helpers.js';
 import { tr } from '../../core/i18n.js';
 
+// Temporaires réutilisés pour les matrices des portes et vitres instanciées
+const _instMatrix = new THREE.Matrix4();
+const _instBase = new THREE.Matrix4();
+const _instFace = new THREE.Matrix4();
+const _instPart = new THREE.Matrix4();
+const _instPos = new THREE.Vector3();
+const _instScale = new THREE.Vector3();
+const _instQuat = new THREE.Quaternion();
+const _instOne = new THREE.Vector3(1, 1, 1);
+const _instYAxis = new THREE.Vector3(0, 1, 0);
+
 TacticalMap.prototype._addBox = function (x, y, z, w, h, d, matKey, opts = {}) {
     let mat;
     if (matKey === 'wallPlaster' || matKey === 'wallSandstone' || matKey === 'wallAccent') {
@@ -73,27 +84,67 @@ TacticalMap.prototype._addBox = function (x, y, z, w, h, d, matKey, opts = {}) {
   // Vitre cassable dans une ouverture de fenêtre : fine paroi de verre
   // raycastable (les balles du joueur la brisent). Pas de collider : elle ne
   // bloque ni les déplacements, ni la ligne de vue des bots.
+  // Les vitres sont stockées comme descripteurs (position/scale) puis rendues
+  // par un seul InstancedMesh : 1 draw call au lieu d'une centaine.
   TacticalMap.prototype._addWindowGlass = function (x, y, z, w, h, d) {
     if (h <= 0.05 || Math.max(w, d) <= 0.05) return;
-    const mesh = new THREE.Mesh(this._unitBox, this.matCache.windowGlass);
-    mesh.scale.set(w, h, d);
-    mesh.position.set(x, y + h * 0.5, z);
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    mesh.userData.breakable = 'glass';
-    mesh.userData.surface = 'glass';
-    this.group.add(mesh);
-    this.shootMeshes.push(mesh);
-    (this.glassPanes ||= []).push(mesh);
-    return mesh;
+    const pane = {
+      position: new THREE.Vector3(x, y + h * 0.5, z),
+      scale: new THREE.Vector3(w, h, d),
+      userData: {},
+      instanceIndex: -1,
+    };
+    (this.glassPanes ||= []).push(pane);
+    return pane;
+  };
+
+  TacticalMap.prototype._writeGlassInstance = function (pane) {
+    const inst = this.glassInstanced;
+    if (!inst || pane.instanceIndex < 0) return;
+    if (pane.userData.broken) _instScale.set(0.0001, 0.0001, 0.0001);
+    else _instScale.copy(pane.scale);
+    _instQuat.identity();
+    _instMatrix.compose(pane.position, _instQuat, _instScale);
+    inst.setMatrixAt(pane.instanceIndex, _instMatrix);
+    inst.instanceMatrix.needsUpdate = true;
+  };
+
+  TacticalMap.prototype._finalizeWindowGlass = function () {
+    const panes = this.glassPanes || [];
+    if (!panes.length) return;
+    const inst = new THREE.InstancedMesh(this._unitBox, this.matCache.windowGlass, panes.length);
+    inst.name = 'windowGlassInstances';
+    inst.castShadow = false;
+    inst.receiveShadow = false;
+    inst.matrixAutoUpdate = false;
+    inst.frustumCulled = false;
+    inst.userData.breakable = 'glass';
+    inst.userData.surface = 'glass';
+    this.glassInstanced = inst;
+    for (let i = 0; i < panes.length; i++) {
+      panes[i].instanceIndex = i;
+      this._writeGlassInstance(panes[i]);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    this.group.add(inst);
+    this.shootMeshes.push(inst);
   };
 
   // Remet toutes les vitres en place (nouvelle partie / nouveau round)
   TacticalMap.prototype.restoreGlass = function () {
-    for (const mesh of this.glassPanes || []) {
-      mesh.userData.broken = false;
-      if (!mesh.parent) this.group.add(mesh);
-      if (!this.shootMeshes.includes(mesh)) this.shootMeshes.push(mesh);
+    const panes = this.glassPanes || [];
+    const inst = this.glassInstanced;
+    for (const pane of panes) {
+      pane.userData.broken = false;
+      if (inst) this._writeGlassInstance(pane);
+      else if (!pane.parent) this.group.add(pane);
+    }
+    if (inst) {
+      inst.instanceMatrix.needsUpdate = true;
+      if (!inst.parent) this.group.add(inst);
+      if (!this.shootMeshes.includes(inst)) this.shootMeshes.push(inst);
+    } else {
+      for (const pane of panes) if (!this.shootMeshes.includes(pane)) this.shootMeshes.push(pane);
     }
   };
 
@@ -103,32 +154,6 @@ TacticalMap.prototype._addBox = function (x, y, z, w, h, d, matKey, opts = {}) {
   // planches croisées, cf. _addLockedDoor). alongX = mur orienté le long de X.
 TacticalMap.prototype._addDoorPanel = function (hingeX, hingeZ, width, height, alongX, opts = {}) {
     const baseY = opts.baseY || 0;
-    const group = new THREE.Group();
-    group.position.set(hingeX, baseY, hingeZ);
-    const mat = this._cachedMat('door_metal', 1, 1, { roughness: 0.62, metalness: 0.45, normalScale: 0.85 });
-    // Repère local de la face : x = largeur, y = hauteur, z = épaisseur
-    const face = new THREE.Group();
-    if (!alongX) face.rotation.y = -Math.PI / 2;
-    group.add(face);
-    const panel = new THREE.Mesh(this._unitBox, mat);
-    panel.scale.set(width, height - 0.04, 0.08);
-    panel.position.set(width / 2, (height - 0.04) / 2, 0);
-    panel.castShadow = true;
-    panel.receiveShadow = true;
-    panel.userData.door = true;
-    panel.userData.surface = 'metal';
-    face.add(panel);
-    // Hublot vitré : repère visuel d'une porte ouvrable
-    const glass = new THREE.Mesh(this._unitBox, this.matCache.windowGlass || this.matCache.metalDark);
-    glass.scale.set(Math.max(0.34, Math.min(0.62, width * 0.34)), 0.44, 0.11);
-    glass.position.set(width / 2, height * 0.68, 0);
-    glass.userData.surface = 'glass';
-    face.add(glass);
-    // Poignée
-    const handle = new THREE.Mesh(this._unitBox, this.matCache.metalDark);
-    handle.scale.set(0.08, 0.06, 0.14);
-    handle.position.set(width - 0.16, height * 0.48, 0.09);
-    face.add(handle);
     // Voyant vert fixe au-dessus de l'embrasure (visible des deux côtés)
     const ledMat = this._doorLedOpenMat ||= new THREE.MeshBasicMaterial({ color: 0x35ff7a });
     const led = new THREE.Mesh(this._unitBox, ledMat);
@@ -137,10 +162,9 @@ TacticalMap.prototype._addDoorPanel = function (hingeX, hingeZ, width, height, a
     led.scale.set(alongX ? width * 0.72 : 0.42, 0.07, alongX ? 0.42 : width * 0.72);
     led.position.set(cx, baseY + height + 0.075, cz);
     this.group.add(led);
-    group.userData.door = true;
-    this.group.add(group);
-    (this.doors ||= []).push({
-      group,
+    // Le panneau, le hublot et la poignée sont rendus par des InstancedMesh
+    // (3 draw calls pour toutes les portes de la carte, cf. _finalizeDoors).
+    const door = {
       hingeX,
       hingeZ,
       baseY,
@@ -153,8 +177,80 @@ TacticalMap.prototype._addDoorPanel = function (hingeX, hingeZ, width, height, a
       sign: 1,
       cx,
       cz,
-    });
-    return group;
+      index: -1,
+      _lastAngle: NaN,
+    };
+    (this.doors ||= []).push(door);
+    return door;
+  };
+
+  TacticalMap.prototype._updateDoorInstance = function (d, force = false) {
+    if (!this.doorPanels) return;
+    const angle = d.open * d.sign * (d.alongX ? -Math.PI * 0.55 : Math.PI * 0.55);
+    if (!force && angle === d._lastAngle) return;
+    d._lastAngle = angle;
+    // Matrice de base : position de la charnière + ouverture + orientation du mur
+    _instQuat.setFromAxisAngle(_instYAxis, angle);
+    _instBase.compose(_instPos.set(d.hingeX, d.baseY, d.hingeZ), _instQuat, _instOne);
+    if (!d.alongX) {
+      _instQuat.setFromAxisAngle(_instYAxis, -Math.PI / 2);
+      _instFace.compose(_instPos.set(0, 0, 0), _instQuat, _instOne);
+      _instBase.multiply(_instFace);
+    }
+    const idx = d.index;
+    // Panneau métallique
+    _instPart.compose(
+      _instPos.set(d.width / 2, (d.height - 0.04) / 2, 0),
+      _instQuat.identity(),
+      _instScale.set(d.width, d.height - 0.04, 0.08)
+    );
+    _instMatrix.multiplyMatrices(_instBase, _instPart);
+    this.doorPanels.setMatrixAt(idx, _instMatrix);
+    // Hublot vitré
+    const gw = Math.max(0.34, Math.min(0.62, d.width * 0.34));
+    _instPart.compose(
+      _instPos.set(d.width / 2, d.height * 0.68, 0),
+      _instQuat.identity(),
+      _instScale.set(gw, 0.44, 0.11)
+    );
+    _instMatrix.multiplyMatrices(_instBase, _instPart);
+    this.doorGlass.setMatrixAt(idx, _instMatrix);
+    // Poignée
+    _instPart.compose(
+      _instPos.set(d.width - 0.16, d.height * 0.48, 0.09),
+      _instQuat.identity(),
+      _instScale.set(0.08, 0.06, 0.14)
+    );
+    _instMatrix.multiplyMatrices(_instBase, _instPart);
+    this.doorHandles.setMatrixAt(idx, _instMatrix);
+    this.doorPanels.instanceMatrix.needsUpdate = true;
+    this.doorGlass.instanceMatrix.needsUpdate = true;
+    this.doorHandles.instanceMatrix.needsUpdate = true;
+  };
+
+  TacticalMap.prototype._finalizeDoors = function () {
+    const doors = this.doors || [];
+    if (!doors.length) return;
+    const panelMat = this._cachedMat('door_metal', 1, 1, { roughness: 0.62, metalness: 0.45, normalScale: 0.85 });
+    const glassMat = this.matCache.windowGlass || this.matCache.metalDark;
+    const handleMat = this.matCache.metalDark;
+    const make = (mat, castShadow) => {
+      const im = new THREE.InstancedMesh(this._unitBox, mat, doors.length);
+      im.castShadow = castShadow;
+      im.receiveShadow = castShadow;
+      im.matrixAutoUpdate = false;
+      im.frustumCulled = false;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      return im;
+    };
+    this.doorPanels = make(panelMat, true);
+    this.doorGlass = make(glassMat, false);
+    this.doorHandles = make(handleMat, false);
+    this.group.add(this.doorPanels, this.doorGlass, this.doorHandles);
+    for (let i = 0; i < doors.length; i++) {
+      doors[i].index = i;
+      this._updateDoorInstance(doors[i], true);
+    }
   };
 
   // Porte non ouvrable / condamnée : panneau fixe sombre, planches croisées,
@@ -242,7 +338,7 @@ TacticalMap.prototype.updateDoors = function (pos, dt = 0.016, onStateChange = n
       d.target = want;
       if (d.open !== d.target) {
         d.open += Math.sign(d.target - d.open) * Math.min(Math.abs(d.target - d.open), dt * 5.5);
-        d.group.rotation.y = d.open * d.sign * (d.alongX ? -Math.PI * 0.55 : Math.PI * 0.55);
+        this._updateDoorInstance(d);
       }
     }
   };

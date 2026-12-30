@@ -111,6 +111,11 @@ export class AudioEngine {
     this.gameMusic.loop = true;
     this.gameMusic.volume = this.musicVolume * 0.45;
 
+    // Ambiance jouée en boucle en parallèle de tactical_loop.ogg pendant les parties
+    this.ambientMusic = new Audio('assets/sfx/ambient.ogg');
+    this.ambientMusic.loop = true;
+    this.ambientMusic.volume = this.musicVolume * 0.35;
+
     this.activeMusicMode = 'none';
   }
 
@@ -181,6 +186,7 @@ export class AudioEngine {
     // pour rester audible sous le cri de foule.
     this.menuMusic.volume = m * (this.activeMusicMode === 'victory' ? 0.95 : 0.72);
     this.gameMusic.volume = m * 0.45;
+    this.ambientMusic.volume = m * 0.35;
   }
 
   setMusicMode(mode) {
@@ -189,11 +195,13 @@ export class AudioEngine {
     this._syncMusicVolume();
     if (mode === 'menu') {
       this.gameMusic.pause();
+      this.ambientMusic.pause();
       this.menuMusic.play().catch(() => {});
     } else if (mode === 'victory') {
       // Musique de célébration : le thème repart du début, plus présent,
       // pendant que playVictoryFanfare joue le cri de foule.
       this.gameMusic.pause();
+      this.ambientMusic.pause();
       try {
         this.menuMusic.pause();
         this.menuMusic.currentTime = 0;
@@ -202,9 +210,11 @@ export class AudioEngine {
     } else if (mode === 'game') {
       this.menuMusic.pause();
       this.gameMusic.play().catch(() => {});
+      this.ambientMusic.play().catch(() => {});
     } else {
       this.menuMusic.pause();
       this.gameMusic.pause();
+      this.ambientMusic.pause();
     }
   }
 

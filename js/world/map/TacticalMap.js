@@ -134,6 +134,8 @@ export class TacticalMap {
     this._buildBuyStations();
     this._addEnvDecorPass?.();
     this._addAutoLadders?.();
+    this._finalizeDoors?.();
+    this._finalizeWindowGlass?.();
     this._bakeStatic();
     this._buildNavGraph();
     this.rebuildColliderGrid();

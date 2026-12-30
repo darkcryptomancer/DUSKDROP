@@ -28,7 +28,7 @@ TacticalMap.prototype._bakeStatic = function () {
     const meshes = [];
     const skipped = [];
     // Les portes battantes restent des groupes animés : jamais fusionnées.
-    const doorGroups = new Set((this.doors || []).map((d) => d.group));
+    const doorGroups = new Set((this.doors || []).map((d) => d.group).filter(Boolean));
     const inDoorGroup = (o) => {
       let p = o;
       while (p) {
