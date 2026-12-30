@@ -713,74 +713,97 @@ func _build_optic() -> void:
 	body_mat.roughness = 0.46
 	body_mat.metallic = 0.55
 
-	# Boîtier fin style reflex sight : anneau principal peu épais + anneau
-	# arrière très fin pour la profondeur (fini les gros tores et blocs noirs)
+	# Lunette point rouge : un seul anneau épais et lisse (fini le double cercle)
 	var torus := TorusMesh.new()
-	torus.outer_radius = 0.034
-	torus.inner_radius = 0.0302
-	torus.rings = 40
-	torus.ring_segments = 10
+	torus.outer_radius = 0.036
+	torus.inner_radius = 0.027
+	torus.rings = 48
+	torus.ring_segments = 14
 	var ring := MeshInstance3D.new()
 	ring.name = "SightRing"
 	ring.mesh = torus
 	ring.material_override = body_mat
 	ring.rotation.x = PI * 0.5
-	ring.position = Vector3(0.0, 0.0, 0.004)
+	ring.position = Vector3(0.0, 0.0, 0.002)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_optic.add_child(ring)
-	var torus2 := TorusMesh.new()
-	torus2.outer_radius = 0.0325
-	torus2.inner_radius = 0.0298
-	torus2.rings = 32
-	torus2.ring_segments = 8
-	var ring2 := MeshInstance3D.new()
-	ring2.name = "SightRingBack"
-	ring2.mesh = torus2
-	ring2.material_override = body_mat
-	ring2.rotation.x = PI * 0.5
-	ring2.position = Vector3(0.0, 0.0, -0.012)
-	ring2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_optic.add_child(ring2)
 
 	# Socle profilé discret sur le rail
 	var base_mesh := BoxMesh.new()
-	base_mesh.size = Vector3(0.028, 0.02, 0.062)
+	base_mesh.size = Vector3(0.03, 0.02, 0.058)
 	var base := MeshInstance3D.new()
 	base.name = "SightBase"
 	base.mesh = base_mesh
 	base.material_override = body_mat
-	base.position = Vector3(0.0, -0.039, -0.005)
+	base.position = Vector3(0.0, -0.039, -0.004)
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_optic.add_child(base)
 	var foot_mesh := BoxMesh.new()
 	foot_mesh.size = Vector3(0.046, 0.009, 0.036)
 	var foot := MeshInstance3D.new()
+	foot.name = "SightFoot"
 	foot.mesh = foot_mesh
 	foot.material_override = body_mat
 	foot.position = Vector3(0.0, -0.051, -0.005)
 	foot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_optic.add_child(foot)
 
-	# Lentille propre, à peine teintée
+	# Verre de la lunette : disque translucide légèrement teinté bleu-vert
 	var lens_mesh := CylinderMesh.new()
-	lens_mesh.top_radius = 0.0298
-	lens_mesh.bottom_radius = 0.0298
-	lens_mesh.height = 0.0015
-	lens_mesh.radial_segments = 32
+	lens_mesh.top_radius = 0.0272
+	lens_mesh.bottom_radius = 0.0272
+	lens_mesh.height = 0.0012
+	lens_mesh.radial_segments = 40
 	lens_mesh.rings = 1
 	var lens_mat := StandardMaterial3D.new()
 	lens_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lens_mat.albedo_color = Color(0.62, 0.86, 0.95, 0.045)
+	lens_mat.albedo_color = Color(0.45, 0.72, 0.95, 0.07)
 	lens_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lens_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lens_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	var lens := MeshInstance3D.new()
 	lens.name = "SightLens"
 	lens.mesh = lens_mesh
 	lens.material_override = lens_mat
 	lens.rotation.x = PI * 0.5
-	lens.position = Vector3(0.0, 0.0, -0.003)
+	lens.position = Vector3(0.0, 0.0, -0.002)
 	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_optic.add_child(lens)
+
+	# Reflet sur le verre : un ovale lumineux doux, incliné en diagonale, additif
+	# et fondu vers les bords (aucun bord carré) — simple suggestion de vitre.
+	var glint_grad := Gradient.new()
+	glint_grad.offsets = PackedFloat32Array([0.0, 0.40, 1.0])
+	glint_grad.colors = PackedColorArray([
+		Color(1.0, 1.0, 1.0, 0.50),
+		Color(0.86, 0.95, 1.0, 0.18),
+		Color(0.80, 0.92, 1.0, 0.0),
+	])
+	var glint_tex := GradientTexture2D.new()
+	glint_tex.gradient = glint_grad
+	glint_tex.width = 64
+	glint_tex.height = 64
+	glint_tex.fill = GradientTexture2D.FILL_RADIAL
+	glint_tex.fill_from = Vector2(0.5, 0.5)
+	glint_tex.fill_to = Vector2(0.5, 0.0)
+	var glint_mat := StandardMaterial3D.new()
+	glint_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glint_mat.albedo_texture = glint_tex
+	glint_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.55)
+	glint_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glint_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glint_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glint_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var glint_mesh := QuadMesh.new()
+	glint_mesh.size = Vector2(0.036, 0.011)
+	var glint := MeshInstance3D.new()
+	glint.name = "SightGlassGlint"
+	glint.mesh = glint_mesh
+	glint.material_override = glint_mat
+	glint.position = Vector3(0.005, 0.008, -0.0004)
+	glint.rotation.z = -0.55
+	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_optic.add_child(glint)
 
 	# Point rouge net : petite sphère + discret halo rond (fill_to = rayon 0,5
 	# pour que le dégradé s'annule avant les bords du quad : plus de carré rose)
