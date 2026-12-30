@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strike Arena — Correspondance GLB → Arme</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --card: #121821;
+    --card2: #0e131b;
+    --border: rgba(255, 255, 255, 0.10);
+    --text: #eef3f8;
+    --muted: #8d9bae;
+    --gold: #e5a93c;
+    --ok: #7ee787;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, Arial, sans-serif; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 14px 22px; background: rgba(11, 15, 20, 0.94);
+    border-bottom: 1px solid var(--border); backdrop-filter: blur(8px);
+  }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: 0.4px; color: var(--gold); font-weight: 800; }
+  header .sub { font-size: 12px; color: var(--muted); }
+  header .spacer { flex: 1; }
+  #progress { font-size: 13px; color: var(--text); font-weight: 600; white-space: nowrap; }
+  button {
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.06); color: var(--text);
+    padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: inherit;
+  }
+  button:hover { border-color: var(--gold); background: rgba(229, 169, 60, 0.14); }
+  button.primary { background: rgba(229, 169, 60, 0.9); color: #141008; border-color: var(--gold); }
+  button.primary:hover { background: var(--gold); }
+  #notice { display: none; margin: 14px 22px 0; padding: 10px 14px; border-radius: 6px;
+    background: rgba(229, 169, 60, 0.14); border: 1px solid var(--gold); font-size: 13px; }
+  #notice code { background: rgba(0,0,0,0.35); padding: 1px 6px; border-radius: 4px; }
+  #grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 14px; padding: 18px 22px 40px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 9px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .card.done { border-color: rgba(126, 231, 135, 0.55); }
+  .preview {
+    width: 100%; aspect-ratio: 360 / 200; background:
+      radial-gradient(circle at 50% 35%, #2b323c 0%, #1a2029 55%, #10151c 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .preview .loading { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .meta { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .file { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--text);
+    word-break: break-all; }
+  .current { font-size: 11px; color: var(--muted); min-height: 15px; }
+  .current b { color: var(--gold); font-weight: 600; }
+  textarea {
+    width: 100%; min-height: 84px; padding: 8px 10px; border-radius: 6px; font-size: 13px; font-family: inherit;
+    line-height: 1.4; resize: vertical; background: var(--card2); color: var(--text);
+    border: 1px solid var(--border); outline: none;
+  }
+  textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(229, 169, 60, 0.18); }
+  .card.done textarea { border-color: rgba(126, 231, 135, 0.6); color: var(--ok); }
+  footer { padding: 0 22px 30px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  #toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #1c2430; border: 1px solid var(--gold); color: var(--text);
+    padding: 9px 18px; border-radius: 6px; font-size: 13px; opacity: 0; pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s; z-index: 20;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three.module.min.js",
+    "three/examples/jsm/loaders/GLTFLoader.js": "../../vendor/three/examples/jsm/loaders/GLTFLoader.js",
+    "three/examples/jsm/utils/BufferGeometryUtils.js": "../../vendor/three/examples/jsm/utils/BufferGeometryUtils.js"
+  }
+}
+</script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>CORRESPONDANCE GLB → ARME</h1>
+    <div class="sub">Écris le nom (et autant de description que tu veux) en face de chaque modèle 3D — sauvegarde automatique dans ce navigateur.</div>
+  </div>
+  <div class="spacer"></div>
+  <div id="progress">0 / 0</div>
+  <button id="btn-copy">Copier le JSON</button>
+  <button id="btn-download" class="primary">Télécharger le JSON</button>
+  <button id="btn-reset">Réinitialiser</button>
+</header>
+<div id="notice">
+  Les modèles 3D ne se chargent pas en ouvrant le fichier directement (<code>file://</code>).
+  Lance <code>python serve.py</code> à la racine du projet puis ouvre
+  <code>http://localhost:8080/godot/tools/armes_glb.html</code>.
+</div>
+<div id="grid"></div>
+<footer>
+  Les champs sont pré-remplis avec la correspondance actuelle du jeu Godot : corrige simplement ceux qui ne vont pas.
+  « Télécharger le JSON » enregistre <code>glb_mapping.json</code> (nom de fichier GLB → nom / description saisie) à me redonner.
+</footer>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+// Liste des modèles GLB présents dans godot/assets/models/weapons/
+const FILES = [
+  'q-guns50-assaultrifle-1.glb', 'q-guns50-assaultrifle-2.glb', 'q-guns50-assaultrifle-3.glb',
+  'q-guns50-assaultrifle-4.glb', 'q-guns50-assaultrifle-5.glb',
+  'q-guns50-assaultrifle2-1.glb', 'q-guns50-assaultrifle2-2.glb', 'q-guns50-assaultrifle2-3.glb',
+  'q-guns50-assaultrifle2-4.glb',
+  'q-guns50-bayonet.glb',
+  'q-guns50-bullpup-1.glb', 'q-guns50-bullpup-2.glb', 'q-guns50-bullpup-3.glb',
+  'q-guns50-pistol-1.glb', 'q-guns50-pistol-2.glb', 'q-guns50-pistol-3.glb',
+  'q-guns50-pistol-4.glb', 'q-guns50-pistol-5.glb', 'q-guns50-pistol-6.glb',
+  'q-guns50-revolver-1.glb', 'q-guns50-revolver-2.glb', 'q-guns50-revolver-3.glb',
+  'q-guns50-revolver-4.glb', 'q-guns50-revolver-5.glb',
+  'q-guns50-shotgun-1.glb', 'q-guns50-shotgun-2.glb', 'q-guns50-shotgun-3.glb',
+  'q-guns50-shotgun-4.glb', 'q-guns50-shotgun-sawedoff.glb', 'q-guns50-shotgun-shortstock.glb',
+  'q-guns50-sniperrifle-1.glb', 'q-guns50-sniperrifle-2.glb', 'q-guns50-sniperrifle-3.glb',
+  'q-guns50-sniperrifle-4.glb', 'q-guns50-sniperrifle-5.glb', 'q-guns50-sniperrifle-6.glb',
+  'q-guns50-submachinegun-1.glb', 'q-guns50-submachinegun-2.glb', 'q-guns50-submachinegun-3.glb',
+  'q-guns50-submachinegun-4.glb', 'q-guns50-submachinegun-5.glb',
+];
+
+// Correspondance actuelle dans godot/scripts/core/game_settings.gd (pré-remplissage)
+const CURRENT = {
+  'q-guns50-assaultrifle-2.glb': 'AK-47',
+  'q-guns50-assaultrifle2-1.glb': 'M4A1 / M16A1',
+  'q-guns50-assaultrifle-3.glb': 'AKS-74U',
+  'q-guns50-assaultrifle-4.glb': 'G3A3',
+  'q-guns50-assaultrifle-5.glb': 'FAL',
+  'q-guns50-assaultrifle2-2.glb': 'M16A4',
+  'q-guns50-assaultrifle2-3.glb': 'Mk18',
+  'q-guns50-assaultrifle2-4.glb': 'XM177',
+  'q-guns50-bullpup-1.glb': 'AUG A1',
+  'q-guns50-bullpup-2.glb': 'AUG A3',
+  'q-guns50-bullpup-3.glb': 'Tavor 21',
+  'q-guns50-submachinegun-1.glb': 'MAC-10',
+  'q-guns50-submachinegun-2.glb': 'MP9',
+  'q-guns50-submachinegun-3.glb': 'MAT-49',
+  'q-guns50-submachinegun-4.glb': 'UMP-45',
+  'q-guns50-submachinegun-5.glb': 'MP5',
+  'q-guns50-shotgun-2.glb': 'Mossberg 590',
+  'q-guns50-shotgun-1.glb': 'Remington 870',
+  'q-guns50-shotgun-3.glb': 'Winchester 1897',
+  'q-guns50-shotgun-4.glb': 'Ithaca 37',
+  'q-guns50-shotgun-sawedoff.glb': 'Canon scié',
+  'q-guns50-shotgun-shortstock.glb': 'Mossberg 500',
+  'q-guns50-sniperrifle-3.glb': 'AWP',
+  'q-guns50-sniperrifle-1.glb': 'Remington 700',
+  'q-guns50-sniperrifle-2.glb': 'AWM',
+  'q-guns50-sniperrifle-4.glb': 'M24',
+  'q-guns50-sniperrifle-5.glb': 'SVD',
+  'q-guns50-sniperrifle-6.glb': 'Barrett M82',
+  'q-guns50-pistol-1.glb': 'Glock 17',
+  'q-guns50-pistol-2.glb': 'Glock 19 / Glock 18',
+  'q-guns50-pistol-6.glb': 'USP Match',
+  'q-guns50-pistol-3.glb': 'M1911',
+  'q-guns50-pistol-4.glb': 'P226',
+  'q-guns50-pistol-5.glb': 'Desert Eagle',
+  'q-guns50-revolver-1.glb': 'Colt Python',
+  'q-guns50-revolver-2.glb': 'Colt Anaconda',
+  'q-guns50-revolver-3.glb': 'Model 629',
+  'q-guns50-revolver-4.glb': 'Detective Special',
+  'q-guns50-revolver-5.glb': 'Peacemaker',
+  'q-guns50-bayonet.glb': 'Baïonnette (couteau)',
+};
+
+// Suggestions (noms d'armes de la version web + Glock 18)
+const NAMES = [
+  'AK-47', 'M4A1', 'AKS-74U', 'G3A3', 'FAL', 'M16A1', 'M16A4', 'Mk18', 'XM177',
+  'AUG A1', 'AUG A3', 'Tavor 21', 'MAC-10', 'MP9', 'MAT-49', 'UMP-45', 'MP5',
+  'Mossberg 590', 'Remington 870', 'Winchester 1897', 'Ithaca 37', 'Canon scié', 'Mossberg 500',
+  'AWP', 'Remington 700', 'AWM', 'M24', 'SVD', 'Barrett M82',
+  'Glock 17', 'Glock 18', 'USP Match', 'Glock 19', 'M1911', 'P226', 'Desert Eagle',
+  'Colt Python', 'Colt Anaconda', 'Model 629', 'Detective Special', 'Peacemaker',
+];
+
+const STORE_KEY = 'sa_glb_mapping_v1';
+const GLB_BASE = '../assets/models/weapons/';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+
+const grid = document.getElementById('grid');
+const datalist = document.createElement('datalist');
+datalist.id = 'weapon-names';
+for (const n of NAMES) {
+  const o = document.createElement('option');
+  o.value = n;
+  datalist.appendChild(o);
+}
+document.body.appendChild(datalist);
+
+const cards = {};
+for (const file of FILES) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const initial = saved[file] !== undefined ? saved[file] : (CURRENT[file] || '');
+  const cur = CURRENT[file];
+  card.innerHTML = `
+    <div class="preview"><span class="loading">CHARGEMENT…</span></div>
+    <div class="meta">
+      <div class="file">${file}</div>
+      <div class="current">${cur ? 'Actuel : <b>' + cur.replace(/</g, '&lt;') + '</b>' : 'Non assigné dans le jeu'}</div>
+      <textarea rows="3" spellcheck="false" placeholder="Nom / description de l'arme…">${initial.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea>
+    </div>`;
+  grid.appendChild(card);
+  const input = card.querySelector('textarea');
+  const preview = card.querySelector('.preview');
+  cards[file] = { card, input, preview, img: null };
+  input.addEventListener('input', () => {
+    saved[file] = input.value.trim();
+    localStorage.setItem(STORE_KEY, JSON.stringify(saved));
+    refreshState();
+  });
+  refreshOne(file);
+}
+
+function refreshOne(file) {
+  const c = cards[file];
+  const v = c.input.value.trim();
+  c.card.classList.toggle('done', v.length > 0);
+}
+function refreshState() {
+  let filled = 0;
+  for (const f of FILES) {
+    refreshOne(f);
+    if (cards[f].input.value.trim().length > 0) filled++;
+  }
+  document.getElementById('progress').textContent = `${filled} / ${FILES.length}`;
+}
+refreshState();
+
+// ----- Aperçus 3D (three.js) : rendu une fois par GLB puis image fixe -----
+const W = 360, H = 200;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x30343a, 1.25));
+const key = new THREE.DirectionalLight(0xffffff, 2.4);
+key.position.set(2.5, 4.0, 5.0);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x9fc4ff, 1.6);
+rim.position.set(-3.0, 1.5, -4.0);
+scene.add(rim);
+const cam = new THREE.PerspectiveCamera(26, W / H, 0.01, 100);
+
+function styleLikeWeb(root) {
+  root.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const styled = mats.map((m) => {
+      const c = m.clone();
+      if (c.color) {
+        const hsl = {};
+        c.color.getHSL(hsl);
+        const blueHue = hsl.h > 0.5 && hsl.h < 0.75;
+        const sat = blueHue ? Math.min(hsl.s, 0.05) : hsl.s;
+        c.color.setHSL(hsl.h, sat, Math.min(0.42, hsl.l + 0.04));
+      }
+      c.metalness = 0.08;
+      c.roughness = 0.55;
+      if (c.emissive) { c.emissive.copy(c.color); c.emissiveIntensity = 0.06; }
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? styled : styled[0];
+  });
+}
+
+function frameModel(obj) {
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  obj.position.sub(center);
+  const fov = THREE.MathUtils.degToRad(cam.fov);
+  const distH = (size.y * 0.5) / Math.tan(fov * 0.5);
+  const distW = (size.x * 0.5) / (Math.tan(fov * 0.5) * cam.aspect);
+  const dist = Math.max(distH, distW) * 1.16 + size.z * 0.5;
+  cam.position.set(0, 0.02 * size.y, dist);
+  cam.lookAt(0, 0, 0);
+  cam.updateProjectionMatrix();
+}
+
+async function renderPreviews() {
+  if (location.protocol === 'file:') {
+    document.getElementById('notice').style.display = 'block';
+    for (const f of FILES) cards[f].preview.innerHTML = '<span class="loading">APERÇU INDISPONIBLE</span>';
+    return;
+  }
+  const loader = new GLTFLoader();
+  for (const file of FILES) {
+    try {
+      const gltf = await loader.loadAsync(GLB_BASE + file);
+      const obj = gltf.scene;
+      styleLikeWeb(obj);
+      scene.add(obj);
+      frameModel(obj);
+      renderer.render(scene, cam);
+      const url = renderer.domElement.toDataURL('image/png');
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = file;
+      cards[file].preview.innerHTML = '';
+      cards[file].preview.appendChild(img);
+      scene.remove(obj);
+    } catch (err) {
+      cards[file].preview.innerHTML = '<span class="loading">ERREUR DE CHARGEMENT</span>';
+      console.warn('GLB', file, err);
+    }
+  }
+}
+renderPreviews();
+
+// ----- Export / outils -----
+function buildMapping() {
+  const out = {};
+  for (const f of FILES) {
+    const v = cards[f].input.value.trim();
+    if (v.length > 0) out[f] = v;
+  }
+  return out;
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+document.getElementById('btn-copy').addEventListener('click', async () => {
+  const txt = JSON.stringify(buildMapping(), null, 2);
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast('JSON copié dans le presse-papiers');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    toast('JSON copié');
+  }
+});
+document.getElementById('btn-download').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(buildMapping(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'glb_mapping.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('glb_mapping.json téléchargé');
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (!confirm('Réinitialiser toutes les correspondances (retour aux noms actuels du jeu) ?')) return;
+  saved = {};
+  localStorage.removeItem(STORE_KEY);
+  for (const f of FILES) cards[f].input.value = CURRENT[f] || '';
+  refreshState();
+  toast('Correspondances réinitialisées');
+});
+</script>
+</body>
+</html>

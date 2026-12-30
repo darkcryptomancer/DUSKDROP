@@ -214,7 +214,7 @@ const TRAINING_CATALOG := [
 	{"id": "ak47", "name": "AK-47", "base": "rifle", "model": "q-guns50-assaultrifle-2.glb", "sound": "ak_47_shot.ogg",
 		"stats": {"price": 2700, "damage": 36.0, "fire_rate": 0.1, "reload_time": 2.3, "range": 180.0, "move_speed_mult": 0.91, "recoil_pitch": 0.028, "recoil_yaw": 0.018, "shot_db": -0.9},
 		"desc": "Fusil d’assaut robuste et polyvalent, apprécié pour sa puissance de feu à moyenne portée."},
-	{"id": "ar_m4a1", "name": "M4A1", "base": "rifle", "model": "q-guns50-assaultrifle-1.glb", "sound": "M4A1_shot.ogg",
+	{"id": "ar_m4a1", "name": "M4A1", "base": "rifle", "model": "q-guns50-assaultrifle2-1.glb", "sound": "M4A1_shot.ogg",
 		"stats": {"price": 3100, "damage": 33.0, "fire_rate": 0.088, "reload_time": 2.1, "range": 170.0, "move_speed_mult": 0.93, "shot_db": 1.4},
 		"desc": "Fusil d’assaut équilibré au recul maîtrisé, fiable à courte et moyenne distance."},
 	{"id": "ar_aks74u", "name": "AKS-74U", "base": "rifle", "model": "q-guns50-assaultrifle-3.glb", "sound": "AKS-74U_shot.ogg",
