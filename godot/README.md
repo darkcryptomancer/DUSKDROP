@@ -128,9 +128,10 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
   (l'arme est affichée seule, choix utilisateur), éclair de bouche additif texturé
   (étoile 0,36 m + cœur 0,16 m face caméra, fondu 60 ms, lumière), douilles en laiton éjectées (gravité, rebond au sol,
   pool 36), impacts de balles crédibles (trou irrégulier + éclat + fissures procéduraux, poussière/éclats au point
-  d'impact), **warmup anti-freeze** au chargement (matériaux des effets précompilés une fois, pools recyclés pour la
-  poussière d'impact et les 16 éclats de verre, matériaux d'impact/éclats partagés, sons tir/vitre/cible pré-décodés :
-  plus de blocage de 0,5–1 s au premier tir ni à la première vitre brisée), blocage d'arme contre les murs (rayon
+  d'impact), **warmup anti-freeze** au chargement (matériaux des effets précompilés une fois, éclair de bouche réel et lumière
+  affichés 3 images, chiffres de dégâts Label3D pré-rendus avec leur atlas de glyphes, pools recyclés pour la
+  poussière d'impact et les 16 éclats de verre, matériaux d'impact/éclats partagés, sons tir/vitre/cible/pompe/culasse
+  pré-décodés : plus de blocage de 0,5-1 s au premier tir, au premier impact sur cible ni à la première vitre brisée), blocage d'arme contre les murs (rayon
   court devant la caméra : l'arme se relève au lieu de traverser),
   échelles grimpables automatiques (4 sur les façades extérieures des blocs donnant sur la rue périphérique, montée
   3,4 m/s, bascule sur le toit, descente, saut pour quitter, son métallique), sons `player_jump.ogg` (saut) et
