@@ -71,8 +71,7 @@
   dispersion 0,005 + 0,044 × vitesse (×0,7 accroupi, ×0,55 ADS), recul 0,026/0,015 récupéré,
   viewmodel GLB `q-guns50-assaultrifle-1.glb` (longueur 0,86, preset `rifle` [0,14 ; −0,15 ; −0,34], rot Y π/2,
   centré, root hanche (0,20 ; −0,18 ; −0,40)), viseur point rouge procédural et ADS centrée style CoD (œilleton
-  calé sur l'axe caméra à 0,30 m, FOV 45, réticule masqué, vignette, recul visuel neutralisé), bras/mains simulés
-  (`scripts/player/viewmodel_extras.gd`), éclair de bouche additif étoilé + cœur (60 ms), douilles éjectées
+  calé sur l'axe caméra à 0,30 m, FOV 45, réticule masqué, vignette, recul visuel neutralisé), sans bras ni mains (`scripts/player/viewmodel_extras.gd`), éclair de bouche additif étoilé + cœur (60 ms), douilles éjectées
   (laiton, gravité/rebond, pool 36), impacts de balles procéduraux (trou irrégulier + éclat + fissures + poussière),
   warmup anti-freeze au chargement (matériaux précompilés, pools poussière/éclats recyclés, sons pré-décodés),
   blocage d'arme contre les murs (rayon 1,35 m : l'arme se relève), sons `M4A1_shot.ogg`, `reload_rifle.ogg`,
@@ -94,6 +93,20 @@
   d'entraînement `target.png` agrandies (1,28 × 1,71 m) dans les pièces (tombent au tir : trou d'impact, chute/rebond, son + hitmarker),
   éclairage ACES Filmic adouci (ambiance 0,32, soleil 0,72, fill 0,20, exposition 0,84) pour éviter les murs brûlés.
   Le terrain d'entraînement 96 × 96 m reste conservé dans le projet comme terrain de jeu principal.
+- **Boutique & loadout d'entraînement** (`scripts/ui/shop_menu.gd`, `GameSettings.weapons()`) : arsenal complet de la
+  version web — 41 armes jouables (les 40 armes à feu de `weapons.js` + le Glock 18 automatique, 29 primaires + 12
+  secondaires dans des listes défilantes), sélection immédiate à la boutique (F / Y près d'un comptoir),
+  changement 1/2, R1/L1 ou croix haut/droite, lunettes AWP/SVD avec scope HUD (les modèles ont déjà leur lunette),
+  finitions par arme (palettes dédiées + alias par famille, matériaux brillants), sans culasse procédurale, douilles
+  éjectées près de la carcasse, sons de tir OGG normalisés (crête -1 dBFS, RMS homogène par famille) + pompe/culasse
+  différées, **munitions infinies** activables dans la boutique (réserve ∞). Éclairage dédié du viewmodel (lumière clé
+  chaude + contre-jour froid, calque 2) pour des reflets nets façon vitrine d'armurerie.
+- **Souk, sols & ciel** : étals, auvents, tapis, jarres, sacs, lanternes ; textures de sols CC0 Poly Haven
+  (`aerial_sand`, `clean_asphalt`, `concrete_pavers`, `brown_floor_tiles`, `concrete_floor_01`) avec normales ;
+  nuages dérivants et volées d'oiseaux (`scripts/game/sky_life.gd`).
+- **Destruction & audio** : 37 caisses/barils destructibles avec pool de 120 débris, impacts métal/bois/poussière
+  selon la surface (`collider_surfaces`), son de porte automatique synthétisé, sons d'impact métal.
+- **Performance** : fusion statique des maillages par matériau, culling des lampes, HUD optimisé (cache labels/couleurs).
 - **Menu principal** (`scripts/ui/main_menu.gd`) : `lobby_background.webp`, vignette `thumb_map_sable_2.webp`,
   `menu_theme.ogg`, boutons Jouer / Quitter, navigation clavier/manette.
 - **Page de chargement** (`scenes/loading.tscn`, `scripts/ui/loading_screen.gd`) : style `#match-loading` web
@@ -108,11 +121,12 @@
   directions que sur la manette 0). Convention pour les futurs menus : focaliser le premier bouton à l'ouverture,
   libérer le focus à la fermeture, n'utiliser que les actions `ui_*`.
 - **Test de fumée** `arena.tscn -- --smoke` : 22 portes, ≥ 400 colliders, contact sol, déplacement, ADS centrée
-  (œilleton caméra (0,0,−0,30), FOV 45), tir (bras, éclair étoilé + cœur, douilles, impacts), rechargement, HUD
+  (œilleton caméra (0,0,−0,30), FOV 45), tir (éclair étoilé + cœur, douilles, impacts), rechargement, HUD
   (widgets web + tableau des scores Tab / Back manette), blocage d'arme contre un mur, carte tactique R3,
   2 boutiques, vitres cassables (rayon, bris, contact, éclats+son), 7 affiches (dont le panneau TRAINING GROUND) + 12 cibles (rayon, chute),
-  porte auto, saut + sons saut/glissade, liaisons
-  manette présentes (20/20 : boutons, gâchettes, navigation `ui_*`), simulation d'entrées manette (A saut, RT tir,
+  métal/destruction (37 caisses/barils, débris), boutique/loadout (MP5, AWP, secondaire, munitions infinies),
+  porte auto + son, saut + sons saut/glissade, liaisons
+  manette présentes (22/22 : boutons, gâchettes, armes croix, navigation `ui_*`), simulation d'entrées manette (A saut, RT tir,
   X rechargement, B accroupi, Start → pause, croix + A sur REPRENDRE, B reprend), montée d'une échelle jusqu'au toit ;
   sortie 0/1. Test menu : `-s res://tests/smoke_menu.gd` (focus initial JOUER, croix et stick gauche bas/haut).
   Captures : `-s res://tests/capture_shots.gd` (non headless, PNG 1280×720 dans le dossier temp : hanche, ADS,

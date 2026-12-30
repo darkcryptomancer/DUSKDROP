@@ -154,6 +154,13 @@ var _scope_overlay: ScopeOverlay
 var _ads_vignette: TextureRect
 var _tacmap: HudTacMap
 var _scoped := false
+var _hud_weapon_id := ""
+var _ammo_low := false
+var _ammo_inf := false
+var _hp_low := false
+var _plate_low := false
+var _gas_danger := false
+var _stamina_ex := false
 
 var _fps_panel: PanelContainer
 var _fps_label: Label
@@ -1568,85 +1575,119 @@ func _refresh_scoreboard() -> void:
 			bool(r.get("is_player", false)), alive)
 
 
+func _set_text(lbl: Label, t: String) -> void:
+	if lbl != null and lbl.text != t:
+		lbl.text = t
+
+
 func _sync_values() -> void:
 	if player == null or not is_instance_valid(player):
 		return
+	# Changement d'arme (loadout) : nom, type de munition, barre d'armes
+	var wid := str(player.weapon.get("id", ""))
+	if wid != _hud_weapon_id:
+		_hud_weapon_id = wid
+		_weapon_name.text = str(player.weapon.get("name", "")).to_upper()
+		_ammo_type.text = str(player.weapon.get("ammo_type", ""))
+		var acol: Variant = player.weapon.get("ammo_color", Color("#c98a4a"))
+		if acol is Color:
+			_ammo_type.add_theme_color_override("font_color", acol as Color)
+		_rebuild_weapon_strip()
 
-	# Munitions
-	_ammo_mag.text = str(player.mag)
-	_ammo_reserve.text = str(player.reserve)
-	if player.mag <= 5:
-		_ammo_mag.add_theme_color_override("font_color", COL_DANGER)
-	else:
-		_ammo_mag.add_theme_color_override("font_color", COL_TEXT)
+	# Munitions (cache : aucune réécriture Label / override si inchangé)
+	_set_text(_ammo_mag, str(player.mag))
+	_set_text(_ammo_reserve, "∞" if player.infinite_ammo else str(player.reserve))
+	var mag_low := player.mag <= 5
+	if mag_low != _ammo_low:
+		_ammo_low = mag_low
+		_ammo_mag.add_theme_color_override("font_color", COL_DANGER if mag_low else COL_TEXT)
+	if player.infinite_ammo != _ammo_inf:
+		_ammo_inf = player.infinite_ammo
+		_ammo_reserve.add_theme_color_override("font_color", COL_OK if _ammo_inf else COL_MUTED)
 
 	# Réticule : écartement web (base 5 px + vitesse + dispersion, ×0,45 en ADS)
-	if _crosshair.gap != player.get_crosshair_gap():
-		_crosshair.gap = player.get_crosshair_gap()
+	var gap := player.get_crosshair_gap()
+	if _crosshair.gap != gap:
+		_crosshair.gap = gap
 		_crosshair.queue_redraw()
-	# Visée ADS centrée : réticule masqué, vignette qui monte, point rouge du viseur
+	# Visée ADS / lunette : réticule masqué, vignette, scope auto pour AWP/SVD
 	var aim: float = clampf(player._aim_t, 0.0, 1.0)
-	_ads_vignette.visible = aim > 0.01
-	_ads_vignette.modulate.a = aim
-	_crosshair.visible = not _scoped and aim < 0.45
+	var scoped_now: bool = _scoped or player.is_scoped()
+	if _scope_overlay.visible != scoped_now:
+		_scope_overlay.visible = scoped_now
+	var show_ads_vig := aim > 0.01 and not scoped_now
+	if _ads_vignette.visible != show_ads_vig:
+		_ads_vignette.visible = show_ads_vig
+	if show_ads_vig:
+		_ads_vignette.modulate.a = aim
+	var show_ch := not scoped_now and aim < 0.45
+	if _crosshair.visible != show_ch:
+		_crosshair.visible = show_ch
 
-	# Vitals
+	# Vitals (cache)
 	var hp := int(ceil(player.health))
-	_hp_label.text = str(hp)
-	_hp_label.add_theme_color_override("font_color", COL_DANGER if hp <= 25 else COL_TEXT)
-	_armor_label.text = str(int(round(player.armor)))
-	_plate_label.text = "×%d" % player.plates
-	if player.armor < 50.0 and player.plates > 0:
-		_plate_label.add_theme_color_override("font_color", COL_PLATE_LOW)
-	else:
-		_plate_label.add_theme_color_override("font_color", Color(COL_ARMOR.r, COL_ARMOR.g, COL_ARMOR.b, 0.8))
-	_money_label.text = "$%d" % player.money
+	_set_text(_hp_label, str(hp))
+	var hp_low := hp <= 25
+	if hp_low != _hp_low:
+		_hp_low = hp_low
+		_hp_label.add_theme_color_override("font_color", COL_DANGER if hp_low else COL_TEXT)
+	_set_text(_armor_label, str(int(round(player.armor))))
+	_set_text(_plate_label, "×%d" % player.plates)
+	var plate_low := player.armor < 50.0 and player.plates > 0
+	if plate_low != _plate_low:
+		_plate_low = plate_low
+		_plate_label.add_theme_color_override("font_color",
+			COL_PLATE_LOW if plate_low else Color(COL_ARMOR.r, COL_ARMOR.g, COL_ARMOR.b, 0.8))
+	_set_text(_money_label, "$%d" % player.money)
 
 	# Score mini (disposition Battle Royale du web ; 0 bot en entraînement)
 	if br_active:
-		_score_right.text = str(br_total_bots - br_alive_bots)
-		_score_right_alive.text = str(br_alive_bots)
-		_score_timer.text = "👥 %d" % ((1 if player.alive else 0) + br_alive_bots)
-		_score_phase.text = "BATTLE ROYALE DUO" if br_mode == "duo" else "BATTLE ROYALE"
+		_set_text(_score_right, str(br_total_bots - br_alive_bots))
+		_set_text(_score_right_alive, str(br_alive_bots))
+		_set_text(_score_timer, "👥 %d" % ((1 if player.alive else 0) + br_alive_bots))
+		_set_text(_score_phase, "BATTLE ROYALE DUO" if br_mode == "duo" else "BATTLE ROYALE")
 	else:
-		_score_right.text = "0"
-		_score_right_alive.text = "0"
-		_score_timer.text = "%d VIVANT" % (1 if player.alive else 0)
-		_score_phase.text = "TERRAIN D'ENTRAÎNEMENT"
-	_score_left.text = str(player.kills)
-	_score_left_alive.text = "1" if player.alive else "0"
+		_set_text(_score_right, "0")
+		_set_text(_score_right_alive, "0")
+		_set_text(_score_timer, "%d VIVANT" % (1 if player.alive else 0))
+		_set_text(_score_phase, "TERRAIN D'ENTRAÎNEMENT")
+	_set_text(_score_left, str(player.kills))
+	_set_text(_score_left_alive, "1" if player.alive else "0")
 
 	# Info gaz (zone Battle Royale)
-	if _zone.is_empty() or str(_zone.get("mode", "final")) == "final":
-		_gas_info.visible = false
-	else:
+	var gas_show := not (_zone.is_empty() or str(_zone.get("mode", "final")) == "final")
+	if _gas_info.visible != gas_show:
+		_gas_info.visible = gas_show
+	if gas_show:
 		var sec := int(ceil(maxf(0.0, float(_zone.get("timer", 0.0)))))
-		var mm := sec / 60
-		var ss := sec % 60
 		var shrinking := str(_zone.get("mode", "idle")) == "shrink"
-		_gas_info.visible = true
-		_gas_info.text = "☣ GAZ : RÉTRÉCISSEMENT" if shrinking else "☣ ZONE DANS %d:%02d" % [mm, ss]
-		_gas_info.add_theme_color_override("font_color",
-			Color("#ff6b6b") if shrinking else Color("#8fe08f"))
+		_set_text(_gas_info, "☣ GAZ : RÉTRÉCISSEMENT" if shrinking else "☣ ZONE DANS %d:%02d" % [sec / 60, sec % 60])
+		if shrinking != _gas_danger:
+			_gas_danger = shrinking
+			_gas_info.add_theme_color_override("font_color",
+				Color("#ff6b6b") if shrinking else Color("#8fe08f"))
 
 	# Endurance de course tactique
 	var dur := float(GameSettings.GAME.get("tac_sprint_duration", STAMINA_DURATION))
 	var ratio := clampf(player.tac_sprint_stamina / dur, 0.0, 1.0)
 	var show_stamina := player.tac_sprint_active or player.tac_sprint_exhausted or ratio < 0.999
-	_stamina_panel.visible = show_stamina
+	if _stamina_panel.visible != show_stamina:
+		_stamina_panel.visible = show_stamina
 	if show_stamina:
 		var bar_w := _stamina_bar.size.x
 		if bar_w <= 0.0:
 			bar_w = 192.0
-		_stamina_fill.size = Vector2(bar_w * ratio, 5.0)
-		if player.tac_sprint_exhausted:
-			_stamina_fill.texture = _stamina_tex_exhausted
-			_stamina_label.add_theme_color_override("font_color", Color("#ffb199"))
-		else:
-			_stamina_fill.texture = _stamina_tex_normal
-			_stamina_label.add_theme_color_override("font_color", Color("#9fb0a6"))
+		var want_fill := Vector2(bar_w * ratio, 5.0)
+		if _stamina_fill.size != want_fill:
+			_stamina_fill.size = want_fill
+		var ex := player.tac_sprint_exhausted
+		if ex != _stamina_ex:
+			_stamina_ex = ex
+			_stamina_fill.texture = _stamina_tex_exhausted if ex else _stamina_tex_normal
+			_stamina_label.add_theme_color_override("font_color",
+				Color("#ffb199") if ex else Color("#9fb0a6"))
 
-	# Zone courante (Site A / Site B / arène)
+	# Zone courante (Site A / Site B / arène) — écrite seulement si elle change
 	var zone_text := "ARÈNE SABLE II"
 	for s in sites:
 		var c: Vector3 = s["center"]
@@ -1654,29 +1695,38 @@ func _sync_values() -> void:
 		if Vector2(player.global_position.x - c.x, player.global_position.z - c.z).length() <= r:
 			zone_text = str(s["label"]).to_upper()
 			break
-	_zone_label.text = zone_text
+	_set_text(_zone_label, zone_text)
 
 
 func _rebuild_weapon_strip() -> void:
 	if _weapon_strip == null or player == null:
 		return
-	var wid := str(player.weapon.get("id", "ar_m4a1"))
-	var wname := str(player.weapon.get("name", "M4A1"))
-	var sig := "%s|%s" % [wid, wname]
+	var ws: Dictionary = GameSettings.weapons()
+	var p_id := str(player.slots.get("primary", ""))
+	var s_id := str(player.slots.get("secondary", ""))
+	var cur_id := str(player.weapon.get("id", ""))
+	var sig := "%s|%s|%s" % [p_id, s_id, cur_id]
 	if sig == _strip_sig:
 		return
 	_strip_sig = sig
 	for child in _weapon_strip.get_children():
 		child.queue_free()
-	var active := true
-	var sb := _stylebox(
-		Color(229.0 / 255.0, 169.0 / 255.0, 60.0 / 255.0, 0.20) if active else Color(10.0 / 255.0, 14.0 / 255.0, 19.0 / 255.0, 0.65),
-		COL_GOLD if active else Color(1.0, 1.0, 1.0, 0.12), 1, 4, 10.0, 5.0)
-	var chip := PanelContainer.new()
-	chip.add_theme_stylebox_override("panel", sb)
-	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_strip_panel_add(chip, "1", wname, active)
-
+	var entries := [
+		["1", str(ws.get(p_id, {}).get("name", "")), p_id == cur_id],
+		["2", str(ws.get(s_id, {}).get("name", "")), s_id == cur_id],
+	]
+	for e in entries:
+		var label := str(e[1])
+		if label == "":
+			continue
+		var active: bool = bool(e[2])
+		var sb := _stylebox(
+			Color(229.0 / 255.0, 169.0 / 255.0, 60.0 / 255.0, 0.20) if active else Color(10.0 / 255.0, 14.0 / 255.0, 19.0 / 255.0, 0.65),
+			COL_GOLD if active else Color(1.0, 1.0, 1.0, 0.12), 1, 4, 10.0, 5.0)
+		var chip := PanelContainer.new()
+		chip.add_theme_stylebox_override("panel", sb)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_strip_panel_add(chip, str(e[0]), label, active)
 
 func _strip_panel_add(chip: PanelContainer, key: String, label: String, active: bool) -> void:
 	var row := HBoxContainer.new()

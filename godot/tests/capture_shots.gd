@@ -48,6 +48,37 @@ func _run() -> void:
 		Input.action_release("aim")
 		await _wait_frames(18)
 
+		# Boutique d'entraînement : sélection du loadout + munitions infinies
+		scene._open_shop()
+		await _wait_frames(4)
+		await _save("arena_shop_menu")
+		scene._on_shop_weapon_selected("awp")
+		await _wait_frames(2)
+		scene._close_shop()
+		await _wait_frames(6)
+		# Lunette AWP (scope HUD) en ADS
+		Input.action_press("aim")
+		await _wait_frames(24)
+		await _save("arena_awp_scope")
+		Input.action_release("aim")
+		await _wait_frames(16)
+		# AK-47 à la hanche (finition bois/acier, culasse)
+		scene._on_shop_weapon_selected("ak47")
+		await _wait_frames(10)
+		await _save("arena_ak47")
+		# Retour M4A1 + plein de munitions
+		scene._on_shop_weapon_selected("ar_m4a1")
+		await _wait_frames(8)
+		player.mag = int(player.weapon["mag_size"])
+		player.reserve = int(player.weapon["reserve_ammo"])
+
+		# Ciel : nuages + oiseaux
+		player.pitch = 0.42
+		await _wait_frames(8)
+		await _save("arena_sky")
+		player.pitch = 0.0
+		await _wait_frames(4)
+
 		# Carte tactique plein écran (M / R3)
 		if hud != null:
 			hud.toggle_tacmap()
@@ -111,7 +142,9 @@ func _run() -> void:
 		var builder = scene.get("builder")
 		if builder != null and builder.targets.size() > 0:
 			var t0: Dictionary = builder.targets[0]
-			builder.hit_target(0, t0["center"], Vector3(1.0, 0.0, 0.0))
+			builder.hit_target(0, t0["center"], Vector3(1.0, 0.0, 0.0), 33.0)
+			await _wait_frames(3)
+			await _save("arena_targets_hit")
 			await _wait_physics(34)
 			await _save("arena_targets_down")
 		# Affiche murale décorative (wall_target.jpeg / wall_target_2.jpeg)

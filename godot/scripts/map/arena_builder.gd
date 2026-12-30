@@ -27,7 +27,9 @@ const PROP_PATHS := {
 }
 
 signal glass_broken(pos: Vector3, normal: Vector3)
-signal target_knocked(pos: Vector3, normal: Vector3)
+signal target_knocked(pos: Vector3, normal: Vector3, damage: float)
+signal breakable_destroyed(pos: Vector3, kind: String, mat_key: String)
+signal door_opened(pos: Vector3)
 
 const GLASS_LAYER := 2
 const TARGET_LAYER := 4
@@ -39,6 +41,9 @@ var glass_panes: Array[Dictionary] = []
 var ladders: Array[Dictionary] = []
 var targets: Array[Dictionary] = []
 var posters: Array[MeshInstance3D] = []
+var breakables: Array[Dictionary] = []
+var collider_surfaces: Array[String] = []
+var lamp_lights: Array[OmniLight3D] = []
 var _block_info: Dictionary = {}
 var _site_info: Dictionary = {}
 var _buy_station_count := 0
@@ -59,6 +64,9 @@ func build_sable() -> Dictionary:
 	ladders.clear()
 	targets.clear()
 	posters.clear()
+	breakables.clear()
+	collider_surfaces.clear()
+	lamp_lights.clear()
 	_block_info.clear()
 	_site_info.clear()
 	_buy_station_count = 0
@@ -137,14 +145,17 @@ func build_sable() -> Dictionary:
 	_arena_add_theme_props(cfg, half)
 	_build_buy_stations(cfg.get("buy_stations", []))
 	_build_ladders()
+	_add_souk_details(cfg, half)
 	_build_wall_posters()
 	_build_targets()
+	_merge_static_meshes()
 
 	meta["radar_walls"] = radar_walls
 	meta["buy_stations"] = cfg.get("buy_stations", [])
 	meta["glass_count"] = glass_panes.size()
 	meta["ladders"] = ladders
 	meta["targets_count"] = targets.size()
+	meta["breakables_count"] = breakables.size()
 	return meta
 
 
@@ -206,6 +217,29 @@ func _box_material(mat_key: String, w: float, h: float, d: float) -> Material:
 		var rx: int = maxi(1, int(round(maxf(w, d) / tile)))
 		var ry: int = maxi(1, int(round(h / tile)))
 		return MapMaterials.wall_material(mat_key, rx, ry)
+	# Sols texturés (textures CC0 Poly Haven) : tuilage selon les dimensions
+	# réelles de la boîte pour des dalles / bitume / carrelage crédibles.
+	var floor_specs := {
+		"asphalt": ["road_asphalt", 2.05],
+		"sidewalk": ["sidewalk_pavers", 1.92],
+		"floorInterior": ["floor_tiles_brown", 1.7],
+		"roof": ["roof_concrete", 2.0],
+	}
+	if floor_specs.has(mat_key):
+		var sp: Array = floor_specs[mat_key]
+		var tile_m: float = float(sp[1])
+		var frx: int = maxi(1, int(round(w / tile_m)))
+		var fry: int = maxi(1, int(round(d / tile_m)))
+		var fopts: Dictionary = {"roughness": 0.94, "normal_scale": 0.75}
+		if mat_key == "floorInterior":
+			fopts = {"roughness": 0.82, "normal_scale": 0.85}
+		elif mat_key == "roof":
+			fopts = {"roughness": 0.95, "normal_scale": 0.8, "tint": Color("#b5a794")}
+		elif mat_key == "asphalt":
+			fopts = {"roughness": 0.9, "normal_scale": 0.9}
+		elif mat_key == "sidewalk":
+			fopts = {"roughness": 0.9, "normal_scale": 0.8}
+		return MapMaterials.get_tex_mat(str(sp[0]), frx, fry, fopts)
 	return MapMaterials.flat(mat_key)
 
 
@@ -221,7 +255,7 @@ func _add_box(x: float, y: float, z: float, w: float, h: float, d: float,
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	if bool(opts.get("collide", true)):
-		_add_collider(Vector3(x, y + h * 0.5, z), Vector3(w, h, d))
+		_add_collider(Vector3(x, y + h * 0.5, z), Vector3(w, h, d), Basis.IDENTITY, _surface_for_mat(mat_key))
 		# Emprise radar 2D (même règle que structures.js : opts.radar !== false et y < 2,2)
 		if bool(opts.get("radar", true)) and y < 2.2:
 			var kind := "wall"
@@ -239,13 +273,36 @@ func _add_box(x: float, y: float, z: float, w: float, h: float, d: float,
 	return mi
 
 
-func _add_collider(center: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY) -> void:
+func _surface_for_mat(mat_key: String) -> String:
+	if mat_key == "metal" or mat_key == "metalDark" or mat_key == "door" \
+			or mat_key == "barrelRed" or mat_key == "barrelBlue" or mat_key == "barrelGreen" \
+			or mat_key == "shopScreen" or mat_key == "ledGreen" or mat_key == "ledRed" \
+			or mat_key == "brass":
+		return "metal"
+	if mat_key == "crate" or mat_key == "crateDark" or mat_key == "woodDark" or mat_key == "woodLight":
+		return "wood"
+	return "concrete"
+
+
+func _add_collider(center: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY,
+		surface: String = "concrete") -> void:
 	var shape := BoxShape3D.new()
 	shape.size = size
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	cs.transform = Transform3D(basis, center)
 	collision_body.add_child(cs)
+	collider_surfaces.append(surface)
+
+
+## Type de surface d'un collider du monde (index de forme du raycast) :
+## "metal", "wood" ou "concrete" — pilote le son et les étincelles d'impact.
+func get_collider_surface(shape_index: int, collider_body: Variant = null) -> String:
+	if collider_body != null and collider_body != collision_body:
+		return "concrete"
+	if shape_index >= 0 and shape_index < collider_surfaces.size():
+		return collider_surfaces[shape_index]
+	return "concrete"
 
 
 func _add_road(x: float, z: float, w: float, d: float, mat_key: String) -> void:
@@ -256,6 +313,7 @@ func _add_ceiling_lamp(x: float, z: float, y: float) -> void:
 	_add_box(x, y, z, 0.55, 0.08, 0.55, "lampGlow", {"collide": false, "cast_shadow": false})
 	# Petite source lumineuse pour éclairer l'intérieur (équivalent de l'émissif
 	# + lumière ambiante du jeu web, nécessaire avec le rendu Compatibility).
+	# Suivie dans lamp_lights pour n'activer que les lampes proches du joueur.
 	var light := OmniLight3D.new()
 	light.position = Vector3(x, y - 0.35, z)
 	light.light_color = Color("#ffe8bf")
@@ -264,6 +322,7 @@ func _add_ceiling_lamp(x: float, z: float, y: float) -> void:
 	light.omni_attenuation = 1.2
 	light.shadow_enabled = false
 	add_child(light)
+	lamp_lights.append(light)
 
 
 # ===========================================================================
@@ -276,7 +335,13 @@ func _build_custom_ground(size: float, mat_key: String, wall_mat: String, wall_h
 	var mi := MeshInstance3D.new()
 	mi.name = "Ground"
 	mi.mesh = plane
-	mi.material_override = MapMaterials.flat(mat_key)
+	if mat_key == "sandGround":
+		# Sable crédible CC0 Poly Haven (« aerial_sand », tuile de 15 m)
+		var rep: int = maxi(1, int(round(ground_size / 15.0)))
+		mi.material_override = MapMaterials.get_tex_mat("ground_sand_ph", rep, rep,
+			{"roughness": 0.96, "normal_scale": 0.75, "fallback": Color("#d8c39d")})
+	else:
+		mi.material_override = MapMaterials.flat(mat_key)
 	mi.position = Vector3(0.0, 0.0, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -491,8 +556,8 @@ func _add_buy_station(x: float, z: float, rot_y: float) -> void:
 	# Colliders : comptoir (2,2 × 0,9, hauteur 1,1) + auvent (on passe dessous)
 	var basis := Basis(Vector3.UP, rot_y)
 	var origin := Vector3(x, 0.0, z)
-	_add_collider(origin + basis * Vector3(0.0, 0.55, 0.0), Vector3(2.2, 1.1, 0.9), basis)
-	_add_collider(origin + basis * Vector3(0.0, 2.31, 0.0), Vector3(2.6, 0.12, 1.4), basis)
+	_add_collider(origin + basis * Vector3(0.0, 0.55, 0.0), Vector3(2.2, 1.1, 0.9), basis, "wood")
+	_add_collider(origin + basis * Vector3(0.0, 2.31, 0.0), Vector3(2.6, 0.12, 1.4), basis, "metal")
 
 	# Panneau « SHOP » devant la boutique, tourné vers l'extérieur
 	var sign_pos := origin + basis * Vector3(0.0, 2.75, -1.11)
@@ -925,15 +990,18 @@ func _add_target(room: Dictionary, ox: float, oz: float, key: String,
 
 ## Cible touchée par une balle : marque l'impact, coupe la collision et la fait
 ## basculer en arrière (gravité + rebond amorti) jusqu'au sol.
-func hit_target(index: int, hit_pos: Vector3, normal: Vector3 = Vector3.ZERO) -> bool:
+func hit_target(index: int, hit_pos: Vector3, normal: Vector3 = Vector3.ZERO,
+		damage: float = 0.0) -> bool:
 	if index < 0 or index >= targets.size():
 		return false
 	var t: Dictionary = targets[index]
 	if bool(t["down"]):
 		return false
 	t["down"] = true
-	t["vel"] = 1.6 + randf() * 1.2
+	t["vel"] = 2.3 + randf() * 1.1
 	var pivot: Node3D = t["pivot"]
+	# À-coup dynamique à l'impact (petite torsion avant la bascule)
+	pivot.rotation.z = randf_range(-0.09, 0.09)
 
 	# Trou de balle sur la silhouette (enfant du pivot : il tombe avec la cible)
 	var local_hit := pivot.to_local(hit_pos)
@@ -954,7 +1022,7 @@ func hit_target(index: int, hit_pos: Vector3, normal: Vector3 = Vector3.ZERO) ->
 	var cs: CollisionShape3D = t["shape"]
 	if is_instance_valid(cs):
 		cs.set_deferred("disabled", true)
-	target_knocked.emit(hit_pos, normal)
+	target_knocked.emit(hit_pos, normal, damage)
 	return true
 
 
@@ -1130,9 +1198,298 @@ func _add_locked_door(hinge_x: float, hinge_z: float, width: float, height: floa
 	add_child(led)
 
 	if along_x:
-		_add_collider(Vector3(hinge_x + width * 0.5, base_y + height * 0.5, hinge_z), Vector3(width, height, 0.18))
+		_add_collider(Vector3(hinge_x + width * 0.5, base_y + height * 0.5, hinge_z), Vector3(width, height, 0.18), Basis.IDENTITY, "metal")
 	else:
-		_add_collider(Vector3(hinge_x, base_y + height * 0.5, hinge_z + width * 0.5), Vector3(0.18, height, width))
+		_add_collider(Vector3(hinge_x, base_y + height * 0.5, hinge_z + width * 0.5), Vector3(0.18, height, width), Basis.IDENTITY, "metal")
+
+
+# ===========================================================================
+# Détails souk (étals, auvents, tapis, jarres, sacs, lanternes) + batching
+# ===========================================================================
+func _souk_box(parent: Node3D, pos: Vector3, size: Vector3, mat_key: String,
+		cast_shadow: bool = true) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = MapMaterials.flat(mat_key)
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow \
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+func _souk_jar(parent: Node3D, base_pos: Vector3, radius: float, height: float, mat_key: String) -> void:
+	var body_mesh := CylinderMesh.new()
+	body_mesh.top_radius = radius * 0.62
+	body_mesh.bottom_radius = radius * 0.5
+	body_mesh.height = height * 0.78
+	body_mesh.radial_segments = 12
+	body_mesh.rings = 1
+	var body := MeshInstance3D.new()
+	body.mesh = body_mesh
+	body.material_override = MapMaterials.flat(mat_key)
+	body.position = base_pos + Vector3(0.0, height * 0.39, 0.0)
+	parent.add_child(body)
+	var belly_mesh := SphereMesh.new()
+	belly_mesh.radius = radius
+	belly_mesh.height = radius * 1.9
+	belly_mesh.radial_segments = 12
+	belly_mesh.rings = 6
+	var belly := MeshInstance3D.new()
+	belly.mesh = belly_mesh
+	belly.material_override = MapMaterials.flat(mat_key)
+	belly.position = base_pos + Vector3(0.0, height * 0.42, 0.0)
+	parent.add_child(belly)
+	var neck_mesh := CylinderMesh.new()
+	neck_mesh.top_radius = radius * 0.55
+	neck_mesh.bottom_radius = radius * 0.36
+	neck_mesh.height = height * 0.24
+	neck_mesh.radial_segments = 12
+	neck_mesh.rings = 1
+	var neck := MeshInstance3D.new()
+	neck.mesh = neck_mesh
+	neck.material_override = MapMaterials.flat(mat_key)
+	neck.position = base_pos + Vector3(0.0, height * 0.88, 0.0)
+	parent.add_child(neck)
+
+
+func _add_souk_stall(x: float, z: float, rot: float, awning_key: String, cloth_key: String) -> void:
+	var root := Node3D.new()
+	root.name = "SoukStall"
+	root.position = Vector3(x, 0.0, z)
+	root.rotation.y = rot
+	add_child(root)
+	# Comptoir + plateau
+	_souk_box(root, Vector3(0.0, 0.48, 0.0), Vector3(2.4, 0.96, 0.85), "woodDark")
+	_souk_box(root, Vector3(0.0, 0.99, 0.0), Vector3(2.55, 0.07, 0.95), "woodLight")
+	# Poteaux
+	for sx in [-1.15, 1.15]:
+		_souk_box(root, Vector3(float(sx), 1.48, 0.38), Vector3(0.07, 2.0, 0.07), "woodDark")
+		_souk_box(root, Vector3(float(sx), 1.48, -0.38), Vector3(0.07, 2.0, 0.07), "woodDark")
+	# Auvent rayé incliné
+	for i in range(3):
+		var bx := (float(i) - 1.0) * 0.88
+		var band := _souk_box(root, Vector3(bx, 2.56, -0.08), Vector3(0.88, 0.045, 1.65),
+			awning_key if i % 2 == 0 else cloth_key)
+		band.rotation.x = -0.16
+	# Marchandises : cageots, épices, jarres
+	_souk_box(root, Vector3(-0.8, 1.1, 0.04), Vector3(0.56, 0.2, 0.44), "crate")
+	_souk_box(root, Vector3(-0.8, 1.27, 0.04), Vector3(0.46, 0.14, 0.34), "clothOrange")
+	_souk_box(root, Vector3(0.02, 1.1, 0.06), Vector3(0.52, 0.2, 0.42), "crateDark")
+	_souk_box(root, Vector3(0.02, 1.27, 0.06), Vector3(0.42, 0.14, 0.32), "clothRed")
+	_souk_jar(root, Vector3(0.84, 1.03, 0.02), 0.17, 0.42, "terracotta")
+	_souk_jar(root, Vector3(1.04, 1.03, -0.1), 0.12, 0.3, "terracottaDark")
+	# Collider comptoir (face aux joueurs)
+	var basis := Basis(Vector3.UP, rot)
+	_add_collider(Vector3(x, 0.0, z) + basis * Vector3(0.0, 0.5, 0.0),
+		Vector3(2.5, 1.0, 0.95), basis, "wood")
+
+
+func _souk_awning(wall_pos: Vector3, nx: float, nz: float, width: float,
+		col_a: String, col_b: String) -> void:
+	var root := Node3D.new()
+	root.name = "SoukAwning"
+	root.position = wall_pos
+	root.rotation.y = atan2(nx, nz)
+	add_child(root)
+	for i in range(2):
+		var bx := (float(i) - 0.5) * (width * 0.5)
+		var band := _souk_box(root, Vector3(bx, 0.0, 0.45), Vector3(width * 0.5, 0.04, 0.95),
+			col_a if i == 0 else col_b)
+		band.rotation.x = 0.20
+	# Barre de support + petits glands décoratifs
+	_souk_box(root, Vector3(0.0, -0.06, 0.9), Vector3(width + 0.08, 0.05, 0.05), "woodDark")
+	for k in range(3):
+		_souk_box(root, Vector3((float(k) - 1.0) * width * 0.32, -0.2, 0.9),
+			Vector3(0.035, 0.22, 0.035), col_a if k != 1 else col_b, false)
+
+
+func _add_souk_rug(x: float, z: float, w: float, d: float, rot_y: float,
+		outer_key: String, inner_key: String, center_key: String, y: float = 0.045) -> void:
+	var root := Node3D.new()
+	root.name = "SoukRug"
+	root.position = Vector3(x, y, z)
+	root.rotation.y = rot_y
+	add_child(root)
+	_souk_box(root, Vector3(0.0, 0.0, 0.0), Vector3(w, 0.012, d), outer_key, false)
+	_souk_box(root, Vector3(0.0, 0.008, 0.0), Vector3(w * 0.82, 0.012, d * 0.78), inner_key, false)
+	_souk_box(root, Vector3(0.0, 0.016, 0.0), Vector3(w * 0.42, 0.012, d * 0.4), center_key, false)
+
+
+func _add_sack_pile(x: float, z: float) -> void:
+	var root := Node3D.new()
+	root.name = "SoukSacks"
+	root.position = Vector3(x, 0.0, z)
+	add_child(root)
+	var offsets := [Vector3(0.0, 0.2, 0.0), Vector3(0.62, 0.18, 0.08), Vector3(0.28, 0.5, 0.05)]
+	for i in range(offsets.size()):
+		var mesh := CapsuleMesh.new()
+		mesh.radius = 0.26
+		mesh.height = 0.78
+		mesh.radial_segments = 10
+		mesh.rings = 3
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = MapMaterials.flat("sack")
+		mi.position = offsets[i] + Vector3(0.0, 0.0, 0.0)
+		mi.rotation = Vector3(PI * 0.5 if i < 2 else 0.25, float(i) * 0.7, 0.0)
+		root.add_child(mi)
+
+
+func _add_lantern_string(x: float, z: float, span: float) -> void:
+	var root := Node3D.new()
+	root.name = "SoukLanterns"
+	root.position = Vector3(x, 3.55, z)
+	add_child(root)
+	_souk_box(root, Vector3(0.0, 0.0, 0.0), Vector3(span, 0.025, 0.025), "rope", false)
+	for i in range(3):
+		var lx := (float(i) - 1.0) * span * 0.28
+		var drop := 0.22 + 0.08 * absf(float(i) - 1.0)
+		_souk_box(root, Vector3(lx, -drop * 0.5, 0.0), Vector3(0.02, drop, 0.02), "rope", false)
+		var body := _souk_box(root, Vector3(lx, -drop - 0.11, 0.0), Vector3(0.13, 0.17, 0.13), "lampWarm", false)
+		body.name = "LanternGlow"
+		_souk_box(root, Vector3(lx, -drop - 0.2, 0.0), Vector3(0.16, 0.03, 0.16), "brass", false)
+
+
+func _add_souk_details(cfg: Dictionary, _half: float) -> void:
+	# --- Étals de marché autour de la rue périphérique ---
+	var stalls := [
+		[8.0, -45.0, PI, "awningRed", "clothCream"],
+		[30.5, 44.85, 0.0, "awningBlue", "clothCream"],
+		[-33.0, 44.7, 0.0, "awningRed", "clothOrange"],
+		[-44.75, 22.0, PI * 0.5, "awningBlue", "clothCream"],
+		[44.7, -22.0, -PI * 0.5, "awningRed", "clothCream"],
+	]
+	for sp in stalls:
+		_add_souk_stall(float(sp[0]), float(sp[1]), float(sp[2]), str(sp[3]), str(sp[4]))
+
+	# --- Auvents colorés sur les façades des ruelles ---
+	var awnings := [
+		[-11.8, 2.85, -22.0, 1.0, 0.0, "awningRed", "clothCream"],
+		[-11.8, 2.85, 4.0, 1.0, 0.0, "awningBlue", "clothCream"],
+		[-11.8, 2.85, 24.0, 1.0, 0.0, "clothOrange", "clothCream"],
+		[-8.2, 2.85, -12.0, -1.0, 0.0, "awningBlue", "clothCream"],
+		[-8.2, 2.85, 18.0, -1.0, 0.0, "awningRed", "clothOrange"],
+		[8.2, 2.85, -18.0, 1.0, 0.0, "clothGreen", "clothCream"],
+		[8.2, 2.85, 8.0, 1.0, 0.0, "awningRed", "clothCream"],
+		[11.8, 2.85, -6.0, -1.0, 0.0, "awningBlue", "clothCream"],
+		[11.8, 2.85, 22.0, -1.0, 0.0, "awningRed", "clothCream"],
+	]
+	for aw in awnings:
+		_souk_awning(Vector3(float(aw[0]), float(aw[1]), float(aw[2])),
+			float(aw[3]), float(aw[4]), 1.8, str(aw[5]), str(aw[6]))
+
+	# --- Tapis devant les étals et dans les salles de site ---
+	_add_souk_rug(8.0, -43.2, 2.8, 1.8, 0.0, "rugRed", "rugGold", "rugBlue")
+	_add_souk_rug(30.5, 43.0, 2.8, 1.8, 0.0, "rugBlue", "rugGold", "rugRed")
+	_add_souk_rug(-33.0, 42.9, 2.8, 1.8, 0.0, "rugRed", "clothCream", "rugBlue")
+	_add_souk_rug(-42.9, 22.0, 2.8, 1.8, PI * 0.5, "rugBlue", "rugGold", "rugRed")
+	_add_souk_rug(42.9, -22.0, 2.8, 1.8, PI * 0.5, "rugRed", "rugGold", "rugBlue")
+	for key in _site_info:
+		var si: Dictionary = _site_info[key]
+		_add_souk_rug(float(si["cx"]) + 4.6, float(si["cz"]) - 2.2, 3.2, 2.1, 0.25,
+			"rugRed", "rugGold", "rugBlue", 0.09)
+		_add_souk_rug(float(si["cx"]) - 4.4, float(si["cz"]) + 2.6, 3.0, 2.0, -0.2,
+			"rugBlue", "clothCream", "rugRed", 0.09)
+
+	# --- Jarres d'angle et sacs de marchandises ---
+	var jar_spots := [
+		[-45.4, -12.5], [45.2, 13.5], [-13.4, 44.4], [13.6, 44.3],
+		[-13.2, -44.3], [13.4, -44.4], [45.0, -39.5], [-45.0, 39.5],
+	]
+	for jp in jar_spots:
+		var jx: float = float(jp[0])
+		var jz: float = float(jp[1])
+		_souk_jar(self, Vector3(jx, 0.0, jz), 0.24, 0.62, "terracotta")
+		_souk_jar(self, Vector3(jx + 0.42, 0.0, jz + 0.12), 0.17, 0.44, "terracottaDark")
+		_souk_jar(self, Vector3(jx - 0.1, 0.0, jz + 0.36), 0.13, 0.34, "terracotta")
+	_add_sack_pile(10.4, -45.3)
+	_add_sack_pile(28.0, 45.0)
+	_add_sack_pile(-35.2, 45.0)
+	_add_sack_pile(-44.9, 19.5)
+	_add_sack_pile(44.8, -24.8)
+	_add_sack_pile(-46.0, -10.0)
+
+	# --- Guirlandes de lanternes entre les façades des deux ruelles ---
+	_add_lantern_string(-10.0, -20.0, 3.6)
+	_add_lantern_string(-10.0, 14.0, 3.6)
+	_add_lantern_string(10.0, -10.0, 3.6)
+	_add_lantern_string(10.0, 22.0, 3.6)
+
+	# --- Caisses et barils supplémentaires (destructibles) ---
+	_add_breakable_crate(13.2, -43.2, 0.9, 0.9, 0.9, str(cfg.get("crate_mat", "crate")))
+	_add_breakable_crate(-13.0, 43.3, 0.9, 0.9, 0.9, "crateDark")
+	_add_breakable_crate(43.4, 12.6, 0.9, 0.9, 0.9, "crate")
+	_add_breakable_crate(-43.3, -13.2, 0.9, 0.9, 0.9, "crateDark")
+	_add_breakable_crate(13.3, 43.4, 0.86, 0.86, 0.86, "crate")
+	_add_breakable_crate(-13.1, -43.5, 0.86, 0.86, 0.86, "crate")
+	_add_barrel(26.6, -44.0, "barrelBlue")
+	_add_barrel(-28.4, 44.1, "barrelRed")
+
+
+## Fusionne les maillages statiques (murs, toits, corniches, sols, props
+## simples) par matériau + ombre en quelques gros maillages : énorme gain de
+## draw calls en GL Compatibility (des centaines de boîtes -> une vingtaine).
+func _merge_static_meshes() -> void:
+	var protected := {}
+	for b in breakables:
+		var bm: Node = b["mesh"]
+		if bm is MeshInstance3D:
+			protected[bm.get_instance_id()] = true
+	for p in posters:
+		if p != null:
+			protected[p.get_instance_id()] = true
+	for g in glass_panes:
+		var gm: Node = g["mesh"]
+		if gm is MeshInstance3D:
+			protected[gm.get_instance_id()] = true
+	var groups: Dictionary = {}
+	for ch in get_children():
+		if not (ch is MeshInstance3D):
+			continue
+		var mi := ch as MeshInstance3D
+		if mi.mesh == null or mi.material_override == null:
+			continue
+		if protected.has(mi.get_instance_id()):
+			continue
+		if mi.name == "Ground" or mi.name.begins_with("WallPoster") or mi.name == "WindowGlass":
+			continue
+		if mi.mesh.get_surface_count() != 1:
+			continue
+		var key := "%d|%d" % [mi.material_override.get_instance_id(), int(mi.cast_shadow)]
+		if not groups.has(key):
+			groups[key] = {"mat": mi.material_override, "cast": mi.cast_shadow, "items": []}
+		(groups[key]["items"] as Array).append(mi)
+	var merged_count := 0
+	for key in groups:
+		var grp: Dictionary = groups[key]
+		var items: Array = grp["items"]
+		if items.size() < 2:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var ok := true
+		for it in items:
+			var mi: MeshInstance3D = it
+			st.append_from(mi.mesh, 0, mi.transform)
+		var merged_mesh: ArrayMesh = null
+		if ok:
+			merged_mesh = st.commit()
+		if merged_mesh == null:
+			continue
+		for it in items:
+			var mi: MeshInstance3D = it
+			remove_child(mi)
+			mi.queue_free()
+		var merged := MeshInstance3D.new()
+		merged.name = "StaticBatch%d" % merged_count
+		merged_count += 1
+		merged.mesh = merged_mesh
+		merged.material_override = grp["mat"] as Material
+		merged.cast_shadow = int(grp["cast"]) as GeometryInstance3D.ShadowCastingSetting
+		add_child(merged)
 
 
 func update_doors(pos: Vector3, dt: float) -> void:
@@ -1148,8 +1505,11 @@ func update_doors(pos: Vector3, dt: float) -> void:
 				d["sign"] = 1.0 if dz >= 0.0 else -1.0
 			else:
 				d["sign"] = -1.0 if dx >= 0.0 else 1.0
+		var prev_want: int = int(d["want"])
 		d["want"] = want
 		d["target"] = float(want)
+		if want == 1 and prev_want == 0:
+			door_opened.emit(Vector3(float(d["cx"]), float(d["base_y"]) + 1.15, float(d["cz"])))
 		var cur: float = float(d["open"])
 		var tgt: float = float(d["target"])
 		if cur != tgt:
@@ -1249,11 +1609,38 @@ func _arena_build_site_room(cfg: Dictionary, cell: Dictionary, _site_id: String)
 # ===========================================================================
 func _add_breakable_crate(x: float, z: float, w: float = 1.1, h: float = 1.1,
 		d: float = 1.1, mat_key: String = "crate", base_y: float = 0.0) -> void:
-	# Tranche jouable : caisse statique (destructibilité prévue en phase 3).
-	_add_box(x, base_y, z, w, h, d, mat_key, {"tag": "breakable"})
+	# Caisse destructible : maillage seul + collider dédié (corps séparé pour
+	# pouvoir être retiré au bris) + entrée radar.
+	var mi := _add_box(x, base_y, z, w, h, d, mat_key, {"collide": false, "tag": "breakable"})
+	if base_y < 2.2:
+		radar_walls.append({
+			"x": x - w * 0.5, "z": z - d * 0.5, "w": w, "d": d, "kind": "crate",
+		})
+	var idx := breakables.size()
+	var body := StaticBody3D.new()
+	body.name = "BreakableCrate%d" % idx
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = Vector3(x, base_y + h * 0.5, z)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(w, h, d)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	body.set_meta("breakable_index", idx)
+	body.set_meta("breakable_kind", "crate")
+	add_child(body)
+	breakables.append({
+		"id": idx, "kind": "crate", "mat_key": mat_key, "mesh": mi, "body": body, "shape": cs,
+		"center": Vector3(x, base_y + h * 0.5, z), "size": Vector3(w, h, d), "down": false,
+	})
 
 
 func _add_barrel(x: float, z: float, color_key: String = "barrelRed") -> void:
+	var root := Node3D.new()
+	root.name = "Barrel"
+	root.position = Vector3(x, 0.0, z)
+	add_child(root)
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.42
 	cyl.bottom_radius = 0.42
@@ -1263,8 +1650,8 @@ func _add_barrel(x: float, z: float, color_key: String = "barrelRed") -> void:
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = cyl
 	mesh.material_override = MapMaterials.flat(color_key)
-	mesh.position = Vector3(x, 0.59, z)
-	add_child(mesh)
+	mesh.position = Vector3(0.0, 0.59, 0.0)
+	root.add_child(mesh)
 
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.405
@@ -1276,11 +1663,51 @@ func _add_barrel(x: float, z: float, color_key: String = "barrelRed") -> void:
 		var ring := MeshInstance3D.new()
 		ring.mesh = torus
 		ring.material_override = ring_mat
-		ring.position = Vector3(x, float(ry), z)
+		ring.position = Vector3(0.0, float(ry), 0.0)
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(ring)
+		root.add_child(ring)
 
-	_add_collider(Vector3(x, 0.59, z), Vector3(0.84, 1.18, 0.84))
+	var idx := breakables.size()
+	var body := StaticBody3D.new()
+	body.name = "BreakableBarrel%d" % idx
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = Vector3(x, 0.59, z)
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.42
+	shape.height = 1.18
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	body.set_meta("breakable_index", idx)
+	body.set_meta("breakable_kind", "barrel")
+	add_child(body)
+	breakables.append({
+		"id": idx, "kind": "barrel", "mat_key": color_key, "mesh": root, "body": body, "shape": cs,
+		"center": Vector3(x, 0.59, z), "size": Vector3(0.84, 1.18, 0.84), "down": false,
+	})
+
+
+## Caisse / baril touché par une balle : masqué, collision coupée, débris
+## (pool dans arena.gd) et son via le signal breakable_destroyed.
+func break_breakable(index: int, hit_pos: Vector3, normal: Vector3 = Vector3.ZERO) -> bool:
+	if index < 0 or index >= breakables.size():
+		return false
+	var b: Dictionary = breakables[index]
+	if bool(b["down"]):
+		return false
+	b["down"] = true
+	var mesh: Node3D = b["mesh"]
+	if is_instance_valid(mesh):
+		mesh.visible = false
+	var body: StaticBody3D = b["body"]
+	if is_instance_valid(body):
+		body.collision_layer = 0
+	var cs: CollisionShape3D = b["shape"]
+	if is_instance_valid(cs):
+		cs.set_deferred("disabled", true)
+	breakable_destroyed.emit(hit_pos, str(b["kind"]), str(b["mat_key"]))
+	return true
 
 
 func _arena_add_theme_props(cfg: Dictionary, half: float) -> void:
@@ -1331,7 +1758,7 @@ func _add_tree(x: float, z: float, key: String = "palm", target_h: float = 4.4, 
 	if info.is_empty():
 		return
 	var col_h: float = minf(2.4, target_h * 0.6)
-	_add_collider(Vector3(x, base_y + col_h * 0.5, z), Vector3(0.6, col_h, 0.6))
+	_add_collider(Vector3(x, base_y + col_h * 0.5, z), Vector3(0.6, col_h, 0.6), Basis.IDENTITY, "wood")
 
 
 func _add_model_car(key: String, x: float, z: float, along_x: bool = false, base_y: float = 0.0) -> void:
@@ -1346,7 +1773,7 @@ func _add_model_car(key: String, x: float, z: float, along_x: bool = false, base
 	var top: float = maxf(0.15, sz.y)
 	_add_collider(
 		Vector3(x, base_y + top * 0.5, z),
-		Vector3(maxf(0.3, wx), top, maxf(0.3, wz))
+		Vector3(maxf(0.3, wx), top, maxf(0.3, wz)), Basis.IDENTITY, "metal"
 	)
 
 

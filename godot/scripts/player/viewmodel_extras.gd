@@ -6,6 +6,172 @@ extends RefCounted
 
 
 # ===========================================================================
+# Matériaux tactiques des armes : les GLB Quaternius sont en metallic = 1, ce
+# qui les rendait dorés/bruns sous le ciel sable. On remplace par des finitions
+# mates : M4A1 noire tactique (garde-main/polymer noir, métal gunmetal), autres
+# armes avec leur teinte d'origine mais métal adouci. Cache par arme.
+# ===========================================================================
+static var _wm_cache: Dictionary = {}
+
+# Finitions par arme pour coller aux vraies références : [couleur, metallic, roughness]
+# pour chaque matériau du GLB (wood = mobilier/crosse, black = polymère, darkmetal, metal).
+# Couleurs assez claires et métal modéré pour rester lisibles sous l'éclairage sable.
+const WEAPON_FINISHES := {
+	"ar_m4a1": {
+		"wood": [Color("#2b3037"), 0.06, 0.82], "black": [Color("#262a30"), 0.14, 0.70],
+		"darkmetal": [Color("#343941"), 0.28, 0.52], "metal": [Color("#4a515b"), 0.36, 0.42],
+	},
+	"ak47": {
+		"wood": [Color("#6d4424"), 0.03, 0.76], "black": [Color("#2a2c30"), 0.18, 0.62],
+		"darkmetal": [Color("#3b3e44"), 0.32, 0.50], "metal": [Color("#565b64"), 0.40, 0.40],
+	},
+	"ar_g3a3": {
+		"wood": [Color("#454e35"), 0.04, 0.82], "black": [Color("#2b2f34"), 0.14, 0.68],
+		"darkmetal": [Color("#3a3f46"), 0.28, 0.52], "metal": [Color("#545a63"), 0.36, 0.42],
+	},
+	"uzi": {
+		"wood": [Color("#34383e"), 0.10, 0.72], "black": [Color("#272b30"), 0.18, 0.64],
+		"darkmetal": [Color("#383d44"), 0.30, 0.50], "metal": [Color("#555c66"), 0.38, 0.40],
+	},
+	"mp5": {
+		"wood": [Color("#2f333a"), 0.08, 0.78], "black": [Color("#262a2f"), 0.16, 0.68],
+		"darkmetal": [Color("#363b42"), 0.28, 0.52], "metal": [Color("#515861"), 0.36, 0.42],
+	},
+	"smg_ump45": {
+		"wood": [Color("#3a3f44"), 0.06, 0.78], "black": [Color("#2c3035"), 0.12, 0.72],
+		"darkmetal": [Color("#3b4047"), 0.24, 0.56], "metal": [Color("#525861"), 0.32, 0.46],
+	},
+	"shotgun": {
+		"wood": [Color("#5f3d22"), 0.04, 0.78], "black": [Color("#272b30"), 0.16, 0.68],
+		"darkmetal": [Color("#373c43"), 0.30, 0.50], "metal": [Color("#555c65"), 0.38, 0.40],
+	},
+	"awp": {
+		"wood": [Color("#5f7044"), 0.04, 0.74], "black": [Color("#272b30"), 0.16, 0.66],
+		"darkmetal": [Color("#363b42"), 0.30, 0.50], "metal": [Color("#525960"), 0.38, 0.40],
+	},
+	"sn_svd": {
+		"wood": [Color("#6b4222"), 0.03, 0.76], "black": [Color("#2a2c30"), 0.18, 0.60],
+		"darkmetal": [Color("#393d43"), 0.32, 0.48], "metal": [Color("#5a5f67"), 0.40, 0.38],
+	},
+	"usp": {
+		"wood": [Color("#30343a"), 0.08, 0.74], "black": [Color("#26292e"), 0.14, 0.68],
+		"darkmetal": [Color("#3c4149"), 0.42, 0.44], "metal": [Color("#5d646e"), 0.50, 0.36],
+	},
+	"glock": {
+		"wood": [Color("#33363b"), 0.06, 0.78], "black": [Color("#26292d"), 0.12, 0.72],
+		"darkmetal": [Color("#444a52"), 0.38, 0.46], "metal": [Color("#5f666f"), 0.46, 0.38],
+	},
+	"pistol_m1911": {
+		"wood": [Color("#6f4526"), 0.03, 0.68], "black": [Color("#2a2c30"), 0.20, 0.60],
+		"darkmetal": [Color("#4a4f57"), 0.42, 0.42], "metal": [Color("#70767f"), 0.50, 0.32],
+	},
+	"deagle": {
+		"wood": [Color("#222428"), 0.06, 0.72], "black": [Color("#282b30"), 0.14, 0.60],
+		"darkmetal": [Color("#5a6068"), 0.42, 0.38], "metal": [Color("#7c838c"), 0.48, 0.32],
+	},
+	"rev_python": {
+		"wood": [Color("#5c3b1f"), 0.03, 0.68], "black": [Color("#1e2430"), 0.24, 0.50],
+		"darkmetal": [Color("#223040"), 0.36, 0.42], "metal": [Color("#2f4159"), 0.42, 0.36],
+	},
+	"rev_m629": {
+		"wood": [Color("#5c3d22"), 0.03, 0.70], "black": [Color("#2a2d31"), 0.18, 0.62],
+		"darkmetal": [Color("#5e666e"), 0.50, 0.40], "metal": [Color("#8a9199"), 0.58, 0.34],
+	},
+}
+
+# Les autres armes du catalogue web réutilisent la palette d'une arme proche
+# (même famille / même style) : évite 26 palettes redondantes.
+const WEAPON_FINISH_ALIASES := {
+	"ar_aks74u": "ak47",
+	"ar_fal": "ar_m4a1", "ar_m16a1": "ar_m4a1", "ar_m16a4": "ar_m4a1",
+	"ar_mk18": "ar_m4a1", "ar_xm177": "ar_m4a1",
+	"bp_aug_a1": "ar_g3a3", "bp_aug_a3": "ar_m4a1", "bp_tavor": "ar_g3a3",
+	"smg_mp9": "mp5", "smg_mat49": "mp5",
+	"pistol_g19": "glock", "pistol_p226": "usp", "pistol_g18": "glock",
+	"rev_anaconda": "deagle", "rev_detective": "rev_python", "rev_peacemaker": "rev_python",
+	"sg_870": "shotgun", "sg_1897": "shotgun", "sg_ithaca": "shotgun",
+	"sg_sawedoff": "shotgun", "sg_shortstock": "shotgun",
+	"sn_700": "sn_svd", "sn_awm": "awp", "sn_m24": "awp", "sn_m82": "ar_m4a1",
+}
+
+
+static func _finish_key(mesh_name: String, src: StandardMaterial3D) -> String:
+	var nm := (mesh_name + " " + src.resource_name).to_lower()
+	if nm.contains("wood"):
+		return "wood"
+	if nm.contains("black"):
+		return "black"
+	if nm.contains("darkmetal"):
+		return "darkmetal"
+	if nm.contains("metal"):
+		return "metal"
+	# Repli par couleur d'origine : brun => bois, très sombre => black, etc.
+	var c := src.albedo_color
+	if c.r > c.g * 1.10 and c.g > c.b * 1.05:
+		return "wood"
+	var lum := c.get_luminance()
+	if lum < 0.23:
+		return "black"
+	if lum < 0.30:
+		return "darkmetal"
+	return "metal"
+
+
+static func apply_weapon_materials(gun: Node3D, weapon_id: String) -> void:
+	if gun == null:
+		return
+	var finish_id := weapon_id
+	if not WEAPON_FINISHES.has(finish_id):
+		finish_id = str(WEAPON_FINISH_ALIASES.get(weapon_id, ""))
+	if not WEAPON_FINISHES.has(finish_id):
+		finish_id = ""
+	var stack: Array = [gun]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if not (n is MeshInstance3D):
+			continue
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		# Calque 2 : les maillages d'arme reçoivent aussi les lumières dédiées
+		# du viewmodel (clé + contre-jour, cf. Player._build_viewmodel_lights).
+		mi.layers = 2
+		for surf in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.get_active_material(surf)
+			if not (mat is StandardMaterial3D):
+				continue
+			var src := mat as StandardMaterial3D
+			var fk := _finish_key(str(mi.name), src)
+			var key := "%s|%s|%s" % [finish_id, fk, str(src.albedo_color)]
+			var repl: StandardMaterial3D = _wm_cache.get(key)
+			if repl == null:
+				repl = StandardMaterial3D.new()
+				repl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				if WEAPON_FINISHES.has(finish_id):
+					var spec: Array = WEAPON_FINISHES[finish_id][fk]
+					repl.albedo_color = spec[0] as Color
+					repl.metallic = float(spec[1])
+					# Finition plus brillante façon vitrine d'armurerie : les reflets
+					# spéculaires des lumières du viewmodel ressortent sur les arêtes.
+					repl.roughness = clampf(float(spec[2]) * 0.62, 0.18, 0.86)
+				else:
+					repl.albedo_color = src.albedo_color
+					repl.metallic = 0.12 if src.metallic > 0.5 else minf(src.metallic, 0.4)
+					repl.roughness = maxf(0.40, src.roughness * 0.72)
+				repl.metallic_specular = 0.70
+				repl.rim_enabled = true
+				repl.rim = 0.22
+				repl.rim_tint = 0.75
+				repl.clearcoat_enabled = true
+				repl.clearcoat = 0.30
+				repl.clearcoat_roughness = 0.28
+				_wm_cache[key] = repl
+			mi.set_surface_override_material(surf, repl)
+
+
+# ===========================================================================
 # Bras et mains simulés (_buildGunArms)
 # ===========================================================================
 static func _material(hex: String, roughness: float, metallic: float) -> StandardMaterial3D:
@@ -13,6 +179,7 @@ static func _material(hex: String, roughness: float, metallic: float) -> Standar
 	m.albedo_color = Color(hex)
 	m.roughness = roughness
 	m.metallic = metallic
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
 
@@ -38,6 +205,78 @@ static func _add_limb(parent: Node3D, from: Vector3, to: Vector3, r0: float, r1:
 	mi.material_override = material
 	var q := Quaternion(Vector3.UP, dir.normalized())
 	mi.transform = Transform3D(Basis(q), from + dir * 0.5)
+	parent.add_child(mi)
+	return mi
+
+
+## Tube organique lissé le long d'une polyligne (rayons variables, bouchons
+## arrondis, normales lissées) : avant-bras, doigts, pouce sans cassures.
+static func _add_tube(parent: Node3D, points: Array, radii: Array, material: Material,
+		radial: int = 10) -> MeshInstance3D:
+	var rings := points.size()
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for i in range(rings):
+		var p: Vector3 = points[i]
+		var dir: Vector3
+		if i == 0:
+			dir = (points[1] as Vector3) - p
+		elif i == rings - 1:
+			dir = p - (points[i - 1] as Vector3)
+		else:
+			dir = ((points[i + 1] as Vector3) - p).normalized() + (p - (points[i - 1] as Vector3)).normalized()
+		if dir.length() < 0.0001:
+			dir = Vector3(0.0, 0.0, -1.0)
+		dir = dir.normalized()
+		var ref := Vector3.UP if absf(dir.y) < 0.92 else Vector3.RIGHT
+		var sx := dir.cross(ref).normalized()
+		var sy := sx.cross(dir).normalized()
+		for j in range(radial):
+			var a := TAU * float(j) / float(radial)
+			var n := sx * cos(a) + sy * sin(a)
+			verts.append(p + n * float(radii[i]))
+			norms.append(n)
+	for i in range(rings - 1):
+		for j in range(radial):
+			var j2 := (j + 1) % radial
+			var a := i * radial + j
+			var b := i * radial + j2
+			var c := (i + 1) * radial + j
+			var d := (i + 1) * radial + j2
+			idx.append_array(PackedInt32Array([a, c, b, b, c, d]))
+	# Bouchons arrondis aux deux extrémités
+	for ei in [0, rings - 1]:
+		var end_i: int = int(ei)
+		var p: Vector3 = points[end_i]
+		var d2: Vector3
+		if end_i == 0:
+			d2 = (points[0] as Vector3) - (points[1] as Vector3)
+		else:
+			d2 = (points[rings - 1] as Vector3) - (points[rings - 2] as Vector3)
+		d2 = d2.normalized()
+		var tip := p + d2 * float(radii[end_i]) * 0.6
+		var ci := verts.size()
+		verts.append(tip)
+		norms.append(d2)
+		for j in range(radial):
+			var j2 := (j + 1) % radial
+			var a2: int = end_i * radial + j
+			var b2: int = end_i * radial + j2
+			if end_i == 0:
+				idx.append_array(PackedInt32Array([ci, a2, b2]))
+			else:
+				idx.append_array(PackedInt32Array([ci, b2, a2]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := _no_shadow(MeshInstance3D.new())
+	mi.mesh = mesh
+	mi.material_override = material
 	parent.add_child(mi)
 	return mi
 
@@ -95,77 +334,105 @@ static func _add_cylinder(parent: Node3D, r_top: float, r_bottom: float, height:
 
 static func _make_materials() -> Dictionary:
 	return {
-		"glove": _material("#24282d", 0.78, 0.06),
-		"pad": _material("#15181b", 0.85, 0.08),
-		"skin": _material("#d2a885", 0.72, 0.02),
-		"sleeve": _material("#2f4354", 0.86, 0.04),
-		"sleeve_dark": _material("#263746", 0.88, 0.04),
-		"cuff": _material("#1b222a", 0.9, 0.03),
-		"strap": _material("#3b4a5a", 0.8, 0.1),
+		"glove": _material("#23272c", 0.84, 0.04),
+		"glove2": _material("#30353c", 0.78, 0.05),
+		"pad": _material("#131619", 0.9, 0.06),
+		"skin": _material("#c49474", 0.74, 0.02),
+		"sleeve": _material("#535a40", 0.93, 0.02),
+		"sleeve_dark": _material("#474d38", 0.93, 0.02),
+		"cuff": _material("#1a1e22", 0.9, 0.03),
+		"strap": _material("#6a7059", 0.86, 0.06),
+		"buckle": _material("#8a8f96", 0.4, 0.7),
 	}
 
 
+## Main gantée organique : paume galbée, doigts enroulés en tubes courbes
+## continus autour de la poignée, pouce en opposition, poignet raccordé à la
+## manche sans rupture (fini les capsules éparpillées et les blocs déformés).
 static func _make_hand(mats: Dictionary, side: float) -> Node3D:
 	var hand := Node3D.new()
 	hand.rotation_order = EULER_ORDER_XYZ
-	hand.rotation = Vector3(-0.12, side * 0.2, side * -0.12)
-	hand.scale = Vector3.ONE * 1.04
+	hand.rotation = Vector3(-0.14, side * 0.18, side * -0.08)
 
-	# Paume arrondie (gant) + dos de main renforcé
-	var palm := _add_sphere(hand, 0.042, mats["glove"])
-	palm.scale = Vector3(0.95, 1.0, 1.12)
-	var back := _add_box(hand, Vector3(0.018, 0.062, 0.072), mats["pad"])
-	back.position = Vector3(side * 0.032, 0.004, 0.0)
-	var knuckle := _add_box(hand, Vector3(0.014, 0.052, 0.022), mats["pad"])
-	knuckle.position = Vector3(side * 0.038, 0.008, -0.024)
+	# Paume souple + dos de main renforcé + protège-phalanges
+	var palm := _add_sphere(hand, 0.036, mats["glove"])
+	palm.scale = Vector3(0.72, 0.92, 1.15)
+	palm.position = Vector3(side * -0.006, 0.002, -0.006)
+	var back := _add_sphere(hand, 0.028, mats["glove2"])
+	back.scale = Vector3(0.55, 0.95, 1.05)
+	back.position = Vector3(side * 0.018, 0.006, -0.004)
+	var knuckle := _add_sphere(hand, 0.022, mats["pad"])
+	knuckle.scale = Vector3(0.5, 0.95, 0.9)
+	knuckle.position = Vector3(side * 0.024, 0.004, -0.026)
 
-	# Quatre doigts serrés, enroulés autour de l'avant de la poignée
+	# Quatre doigts : tubes courbes continus enroulés autour de la poignée
 	for i in range(4):
-		var y := -0.026 + float(i) * 0.0175
-		var finger := _add_capsule(hand, 0.0088, 0.026, mats["glove"])
-		finger.rotation_order = EULER_ORDER_XYZ
-		finger.rotation = Vector3(0.0, side * 0.35, PI * 0.5)
-		finger.position = Vector3(side * -0.018, y, -0.036)
+		var y := -0.027 + float(i) * 0.016
+		var fl := 0.012 if i == 3 else 0.0
+		_add_tube(hand, [
+			Vector3(side * 0.012, y + 0.004, -0.022),
+			Vector3(side * -0.010, y + 0.002, -0.030),
+			Vector3(side * -0.030, y, -0.034 + fl * 0.2),
+			Vector3(side * -0.040, y - 0.003, -0.024 + fl),
+			Vector3(side * -0.036, y - 0.005, -0.014 + fl),
+		], [0.0105, 0.0102, 0.0095, 0.0086, 0.0072], mats["glove"], 8)
 
-	# Pouce replié sur le côté de la poignée
-	var thumb := _add_capsule(hand, 0.0105, 0.03, mats["glove"])
-	thumb.rotation_order = EULER_ORDER_XYZ
-	thumb.rotation = Vector3(0.0, side * 0.45, side * 0.55)
-	thumb.position = Vector3(side * -0.03, 0.022, -0.008)
+	# Pouce en opposition, enroulé au-dessus de la poignée
+	_add_tube(hand, [
+		Vector3(side * -0.008, 0.026, -0.002),
+		Vector3(side * -0.024, 0.026, -0.012),
+		Vector3(side * -0.036, 0.014, -0.022),
+		Vector3(side * -0.038, 0.002, -0.028),
+	], [0.0125, 0.012, 0.0105, 0.0085], mats["glove"], 8)
 
-	# Poignet (peau) + manchette de gant
-	var wrist := _add_cylinder(hand, 0.031, 0.036, 0.065, mats["skin"])
-	wrist.rotation = Vector3(PI * 0.5, 0.0, 0.0)
-	wrist.position = Vector3(side * 0.012, -0.016, 0.055)
-	var cuff := _add_cylinder(hand, 0.038, 0.043, 0.045, mats["cuff"])
-	cuff.rotation = Vector3(PI * 0.5, 0.0, 0.0)
-	cuff.position = Vector3(side * 0.014, -0.02, 0.092)
+	# Poignet ganté puis manchette, raccord lisse avec la peau de l'avant-bras
+	_add_tube(hand, [
+		Vector3(side * 0.004, -0.004, 0.010),
+		Vector3(side * 0.008, -0.010, 0.052),
+		Vector3(side * 0.010, -0.014, 0.080),
+	], [0.037, 0.036, 0.038], mats["cuff"], 12)
+	var band := _add_cylinder(hand, 0.040, 0.042, 0.018, mats["strap"])
+	band.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	band.position = Vector3(side * 0.010, -0.014, 0.074)
+	var buckle := _add_box(hand, Vector3(0.012, 0.016, 0.009), mats["buckle"])
+	buckle.position = Vector3(side * 0.038, 0.008, 0.074)
 	return hand
 
 
+## Bras complet : poignet en peau, manche olive lissée d'un seul tenant jusqu'à
+## l'épaule (hors champ), manchette roulée et boucle — bien visible à l'écran.
 static func _make_arm(mats: Dictionary, hand_pos: Vector3, side: float, long: bool) -> Node3D:
 	var arm := Node3D.new()
 	arm.position = hand_pos
 	arm.add_child(_make_hand(mats, side))
 
-	var wrist_pos := Vector3(side * 0.014, -0.024, 0.10)
-	var elbow_pos := Vector3(
-		side * (0.18 if long else 0.14),
-		-0.28 if long else -0.22,
-		0.42 if long else 0.32
-	)
+	var wrist_start := Vector3(side * 0.010, -0.014, 0.078)
+	var skin_start := Vector3(side * 0.012, -0.018, 0.104)
+	var sleeve_start := Vector3(side * 0.016, -0.024, 0.15)
+	var mid := Vector3(side * (0.07 if long else 0.055), -0.16 if long else -0.13,
+		0.21 if long else 0.16)
+	var elbow := Vector3(side * (0.14 if long else 0.11), -0.33 if long else -0.27,
+		0.30 if long else 0.23)
+	var upper_end := elbow + Vector3(side * 0.05, -0.12, 0.14)
 	var sleeve_mat: Material = mats["sleeve"] if side > 0.0 else mats["sleeve_dark"]
-	_add_limb(arm, wrist_pos, elbow_pos, 0.042, 0.056, sleeve_mat)
+	var dark_mat: Material = mats["sleeve_dark"] if side > 0.0 else mats["sleeve"]
 
-	# Bande de manche
-	var strap_pos := wrist_pos.lerp(elbow_pos, 0.22)
-	var strap := _add_cylinder(arm, 0.047, 0.049, 0.028, mats["strap"])
-	var strap_dir := (elbow_pos - wrist_pos).normalized()
-	strap.transform = Transform3D(Basis(Quaternion(Vector3.UP, strap_dir)), strap_pos)
-
-	# Haut du bras (court, sort de l'écran)
-	var upper_end := elbow_pos + Vector3(side * 0.07, -0.14, 0.18)
-	_add_limb(arm, elbow_pos, upper_end, 0.056, 0.062, sleeve_mat)
+	# Poignet / début d'avant-bras à découvert (peau)
+	_add_tube(arm, [wrist_start, skin_start], [0.029, 0.036], mats["skin"], 12)
+	# Manche olive en un seul tube fuselé, sans cassure ni joint visible
+	_add_tube(arm, [sleeve_start, sleeve_start.lerp(mid, 0.6), mid, elbow, upper_end],
+		[0.045, 0.050, 0.055, 0.062, 0.068], sleeve_mat, 12)
+	var d0 := (mid - sleeve_start).normalized()
+	var q := Basis(Quaternion(Vector3.UP, d0))
+	# Manchette roulée + liseré + boucle + poche de manche
+	var roll := _add_cylinder(arm, 0.052, 0.056, 0.036, mats["strap"])
+	roll.transform = Transform3D(q, sleeve_start.lerp(mid, 0.25))
+	var edge := _add_cylinder(arm, 0.047, 0.050, 0.016, mats["cuff"])
+	edge.transform = Transform3D(q, sleeve_start.lerp(mid, 0.08))
+	var buckle := _add_box(arm, Vector3(0.014, 0.022, 0.018), mats["buckle"])
+	buckle.transform = Transform3D(q, sleeve_start.lerp(mid, 0.45) + Vector3(side * 0.05, 0.012, 0.0))
+	var patch := _add_capsule(arm, 0.012, 0.075, dark_mat)
+	patch.transform = Transform3D(q, mid.lerp(elbow, 0.35) + Vector3(side * 0.03, 0.0, 0.0))
 	return arm
 
 

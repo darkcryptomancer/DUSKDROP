@@ -8,14 +8,15 @@ extends CharacterBody3D
 signal ammo_changed(mag: int, reserve: int)
 signal reload_changed(active: bool)
 signal weapon_fired
+signal weapon_changed(id: String, slot_name: String)
 
 # Viewmodel — placements exacts du web (WeaponViewModel.js / WeaponModels.js) :
 # root animé (hanche → ADS) + maquette M4A1 placée au preset « rifle ».
 const GUN_VIEW_LENGTH := 0.86
-const GUN_ROOT_HIP := Vector3(0.20, -0.18, -0.40)
+const GUN_ROOT_HIP := Vector3(0.18, -0.15, -0.30)
 const GUN_ROOT_ADS := Vector3(0.02, -0.115, -0.32)
 const GUN_PRESET_POS := Vector3(0.14, -0.15, -0.34)
-const ADS_SIGHT_Z := -0.30
+const ADS_SIGHT_Z := -0.32
 const MOUSE_SENS_BASE := 0.0021
 const MAX_IMPACTS := 64
 const WALL_BLOCK_DIST := 1.35
@@ -26,6 +27,11 @@ const PUFF_POOL_SIZE := 72
 
 var cfg: Dictionary = {}
 var weapon: Dictionary = {}
+# Loadout d'entraînement : arme principale (slot 1) + secondaire (slot 2)
+var slots := {"primary": "ar_m4a1", "secondary": "usp"}
+var active_slot := "primary"
+var ammo_state: Dictionary = {}
+var infinite_ammo := true
 
 # --- État joueur -----------------------------------------------------------
 var yaw := 0.0
@@ -75,7 +81,8 @@ var fire_cooldown := 0.0
 var reload_timer := 0.0
 var ads := false
 var _aim_t := 0.0
-var _fire_bloom := 0.0
+var _fire_bloom := 0.0   # spreadExtra (radians, 0..0.04) comme le web
+var _moving_input := false
 var _sway := Vector2.ZERO
 var _vm_recoil_z := 0.0
 var _vm_recoil_pitch := 0.0
@@ -93,6 +100,12 @@ var _gun_top_y := 0.0245
 var _sight_local := Vector3(GUN_PRESET_POS.x, 0.075, GUN_PRESET_POS.z + 0.12)
 var _ads_root := GUN_ROOT_ADS
 var _optic: Node3D
+var _bolt_node: MeshInstance3D
+var _bolt_base := Vector3.ZERO
+var _bolt_travel := 0.04
+var _bolt_kick := 0.0
+var _vm_shake := 0.0
+var _vm_shake_time := 0.0
 var _wall_block := 0.0
 
 # --- Échelles / hissage (player.js : climbLadder, mantle) ------------------
@@ -118,6 +131,9 @@ var _muzzle_local := Vector3(0.0, 0.0, -0.4)
 var shoot_sfx: AudioStreamPlayer
 var reload_sfx: AudioStreamPlayer
 var step_sfx: AudioStreamPlayer
+var impact_sfx: AudioStreamPlayer
+var mech_sfx: AudioStreamPlayer
+var _mech_streams: Dictionary = {}
 var jump_sfx: AudioStreamPlayer
 var slide_sfx: AudioStreamPlayer
 var ladder_sfx: AudioStreamPlayer
@@ -134,7 +150,10 @@ var _puff_cursor := 0
 
 func _ready() -> void:
 	cfg = GameSettings.GAME
-	weapon = GameSettings.WEAPON_M4A1
+	slots = {"primary": "ar_m4a1", "secondary": "usp"}
+	active_slot = "primary"
+	weapon = GameSettings.weapons()["ar_m4a1"]
+	_init_ammo_state()
 	add_to_group("player")
 	collision_layer = 1
 	collision_mask = 1
@@ -145,8 +164,9 @@ func _ready() -> void:
 	mag = int(weapon["mag_size"])
 	reserve = int(weapon["reserve_ammo"])
 	_build_body()
-	_build_viewmodel()
 	_build_audio()
+	_build_flash_assets()
+	_build_viewmodel()
 	_build_impact_assets()
 	_apply_look()
 
@@ -159,6 +179,94 @@ func setup_arena(spawn_pos: Vector3, spawn_yaw: float, arena_sites: Array) -> vo
 	sites = arena_sites
 	rotation.y = yaw
 	_apply_look()
+
+
+# ===========================================================================
+# Loadout d'entraînement : sélection d'armes (boutique) et munitions infinies
+# ===========================================================================
+func _init_ammo_state() -> void:
+	ammo_state.clear()
+	var ws: Dictionary = GameSettings.weapons()
+	for slot_name in slots:
+		var id := str(slots[slot_name])
+		if ws.has(id):
+			var w: Dictionary = ws[id]
+			ammo_state[id] = {"mag": int(w["mag_size"]), "reserve": int(w["reserve_ammo"])}
+
+
+func set_infinite_ammo(enabled: bool) -> void:
+	infinite_ammo = enabled
+	ammo_changed.emit(mag, reserve)
+
+
+## Choisit une arme du loadout depuis la boutique d'entraînement et l'équipe
+## immédiatement (munitions remises à plein pour l'essayer).
+func select_loadout_weapon(id: String) -> bool:
+	var ws: Dictionary = GameSettings.weapons()
+	if not ws.has(id):
+		return false
+	var w: Dictionary = ws[id]
+	var slot_name := "primary" if int(w.get("slot", 1)) == 1 else "secondary"
+	slots[slot_name] = id
+	ammo_state[id] = {"mag": int(w["mag_size"]), "reserve": int(w["reserve_ammo"])}
+	_equip_id(id)
+	return true
+
+
+## Fait défiler les armes du loadout (R1/RB = +1, L1/LB = -1).
+func _cycle_weapon(dir: int) -> void:
+	var order: Array = ["primary", "secondary"]
+	var cur := 0 if active_slot == "primary" else 1
+	var nxt := (cur + dir + order.size()) % order.size()
+	equip_slot(str(order[nxt]))
+
+
+## Bascule entre l'arme principale (slot 1) et la secondaire (slot 2).
+func equip_slot(slot_name: String) -> bool:
+	if not slots.has(slot_name):
+		return false
+	var id := str(slots[slot_name])
+	if str(weapon.get("id", "")) == id:
+		active_slot = slot_name
+		return false
+	return _equip_id(id)
+
+
+func _equip_id(id: String) -> bool:
+	var ws: Dictionary = GameSettings.weapons()
+	if not ws.has(id):
+		return false
+	var cur_id := str(weapon.get("id", ""))
+	if cur_id != "" and cur_id != id:
+		ammo_state[cur_id] = {"mag": mag, "reserve": reserve}
+	var w: Dictionary = ws[id]
+	weapon = w
+	active_slot = "primary" if int(w.get("slot", 1)) == 1 else "secondary"
+	var st: Dictionary = ammo_state.get(id, {})
+	mag = int(st.get("mag", int(w["mag_size"])))
+	reserve = int(st.get("reserve", int(w["reserve_ammo"])))
+	reload_timer = 0.0
+	fire_cooldown = 0.25
+	_aim_t = 0.0
+	ads = false
+	_fire_bloom = 0.0
+	_flash_timer = 0.0
+	recoil_pitch = 0.0
+	recoil_yaw = 0.0
+	_bolt_kick = 0.0
+	_vm_shake = 0.0
+	_sway = Vector2.ZERO
+	_apply_weapon_audio()
+	_build_viewmodel()
+	reload_changed.emit(false)
+	ammo_changed.emit(mag, reserve)
+	weapon_changed.emit(id, active_slot)
+	return true
+
+
+func is_scoped() -> bool:
+	return bool(weapon.get("has_scope", false)) and ads \
+		and reload_timer <= 0.0 and _slide_timer <= 0.0 and _aim_t > 0.55
 
 
 # ===========================================================================
@@ -188,7 +296,40 @@ func _build_body() -> void:
 	head.add_child(camera)
 
 
+func _view_preset(cat: String) -> Array:
+	match cat:
+		"pistol": return [0.52, Vector3(0.15, -0.13, -0.27)]
+		"smg": return [0.70, Vector3(0.14, -0.15, -0.31)]
+		# Fusils à pompe : reculés vers le corps comme les fusils d'assaut.
+		"shotgun": return [0.82, Vector3(0.195, -0.20, -0.30)]
+		"sniper": return [0.98, Vector3(0.14, -0.15, -0.36)]
+		# Fusils d'assaut (M4A1, AK-47, G3A3) : reculés vers le corps (plus à
+		# droite, plus bas, plus près) car ils avançaient trop au centre de l'écran.
+		"rifle": return [0.86, Vector3(0.195, -0.20, -0.295)]
+		_: return [0.86, Vector3(0.14, -0.15, -0.34)]
+
+
+func _build_flash_assets() -> void:
+	var star_tex := ViewmodelExtras.make_flash_texture(true)
+	var core_tex := ViewmodelExtras.make_flash_texture(false)
+	_flash_star_mat = ViewmodelExtras.make_flash_material(star_tex)
+	_flash_core_mat = ViewmodelExtras.make_flash_material(core_tex)
+	_flash_star_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
+	_flash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
+	_shell_mesh = ViewmodelExtras.make_shell_mesh()
+	_shell_mat = ViewmodelExtras.make_shell_material()
+
+
 func _build_viewmodel() -> void:
+	if gun_root != null and is_instance_valid(gun_root):
+		gun_root.queue_free()
+		gun_root = null
+	_optic = null
+	var cat := str(weapon.get("category", "rifle"))
+	var vp := _view_preset(cat)
+	var preset_len: float = float(vp[0])
+	var preset_pos: Vector3 = vp[1]
+
 	gun_root = Node3D.new()
 	gun_root.name = "GunRoot"
 	gun_root.position = GUN_ROOT_HIP
@@ -197,9 +338,11 @@ func _build_viewmodel() -> void:
 
 	gun_wrap = Node3D.new()
 	gun_wrap.name = "GunWrap"
-	gun_wrap.position = GUN_PRESET_POS
+	gun_wrap.position = preset_pos
 	gun_root.add_child(gun_wrap)
 
+	_gun_top_y = preset_pos.y + 0.07
+	_muzzle_local = preset_pos + Vector3(0.0, 0.0, -preset_len * 0.45)
 	var model_path: String = str(weapon.get("model", ""))
 	if model_path != "" and ResourceLoader.exists(model_path):
 		var packed := load(model_path) as PackedScene
@@ -209,8 +352,8 @@ func _build_viewmodel() -> void:
 				var raw := _combined_aabb(gun)
 				var max_dim := maxf(raw.size.x, maxf(raw.size.y, raw.size.z))
 				if max_dim > 0.0001:
-					var s := GUN_VIEW_LENGTH / max_dim
-					_gun_top_y = GUN_PRESET_POS.y + raw.size.y * s * 0.5
+					var s := preset_len / max_dim
+					_gun_top_y = preset_pos.y + raw.size.y * s * 0.5
 					var center := raw.get_center()
 					var muzzle_raw := _find_muzzle_local(gun, raw)
 					var centered := Node3D.new()
@@ -223,24 +366,30 @@ func _build_viewmodel() -> void:
 					orient.add_child(centered)
 					gun_wrap.add_child(orient)
 					_disable_shadow_cast(gun)
+					ViewmodelExtras.apply_weapon_materials(gun, str(weapon.get("id", "")))
 					# Bouche du canon dans le repère de gun_root : rotation Y +90°
-					# de (muzzleRaw - centre), mise à l'échelle puis preset « rifle ».
+					# de (muzzleRaw - centre), mise à l'échelle puis preset.
 					_muzzle_local = Vector3(
 						muzzle_raw.z - center.z,
 						muzzle_raw.y - center.y,
 						-(muzzle_raw.x - center.x)
-					) * s + GUN_PRESET_POS
+					) * s + preset_pos
 				else:
 					gun.queue_free()
 
-	# Bras et mains simulés (même repère que le root, cf. WeaponModels.js)
-	gun_arms = ViewmodelExtras.build_arms(gun_root, GUN_PRESET_POS, str(weapon.get("category", "rifle")))
+	# Bras et mains retirés (choix utilisateur : rendu procédural peu convaincant) :
+	# l'arme est présentée seule, comme dans le viewmodel web d'origine.
+	gun_arms = null
 
-	# Viseur point rouge sur le rail + pose ADS centrée : l'œilleton se cale
-	# exactement sur l'axe de la caméra (comme une visée CoD).
-	_sight_local = Vector3(GUN_PRESET_POS.x, _gun_top_y + 0.052, GUN_PRESET_POS.z + 0.12)
-	_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
-	_build_optic()
+	# Viseur point rouge + pose ADS centrée (sauf armes à lunette : scope HUD)
+	var has_scope := bool(weapon.get("has_scope", false))
+	if not has_scope:
+		_sight_local = Vector3(preset_pos.x, _gun_top_y + 0.048, preset_pos.z + 0.12)
+		_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
+		_build_optic()
+	else:
+		_sight_local = Vector3(preset_pos.x, _gun_top_y + 0.05, preset_pos.z + 0.06)
+		_ads_root = GUN_ROOT_ADS
 
 	# Éclair de bouche additif (étoile + cœur), à la pointe du canon
 	muzzle_flash = Node3D.new()
@@ -248,14 +397,6 @@ func _build_viewmodel() -> void:
 	muzzle_flash.position = _muzzle_local
 	muzzle_flash.visible = false
 	gun_root.add_child(muzzle_flash)
-
-	var star_tex := ViewmodelExtras.make_flash_texture(true)
-	var core_tex := ViewmodelExtras.make_flash_texture(false)
-	_flash_star_mat = ViewmodelExtras.make_flash_material(star_tex)
-	_flash_core_mat = ViewmodelExtras.make_flash_material(core_tex)
-	# Opacité nulle au repos (les matériaux sont précompilés au démarrage)
-	_flash_star_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
-	_flash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
 	var star_mesh := QuadMesh.new()
 	star_mesh.size = Vector2(0.36, 0.36)
 	var star := MeshInstance3D.new()
@@ -283,11 +424,223 @@ func _build_viewmodel() -> void:
 	flash_light.visible = false
 	gun_root.add_child(flash_light)
 
-	# Point d'éjection des douilles (décalé à droite de la bouche du canon)
-	_eject_local = _muzzle_local + Vector3(0.09, 0.045, 0.02)
-	_shell_mesh = ViewmodelExtras.make_shell_mesh()
-	_shell_mat = ViewmodelExtras.make_shell_material()
+	# Point d'éjection des douilles : fenêtre d'éjection de la culasse, sur le
+	# côté droit de la carcasse (près de la poignée), pas à la bouche du canon.
+	_eject_local = Vector3(
+		preset_pos.x - 0.055,
+		preset_pos.y + 0.07,
+		preset_pos.z + (0.055 if cat == "pistol" else 0.115)
+	)
+	# Culasse procédurale retirée (choix utilisateur : trop imposante) :
+	# l'arme reste telle quelle, sans bloc métallique ajouté.
+	_bolt_node = null
+	# Lunette 3D procédurale retirée : les modèles AWP / SVD ont déjà la leur.
+	# (Le scope HUD reste actif en ADS pour ces deux armes.)
+	# Éclairage dédié au viewmodel : reflets spéculaires et contre-jour façon vitrine.
+	_build_viewmodel_lights()
 
+
+## Éclairage dédié à l'arme du viewmodel (façon vitrine d'armurerie) : une
+## lumière clé chaude au-dessus du boîtier et un contre-jour froid vers le
+## canon, masqués au calque 2 pour ne pas éclairer le décor. Ils donnent aux
+## finitions métal/polymère des reflets spéculaires nets sur les arêtes.
+func _build_viewmodel_lights() -> void:
+	if gun_root == null:
+		return
+	# Lumière clé : vient du haut, légèrement derrière l'épaule droite, et
+	# éclaire le dessus de l'arme (arêtes du boîtier, rail, crosse).
+	var key := DirectionalLight3D.new()
+	key.name = "ViewModelKeyLight"
+	var key_dir := Vector3(-0.32, -1.0, -0.42).normalized()
+	key.transform = Transform3D(Basis.looking_at(key_dir, Vector3.UP), Vector3.ZERO)
+	key.light_color = Color(1.0, 0.95, 0.86)
+	key.light_energy = 0.85
+	key.light_specular = 1.5
+	key.shadow_enabled = false
+	key.light_cull_mask = 2
+	gun_root.add_child(key)
+	# Contre-jour froid venant de l'avant-gauche : lèche les arêtes face caméra.
+	var rim := DirectionalLight3D.new()
+	rim.name = "ViewModelRimLight"
+	var rim_dir := Vector3(0.55, -0.45, 1.0).normalized()
+	rim.transform = Transform3D(Basis.looking_at(rim_dir, Vector3.UP), Vector3.ZERO)
+	rim.light_color = Color(0.70, 0.83, 1.0)
+	rim.light_energy = 0.55
+	rim.light_specular = 1.8
+	rim.shadow_enabled = false
+	rim.light_cull_mask = 2
+	gun_root.add_child(rim)
+
+
+## Lunette de fusil de précision (AWP / SVD) visible à la hanche : tube, cloche
+## avant, oculaire, tourelles et deux colliers sur le rail (non utilisée : les
+## modèles ont déjà leur lunette, conservée pour référence).
+func _build_rifle_scope(preset_pos: Vector3) -> void:
+	var scope := Node3D.new()
+	scope.name = "RifleScope"
+	scope.position = Vector3(preset_pos.x, _gun_top_y + 0.078, preset_pos.z - 0.01)
+	gun_root.add_child(scope)
+	var body := StandardMaterial3D.new()
+	body.albedo_color = Color("#121417")
+	body.metallic = 0.55
+	body.roughness = 0.42
+	var lens_mat := StandardMaterial3D.new()
+	lens_mat.albedo_color = Color("#16222e")
+	lens_mat.metallic = 0.4
+	lens_mat.roughness = 0.08
+	var parts := [
+		[0.021, 0.021, 0.32, Vector3(0.0, 0.0, 0.0), body],
+		[0.029, 0.022, 0.075, Vector3(0.0, 0.0, -0.185), body],
+		[0.024, 0.022, 0.065, Vector3(0.0, 0.0, 0.165), body],
+	]
+	for p in parts:
+		var cm := CylinderMesh.new()
+		cm.top_radius = float(p[0])
+		cm.bottom_radius = float(p[1])
+		cm.height = float(p[2])
+		cm.radial_segments = 16
+		cm.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.material_override = p[4] as Material
+		mi.rotation.x = PI * 0.5
+		mi.position = p[3] as Vector3
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		scope.add_child(mi)
+	# Lentilles
+	for lz in [-0.223, 0.198]:
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.026 if lz < 0.0 else 0.0205
+		lm.bottom_radius = lm.top_radius
+		lm.height = 0.004
+		lm.radial_segments = 16
+		var lens := MeshInstance3D.new()
+		lens.mesh = lm
+		lens.material_override = lens_mat
+		lens.rotation.x = PI * 0.5
+		lens.position = Vector3(0.0, 0.0, lz)
+		lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		scope.add_child(lens)
+	# Tourelles de réglage (dessus + droite)
+	var tur_mesh := CylinderMesh.new()
+	tur_mesh.top_radius = 0.012
+	tur_mesh.bottom_radius = 0.013
+	tur_mesh.height = 0.03
+	tur_mesh.radial_segments = 10
+	var tur_top := MeshInstance3D.new()
+	tur_top.mesh = tur_mesh
+	tur_top.material_override = body
+	tur_top.position = Vector3(0.0, 0.032, -0.01)
+	tur_top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	scope.add_child(tur_top)
+	var tur_side := MeshInstance3D.new()
+	tur_side.mesh = tur_mesh
+	tur_side.material_override = body
+	tur_side.rotation.z = PI * 0.5
+	tur_side.position = Vector3(0.032, 0.0, -0.01)
+	tur_side.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	scope.add_child(tur_side)
+	# Colliers de montage sur le rail
+	for mz in [-0.09, 0.07]:
+		var mm := BoxMesh.new()
+		mm.size = Vector3(0.03, 0.07, 0.032)
+		var mount := MeshInstance3D.new()
+		mount.mesh = mm
+		mount.material_override = body
+		mount.position = Vector3(0.0, -0.048, mz)
+		mount.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		scope.add_child(mount)
+
+
+## Culasse mobile procédurale (cache/levier sur le côté droit de la carcasse)
+## animée au tir et pendant le rechargement.
+func _build_bolt(preset_pos: Vector3, cat: String) -> void:
+	_bolt_node = null
+	var mat := StandardMaterial3D.new()
+	# Acier clair : la culasse tranche nettement avec le boîtier sombre
+	mat.albedo_color = Color("#aab2bc")
+	mat.roughness = 0.30
+	mat.metallic = 0.82
+	var block_mesh := BoxMesh.new()
+	# Culasse placée sur le côté GAUCHE de l'arme (x négatif) : c'est la face
+	# visible par le joueur (la face droite est cachée / hors écran). Elle
+	# dépasse de la carcasse avec un levier bien visible qui coulisse vers
+	# l'arrière (+z, vers la caméra) à chaque tir.
+	if cat == "pistol":
+		_bolt_travel = 0.058
+		_bolt_base = Vector3(preset_pos.x - 0.038, preset_pos.y + 0.045, preset_pos.z + 0.02)
+		block_mesh.size = Vector3(0.032, 0.022, 0.085)
+	elif cat == "sniper":
+		_bolt_travel = 0.095
+		_bolt_base = Vector3(preset_pos.x - 0.045, preset_pos.y + 0.055, preset_pos.z + 0.10)
+		block_mesh.size = Vector3(0.04, 0.036, 0.105)
+	elif cat == "shotgun":
+		_bolt_travel = 0.08
+		_bolt_base = Vector3(preset_pos.x - 0.031, preset_pos.y + 0.055, preset_pos.z + 0.085)
+		block_mesh.size = Vector3(0.036, 0.034, 0.12)
+	else:
+		_bolt_travel = 0.08
+		_bolt_base = Vector3(preset_pos.x - 0.031, preset_pos.y + 0.055, preset_pos.z + 0.09)
+		block_mesh.size = Vector3(0.036, 0.034, 0.11)
+	var block := MeshInstance3D.new()
+	block.name = "Bolt"
+	block.mesh = block_mesh
+	block.material_override = mat
+	block.position = _bolt_base
+	block.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gun_root.add_child(block)
+	_bolt_node = block
+
+	if cat == "sniper":
+		# Poignée de culasse (levier + pommeau) dépassant vers le centre de l'écran
+		var handle_mesh := CylinderMesh.new()
+		handle_mesh.top_radius = 0.008
+		handle_mesh.bottom_radius = 0.008
+		handle_mesh.height = 0.07
+		var handle := MeshInstance3D.new()
+		handle.mesh = handle_mesh
+		handle.material_override = mat
+		handle.rotation.z = PI * 0.5
+		handle.position = Vector3(-0.05, 0.0, 0.022)
+		handle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		block.add_child(handle)
+		var knob_mesh := SphereMesh.new()
+		knob_mesh.radius = 0.017
+		knob_mesh.height = 0.034
+		knob_mesh.radial_segments = 12
+		knob_mesh.rings = 6
+		var knob := MeshInstance3D.new()
+		knob.name = "BoltKnob"
+		knob.mesh = knob_mesh
+		knob.material_override = mat
+		knob.position = Vector3(-0.088, 0.0, 0.022)
+		knob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		block.add_child(knob)
+	else:
+		# Levier d'armement en saillie sur le côté visible (vers le centre de l'écran)
+		var lever_mesh := BoxMesh.new()
+		lever_mesh.size = Vector3(0.034, 0.018, 0.03)
+		var lever := MeshInstance3D.new()
+		lever.name = "BoltLever"
+		lever.mesh = lever_mesh
+		lever.material_override = mat
+		lever.position = Vector3(-0.028, 0.004, 0.018)
+		lever.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		block.add_child(lever)
+		# Stries sombres à l'arrière de la culasse pour marquer le mouvement
+		var stripe_mat := StandardMaterial3D.new()
+		stripe_mat.albedo_color = Color("#2a2f36")
+		stripe_mat.roughness = 0.6
+		stripe_mat.metallic = 0.4
+		for i in range(3):
+			var stripe_mesh := BoxMesh.new()
+			stripe_mesh.size = Vector3(0.04, 0.026, 0.006)
+			var stripe := MeshInstance3D.new()
+			stripe.mesh = stripe_mesh
+			stripe.material_override = stripe_mat
+			stripe.position = Vector3(-0.002, 0.0, 0.036 + float(i) * 0.011)
+			stripe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			block.add_child(stripe)
 
 func _build_optic() -> void:
 	if gun_root == null:
@@ -300,64 +653,68 @@ func _build_optic() -> void:
 	gun_root.add_child(_optic)
 
 	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color("#171a1e")
-	body_mat.roughness = 0.42
-	body_mat.metallic = 0.65
+	body_mat.albedo_color = Color("#1a1e23")
+	body_mat.roughness = 0.46
+	body_mat.metallic = 0.55
 
-	# Socle sur le rail + collier
+	# Boîtier fin style reflex sight : anneau principal peu épais + anneau
+	# arrière très fin pour la profondeur (fini les gros tores et blocs noirs)
+	var torus := TorusMesh.new()
+	torus.outer_radius = 0.034
+	torus.inner_radius = 0.0302
+	torus.rings = 40
+	torus.ring_segments = 10
+	var ring := MeshInstance3D.new()
+	ring.name = "SightRing"
+	ring.mesh = torus
+	ring.material_override = body_mat
+	ring.rotation.x = PI * 0.5
+	ring.position = Vector3(0.0, 0.0, 0.004)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_optic.add_child(ring)
+	var torus2 := TorusMesh.new()
+	torus2.outer_radius = 0.0325
+	torus2.inner_radius = 0.0298
+	torus2.rings = 32
+	torus2.ring_segments = 8
+	var ring2 := MeshInstance3D.new()
+	ring2.name = "SightRingBack"
+	ring2.mesh = torus2
+	ring2.material_override = body_mat
+	ring2.rotation.x = PI * 0.5
+	ring2.position = Vector3(0.0, 0.0, -0.012)
+	ring2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_optic.add_child(ring2)
+
+	# Socle profilé discret sur le rail
 	var base_mesh := BoxMesh.new()
-	base_mesh.size = Vector3(0.034, 0.028, 0.088)
+	base_mesh.size = Vector3(0.028, 0.02, 0.062)
 	var base := MeshInstance3D.new()
 	base.name = "SightBase"
 	base.mesh = base_mesh
 	base.material_override = body_mat
-	base.position = Vector3(0.0, -0.047, -0.006)
+	base.position = Vector3(0.0, -0.039, -0.005)
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_optic.add_child(base)
-	var clamp_mesh := BoxMesh.new()
-	clamp_mesh.size = Vector3(0.048, 0.014, 0.06)
-	var clamp := MeshInstance3D.new()
-	clamp.mesh = clamp_mesh
-	clamp.material_override = body_mat
-	clamp.position = Vector3(0.0, -0.058, -0.006)
-	clamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_optic.add_child(clamp)
+	var foot_mesh := BoxMesh.new()
+	foot_mesh.size = Vector3(0.046, 0.009, 0.036)
+	var foot := MeshInstance3D.new()
+	foot.mesh = foot_mesh
+	foot.material_override = body_mat
+	foot.position = Vector3(0.0, -0.051, -0.005)
+	foot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_optic.add_child(foot)
 
-	# Lunette (anneau) : double tore pour donner du volume au boîtier
-	for ring_data in [[0.040, 0.030, 0.006], [0.042, 0.029, -0.012]]:
-		var torus := TorusMesh.new()
-		torus.outer_radius = float(ring_data[0])
-		torus.inner_radius = float(ring_data[1])
-		torus.rings = 32
-		torus.ring_segments = 12
-		var ring := MeshInstance3D.new()
-		ring.mesh = torus
-		ring.material_override = body_mat
-		ring.rotation.x = PI * 0.5
-		ring.position = Vector3(0.0, 0.0, float(ring_data[2]))
-		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_optic.add_child(ring)
-	# Joues latérales du boîtier
-	for side in [-1.0, 1.0]:
-		var cheek_mesh := BoxMesh.new()
-		cheek_mesh.size = Vector3(0.012, 0.028, 0.03)
-		var cheek := MeshInstance3D.new()
-		cheek.mesh = cheek_mesh
-		cheek.material_override = body_mat
-		cheek.position = Vector3(side * 0.038, -0.018, -0.006)
-		cheek.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_optic.add_child(cheek)
-
-	# Lentille teintée (légèrement bleutée, quasi transparente)
+	# Lentille propre, à peine teintée
 	var lens_mesh := CylinderMesh.new()
-	lens_mesh.top_radius = 0.0295
-	lens_mesh.bottom_radius = 0.0295
-	lens_mesh.height = 0.002
-	lens_mesh.radial_segments = 24
+	lens_mesh.top_radius = 0.0298
+	lens_mesh.bottom_radius = 0.0298
+	lens_mesh.height = 0.0015
+	lens_mesh.radial_segments = 32
 	lens_mesh.rings = 1
 	var lens_mat := StandardMaterial3D.new()
 	lens_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lens_mat.albedo_color = Color(0.55, 0.82, 0.95, 0.06)
+	lens_mat.albedo_color = Color(0.62, 0.86, 0.95, 0.045)
 	lens_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lens_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var lens := MeshInstance3D.new()
@@ -365,58 +722,60 @@ func _build_optic() -> void:
 	lens.mesh = lens_mesh
 	lens.material_override = lens_mat
 	lens.rotation.x = PI * 0.5
-	lens.position = Vector3(0.0, 0.0, -0.004)
+	lens.position = Vector3(0.0, 0.0, -0.003)
 	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_optic.add_child(lens)
 
-	# Point rouge lumineux + halo additif (centré sur l'axe de visée)
+	# Point rouge net : petite sphère + discret halo rond (fill_to = rayon 0,5
+	# pour que le dégradé s'annule avant les bords du quad : plus de carré rose)
 	var dot_mat := StandardMaterial3D.new()
 	dot_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dot_mat.albedo_color = Color("#ff2b1e")
+	dot_mat.albedo_color = Color("#ff2e22")
 	var dot_mesh := SphereMesh.new()
-	dot_mesh.radius = 0.0024
-	dot_mesh.height = 0.0048
-	dot_mesh.radial_segments = 8
-	dot_mesh.rings = 4
+	dot_mesh.radius = 0.0018
+	dot_mesh.height = 0.0036
+	dot_mesh.radial_segments = 10
+	dot_mesh.rings = 5
 	var dot := MeshInstance3D.new()
 	dot.name = "RedDot"
 	dot.mesh = dot_mesh
 	dot.material_override = dot_mat
-	dot.position = Vector3(0.0, 0.0, 0.002)
+	dot.position = Vector3(0.0, 0.0, 0.001)
 	dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_optic.add_child(dot)
 
 	var grad := Gradient.new()
-	grad.offsets = PackedFloat32Array([0.0, 0.22, 1.0])
+	grad.offsets = PackedFloat32Array([0.0, 0.30, 0.55, 1.0])
 	grad.colors = PackedColorArray([
-		Color(1.0, 0.28, 0.18, 0.80),
-		Color(1.0, 0.18, 0.10, 0.26),
-		Color(1.0, 0.15, 0.08, 0.0),
+		Color(1.0, 0.30, 0.20, 0.95),
+		Color(1.0, 0.16, 0.10, 0.70),
+		Color(1.0, 0.12, 0.08, 0.20),
+		Color(1.0, 0.10, 0.06, 0.0),
 	])
-	var glow_tex := GradientTexture2D.new()
-	glow_tex.gradient = grad
-	glow_tex.width = 64
-	glow_tex.height = 64
-	glow_tex.fill = GradientTexture2D.FILL_RADIAL
-	glow_tex.fill_from = Vector2(0.5, 0.5)
-	glow_tex.fill_to = Vector2(1.0, 1.0)
+	var dot_tex := GradientTexture2D.new()
+	dot_tex.gradient = grad
+	dot_tex.width = 64
+	dot_tex.height = 64
+	dot_tex.fill = GradientTexture2D.FILL_RADIAL
+	dot_tex.fill_from = Vector2(0.5, 0.5)
+	dot_tex.fill_to = Vector2(0.5, 0.0)
 	var glow_mat := StandardMaterial3D.new()
 	glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow_mat.albedo_texture = glow_tex
+	glow_mat.albedo_texture = dot_tex
+	glow_mat.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
 	glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glow_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	var glow_mesh := QuadMesh.new()
-	glow_mesh.size = Vector2(0.022, 0.022)
+	glow_mesh.size = Vector2(0.012, 0.012)
 	var glow := MeshInstance3D.new()
 	glow.name = "RedDotGlow"
 	glow.mesh = glow_mesh
 	glow.material_override = glow_mat
-	glow.position = Vector3(0.0, 0.0, 0.001)
+	glow.position = Vector3(0.0, 0.0, 0.0005)
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_optic.add_child(glow)
-
 
 func _build_audio() -> void:
 	shoot_sfx = AudioStreamPlayer.new()
@@ -457,6 +816,32 @@ func _build_audio() -> void:
 	ladder_sfx.volume_db = -1.7
 	add_child(ladder_sfx)
 
+	# Impact de balle sur le métal (bullet_loud_metal_impact.ogg)
+	impact_sfx = AudioStreamPlayer.new()
+	impact_sfx.name = "MetalImpactSfx"
+	impact_sfx.stream = _load_stream("res://assets/sfx/bullet_loud_metal_impact.ogg")
+	impact_sfx.max_polyphony = 4
+	impact_sfx.volume_db = -3.0
+	add_child(impact_sfx)
+
+	# Effets mécaniques d'armes : pompe du fusil à pompe, culasse du sniper
+	mech_sfx = AudioStreamPlayer.new()
+	mech_sfx.name = "MechSfx"
+	mech_sfx.max_polyphony = 2
+	mech_sfx.volume_db = -5.0
+	add_child(mech_sfx)
+	_mech_streams["pump"] = _load_stream("res://assets/sfx/shotgun_pump.ogg")
+	_mech_streams["bolt"] = _load_stream("res://assets/sfx/bolt_cock.ogg")
+
+
+func _apply_weapon_audio() -> void:
+	var shot_path := str(weapon.get("shot_sound", ""))
+	var reload_path := str(weapon.get("reload_sound", ""))
+	if shoot_sfx != null:
+		shoot_sfx.stream = _load_stream(shot_path)
+	if reload_sfx != null:
+		reload_sfx.stream = _load_stream(reload_path)
+
 
 func _build_impact_assets() -> void:
 	_impact_mat = ViewmodelExtras.shared_impact_material()
@@ -464,7 +849,9 @@ func _build_impact_assets() -> void:
 	# fois au démarrage (plus aucune allocation de matériau au moment de tirer).
 	_puff_mesh = BoxMesh.new()
 	_puff_mesh.size = Vector3(0.03, 0.03, 0.03)
-	for col in [Color(0.86, 0.79, 0.64, 0.95), Color(0.56, 0.49, 0.39, 0.95)]:
+	# 0/1 poussière béton, 2 étincelles métal, 3 éclats bois
+	for col in [Color(0.86, 0.79, 0.64, 0.95), Color(0.56, 0.49, 0.39, 0.95),
+			Color(1.0, 0.82, 0.48, 0.95), Color(0.69, 0.52, 0.31, 0.95)]:
 		var pm := StandardMaterial3D.new()
 		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		pm.albedo_color = col
@@ -592,6 +979,18 @@ func _physics_process(dt: float) -> void:
 	if not alive:
 		return
 
+	# Changement d'arme du loadout : 1 / 2 (clavier), R1/L1 (RB/LB) pour faire
+	# défiler, ou croix haut / droite (manette) pour choisir directement.
+	if not _tacmap_open():
+		if Input.is_action_just_pressed("weapon_next"):
+			_cycle_weapon(1)
+		elif Input.is_action_just_pressed("weapon_prev"):
+			_cycle_weapon(-1)
+		elif Input.is_action_just_pressed("weapon_1"):
+			equip_slot("primary")
+		elif Input.is_action_just_pressed("weapon_2"):
+			equip_slot("secondary")
+
 	if _slide_cooldown > 0.0:
 		_slide_cooldown = maxf(0.0, _slide_cooldown - dt)
 
@@ -703,6 +1102,7 @@ func _physics_process(dt: float) -> void:
 	if ads:
 		speed *= 0.68
 
+	_moving_input = raw_len > 0.2 or pad_mag > 0.05
 	# Direction de déplacement normalisée (échelles / hissage, comme player.js)
 	var move_dir := Vector2.ZERO
 	if raw_len > 0.04:
@@ -958,10 +1358,13 @@ func _process(dt: float) -> void:
 		if _flash_star_mat != null:
 			_flash_star_mat.albedo_color = Color(1.0, 1.0, 1.0, k * 0.95)
 			_flash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, k)
-		flash_light.light_energy = 2.4 * k
+		if flash_light != null:
+			flash_light.light_energy = 2.4 * k
 		if _flash_timer <= 0.0:
-			muzzle_flash.visible = false
-			flash_light.visible = false
+			if muzzle_flash != null:
+				muzzle_flash.visible = false
+			if flash_light != null:
+				flash_light.visible = false
 	_update_shells(dt)
 	_update_impact_puffs(dt)
 
@@ -969,10 +1372,24 @@ func _process(dt: float) -> void:
 	var rec := 1.0 - exp(-9.0 * dt)
 	recoil_pitch = lerpf(recoil_pitch, 0.0, rec)
 	recoil_yaw = lerpf(recoil_yaw, 0.0, rec)
-	_fire_bloom = lerpf(_fire_bloom, 0.0, 1.0 - exp(-10.0 * dt))
+	_fire_bloom = lerpf(_fire_bloom, 0.0, minf(1.0, dt * 5.2))
 	_sway = _sway.lerp(Vector2.ZERO, minf(1.0, dt * 10.0))
 	_vm_recoil_z = lerpf(_vm_recoil_z, 0.0, minf(1.0, dt * 16.0))
 	_vm_recoil_pitch = lerpf(_vm_recoil_pitch, 0.0, minf(1.0, dt * 14.0))
+	# Culasse : recul rapide au tir puis retour (recul de culasse + verrouillage
+	# en arrière pendant la phase culasse du rechargement)
+	_bolt_kick = lerpf(_bolt_kick, 0.0, minf(1.0, dt * 7.5))
+	_vm_shake = maxf(0.0, _vm_shake - dt * 4.8)
+	_vm_shake_time += dt * 42.0
+	var bolt_offset := _bolt_kick * _bolt_travel
+	if reload_timer > 0.0:
+		var rt := clampf(1.0 - reload_timer / float(weapon["reload_time"]), 0.0, 1.0)
+		if rt >= 0.68 and rt < 0.86:
+			bolt_offset = maxf(bolt_offset, sin(((rt - 0.68) / 0.18) * PI) * _bolt_travel)
+		elif rt >= 0.86:
+			bolt_offset = maxf(bolt_offset, (1.0 - (rt - 0.86) / 0.14) * _bolt_travel)
+	if _bolt_node != null and is_instance_valid(_bolt_node):
+		_bolt_node.position = _bolt_base + Vector3(0.0, 0.0, bolt_offset)
 
 	# Visée (ADS) : transition douce du FOV (72 base, élargi sprint/glissade)
 	var ads_target := 1.0 if ads else 0.0
@@ -1136,6 +1553,8 @@ func _apply_look() -> void:
 		return
 	head.rotation.x = clampf(pitch + recoil_pitch, -1.45, 1.45)
 	head.rotation.y = recoil_yaw
+	# Micro-tremblement caméra en tir automatique soutenu (Warzone)
+	head.rotation.z = sin(_vm_shake_time * 1.71) * 0.0038 * _vm_shake
 	if camera != null:
 		var roll := 0.0
 		if _slide_timer > 0.0:
@@ -1172,14 +1591,18 @@ func _update_weapon(dt: float) -> void:
 		reload_timer = maxf(0.0, reload_timer - dt)
 		if reload_timer <= 0.0:
 			var need: int = int(weapon["mag_size"]) - mag
-			var take: int = mini(need, reserve)
-			mag += take
-			reserve -= take
+			if infinite_ammo:
+				# Munitions infinies : chargeur rechargé, réserve intacte
+				mag += need
+			else:
+				var take: int = mini(need, reserve)
+				mag += take
+				reserve -= take
 			reload_changed.emit(false)
 			ammo_changed.emit(mag, reserve)
 
 	if Input.is_action_just_pressed("reload") and reload_timer <= 0.0 \
-			and mag < int(weapon["mag_size"]) and reserve > 0:
+			and mag < int(weapon["mag_size"]) and (reserve > 0 or infinite_ammo):
 		start_reload()
 
 	if reload_timer <= 0.0 and _slide_timer <= 0.0:
@@ -1187,12 +1610,12 @@ func _update_weapon(dt: float) -> void:
 		if want_fire and fire_cooldown <= 0.0:
 			if mag > 0:
 				_fire()
-			elif reserve > 0:
+			elif reserve > 0 or infinite_ammo:
 				start_reload()
 
 
 func start_reload() -> void:
-	if reload_timer > 0.0 or mag >= int(weapon["mag_size"]) or reserve <= 0:
+	if reload_timer > 0.0 or mag >= int(weapon["mag_size"]) or (reserve <= 0 and not infinite_ammo):
 		return
 	reload_timer = float(weapon["reload_time"])
 	ads = false
@@ -1201,85 +1624,159 @@ func start_reload() -> void:
 		reload_sfx.play()
 
 
+## Dispersion courante — portage exact de _performRaycastShot (combat.js) :
+## baseSpread + spreadExtra (bloom de tir), pénalité de déplacement seulement
+## quand on bouge vraiment, lunette non épaulée, tir en l'air, ADS ×0,45.
 func _current_spread() -> float:
-	var base_spread: float = float(weapon["base_spread"])
-	var move_spread: float = float(weapon["move_spread"])
-	var hspeed := Vector2(velocity.x, velocity.z).length()
-	var speed_ratio := clampf(hspeed / float(cfg["run_speed"]), 0.0, 1.4)
-	var spread := base_spread + move_spread * speed_ratio
+	var spread: float = float(weapon["base_spread"]) + _fire_bloom
+	if _moving_input and not crouching:
+		var move_penalty: float = float(weapon["move_spread"])
+		if tactical_walk:
+			move_penalty *= 0.35
+		elif tactical_sprint:
+			move_penalty *= 1.9
+		elif sprinting:
+			move_penalty *= 1.35
+		spread += move_penalty
+	if bool(weapon.get("has_scope", false)) and not is_scoped():
+		spread += float(weapon.get("unscoped_spread", 0.0))
 	if not is_on_floor():
-		spread += move_spread * 0.6
-	if crouching:
-		spread *= 0.7
-	if ads:
-		spread *= 0.55
+		spread += 0.008 if is_scoped() else 0.055
+	if ads and not is_scoped():
+		spread *= 0.45
 	return spread
 
 
 func get_spread_radians() -> float:
-	return _current_spread() + _fire_bloom * 0.014
+	return _current_spread()
 
 
 func _fire() -> void:
 	mag -= 1
 	fire_cooldown = float(weapon["fire_rate"])
-	_fire_bloom = minf(1.0, _fire_bloom + 0.35)
 	ammo_changed.emit(mag, reserve)
 
 	# Recul (ajouté à la visée puis récupéré dans _process)
 	var ads_k := 0.72 if ads else 1.0
 	recoil_pitch += float(weapon["recoil_pitch"]) * ads_k
 	recoil_yaw += randf_range(-1.0, 1.0) * float(weapon["recoil_yaw"]) * ads_k
-	_vm_recoil_z = 0.085
-	_vm_recoil_pitch = 0.11
+	_fire_bloom = minf(0.04, _fire_bloom + float(weapon["recoil_pitch"]) * 0.3)
+	var cat := str(weapon.get("category", "rifle"))
+	var vm_k := 1.0
+	if cat == "pistol":
+		vm_k = 0.55
+	elif cat == "shotgun":
+		vm_k = 1.25
+	elif cat == "sniper":
+		vm_k = 1.35
+	_vm_recoil_z = 0.085 * vm_k
+	_vm_recoil_pitch = 0.11 * vm_k
+	_bolt_kick = 1.0
+	# Tremblement d'arme façon Warzone : s'accumule en tir automatique soutenu
+	_vm_shake = minf(1.35, _vm_shake + (0.44 if bool(weapon.get("auto", false)) else 0.30))
 
-	# Tir hitscan depuis la caméra, avec cône de dispersion
-	var origin := camera.global_position
-	var dir := -camera.global_transform.basis.z
+	# Rayon(s) tirés depuis l'état de visée COURANT (yaw/pitch + recul), pas
+	# depuis la caméra mise à jour en fin d'image : la balle part exactement
+	# sous le réticule même en flick rapide (même principe que combat.js).
+	var origin := global_position + Vector3(0.0, _eye_height, 0.0)
+	var aim_pitch := clampf(pitch + recoil_pitch, -1.45, 1.45)
+	var aim_yaw := yaw + recoil_yaw
+	var aim_basis := Basis.from_euler(Vector3(aim_pitch, aim_yaw, 0.0), EULER_ORDER_YXZ)
+	var base_dir := -aim_basis.z
 	var spread := _current_spread()
-	if spread > 0.0:
-		dir = dir.rotated(camera.global_transform.basis.x, randf_range(-spread, spread))
-		dir = dir.rotated(camera.global_transform.basis.y, randf_range(-spread, spread))
-		dir = dir.normalized()
-	var space := get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * float(weapon["range"]))
-	query.exclude = [get_rid()]
-	query.collide_with_areas = false
-	query.collide_with_bodies = true
-	var hit := space.intersect_ray(query)
-	if not hit.is_empty():
-		var hit_col: Variant = hit.get("collider")
-		if hit_col is Node and (hit_col as Node).has_meta("glass_index"):
-			# Vitre touchée : elle se brise (éclats + son via ArenaBuilder/Arena)
-			var builder := get_tree().get_first_node_in_group("arena_builder")
-			if builder != null and builder.has_method("break_glass"):
-				builder.call("break_glass", int((hit_col as Node).get_meta("glass_index")),
-					hit["position"], hit["normal"])
-		elif hit_col is Node and (hit_col as Node).has_meta("target_index"):
-			# Cible d'entraînement touchée : elle tombe (trou + son via Arena)
-			var builder_t := get_tree().get_first_node_in_group("arena_builder")
-			if builder_t != null and builder_t.has_method("hit_target"):
-				builder_t.call("hit_target", int((hit_col as Node).get_meta("target_index")),
-					hit["position"], hit["normal"])
-		else:
-			_spawn_impact(hit["position"], hit["normal"])
+	var pellets := int(weapon.get("pellets", 1))
+	var max_range := float(weapon["range"])
+	if pellets <= 1:
+		var d := base_dir
+		if spread > 0.0:
+			d = (d + aim_basis.x * randf_range(-spread * 0.5, spread * 0.5) \
+				+ aim_basis.y * randf_range(-spread * 0.5, spread * 0.5)).normalized()
+		_trace_bullet(origin, d, max_range)
+	else:
+		var extra := float(weapon.get("pellet_spread", 0.05))
+		for i in range(pellets):
+			var d2 := base_dir \
+				+ aim_basis.x * (randf_range(-spread * 0.5, spread * 0.5) + randf_range(-extra * 0.5, extra * 0.5)) \
+				+ aim_basis.y * (randf_range(-spread * 0.5, spread * 0.5) + randf_range(-extra * 0.5, extra * 0.5)) \
+				+ Vector3(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5), 0.0) * extra * 0.35
+			_trace_bullet(origin, d2.normalized(), max_range)
 
-	# Effets de tir
+	# Effets de tir (volume par famille d'arme + pompe/culasse différées)
+	var weapon_id_now := str(weapon.get("id", ""))
 	if shoot_sfx.stream != null:
+		# Fichiers OGG normalisés (crête -1 dBFS, RMS homogène par famille) :
+		# shot_db ne fait que finir d'égaliser la loudness entre les armes.
+		shoot_sfx.volume_db = float(weapon.get("shot_db", 0.0))
+		shoot_sfx.pitch_scale = randf_range(0.97, 1.04)
 		shoot_sfx.play()
+	if cat == "shotgun":
+		_play_mech_delayed("pump", 0.32, 1.0, weapon_id_now)
+	elif cat == "sniper":
+		_play_mech_delayed("bolt", 0.55, 0.95, weapon_id_now)
 	_flash_timer = _flash_max
 	if _flash_star_mat != null:
 		_flash_star_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.95)
 		_flash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
-	muzzle_flash.visible = true
-	muzzle_flash.rotation.z = randf() * TAU
-	var fs := randf_range(0.75, 1.35)
-	muzzle_flash.scale = Vector3(fs, fs, fs)
-	flash_light.visible = true
-	flash_light.light_energy = 2.4
+	if muzzle_flash != null:
+		muzzle_flash.visible = true
+		muzzle_flash.rotation.z = randf() * TAU
+		var fs := randf_range(0.75, 1.35)
+		if cat == "shotgun" or cat == "sniper":
+			fs *= 1.3
+		elif cat == "pistol":
+			fs *= 0.72
+		muzzle_flash.scale = Vector3(fs, fs, fs)
+	if flash_light != null:
+		flash_light.visible = true
+		flash_light.light_energy = 2.4
 	_spawn_shell_casing()
 	weapon_fired.emit()
 
+
+## Joue un son mécanique différé (pompe à 0,32 s, culasse sniper à 0,55 s)
+## si la même arme est toujours équipée, comme playGunshot du web.
+func _play_mech_delayed(key: String, delay: float, pitch: float, expected_id: String) -> void:
+	await get_tree().create_timer(delay, false).timeout
+	if not alive or str(weapon.get("id", "")) != expected_id:
+		return
+	var stream: AudioStream = _mech_streams.get(key)
+	if mech_sfx == null or stream == null:
+		return
+	mech_sfx.stream = stream
+	mech_sfx.pitch_scale = pitch * randf_range(0.97, 1.03)
+	mech_sfx.play()
+	_bolt_kick = 1.0
+
+
+## Trace un projectile (hitscan) et gère vitre / cible / caisse ou baril / mur.
+func _trace_bullet(origin: Vector3, dir: Vector3, max_range: float) -> void:
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * max_range)
+	query.exclude = [get_rid()]
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var hit_col: Variant = hit.get("collider")
+	var builder := get_tree().get_first_node_in_group("arena_builder")
+	if hit_col is Node and (hit_col as Node).has_meta("glass_index"):
+		if builder != null and builder.has_method("break_glass"):
+			builder.call("break_glass", int((hit_col as Node).get_meta("glass_index")), hit["position"], hit["normal"])
+	elif hit_col is Node and (hit_col as Node).has_meta("target_index"):
+		if builder != null and builder.has_method("hit_target"):
+			builder.call("hit_target", int((hit_col as Node).get_meta("target_index")),
+				hit["position"], hit["normal"], float(weapon["damage"]))
+	elif hit_col is Node and (hit_col as Node).has_meta("breakable_index"):
+		var bkind := str((hit_col as Node).get_meta("breakable_kind", "crate"))
+		if builder != null and builder.has_method("break_breakable"):
+			builder.call("break_breakable", int((hit_col as Node).get_meta("breakable_index")), hit["position"], hit["normal"])
+		_spawn_impact_puff(hit["position"], hit["normal"], "wood" if bkind == "crate" else "metal")
+	else:
+		var surface := "concrete"
+		if builder != null and builder.has_method("get_collider_surface"):
+			surface = str(builder.call("get_collider_surface", int(hit.get("shape", -1)), hit_col))
+		_spawn_impact(hit["position"], hit["normal"], surface)
 
 func _spawn_shell_casing() -> void:
 	if gun_root == null or _shell_mesh == null:
@@ -1290,6 +1787,15 @@ func _spawn_shell_casing() -> void:
 	var shell := MeshInstance3D.new()
 	shell.mesh = _shell_mesh
 	shell.material_override = _shell_mat
+	var cat := str(weapon.get("category", "rifle"))
+	var sbig := 1.0
+	if cat == "sniper":
+		sbig = 1.5
+	elif cat == "shotgun":
+		sbig = 1.35
+	elif cat == "pistol":
+		sbig = 0.85
+	shell.scale = Vector3.ONE * sbig
 	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(shell)
 	shell.global_position = gun_root.global_transform * _eject_local
@@ -1337,9 +1843,13 @@ func _update_shells(dt: float) -> void:
 			_shells.remove_at(i)
 
 
-func _spawn_impact(pos: Vector3, normal: Vector3) -> void:
+func _spawn_impact(pos: Vector3, normal: Vector3, surface: String = "concrete") -> void:
 	# Impact réaliste : trou irrégulier + éclat + fissures (texture procédurale),
-	# orienté sur la surface avec rotation aléatoire, + éclats de poussière.
+	# orienté sur la surface avec rotation aléatoire, + éclats de poussière
+	# (ou étincelles sur le métal avec son d'impact métallique).
+	if surface == "metal" and impact_sfx != null and impact_sfx.stream != null:
+		impact_sfx.pitch_scale = randf_range(0.94, 1.06)
+		impact_sfx.play()
 	var marker := MeshInstance3D.new()
 	marker.name = "BulletHole"
 	var quad := QuadMesh.new()
@@ -1361,22 +1871,30 @@ func _spawn_impact(pos: Vector3, normal: Vector3) -> void:
 		var old: MeshInstance3D = _impacts.pop_front()
 		if is_instance_valid(old):
 			old.queue_free()
-	_spawn_impact_puff(pos, normal)
+	_spawn_impact_puff(pos, normal, surface)
 
 
-## Petit jet de poussière / éclats au point d'impact (pool recyclé, zéro
-## allocation : évite tout freeze au premier tir).
-func _spawn_impact_puff(pos: Vector3, normal: Vector3) -> void:
+## Petit jet de poussière / étincelles / éclats au point d'impact (pool
+## recyclé, zéro allocation : évite tout freeze au premier tir).
+func _spawn_impact_puff(pos: Vector3, normal: Vector3, surface: String = "concrete") -> void:
 	if _puff_pool.is_empty():
 		return
 	var up_ref := Vector3.UP if absf(normal.y) < 0.95 else Vector3.RIGHT
 	var t1 := normal.cross(up_ref).normalized()
 	var t2 := normal.cross(t1).normalized()
-	for i in range(6):
+	var count := 6
+	if surface == "metal":
+		count = 9
+	for i in range(count):
 		var puff: Dictionary = _puff_pool[_puff_cursor]
 		_puff_cursor = (_puff_cursor + 1) % _puff_pool.size()
 		var mi: MeshInstance3D = puff["mesh"]
-		mi.material_override = _puff_mats[0] if i < 4 else _puff_mats[1]
+		if surface == "metal":
+			mi.material_override = _puff_mats[2]
+		elif surface == "wood":
+			mi.material_override = _puff_mats[3]
+		else:
+			mi.material_override = _puff_mats[0] if i < 4 else _puff_mats[1]
 		var s := randf_range(0.6, 1.3)
 		puff["scale"] = s
 		mi.scale = Vector3.ONE * s
@@ -1454,7 +1972,7 @@ func _add_sway(dx: float, dy: float) -> void:
 func get_crosshair_gap() -> float:
 	var hspeed := Vector2(velocity.x, velocity.z).length()
 	var move_norm := clampf(hspeed / float(cfg["run_speed"]), 0.0, 1.6)
-	var gap_base := 5.0 + move_norm * 9.0 + _fire_bloom * 4.0
+	var gap_base := 5.0 + move_norm * 9.0 + _fire_bloom * 260.0
 	if not is_on_floor():
 		gap_base += 12.0
 	return gap_base * (0.45 if ads else 1.0)
@@ -1545,5 +2063,25 @@ func _update_viewmodel(dt: float) -> void:
 	if _wall_block > 0.001:
 		pos = pos.lerp(WALL_BLOCK_POS, _wall_block)
 		rot = rot.lerp(Vector3(WALL_BLOCK_PITCH, 0.0, 0.0), _wall_block)
+	# Tremblement de l'arme en tir automatique (Warzone) : micro-vibrations
+	# haute fréquence en position et rotation, atténuées en ADS.
+	var sh := _vm_shake * (1.0 - _aim_t * 0.50)
+	if sh > 0.001:
+		var st := _vm_shake_time
+		pos += Vector3(
+			(sin(st * 1.13 + 0.7) * 0.0052 + randf_range(-0.0018, 0.0018)) * sh,
+			(cos(st * 1.71) * 0.0044 + randf_range(-0.0018, 0.0018)) * sh,
+			sin(st * 0.93) * 0.0035 * sh
+		)
+		rot += Vector3(
+			sin(st * 1.37) * 0.010 * sh,
+			cos(st * 1.21) * 0.012 * sh,
+			sin(st * 1.63 + 1.0) * 0.026 * sh
+		)
 	gun_root.position = pos
 	gun_root.rotation = rot
+	# Arme à lunette : le viewmodel s'efface quand la lunette HUD prend le relais
+	if bool(weapon.get("has_scope", false)) and ads and _aim_t > 0.55:
+		gun_root.visible = false
+	elif not gun_root.visible:
+		gun_root.visible = true

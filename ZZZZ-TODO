@@ -943,3 +943,5 @@
 [ ] - Pouvoir choisir son viseur en composant et le réticule qui va avec même la mire si il le faut pour chaque arme
 [ ] - Contrôler le placement visuel des composants des armes
 [ ] - Implémentation de grenade fumigène
+[ ] - Pour le sprint tactic l'arme est relevée donc ne reste pas droite
+[ ] - REndre le jeu aussi dynamique que sur warzone 

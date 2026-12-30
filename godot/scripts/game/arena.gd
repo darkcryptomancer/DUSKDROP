@@ -6,7 +6,11 @@ extends Node3D
 const ARENA_MUSIC := "res://assets/music/military_training_ground_ambient.wav"
 const GLASS_SFX_PATH := "res://assets/sfx/window_glass_broken.ogg"
 const TARGET_SFX_PATH := "res://assets/sfx/bullet_hit_on_body.ogg"
+const CRATE_SFX_PATH := "res://assets/sfx/open_crate.ogg"
+const DOOR_SFX_PATH := "res://assets/sfx/open_wood_door.ogg"
+const METAL_HIT_SFX_PATH := "res://assets/sfx/bullet_loud_metal_impact.ogg"
 const COL_ACCENT := Color("#e6b87f")
+const DEBRIS_POOL_SIZE := 120
 
 var builder: ArenaBuilder
 var player: Player
@@ -15,9 +19,28 @@ var pause_layer: CanvasLayer
 var music: AudioStreamPlayer
 var glass_sfx: AudioStreamPlayer
 var target_sfx: AudioStreamPlayer
+var crate_sfx: AudioStreamPlayer
+var metal_sfx: AudioStreamPlayer
+var door_sfx: AudioStreamPlayer
+var shop: TrainingShop
 var _glass_shards: Array = []
 var _glass_shard_mesh: BoxMesh
 var _glass_shard_mat: StandardMaterial3D
+var _debris: Array = []
+var _debris_mesh: BoxMesh
+var _debris_mats: Array[StandardMaterial3D] = []
+var _debris_cursor := 0
+var _sky_life: SkyLife
+var _shop_open := false
+var _near_shop := false
+var _lamp_timer := 0.0
+var _hit_flash: MeshInstance3D
+var _hit_flash_mat: StandardMaterial3D
+var _hit_flash_life := 0.0
+var _hit_flash_max := 0.14
+var _dmg_labels: Array[Label3D] = []
+var _dmg_fx: Array = []
+var _dmg_cursor := 0
 var _is_paused := false
 var _resume_button: Button
 
@@ -43,10 +66,18 @@ func _ready() -> void:
 	var arena_meta := builder.build_sable()
 	builder.glass_broken.connect(_on_glass_broken)
 	builder.target_knocked.connect(_on_target_knocked)
+	builder.breakable_destroyed.connect(_on_breakable_destroyed)
+	builder.door_opened.connect(_on_door_opened)
 	_setup_glass_fx()
+	_setup_hit_fx()
+	_setup_shop()
+	# Ciel vivant : nuages qui dérivent + volées d'oiseaux au loin
+	_sky_life = SkyLife.new()
+	_sky_life.name = "SkyLife"
+	add_child(_sky_life)
 
 	if progressive:
-		loader.call("set_progress", 0.50, "Décors, boutiques et cibles…")
+		loader.call("set_progress", 0.50, "Ciel, décors souk et boutiques…")
 		await get_tree().process_frame
 	_spawn_player(arena_meta)
 	if progressive:
@@ -204,15 +235,339 @@ func _setup_glass_fx() -> void:
 	target_sfx.volume_db = -2.0
 	add_child(target_sfx)
 
+	# Sons de destruction (caisse bois) + métal (barils) + porte automatique
+	crate_sfx = AudioStreamPlayer.new()
+	crate_sfx.name = "CrateSfx"
+	if ResourceLoader.exists(CRATE_SFX_PATH):
+		crate_sfx.stream = load(CRATE_SFX_PATH) as AudioStream
+	crate_sfx.max_polyphony = 3
+	crate_sfx.volume_db = -3.0
+	add_child(crate_sfx)
+
+	metal_sfx = AudioStreamPlayer.new()
+	metal_sfx.name = "MetalSfx"
+	if ResourceLoader.exists(METAL_HIT_SFX_PATH):
+		metal_sfx.stream = load(METAL_HIT_SFX_PATH) as AudioStream
+	metal_sfx.max_polyphony = 4
+	metal_sfx.volume_db = -3.0
+	add_child(metal_sfx)
+
+	door_sfx = AudioStreamPlayer.new()
+	door_sfx.name = "DoorSfx"
+	if ResourceLoader.exists(DOOR_SFX_PATH):
+		# Vrai son de porte bois (open_wood_door.wav converti en OGG Vorbis)
+		door_sfx.stream = load(DOOR_SFX_PATH) as AudioStream
+	else:
+		door_sfx.stream = _make_door_stream()
+	door_sfx.max_polyphony = 3
+	door_sfx.volume_db = -4.0
+	add_child(door_sfx)
+
+	# Pool de débris de destruction (caisses / barils / souk) : 120 morceaux
+	# pré-créés, matériaux partagés, recyclés au bris (zéro allocation).
+	_debris_mesh = BoxMesh.new()
+	_debris_mesh.size = Vector3(0.11, 0.09, 0.13)
+	var deb_cols := [
+		Color("#b0844f"), Color("#7a5a35"), Color("#9aa3ab"),
+		Color("#5a6168"), Color("#a23b2c"), Color("#35617f"),
+	]
+	for col in deb_cols:
+		var dm := StandardMaterial3D.new()
+		dm.albedo_color = col
+		dm.roughness = 0.82
+		dm.metallic = 0.05 if col != Color("#9aa3ab") else 0.55
+		_debris_mats.append(dm)
+	for i in range(DEBRIS_POOL_SIZE):
+		var dmi := MeshInstance3D.new()
+		dmi.name = "Debris%d" % i
+		dmi.mesh = _debris_mesh
+		dmi.material_override = _debris_mats[0]
+		dmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		dmi.visible = false
+		add_child(dmi)
+		_debris.append({"mesh": dmi, "active": false, "vel": Vector3.ZERO, "spin": Vector3.ZERO,
+			"life": 0.0, "scale": 1.0})
+
+
+## Petit son de porte automatique (servo + glissement + butée), synthétisé.
+func _make_door_stream() -> AudioStreamWAV:
+	var rate := 22050
+	var dur := 0.32
+	var count := int(rate * dur)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var noise_state := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var env := clampf(t / 0.02, 0.0, 1.0) * clampf((dur - t) / 0.09, 0.0, 1.0)
+		# Glissement (bruit filtré) + moteur doux + claquement final
+		noise_state = noise_state * 0.82 + rng.randf_range(-1.0, 1.0) * 0.18
+		var slide := noise_state * 0.35 * env
+		var servo := sin(TAU * (170.0 + 90.0 * t) * t) * 0.16 * env
+		var thump := sin(TAU * 62.0 * t) * 0.22 * clampf((t - 0.20) / 0.02, 0.0, 1.0) * clampf((dur - t) / 0.08, 0.0, 1.0)
+		var s := clampf(slide + servo + thump, -1.0, 1.0)
+		data.encode_s16(i * 2, int(s * 22000.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+# ===========================================================================
+# Destruction (caisses / barils) + porte automatique + boutique
+# ===========================================================================
+func _on_door_opened(pos: Vector3) -> void:
+	if door_sfx == null or door_sfx.stream == null or player == null:
+		return
+	var d := pos.distance_to(player.global_position)
+	if d > 26.0:
+		return
+	door_sfx.pitch_scale = randf_range(0.95, 1.05)
+	door_sfx.volume_db = lerpf(-1.0, -20.0, clampf(d / 26.0, 0.0, 1.0))
+	door_sfx.play()
+
+
+func _on_breakable_destroyed(pos: Vector3, kind: String, mat_key: String) -> void:
+	if kind == "barrel":
+		if metal_sfx != null and metal_sfx.stream != null:
+			metal_sfx.pitch_scale = randf_range(0.86, 0.98)
+			metal_sfx.play()
+	elif crate_sfx != null and crate_sfx.stream != null:
+		crate_sfx.pitch_scale = randf_range(0.82, 0.96)
+		crate_sfx.play()
+	_spawn_debris(pos, kind, mat_key)
+
+
+func _spawn_debris(point: Vector3, kind: String, mat_key: String) -> void:
+	if _debris.is_empty():
+		return
+	var count := 14
+	var mat_ids: Array = [0, 1] if kind == "crate" else [2, 3]
+	if kind == "barrel":
+		if mat_key == "barrelRed":
+			mat_ids.append(4)
+		elif mat_key == "barrelBlue":
+			mat_ids.append(5)
+	for i in range(count):
+		var d: Dictionary = _debris[_debris_cursor]
+		_debris_cursor = (_debris_cursor + 1) % _debris.size()
+		var mi: MeshInstance3D = d["mesh"]
+		mi.material_override = _debris_mats[int(mat_ids[randi() % mat_ids.size()])]
+		var sc := randf_range(0.55, 1.35)
+		d["scale"] = sc
+		mi.scale = Vector3.ONE * sc
+		mi.visible = true
+		mi.global_position = point + Vector3(
+			(randf() - 0.5) * 0.7, (randf() - 0.35) * 0.8, (randf() - 0.5) * 0.7)
+		mi.rotation = Vector3(randf() * PI, randf() * PI, randf() * PI)
+		d["active"] = true
+		d["vel"] = Vector3((randf() - 0.5) * 4.6, randf() * 3.2 + 0.8, (randf() - 0.5) * 4.6)
+		d["spin"] = Vector3((randf() - 0.5) * 14.0, (randf() - 0.5) * 14.0, (randf() - 0.5) * 14.0)
+		d["life"] = 0.9 + randf() * 0.5
+
+
+func _update_debris(dt: float) -> void:
+	for d in _debris:
+		if not bool(d["active"]):
+			continue
+		d["life"] = float(d["life"]) - dt
+		var mesh: MeshInstance3D = d["mesh"]
+		if float(d["life"]) <= 0.0:
+			d["active"] = false
+			mesh.visible = false
+			continue
+		var vel: Vector3 = d["vel"]
+		vel.y -= 15.0 * dt
+		var pos := mesh.global_position + vel * dt
+		if pos.y < 0.055:
+			pos.y = 0.055
+			vel.y *= -0.32
+			vel.x *= 0.68
+			vel.z *= 0.68
+		d["vel"] = vel
+		mesh.global_position = pos
+		mesh.rotation += (d["spin"] as Vector3) * dt
+		var k := clampf(float(d["life"]) / 0.3, 0.0, 1.0)
+		mesh.scale = Vector3.ONE * float(d["scale"]) * k
+
+
+## Effet d'impact dynamique sur les cibles (style Warzone) : éclair additif
+## au point d'impact, gerbe d'étincelles/éclats et chiffre de dégâts flottant.
+func _setup_hit_fx() -> void:
+	_hit_flash_mat = StandardMaterial3D.new()
+	_hit_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hit_flash_mat.albedo_texture = ViewmodelExtras.make_flash_texture(true)
+	_hit_flash_mat.albedo_color = Color(1.0, 0.92, 0.75, 0.0)
+	_hit_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_hit_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_hit_flash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_hit_flash_mat.billboard_keep_scale = true
+	_hit_flash_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_hit_flash_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.55, 0.55)
+	_hit_flash = MeshInstance3D.new()
+	_hit_flash.name = "TargetHitFlash"
+	_hit_flash.mesh = quad
+	_hit_flash.material_override = _hit_flash_mat
+	_hit_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hit_flash.visible = false
+	add_child(_hit_flash)
+
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Segoe UI", "Arial Black", "Arial", "sans-serif"])
+	font.font_weight = 900
+	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	for i in range(6):
+		var lbl := Label3D.new()
+		lbl.name = "DamageNumber%d" % i
+		lbl.text = ""
+		lbl.font = font
+		lbl.font_size = 72
+		lbl.pixel_size = 0.0048
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lbl.no_depth_test = true
+		lbl.shaded = false
+		lbl.double_sided = true
+		lbl.modulate = Color("#ffe066")
+		lbl.outline_modulate = Color(0.06, 0.05, 0.035, 0.95)
+		lbl.outline_size = 18
+		lbl.render_priority = 2
+		lbl.visible = false
+		add_child(lbl)
+		_dmg_labels.append(lbl)
+
+
+func _spawn_target_hit_fx(pos: Vector3, normal: Vector3, damage: float) -> void:
+	_hit_flash.visible = true
+	_hit_flash.global_position = pos + normal * 0.05
+	_hit_flash.scale = Vector3.ONE * randf_range(0.75, 1.15)
+	_hit_flash_life = _hit_flash_max
+	_hit_flash_mat.albedo_color = Color(1.0, 0.92, 0.75, 1.0)
+	if player != null:
+		player._spawn_impact_puff(pos, normal, "metal")
+		player._spawn_impact_puff(pos, normal, "wood")
+	if damage > 0.5 and not _dmg_labels.is_empty():
+		var lbl := _dmg_labels[_dmg_cursor]
+		_dmg_cursor = (_dmg_cursor + 1) % _dmg_labels.size()
+		lbl.text = str(int(round(damage)))
+		lbl.modulate = Color("#ffe066")
+		lbl.global_position = pos + normal * 0.10 + Vector3(0.0, 0.12, 0.0)
+		lbl.scale = Vector3.ONE * 1.4
+		lbl.visible = true
+		_dmg_fx.append({
+			"label": lbl, "life": 0.7, "max_life": 0.7,
+			"vel": Vector3(randf_range(-0.35, 0.35), 1.25, randf_range(-0.35, 0.35)),
+			"rise": 0.0,
+		})
+
+
+func _update_hit_fx(dt: float) -> void:
+	if _hit_flash_life > 0.0:
+		_hit_flash_life = maxf(0.0, _hit_flash_life - dt)
+		var fk := _hit_flash_life / _hit_flash_max
+		_hit_flash_mat.albedo_color = Color(1.0, 0.92, 0.75, fk)
+		_hit_flash.scale += Vector3.ONE * dt * 3.4
+		if _hit_flash_life <= 0.0:
+			_hit_flash.visible = false
+	for i in range(_dmg_fx.size() - 1, -1, -1):
+		var d: Dictionary = _dmg_fx[i]
+		d["life"] = float(d["life"]) - dt
+		var lbl: Label3D = d["label"]
+		if float(d["life"]) <= 0.0:
+			lbl.visible = false
+			_dmg_fx.remove_at(i)
+			continue
+		lbl.global_position += (d["vel"] as Vector3) * dt
+		var k := clampf(float(d["life"]) / float(d["max_life"]), 0.0, 1.0)
+		lbl.modulate.a = clampf(k * 2.4, 0.0, 1.0)
+		d["rise"] = float(d["rise"]) + dt
+		var pop := clampf(float(d["rise"]) / 0.14, 0.0, 1.0)
+		lbl.scale = Vector3.ONE * lerpf(1.4, 1.0, pop)
+
+
+func _setup_shop() -> void:
+	shop = TrainingShop.new()
+	shop.name = "TrainingShop"
+	add_child(shop)
+	shop.weapon_selected.connect(_on_shop_weapon_selected)
+	shop.infinite_toggled.connect(_on_shop_infinite_toggled)
+	shop.closed.connect(_close_shop)
+
+
+func _update_shop_prompt() -> void:
+	if player == null or not player.alive:
+		if _near_shop and hud != null:
+			hud.hide_action_prompt()
+		_near_shop = false
+		return
+	var near := false
+	for st in builder.meta.get("buy_stations", []):
+		if st is Array and (st as Array).size() >= 2:
+			var sx := float(st[0])
+			var sz := float(st[1])
+			if Vector2(player.global_position.x - sx, player.global_position.z - sz).length() < 2.8:
+				near = true
+				break
+	if near:
+		if not _near_shop:
+			hud.show_action_prompt("[F] / [Y]  —  BOUTIQUE D'ENTRAÎNEMENT")
+		if Input.is_action_just_pressed("interact") and not _shop_open:
+			_open_shop()
+	else:
+		if _near_shop:
+			hud.hide_action_prompt()
+	_near_shop = near
+
+
+func _open_shop() -> void:
+	if _shop_open or shop == null or player == null:
+		return
+	_shop_open = true
+	_near_shop = false
+	if hud != null:
+		hud.hide_action_prompt()
+	get_tree().paused = true
+	shop.open(player)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _close_shop() -> void:
+	if not _shop_open:
+		return
+	_shop_open = false
+	if shop != null:
+		shop.close()
+	get_tree().paused = false
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_shop_weapon_selected(id: String) -> void:
+	if player != null:
+		player.select_loadout_weapon(id)
+	if shop != null:
+		shop.refresh()
+
+
+func _on_shop_infinite_toggled(enabled: bool) -> void:
+	if player != null:
+		player.set_infinite_ammo(enabled)
+
 
 ## Cible d'entraînement touchée : son d'impact + hitmarker (la chute est animée
 ## par ArenaBuilder._process).
-func _on_target_knocked(_pos: Vector3, _normal: Vector3) -> void:
+func _on_target_knocked(pos: Vector3, normal: Vector3, damage: float) -> void:
 	if target_sfx != null and target_sfx.stream != null:
 		target_sfx.pitch_scale = randf_range(0.92, 1.06)
 		target_sfx.play()
 	if hud != null:
 		hud.flash_hitmarker(false)
+	_spawn_target_hit_fx(pos, normal, damage)
 
 
 func _on_glass_broken(pos: Vector3, normal: Vector3) -> void:
@@ -262,9 +617,20 @@ func _update_glass_shards(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	if _is_paused:
+	if _is_paused or _shop_open:
 		return
 	_update_glass_shards(dt)
+	_update_debris(dt)
+	_update_hit_fx(dt)
+	# Culling des lampes intérieures : seules les plus proches restent actives
+	# (réduit fortement le coût de l'éclairage par pixel en GL Compatibility).
+	_lamp_timer -= dt
+	if _lamp_timer <= 0.0 and builder != null and player != null:
+		_lamp_timer = 0.3
+		var pp := player.global_position
+		for l in builder.lamp_lights:
+			if is_instance_valid(l):
+				l.visible = l.global_position.distance_squared_to(pp) < 24.0 * 24.0
 
 
 # ===========================================================================
@@ -304,6 +670,11 @@ func _warmup_visuals() -> void:
 		MapMaterials.flat("awningBlue"),
 		MapMaterials.flat("shopScreen"),
 		MapMaterials.flat("metalDark"),
+		player._puff_mats[2] if player._puff_mats.size() > 2 else null,
+		player._puff_mats[3] if player._puff_mats.size() > 3 else null,
+		_debris_mats[0] if _debris_mats.size() > 0 else null,
+		_debris_mats[4] if _debris_mats.size() > 4 else null,
+		_hit_flash_mat,
 	]
 	var idx := 0
 	for mat in mats:
@@ -369,11 +740,16 @@ func _warmup_sounds() -> void:
 	var players: Array = []
 	if player != null:
 		players.append(player.shoot_sfx)
+		players.append(player.reload_sfx)
 		players.append(player.jump_sfx)
 		players.append(player.slide_sfx)
 		players.append(player.ladder_sfx)
+		players.append(player.impact_sfx)
 	players.append(glass_sfx)
 	players.append(target_sfx)
+	players.append(crate_sfx)
+	players.append(metal_sfx)
+	players.append(door_sfx)
 	var used: Array = []
 	for ap in players:
 		if ap == null or ap.stream == null:
@@ -381,6 +757,30 @@ func _warmup_sounds() -> void:
 		used.append([ap, ap.volume_db])
 		ap.volume_db = -80.0
 		ap.play()
+	# Pré-décodage des sons de tir / rechargement de toutes les armes du loadout
+	# + sons mécaniques (pompe, culasse)
+	var temp_players: Array = []
+	var seen_paths := {}
+	var warm_paths: Array = ["res://assets/sfx/shotgun_pump.ogg", "res://assets/sfx/bolt_cock.ogg"]
+	for wid in GameSettings.weapons():
+		var w: Dictionary = GameSettings.weapons()[wid]
+		for key in ["shot_sound", "reload_sound"]:
+			var wp := str(w.get(key, ""))
+			if wp != "" and not warm_paths.has(wp):
+				warm_paths.append(wp)
+	for path in warm_paths:
+		if seen_paths.has(path) or not ResourceLoader.exists(path):
+			continue
+		seen_paths[path] = true
+		var stream := load(path) as AudioStream
+		if stream == null:
+			continue
+		var tap := AudioStreamPlayer.new()
+		tap.stream = stream
+		tap.volume_db = -80.0
+		add_child(tap)
+		tap.play()
+		temp_players.append(tap)
 	var step_old_db := -10.0
 	if player != null and player.step_sfx != null and not player._step_streams_sand.is_empty():
 		step_old_db = player.step_sfx.volume_db
@@ -394,6 +794,11 @@ func _warmup_sounds() -> void:
 		var ap: AudioStreamPlayer = pair[0]
 		ap.stop()
 		ap.volume_db = float(pair[1])
+	for tap in temp_players:
+		var t: AudioStreamPlayer = tap
+		t.stop()
+		t.stream = null
+		t.queue_free()
 	if player != null and player.step_sfx != null:
 		player.step_sfx.stream = null
 
@@ -412,7 +817,7 @@ func _setup_music() -> void:
 			wav.loop_begin = 0
 			wav.loop_end = int(wav.get_length() * float(wav.mix_rate))
 		music.stream = stream
-	music.volume_db = -14.0
+	music.volume_db = -17.0
 	add_child(music)
 	if music.stream != null:
 		music.play()
@@ -505,12 +910,20 @@ func _make_menu_button(text: String, callback: Callable) -> Button:
 # Boucle & entrées
 # ===========================================================================
 func _physics_process(dt: float) -> void:
-	if _is_paused or player == null or builder == null:
+	if _is_paused or _shop_open or player == null or builder == null:
 		return
 	builder.update_doors(player.global_position, dt)
+	_update_shop_prompt()
 
 
 func _input(event: InputEvent) -> void:
+	# Boutique ouverte : Échap / B / F / Y / Start ferment la boutique
+	if _shop_open:
+		if not event.is_echo() and (event.is_action_pressed("ui_cancel") \
+				or event.is_action_pressed("interact") or event.is_action_pressed("pause")):
+			_close_shop()
+			get_viewport().set_input_as_handled()
+		return
 	if hud == null or _is_paused:
 		return
 	if event.is_action_pressed("tactical_map") and not event.is_echo():
@@ -548,7 +961,7 @@ func _pause() -> void:
 	if _resume_button != null:
 		_resume_button.grab_focus.call_deferred()
 	if music != null:
-		music.volume_db = -24.0
+		music.volume_db = -27.0
 
 
 func _resume() -> void:
@@ -561,7 +974,7 @@ func _resume() -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if music != null:
-		music.volume_db = -14.0
+		music.volume_db = -17.0
 
 
 func _back_to_menu() -> void:
@@ -599,7 +1012,9 @@ func _finish_smoke(code: int) -> void:
 	if music != null:
 		music.stop()
 		music.stream = null
-	for sfx in [glass_sfx, target_sfx, player.jump_sfx, player.slide_sfx, player.ladder_sfx, player.step_sfx]:
+	for sfx in [glass_sfx, target_sfx, crate_sfx, metal_sfx, door_sfx,
+			player.jump_sfx, player.slide_sfx, player.ladder_sfx, player.step_sfx,
+			player.shoot_sfx, player.reload_sfx, player.impact_sfx, player.mech_sfx]:
 		if sfx != null:
 			sfx.stop()
 			sfx.stream = null
@@ -628,6 +1043,10 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		"tactical_sprint": JOY_BUTTON_LEFT_STICK,
 		"scoreboard": JOY_BUTTON_BACK,
 		"tactical_map": JOY_BUTTON_RIGHT_STICK,
+		"weapon_1": JOY_BUTTON_DPAD_UP,
+		"weapon_2": JOY_BUTTON_DPAD_RIGHT,
+		"weapon_next": JOY_BUTTON_RIGHT_SHOULDER,
+		"weapon_prev": JOY_BUTTON_LEFT_SHOULDER,
 		"pause": JOY_BUTTON_START,
 		"ui_accept": JOY_BUTTON_A,
 		"ui_cancel": JOY_BUTTON_B,
@@ -713,8 +1132,8 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	print("[SMOKE] Tir : munitions %d -> %d / %d" % [mag0, player.mag, player.reserve])
 	if player.mag >= mag0:
 		fails.append("aucun tir effectué (mag=%d)" % player.mag)
-	if player.gun_arms == null or player.gun_arms.get_child_count() != 2:
-		fails.append("bras/mains du viewmodel absents")
+	if player.gun_root == null or player.gun_root.get_child_count() == 0:
+		fails.append("viewmodel d'arme absent")
 	if player.muzzle_flash == null or player.muzzle_flash.get_child_count() != 2:
 		fails.append("éclair de bouche incomplet (étoile + cœur)")
 	if player._shells.is_empty():
@@ -854,6 +1273,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	var target_n := builder.targets.size()
 	var target_ray_ok := false
 	var target_down_ok := false
+	var hit_fx_ok := false
 	if target_n > 0:
 		var t0: Dictionary = builder.targets[0]
 		var tc: Vector3 = t0["center"]
@@ -866,18 +1286,117 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 			if col2 is Node and (col2 as Node).has_meta("target_index") \
 					and int((col2 as Node).get_meta("target_index")) == 0:
 				target_ray_ok = true
-		var first_hit: bool = builder.hit_target(0, tc, front)
+		var first_hit: bool = builder.hit_target(0, tc, front, 33.0)
+		hit_fx_ok = _hit_flash_life > 0.0 and not _dmg_fx.is_empty()
 		for i in range(45):
 			await get_tree().physics_frame
 		var pv: Node3D = t0["pivot"]
 		target_down_ok = first_hit and bool(t0["down"]) and pv.rotation.x <= -PI * 0.5 + 0.02 \
-			and target_sfx.stream != null
-	print("[SMOKE] Affiches : %d | Cibles : %d (rayon=%s, chute=%s)" % [
+			and target_sfx.stream != null and hit_fx_ok
+	print("[SMOKE] Affiches : %d | Cibles : %d (rayon=%s, chute+FX=%s)" % [
 		poster_count, target_n, str(target_ray_ok), str(target_down_ok)])
 	if poster_count != 7 or builder.get_node_or_null("TrainingRoomPoster") == null:
 		fails.append("affiches murales : %d (attendu 6 + panneau TRAINING GROUND)" % poster_count)
 	if target_n < 10 or not target_ray_ok or not target_down_ok:
 		fails.append("cibles d'entraînement incomplètes (n=%d)" % target_n)
+
+	# 4f) Surfaces métal/bois, caisses & barils destructibles (pool de débris)
+	var metal_ok := builder.collider_surfaces.has("metal") and builder.collider_surfaces.has("wood") \
+		and player.impact_sfx.stream != null and builder.breakables.size() >= 25
+	var breakable_ok := false
+	var debris_ok := false
+	for bb in builder.breakables:
+		var bc: Vector3 = bb["center"]
+		var bq := PhysicsRayQueryParameters3D.create(bc + Vector3(0.0, 0.0, 1.6), bc - Vector3(0.0, 0.0, 0.3))
+		var bh := player.get_world_3d().direct_space_state.intersect_ray(bq)
+		if not bh.is_empty():
+			var bcol: Variant = bh.get("collider")
+			if bcol is Node and (bcol as Node).has_meta("breakable_index") \
+					and int((bcol as Node).get_meta("breakable_index")) == int(bb["id"]):
+				breakable_ok = builder.break_breakable(int(bb["id"]), bh["position"], bh["normal"])
+				break
+	if breakable_ok:
+		for i in range(8):
+			await get_tree().physics_frame
+		var debris_active := 0
+		for dd in _debris:
+			if bool(dd["active"]):
+				debris_active += 1
+		debris_ok = debris_active >= 12 and crate_sfx.stream != null and metal_sfx.stream != null
+	print("[SMOKE] Métal/Destruction : surfaces=%s, breakables=%d, bris=%s, débris=%s" % [
+		str(metal_ok), builder.breakables.size(), str(breakable_ok), str(debris_ok)])
+	if not metal_ok or not breakable_ok or not debris_ok:
+		fails.append("métal/destruction incomplets")
+
+	# 4g) Boutique d'entraînement : loadout, armes multiples, munitions infinies
+	# Catalogue complet des 40 armes web : modèles, sons et stats présents
+	var ws_all: Dictionary = GameSettings.weapons()
+	var missing_assets: Array = []
+	for wid in ws_all:
+		var wdef: Dictionary = ws_all[wid]
+		if not ResourceLoader.exists(str(wdef.get("model", ""))):
+			missing_assets.append("%s:model" % str(wid))
+		if not ResourceLoader.exists(str(wdef.get("shot_sound", ""))):
+			missing_assets.append("%s:sound" % str(wid))
+	var catalog_ok := ws_all.size() == 41 and missing_assets.is_empty()
+	print("[SMOKE] Catalogue : %d armes (attendu 41), manquants=%s" % [ws_all.size(), str(missing_assets)])
+	if not catalog_ok:
+		fails.append("catalogue d'armes incomplet (%d) ou assets manquants %s" % [ws_all.size(), str(missing_assets)])
+	_open_shop()
+	var shop_opened := _shop_open and get_tree().paused and shop.visible
+	# Pistolet automatique (Glock 18) : sélectionné comme secondaire, rafale auto
+	_on_shop_weapon_selected("pistol_g18")
+	var g18_ok := str(player.weapon.get("id", "")) == "pistol_g18" \
+		and bool(player.weapon.get("auto", false)) and int(player.mag) == 17
+	_on_shop_weapon_selected("usp")
+	_on_shop_weapon_selected("mp5")
+	var mp5_ok := str(player.weapon.get("id", "")) == "mp5" and int(player.mag) == 30
+	_on_shop_weapon_selected("awp")
+	var awp_ok := str(player.weapon.get("id", "")) == "awp" and bool(player.weapon.get("has_scope", false)) \
+		and int(player.mag) == 5
+	var sec_ok := player.equip_slot("secondary") and str(player.weapon.get("id", "")) == "usp"
+	var pri_ok := player.equip_slot("primary") and str(player.weapon.get("id", "")) == "awp"
+	_close_shop()
+	for i in range(3):
+		await get_tree().physics_frame
+	var shop_closed := not _shop_open and not get_tree().paused and not shop.visible
+	# Rechargement avec réserve à 0 : possible en munitions infinies, bloqué sinon
+	player.set_infinite_ammo(true)
+	player.reload_timer = 0.0
+	player.mag = 1
+	player.reserve = 0
+	player.start_reload()
+	var inf_reload_started := player.reload_timer > 0.0
+	for i in range(230):
+		await get_tree().physics_frame
+	var inf_ok := inf_reload_started and int(player.mag) == int(player.weapon["mag_size"]) and player.infinite_ammo
+	player.set_infinite_ammo(false)
+	player.reload_timer = 0.0
+	player.mag = 1
+	player.reserve = 0
+	player.start_reload()
+	var finite_ok := player.reload_timer <= 0.0
+	player.select_loadout_weapon("ar_m4a1")
+	player.set_infinite_ammo(true)
+	player.mag = int(player.weapon["mag_size"])
+	player.reserve = int(player.weapon["reserve_ammo"])
+	player.reload_timer = 0.0
+	# Changement d'arme manette R1 (RB) / L1 (LB)
+	_send_pad_button(JOY_BUTTON_RIGHT_SHOULDER, true)
+	await get_tree().physics_frame
+	_send_pad_button(JOY_BUTTON_RIGHT_SHOULDER, false)
+	await get_tree().physics_frame
+	var rb_ok := str(player.weapon.get("id", "")) == "usp" and player.active_slot == "secondary"
+	_send_pad_button(JOY_BUTTON_LEFT_SHOULDER, true)
+	await get_tree().physics_frame
+	_send_pad_button(JOY_BUTTON_LEFT_SHOULDER, false)
+	await get_tree().physics_frame
+	var lb_ok := str(player.weapon.get("id", "")) == "ar_m4a1" and player.active_slot == "primary"
+	print("[SMOKE] Boutique : ouverte=%s g18auto=%s mp5=%s awp=%s secondaire=%s principal=%s infini=%s fini=%s fermée=%s R1=%s L1=%s" % [
+		str(shop_opened), str(g18_ok), str(mp5_ok), str(awp_ok), str(sec_ok), str(pri_ok),
+		str(inf_ok), str(finite_ok), str(shop_closed), str(rb_ok), str(lb_ok)])
+	if not (shop_opened and g18_ok and mp5_ok and awp_ok and sec_ok and pri_ok and inf_ok and finite_ok and shop_closed and rb_ok and lb_ok):
+		fails.append("boutique/loadout/munitions infinies/changement manette R1-L1 incorrects")
 
 	# 5) Porte automatique : ouverture à proximité
 	if builder.doors.size() > 0:
@@ -885,9 +1404,12 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		var open_before: float = float(d0["open"])
 		builder.update_doors(Vector3(float(d0["cx"]), 0.0, float(d0["cz"])), 0.6)
 		var open_after: float = float(d0["open"])
-		print("[SMOKE] Porte 0 : ouverture %.2f -> %.2f" % [open_before, open_after])
+		print("[SMOKE] Porte 0 : ouverture %.2f -> %.2f (son=%s)" % [
+			open_before, open_after, str(door_sfx.stream != null)])
 		if open_after < 0.99:
 			fails.append("porte non ouverte (%.2f)" % open_after)
+		if door_sfx.stream == null:
+			fails.append("son de porte manquant")
 		builder.update_doors(Vector3(999.0, 0.0, 999.0), 0.6)
 		builder.update_doors(Vector3(999.0, 0.0, 999.0), 0.6)
 		if float(d0["open"]) > 0.05:

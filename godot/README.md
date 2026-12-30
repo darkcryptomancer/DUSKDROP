@@ -63,6 +63,8 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
 | Interaction (phases suivantes) | F | Y |
 | Tableau des scores (maintenu) | Tab | Back (Select) |
 | Carte tactique plein écran | M (bascule) | R3 (clic stick droit) ; B ou Start ferme aussi |
+| Changer d'arme du loadout | 1 (principale) / 2 (secondaire) | R1/L1 (RB/LB) faire défiler · croix haut / droite sélection directe |
+| Boutique d'entraînement (près d'un comptoir) | F | Y |
 | Pause | Échap | Start |
 | Tous les menus (principal, pause) | Souris / Entrée / Échap | Croix ou stick gauche pour naviguer, A pour valider, B pour reprendre/fermer |
 
@@ -70,6 +72,22 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
 
 - **Menu principal** : fond `lobby_background.webp`, vignette carte Sable II, musique `menu_theme.ogg` en boucle,
   boutons *Jouer* (→ page de chargement puis terrain d'entraînement) et *Quitter*, navigation clavier/manette.
+- **Boutique d'entraînement** (`scripts/ui/shop_menu.gd`, `TrainingShop`) : s'ouvre avec F / Y près d'un des deux comptoirs
+  (invite « [F] / [Y] — BOUTIQUE D'ENTRAÎNEMENT »). Listes défilantes (molette / focus manette) : **29 armes principales** (fusils d'assaut, bullpup,
+  PM, fusils à pompe, snipers) et **12 secondaires** (pistolets + revolver, dont le **Glock 18 automatique**) ; sélection = équipement immédiat avec munitions pleines pour essayer ; bouton **MUNITIONS INFINIES**
+  (activé par défaut : réserve ∞ affichée en vert, rechargement toujours possible, désactivable). Navigation souris,
+  clavier et manette (croix/stick + A, Échap/B/F/Y ferme, pause du jeu pendant le menu).
+- **Arsenal complet de la version web** (**41 armes** : les 40 armes à feu de `js/core/config/weapons.js` + le **Glock 18 automatique**,
+  pistolet à rafale, données via `GameSettings.weapons()`) : fusils d'assaut (AK-47, M4A1, AKS-74U, G3A3, FAL,
+  M16A1, M16A4, Mk18, XM177), bullpup (AUG A1, AUG A3, Tavor 21), PM (MAC-10, MP9, MAT-49, UMP-45, MP5),
+  fusils à pompe (Mossberg 590, Remington 870, Winchester 1897, Ithaca 37, Canon scié, Mossberg 500), snipers
+  (AWP, Remington 700, AWM, M24, SVD, Barrett M82), pistolets (Glock 17, Glock 18 auto, USP Match, Glock 19,
+  M1911, P226, Desert Eagle) et revolvers (Colt Python, Colt Anaconda, Model 629, Detective Special, Peacemaker) ;
+  cadence, dégâts, chargeur, dispersion, recul, FOV ADS, automatique/semi, pompe 8 plombs, lunettes AWP/SVD (scope HUD +
+  viewmodel masqué + FOV 22/26, les modèles ont déjà leur propre lunette, pas de 2e lunette), finitions par arme (palettes dédiées +
+  alias par famille), sans culasse procédurale (retirée, trop imposante), douilles éjectées près de la carcasse,
+  **sons de tir normalisés** (OGG à crête −1 dBFS, RMS homogène par famille, `shot_db` par arme) + pompe (`shotgun_pump.ogg` à 0,32 s)
+  et culasse sniper (`bolt_cock.ogg` à 0,55 s), rechargement rifle/pistolet.
 - **Page de chargement** (`scenes/loading.tscn`, `scripts/ui/loading_screen.gd`) : style `#match-loading` du web
   (fond sombre + halo orange, carte centrale « PRÉPARATION DE LA PARTIE / SABLE II », barre de progression animée,
   spinner, pourcentage, étapes réelles : environnement → arène → HUD → son → précompilation → prêt). L'arène se
@@ -82,20 +100,27 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
   sites A (Souk, 20 ; 0) et B (Atelier, −20 ; 0) de rayon 4,8 m, caisses de couverture, barils,
   voitures (`car_taxi`, `car_suv`), palmiers et caisses d'angle, 2 boutiques en jeu (`BuyStation` : comptoir bois,
   cadre + écran vert, auvent bleu, panneau `SHOP`, colliders comptoir/auvent), 49 vitres cassables (tir ou contact :
-  disparition, 16 éclats, son `window_glass_broken.ogg`), 4 échelles grimpables vers les toits, 6 affiches murales
+  disparition, 16 éclats, son `window_glass_broken.ogg`), 4 échelles grimpables vers les toits, 37 caisses/barils
+  destructibles (bris au tir : débris en pool recyclé de 120 morceaux, son caisse/baril métal), impact métal avec
+  étincelles + `bullet_loud_metal_impact.ogg` (barils, voitures, cadres métal) et impacts bois/poussière selon la
+  surface, son de porte automatique synthétisé (servo + glissière), 6 affiches murales
   décoratives (alternance `wall_target.jpeg` / `wall_target_2.jpeg`, sans collider : tirer dessus ne fait rien) +
   1 grand panneau unique `training_room_poster.jpeg` « TRAINING GROUND » encadré sur la façade sud du bloc (2,0),
   face au point de spawn (visible dès le lancement, début de l'entraînement),
   12 cibles d'entraînement `target.png` dans les pièces (4 dans les salles de site, 8 dans des blocs avec portes :
   grande silhouette ennemie 1,28 × 1,71 m sur socle bois, collision dédiée aux balles, trou d'impact, chute en
-  arrière avec rebond amorti, son `bullet_hit_on_body.ogg` + hitmarker, une seule chute par cible).
+  arrière avec rebond amorti, son `bullet_hit_on_body.ogg` + hitmarker, **effet d'impact dynamique façon Warzone** :
+  éclair additif au point d'impact, gerbe d'étincelles/éclats, chiffre de dégâts flottant (jaune, enfle puis s'efface)
+  et à-coup de la cible ; une seule chute par cible). **Tremblement d'arme** en tir automatique soutenu (micro-vibrations
+  position/rotation du viewmodel + caméra, atténuées en ADS, style Warzone).
 - **Joueur FPS** (`scripts/player/player.gd`, compléments `scripts/player/viewmodel_extras.gd`) : constantes de
   `GAME_CONFIG`, vitesses/sprint/course tactique, glissade, accroupi, saut, ADS, viewmodel `q-guns50-assaultrifle-1.glb`
-  placé exactement comme le web (root hanche `(0,20 ; −0,18 ; −0,40)` → ADS `(0,02 ; −0,115 ; −0,32)`, maquette au preset
-  `rifle` `(0,14 ; −0,15 ; −0,34)`, centrée, rot Y π/2, échelle `0,86 / maxDim`, bouche du canon calculée), viseur
+  placé exactement comme le web (root hanche `(0,18 ; −0,15 ; −0,30)` → ADS `(0,02 ; −0,115 ; −0,32)`, maquette au preset
+  `rifle` reculé `(0,195 ; −0,20 ; −0,295)` / `shotgun` `(0,195 ; −0,20 ; −0,30)` pour ne pas avancer au centre de l'écran,
+  centrée, rot Y π/2, échelle = longueur / maxDim, bouche du canon calculée), viseur
   point rouge procédural sur le rail et **ADS centrée style CoD** (l'œilleton se cale sur l'axe caméra à 30 cm, FOV 45,
-  réticule HUD masqué, légère vignette, recul visuel neutralisé pour garder le point rouge au centre), bras et mains
-  simulés en primitives (gants, doigts, poignets, avant-bras, coudes, layout `rifle`), éclair de bouche additif texturé
+  réticule HUD masqué, légère vignette, recul visuel neutralisé pour garder le point rouge au centre), sans bras ni mains
+  (l'arme est affichée seule, choix utilisateur), éclair de bouche additif texturé
   (étoile 0,36 m + cœur 0,16 m face caméra, fondu 60 ms, lumière), douilles en laiton éjectées (gravité, rebond au sol,
   pool 36), impacts de balles crédibles (trou irrégulier + éclat + fissures procéduraux, poussière/éclats au point
   d'impact), **warmup anti-freeze** au chargement (matériaux des effets précompilés une fois, pools recyclés pour la
@@ -130,8 +155,20 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
   `set_downed`, `set_drop_hud`) ; en entraînement ils restent masqués tant que la boucle BR ne les alimente pas.
 - **Pause** : Échap ou Start → Reprendre / Retour au menu / Quitter (ambiance d'entraînement en boucle
   `military_training_ground_ambient.wav`).
-- **Environnement** : ciel procédural, brume sableuse, soleil à ombres (4 cascades), contre-jour bleuté,
-  lampes intérieures dans les blocs traversants et les sites.
+- **Environnement** : ciel procédural + **18 nuages procéduraux dérivants** et **3 volées de 6 oiseaux** en V
+  (`scripts/game/sky_life.gd`, `SkyLife`), brume sableuse, soleil à ombres (4 cascades), contre-jour bleuté,
+  lampes intérieures dans les blocs traversants et les sites (culling automatique au-delà de 24 m).
+- **Détails souk** (`_add_souk_details`) : 5 étals de marché (comptoir, poteaux, auvent rayé, cageots d'épices,
+  jarres), 9 auvents colorés sur les façades des ruelles, tapis (étals + salles de site), groupes de jarres en terre
+  cuite, piles de sacs, 4 guirlandes de lanternes entre les façades, caisses et barils supplémentaires.
+- **Sols CC0 Poly Haven** (`assets/textures/`) : sable `aerial_sand`, rues `clean_asphalt`, trottoirs
+  `concrete_pavers`, sols intérieurs `brown_floor_tiles`, toits `concrete_floor_01` — albédo + normales, tuilage
+  par dimensions (`_box_material`).
+- **Destruction & impacts** : 37 caisses/barils destructibles (bris au tir, pool recyclé de 120 débris, sons caisse
+  et métal), impacts métal avec étincelles + `bullet_loud_metal_impact.ogg` et impacts bois/poussière selon la
+  surface, son de porte automatique synthétisé.
+- **Optimisation 60 fps** : fusion des maillages statiques par matériau (`_merge_static_meshes`, ~1 060 → ~310
+  nœuds), culling des lampes, HUD sans réécriture inutile, pools/matériaux partagés et warmup au chargement.
 
 ### Non porté dans cette tranche (phases suivantes)
 
@@ -166,11 +203,13 @@ godot/
     ├── map/map_materials.gd   # MapMaterials : palette et matériaux texturés (materials.js)
     ├── map/arena_builder.gd   # ArenaBuilder : construction du terrain Sable + portes (arenas.js/structures.js/props.js)
     ├── player/player.gd       # Player : contrôleur FPS clavier/manette, M4A1, viewmodel, audio
-    ├── player/viewmodel_extras.gd # ViewmodelExtras : bras/mains, éclair de bouche, douilles
-    ├── game/arena.gd          # scène d'arène : environnement, HUD, pause, musique, test --smoke
+    ├── player/viewmodel_extras.gd # ViewmodelExtras : finitions d'armes, éclair, impacts, douilles
+    ├── game/arena.gd          # scène d'arène : environnement, HUD, pause, musique, tests, warmup, boutique
+    ├── game/sky_life.gd       # SkyLife : nuages dérivants + volées d'oiseaux
     └── ui/
         ├── main_menu.gd       # menu principal
         ├── loading_screen.gd  # page de chargement de l'arène (progression réelle)
+        ├── shop_menu.gd       # TrainingShop : boutique d'entraînement (loadout + munitions infinies)
         ├── hud.gd             # GameHud : HUD complet porté du web + scoreboard + FPS
         ├── radar.gd           # HudRadar : radar 2D (murs, sites, boutiques, zone, bots)
         ├── tacmap.gd          # HudTacMap : carte tactique plein écran (M / R3)

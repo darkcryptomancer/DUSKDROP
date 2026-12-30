@@ -83,7 +83,8 @@ static func flat(key: String) -> StandardMaterial3D:
 		"door":
 			m = get_tex_mat("door_metal", 1, 1, {"roughness": 0.62, "metalness": 0.45, "normal_scale": 0.85})
 		"roof":
-			m = get_tex_mat("floor_concrete", 5, 5, {"roughness": 0.95, "tint": Color("#968c80"), "fallback": Color("#968c80")})
+			# Texture CC0 Poly Haven « concrete_floor_01 » (toit béton)
+			m = get_tex_mat("roof_concrete", 3, 3, {"roughness": 0.95, "normal_scale": 0.8, "tint": Color("#b5a794"), "fallback": Color("#968c80")})
 		"metalDark":
 			m = _flat(Color("#454b52"), 0.55, 0.35)
 		"trim":
@@ -91,15 +92,19 @@ static func flat(key: String) -> StandardMaterial3D:
 		"woodDark":
 			m = _flat(Color("#5a4128"), 0.9, 0.03)
 		"floorInterior":
-			m = _flat(Color("#bfb7a7"), 0.9, 0.03)
+			# Texture CC0 Poly Haven « brown_floor_tiles » (carrelage intérieur)
+			m = get_tex_mat("floor_tiles_brown", 4, 4, {"roughness": 0.82, "normal_scale": 0.85, "fallback": Color("#bfb7a7")})
 		"sandGround":
-			m = _flat(Color("#d8c39d"), 0.97, 0.03)
+			# Texture CC0 Poly Haven « aerial_sand » (sable extérieur)
+			m = get_tex_mat("ground_sand_ph", 6, 6, {"roughness": 0.96, "normal_scale": 0.7, "fallback": Color("#d8c39d")})
 		"concreteFlat":
 			m = _flat(Color("#b0a89a"), 0.93, 0.03)
 		"asphalt":
-			m = _flat(Color("#565a60"), 0.97, 0.03)
+			# Texture CC0 Poly Haven « asphalt_05 » (rues)
+			m = get_tex_mat("road_asphalt", 4, 4, {"roughness": 0.9, "normal_scale": 0.9, "fallback": Color("#565a60")})
 		"sidewalk":
-			m = _flat(Color("#b8b1a2"), 0.94, 0.03)
+			# Texture CC0 Poly Haven « concrete_pavers » (trottoirs / dalles)
+			m = get_tex_mat("sidewalk_pavers", 3, 3, {"roughness": 0.9, "normal_scale": 0.8, "fallback": Color("#b8b1a2")})
 		"barrelRed":
 			m = _flat(Color("#9e3226"), 0.52, 0.45)
 		"barrelBlue":
@@ -117,6 +122,37 @@ static func flat(key: String) -> StandardMaterial3D:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		"awningBlue":
 			m = _flat(Color("#355f7a"), 0.85, 0.03)
+		"awningRed":
+			m = _flat(Color("#a34a3a"), 0.85, 0.03)
+		"clothRed":
+			m = _flat(Color("#9e3b2e"), 0.92, 0.0)
+		"clothOrange":
+			m = _flat(Color("#c67a2e"), 0.92, 0.0)
+		"clothBlue":
+			m = _flat(Color("#2e5b78"), 0.92, 0.0)
+		"clothCream":
+			m = _flat(Color("#d6c39d"), 0.94, 0.0)
+		"clothGreen":
+			m = _flat(Color("#3f6b4a"), 0.92, 0.0)
+		"woodLight":
+			m = _flat(Color("#8a6a45"), 0.9, 0.02)
+		"terracotta":
+			m = _flat(Color("#b0643c"), 0.86, 0.02)
+		"terracottaDark":
+			m = _flat(Color("#8a4a2c"), 0.88, 0.02)
+		"sack":
+			m = _flat(Color("#c2a26a"), 0.96, 0.0)
+		"brass":
+			m = _flat(Color("#b08d3c"), 0.45, 0.65)
+		"lampWarm":
+			m = _flat(Color("#ffd9a0"), 1.0, 0.0)
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"rugRed":
+			m = _flat(Color("#8e2f2a"), 0.97, 0.0)
+		"rugBlue":
+			m = _flat(Color("#284b63"), 0.97, 0.0)
+		"rugGold":
+			m = _flat(Color("#c9963c"), 0.95, 0.0)
 		"shopScreen":
 			m = _flat(Color("#7ee787"), 1.0, 0.0)
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

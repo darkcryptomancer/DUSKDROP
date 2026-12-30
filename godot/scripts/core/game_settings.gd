@@ -138,6 +138,240 @@ const WEAPON_M4A1 := {
 }
 
 # ---------------------------------------------------------------------------
+# Catalogue d'armes du loadout d'entraînement — portage de js/core/config/weapons.js
+# (GUN_BASES + GUN_CATALOG, sélection LOADOUT_PRIMARY_IDS / LOADOUT_PISTOL_IDS).
+# Construit une seule fois via GameSettings.weapons().
+# ---------------------------------------------------------------------------
+const W_BASE_RIFLE := {
+	"slot": 1, "category": "rifle", "weapon_class": "Fusil d'assaut", "headshot_mult": 3.2,
+	"fire_rate": 0.095, "mag_size": 30, "reserve_ammo": 90, "reload_time": 2.2, "range": 175.0,
+	"auto": true, "move_speed_mult": 0.92, "recoil_pitch": 0.026, "recoil_yaw": 0.015,
+	"base_spread": 0.005, "move_spread": 0.044, "ads_fov": 45.0, "has_scope": false,
+	"unscoped_spread": 0.0, "pellets": 1, "pellet_spread": 0.0,
+	"ammo_type": "5.56 / 7.62", "ammo_color": Color("#c98a4a"),
+	"shot_db": 1.4, "reload_sound": "res://assets/sfx/reload_rifle.ogg",
+}
+const W_BASE_BULLPUP := {
+	"slot": 1, "category": "rifle", "weapon_class": "Fusil bullpup", "headshot_mult": 3.2,
+	"fire_rate": 0.09, "mag_size": 30, "reserve_ammo": 90, "reload_time": 2.1, "range": 165.0,
+	"auto": true, "move_speed_mult": 0.93, "recoil_pitch": 0.024, "recoil_yaw": 0.013,
+	"base_spread": 0.005, "move_spread": 0.040, "ads_fov": 45.0, "has_scope": false,
+	"unscoped_spread": 0.0, "pellets": 1, "pellet_spread": 0.0,
+	"ammo_type": "5.56 / 7.62", "ammo_color": Color("#c98a4a"),
+	"shot_db": 1.0, "reload_sound": "res://assets/sfx/reload_rifle.ogg",
+}
+const W_BASE_SMG := {
+	"slot": 1, "category": "smg", "weapon_class": "Pistolet-mitrailleur", "headshot_mult": 2.5,
+	"fire_rate": 0.075, "mag_size": 30, "reserve_ammo": 120, "reload_time": 2.0, "range": 95.0,
+	"auto": true, "move_speed_mult": 0.98, "recoil_pitch": 0.013, "recoil_yaw": 0.009,
+	"base_spread": 0.009, "move_spread": 0.02, "ads_fov": 48.0, "has_scope": false,
+	"unscoped_spread": 0.0, "pellets": 1, "pellet_spread": 0.0,
+	"ammo_type": ".45 ACP", "ammo_color": Color("#e0a83c"),
+	"shot_db": 0.0, "reload_sound": "res://assets/sfx/reload_rifle.ogg",
+}
+const W_BASE_PISTOL := {
+	"slot": 2, "category": "pistol", "weapon_class": "Pistolet", "headshot_mult": 3.2,
+	"fire_rate": 0.18, "mag_size": 12, "reserve_ammo": 36, "reload_time": 1.8, "range": 120.0,
+	"auto": false, "move_speed_mult": 1.0, "recoil_pitch": 0.018, "recoil_yaw": 0.008,
+	"base_spread": 0.005, "move_spread": 0.025, "ads_fov": 52.0, "has_scope": false,
+	"unscoped_spread": 0.0, "pellets": 1, "pellet_spread": 0.0,
+	"ammo_type": "9 mm", "ammo_color": Color("#d9b24a"),
+	"shot_db": -0.2, "reload_sound": "res://assets/sfx/reload_pistol.ogg",
+}
+const W_BASE_REVOLVER := {
+	"slot": 2, "category": "pistol", "weapon_class": "Revolver", "headshot_mult": 3.2,
+	"fire_rate": 0.38, "mag_size": 6, "reserve_ammo": 30, "reload_time": 2.1, "range": 130.0,
+	"auto": false, "move_speed_mult": 0.97, "recoil_pitch": 0.05, "recoil_yaw": 0.02,
+	"base_spread": 0.004, "move_spread": 0.05, "ads_fov": 50.0, "has_scope": false,
+	"unscoped_spread": 0.0, "pellets": 1, "pellet_spread": 0.0,
+	"ammo_type": "9 mm", "ammo_color": Color("#d9b24a"),
+	"shot_db": -0.1, "reload_sound": "res://assets/sfx/reload_pistol.ogg",
+}
+const W_BASE_SHOTGUN := {
+	"slot": 1, "category": "shotgun", "weapon_class": "Fusil à pompe", "headshot_mult": 1.8,
+	"fire_rate": 0.85, "mag_size": 6, "reserve_ammo": 24, "reload_time": 2.8, "range": 45.0,
+	"auto": false, "move_speed_mult": 0.92, "recoil_pitch": 0.05, "recoil_yaw": 0.02,
+	"base_spread": 0.01, "move_spread": 0.05, "ads_fov": 60.0, "has_scope": false,
+	"unscoped_spread": 0.0, "pellets": 8, "pellet_spread": 0.05,
+	"ammo_type": "Calibre 12", "ammo_color": Color("#c0503a"),
+	"shot_db": 0.1, "reload_sound": "res://assets/sfx/reload_rifle.ogg",
+}
+const W_BASE_SNIPER := {
+	"slot": 1, "category": "sniper", "weapon_class": "Fusil de précision", "headshot_mult": 3.5,
+	"fire_rate": 1.35, "mag_size": 5, "reserve_ammo": 25, "reload_time": 2.9, "range": 420.0,
+	"auto": false, "move_speed_mult": 0.84, "recoil_pitch": 0.065, "recoil_yaw": 0.014,
+	"base_spread": 0.001, "move_spread": 0.085, "ads_fov": 22.0, "has_scope": true,
+	"unscoped_spread": 0.065, "pellets": 1, "pellet_spread": 0.0,
+	"ammo_type": ".338 / .50", "ammo_color": Color("#7fb8e0"),
+	"shot_db": 1.1, "reload_sound": "res://assets/sfx/reload_rifle.ogg",
+}
+
+# Catalogue complet des armes à feu de la version web (js/core/config/weapons.js,
+# GUN_CATALOG) : 40 armes (29 primaires + 11 secondaires), mêmes noms, modèles,
+# sons et statistiques que le web. `shot_db` compense la normalisation des OGG.
+const TRAINING_CATALOG := [
+	# ---- Fusils d'assaut (9) ----
+	{"id": "ak47", "name": "AK-47", "base": "rifle", "model": "q-guns50-assaultrifle-2.glb", "sound": "ak_47_shot.ogg",
+		"stats": {"price": 2700, "damage": 36.0, "fire_rate": 0.1, "reload_time": 2.3, "range": 180.0, "move_speed_mult": 0.91, "recoil_pitch": 0.028, "recoil_yaw": 0.018, "shot_db": -0.9},
+		"desc": "Fusil d’assaut robuste et polyvalent, apprécié pour sa puissance de feu à moyenne portée."},
+	{"id": "ar_m4a1", "name": "M4A1", "base": "rifle", "model": "q-guns50-assaultrifle-1.glb", "sound": "M4A1_shot.ogg",
+		"stats": {"price": 3100, "damage": 33.0, "fire_rate": 0.088, "reload_time": 2.1, "range": 170.0, "move_speed_mult": 0.93, "shot_db": 1.4},
+		"desc": "Fusil d’assaut équilibré au recul maîtrisé, fiable à courte et moyenne distance."},
+	{"id": "ar_aks74u", "name": "AKS-74U", "base": "rifle", "model": "q-guns50-assaultrifle-3.glb", "sound": "AKS-74U_shot.ogg",
+		"stats": {"price": 2300, "damage": 30.0, "fire_rate": 0.08, "reload_time": 2.0, "range": 130.0, "move_speed_mult": 0.96, "shot_db": -0.9},
+		"desc": "Fusil compact à cadence élevée, parfait pour les combats rapprochés et les petits espaces."},
+	{"id": "ar_g3a3", "name": "G3A3", "base": "rifle", "model": "q-guns50-assaultrifle-4.glb", "sound": "G3A3_shot.ogg",
+		"stats": {"price": 3300, "damage": 41.0, "fire_rate": 0.12, "mag_size": 20, "reserve_ammo": 80, "reload_time": 2.4, "range": 200.0, "move_speed_mult": 0.88, "recoil_pitch": 0.032, "shot_db": 1.3},
+		"desc": "Fusil de bataille lourd et précis, délivrant de gros dégâts à longue portée."},
+	{"id": "ar_fal", "name": "FAL", "base": "rifle", "model": "q-guns50-assaultrifle-5.glb", "sound": "FAL_shot.ogg",
+		"stats": {"price": 3400, "damage": 42.0, "fire_rate": 0.11, "mag_size": 20, "reserve_ammo": 80, "reload_time": 2.3, "range": 195.0, "move_speed_mult": 0.89, "recoil_pitch": 0.031, "shot_db": -0.2},
+		"desc": "Fusil puissant, redoutable à moyenne et longue portée."},
+	{"id": "ar_m16a1", "name": "M16A1", "base": "rifle", "model": "q-guns50-assaultrifle2-1.glb", "sound": "M16A1_shot.ogg",
+		"stats": {"price": 2800, "damage": 35.0, "fire_rate": 0.1, "mag_size": 20, "reserve_ammo": 80, "reload_time": 2.0, "range": 185.0, "shot_db": 1.8},
+		"desc": "Fusil d’assaut classique, stable et précis pour un tir soutenu."},
+	{"id": "ar_m16a4", "name": "M16A4", "base": "rifle", "model": "q-guns50-assaultrifle2-2.glb", "sound": "M16A4_shot.ogg",
+		"stats": {"price": 3000, "damage": 34.0, "fire_rate": 0.092, "reload_time": 2.1, "range": 180.0, "shot_db": 2.8},
+		"desc": "Évolution moderne du M16, polyvalente et précise à moyenne distance."},
+	{"id": "ar_mk18", "name": "Mk18", "base": "rifle", "model": "q-guns50-assaultrifle2-3.glb", "sound": "Mk18_shot.ogg",
+		"stats": {"price": 2600, "damage": 31.0, "fire_rate": 0.085, "reload_time": 1.9, "range": 140.0, "move_speed_mult": 0.95, "shot_db": 2.1},
+		"desc": "Carabine courte et agile, idéale pour les engagements rapides."},
+	{"id": "ar_xm177", "name": "XM177", "base": "rifle", "model": "q-guns50-assaultrifle2-4.glb", "sound": "XM177_shot.ogg",
+		"stats": {"price": 2500, "damage": 30.0, "fire_rate": 0.082, "reload_time": 1.9, "range": 135.0, "move_speed_mult": 0.96, "shot_db": 0.6},
+		"desc": "Carabine compacte à cadence rapide, efficace en assaut rapproché."},
+	# ---- Fusils bullpup (3) ----
+	{"id": "bp_aug_a1", "name": "AUG A1", "base": "bullpup", "model": "q-guns50-bullpup-1.glb", "sound": "AUG_A1_shot.ogg",
+		"stats": {"price": 3000, "damage": 33.0, "fire_rate": 0.09, "range": 170.0, "shot_db": 1.5},
+		"desc": "Fusil bullpup compact au tir précis, bon compromis entre mobilité et puissance."},
+	{"id": "bp_aug_a3", "name": "AUG A3", "base": "bullpup", "model": "q-guns50-bullpup-2.glb", "sound": "AUG_A3_shot.ogg",
+		"stats": {"price": 3200, "damage": 34.0, "fire_rate": 0.088, "reload_time": 2.0, "range": 175.0, "shot_db": 0.5},
+		"desc": "Bullpup moderne modulable, équilibré entre cadence, précision et mobilité."},
+	{"id": "bp_tavor", "name": "Tavor 21", "base": "bullpup", "model": "q-guns50-bullpup-3.glb", "sound": "Tavor_21_shot.ogg",
+		"stats": {"price": 3000, "damage": 32.0, "fire_rate": 0.086, "reload_time": 2.0, "range": 165.0, "move_speed_mult": 0.94, "shot_db": 1.2},
+		"desc": "Bullpup fiable et stable, polyvalent sur toutes les distances moyennes."},
+	# ---- Pistolets-mitrailleurs (5) ----
+	{"id": "uzi", "name": "MAC-10", "base": "smg", "model": "q-guns50-submachinegun-1.glb", "sound": "uzi_MAC-10_shot.ogg",
+		"stats": {"price": 1200, "damage": 18.0, "fire_rate": 0.055, "reload_time": 1.8, "range": 70.0, "move_speed_mult": 1.0, "shot_db": -1.1},
+		"desc": "Pistolet-mitrailleur très rapide à la gâchette, conçu pour le combat rapproché."},
+	{"id": "smg_mp9", "name": "MP9", "base": "smg", "model": "q-guns50-submachinegun-2.glb", "sound": "MP9_shot.ogg",
+		"stats": {"price": 1400, "damage": 20.0, "fire_rate": 0.065, "reload_time": 1.9, "range": 85.0, "move_speed_mult": 1.0, "shot_db": 0.5},
+		"desc": "PM moderne ultra-compact, grande cadence et excellente mobilité."},
+	{"id": "smg_mat49", "name": "MAT-49", "base": "smg", "model": "q-guns50-submachinegun-3.glb", "sound": "MAT-49_shot.ogg",
+		"stats": {"price": 1600, "damage": 24.0, "fire_rate": 0.085, "mag_size": 32, "reserve_ammo": 128, "reload_time": 2.1, "range": 100.0, "move_speed_mult": 0.97, "shot_db": -0.5},
+		"desc": "PM robuste au chargeur généreux, efficace à courte portée."},
+	{"id": "smg_ump45", "name": "UMP-45", "base": "smg", "model": "q-guns50-submachinegun-4.glb", "sound": "UMP-45_shot.ogg",
+		"stats": {"price": 1800, "damage": 28.0, "fire_rate": 0.1, "mag_size": 25, "reserve_ammo": 100, "reload_time": 2.2, "range": 105.0, "move_speed_mult": 0.95, "shot_db": -1.4},
+		"desc": "PM équilibré et contrôlable, polyvalent à courte et moyenne distance."},
+	{"id": "mp5", "name": "MP5", "base": "smg", "model": "q-guns50-submachinegun-5.glb", "sound": "MP5_shot.ogg",
+		"stats": {"price": 1500, "damage": 22.0, "fire_rate": 0.08, "reload_time": 2.1, "range": 95.0, "shot_db": 0.0},
+		"desc": "Pistolet-mitrailleur de référence, précis et maniable au tir soutenu."},
+	# ---- Fusils à pompe (6) ----
+	{"id": "shotgun", "name": "Mossberg 590", "base": "shotgun", "model": "q-guns50-shotgun-2.glb", "sound": "Mossberg_590_shot.ogg",
+		"stats": {"price": 2000, "damage": 15.0, "range": 45.0, "shot_db": 0.1},
+		"desc": "Fusil à pompe robuste, dévastateur à courte portée."},
+	{"id": "sg_870", "name": "Remington 870", "base": "shotgun", "model": "q-guns50-shotgun-1.glb", "sound": "Remington_870_shot.ogg",
+		"stats": {"price": 1900, "damage": 16.0, "fire_rate": 0.9, "mag_size": 5, "reserve_ammo": 20, "reload_time": 2.7, "range": 46.0, "shot_db": 1.2},
+		"desc": "Fusil à pompe éprouvé, fiable et régulier au combat rapproché."},
+	{"id": "sg_1897", "name": "Winchester 1897", "base": "shotgun", "model": "q-guns50-shotgun-3.glb", "sound": "Winchester_1897_shot.ogg",
+		"stats": {"price": 1800, "damage": 14.0, "fire_rate": 0.7, "mag_size": 5, "reserve_ammo": 20, "reload_time": 3.0, "range": 42.0, "shot_db": 0.4},
+		"desc": "Fusil à pompe à levier rapide, redoutable dans les espaces serrés."},
+	{"id": "sg_ithaca", "name": "Ithaca 37", "base": "shotgun", "model": "q-guns50-shotgun-4.glb", "sound": "Ithaca_37_shot.ogg",
+		"stats": {"price": 2100, "damage": 15.0, "fire_rate": 0.8, "mag_size": 5, "reserve_ammo": 20, "reload_time": 2.6, "range": 50.0, "shot_db": 0.2},
+		"desc": "Fusil à pompe maniable, équilibré pour le combat rapproché."},
+	{"id": "sg_sawedoff", "name": "Canon scié", "base": "shotgun", "model": "q-guns50-shotgun-sawedoff.glb", "sound": "sawedoff_shot.ogg",
+		"stats": {"price": 900, "damage": 18.0, "fire_rate": 0.6, "mag_size": 2, "reserve_ammo": 12, "reload_time": 2.2, "range": 28.0, "move_speed_mult": 1.0, "shot_db": 0.3},
+		"desc": "Fusil à canon scié très compact, dégâts massifs à bout portant."},
+	{"id": "sg_shortstock", "name": "Mossberg 500", "base": "shotgun", "model": "q-guns50-shotgun-shortstock.glb", "sound": "Mossberg_500_shotgun.ogg",
+		"stats": {"price": 1950, "damage": 15.0, "fire_rate": 0.82, "mag_size": 5, "reserve_ammo": 20, "reload_time": 2.7, "range": 44.0, "shot_db": 0.1},
+		"desc": "Fusil à pompe compact, efficace pour nettoyer les pièces."},
+	# ---- Fusils de précision (6) ----
+	{"id": "awp", "name": "AWP", "base": "sniper", "model": "q-guns50-sniperrifle-3.glb", "sound": "AWP_sniper_shot.ogg",
+		"stats": {"price": 4750, "damage": 112.0, "range": 420.0, "ads_fov": 22.0, "shot_db": 1.1},
+		"desc": "Fusil de précision emblématique, dégâts dévastateurs à longue portée."},
+	{"id": "sn_700", "name": "Remington 700", "base": "sniper", "model": "q-guns50-sniperrifle-1.glb", "sound": "Remington_700_sniper_shot.ogg",
+		"stats": {"price": 4300, "damage": 105.0, "fire_rate": 1.2, "reload_time": 2.8, "range": 380.0, "move_speed_mult": 0.86, "shot_db": 0.1},
+		"desc": "Fusil de précision classique, précis et fiable à longue distance."},
+	{"id": "sn_awm", "name": "AWM", "base": "sniper", "model": "q-guns50-sniperrifle-2.glb", "sound": "AWM_sniper_shot.ogg",
+		"stats": {"price": 5000, "damage": 120.0, "fire_rate": 1.45, "reload_time": 3.0, "range": 450.0, "move_speed_mult": 0.82, "shot_db": 0.5},
+		"desc": "Fusil de précision lourd haut de gamme, puissance maximale à longue portée."},
+	{"id": "sn_m24", "name": "M24", "base": "sniper", "model": "q-guns50-sniperrifle-4.glb", "sound": "M24_sniper_shot.ogg",
+		"stats": {"price": 4400, "damage": 108.0, "fire_rate": 1.3, "range": 400.0, "move_speed_mult": 0.85, "shot_db": 1.2},
+		"desc": "Fusil de précision équilibré, redoutable sur les grandes distances."},
+	{"id": "sn_svd", "name": "SVD", "base": "sniper", "model": "q-guns50-sniperrifle-5.glb", "sound": "SVD_sniper_shot.ogg",
+		"stats": {"price": 3800, "damage": 86.0, "fire_rate": 0.6, "mag_size": 10, "reserve_ammo": 40, "reload_time": 2.6, "range": 350.0, "move_speed_mult": 0.88, "ads_fov": 26.0, "shot_db": 1.9},
+		"desc": "Fusil de précision semi-automatique, cadence rapide pour un sniper."},
+	{"id": "sn_m82", "name": "Barrett M82", "base": "sniper", "model": "q-guns50-sniperrifle-6.glb", "sound": "Barrett_M82_sniper_shot.ogg",
+		"stats": {"price": 5600, "damage": 135.0, "fire_rate": 1.6, "mag_size": 10, "reserve_ammo": 30, "reload_time": 3.2, "range": 480.0, "move_speed_mult": 0.8, "shot_db": 1.4},
+		"desc": "Fusil anti-matériel au calibre .50, dégâts extrêmes et portée maximale."},
+	# ---- Pistolets (6) ----
+	{"id": "glock", "name": "Glock 17", "base": "pistol", "model": "q-guns50-pistol-1.glb", "sound": "Glock_17.ogg",
+		"stats": {"price": 200, "damage": 23.0, "fire_rate": 0.145, "mag_size": 17, "reserve_ammo": 51, "reload_time": 1.7, "range": 110.0, "shot_db": -0.2},
+		"desc": "Pistolet fiable et léger, cadence rapide et chargeur généreux."},
+	# Pistolet automatique (demande utilisateur) : Glock 18, gâchette bloquée en rafale
+	{"id": "pistol_g18", "name": "Glock 18", "base": "pistol", "model": "q-guns50-pistol-2.glb", "sound": "Glock_17.ogg",
+		"stats": {"price": 650, "weapon_class": "Pistolet automatique", "auto": true, "damage": 18.0, "fire_rate": 0.055, "mag_size": 17, "reserve_ammo": 51, "reload_time": 1.7, "range": 90.0, "recoil_pitch": 0.022, "recoil_yaw": 0.014, "base_spread": 0.008, "move_spread": 0.03, "ads_fov": 54.0, "shot_db": 0.2},
+		"desc": "Pistolet automatique à très grande cadence : maintien de la gâchette = rafale continue."},
+	{"id": "usp", "name": "USP Match", "base": "pistol", "model": "q-guns50-pistol-6.glb", "sound": "USP_Match_pistol_shot.ogg",
+		"stats": {"price": 200, "damage": 28.0, "fire_rate": 0.17, "range": 120.0, "shot_db": -1.8},
+		"desc": "Pistolet précis et maniable, idéal en secours ou en tir ajusté."},
+	{"id": "pistol_g19", "name": "Glock 19", "base": "pistol", "model": "q-guns50-pistol-2.glb", "sound": "Glock_19_shot.ogg",
+		"stats": {"price": 250, "damage": 22.0, "fire_rate": 0.14, "mag_size": 15, "reserve_ammo": 45, "reload_time": 1.6, "range": 105.0, "shot_db": 1.2},
+		"desc": "Pistolet compact polyvalent, bon équilibre entre cadence et contrôle."},
+	{"id": "pistol_m1911", "name": "M1911", "base": "pistol", "model": "q-guns50-pistol-3.glb", "sound": "M1911_pistol_shot.ogg",
+		"stats": {"price": 500, "damage": 34.0, "fire_rate": 0.22, "mag_size": 7, "reserve_ammo": 28, "reload_time": 1.9, "range": 125.0, "shot_db": 0.2},
+		"desc": "Pistolet lourd à forte puissance d’arrêt, précis mais à cadence lente."},
+	{"id": "pistol_p226", "name": "P226", "base": "pistol", "model": "q-guns50-pistol-4.glb", "sound": "P226_pistol_shot.ogg",
+		"stats": {"price": 450, "damage": 27.0, "fire_rate": 0.18, "mag_size": 15, "reserve_ammo": 45, "range": 115.0, "shot_db": 0.3},
+		"desc": "Pistolet fiable et équilibré, confortable à moyenne portée."},
+	{"id": "deagle", "name": "Desert Eagle", "base": "pistol", "model": "q-guns50-pistol-5.glb", "sound": "Desert_Eagle_shot.ogg",
+		"stats": {"price": 700, "damage": 54.0, "headshot_mult": 3.4, "fire_rate": 0.34, "mag_size": 7, "reserve_ammo": 35, "reload_time": 2.0, "range": 140.0, "move_speed_mult": 0.96, "recoil_pitch": 0.048, "recoil_yaw": 0.016, "base_spread": 0.004, "move_spread": 0.055, "ads_fov": 50.0, "shot_db": 0.3},
+		"desc": "Pistolet au calibre puissant, dégâts élevés mais recul marqué."},
+	# ---- Revolvers (5) ----
+	{"id": "rev_python", "name": "Colt Python", "base": "revolver", "model": "q-guns50-revolver-1.glb", "sound": "Colt_Python_shot.ogg",
+		"stats": {"price": 900, "damage": 48.0, "shot_db": -0.1},
+		"desc": "Revolver précis et puissant, redoutable entre de bonnes mains."},
+	{"id": "rev_anaconda", "name": "Colt Anaconda", "base": "revolver", "model": "q-guns50-revolver-2.glb", "sound": "Colt_Anaconda_shot.ogg",
+		"stats": {"price": 1000, "damage": 52.0, "fire_rate": 0.4, "reload_time": 2.2, "range": 135.0, "shot_db": -0.8},
+		"desc": "Revolver lourd au très fort impact, pour les tirs posés."},
+	{"id": "rev_m629", "name": "Model 629", "base": "revolver", "model": "q-guns50-revolver-3.glb", "sound": "Model_629_shot.ogg",
+		"stats": {"price": 950, "damage": 50.0, "fire_rate": 0.39, "range": 132.0, "shot_db": 1.4},
+		"desc": "Revolver robuste et puissant, bon compromis entre puissance et précision."},
+	{"id": "rev_detective", "name": "Detective Special", "base": "revolver", "model": "q-guns50-revolver-4.glb", "sound": "Detective_Special_shot.ogg",
+		"stats": {"price": 600, "damage": 40.0, "fire_rate": 0.3, "reserve_ammo": 24, "reload_time": 1.8, "range": 100.0, "move_speed_mult": 1.0, "shot_db": -1.4},
+		"desc": "Petit revolver discret et léger, rapide à dégainer."},
+	{"id": "rev_peacemaker", "name": "Peacemaker", "base": "revolver", "model": "q-guns50-revolver-5.glb", "sound": "Peacemaker_shot.ogg",
+		"stats": {"price": 850, "damage": 50.0, "fire_rate": 0.45, "reload_time": 2.4, "range": 140.0, "shot_db": 0.5},
+		"desc": "Revolver classique à la cadence posée, précis et puissant."},
+]
+
+static var _weapons_cache: Dictionary = {}
+
+
+## Construit (une seule fois) le dictionnaire des armes jouables.
+static func weapons() -> Dictionary:
+	if not _weapons_cache.is_empty():
+		return _weapons_cache
+	var bases := {
+		"rifle": W_BASE_RIFLE, "bullpup": W_BASE_BULLPUP, "smg": W_BASE_SMG,
+		"pistol": W_BASE_PISTOL, "revolver": W_BASE_REVOLVER,
+		"shotgun": W_BASE_SHOTGUN, "sniper": W_BASE_SNIPER,
+	}
+	for entry in TRAINING_CATALOG:
+		var w: Dictionary = (bases[str(entry["base"])] as Dictionary).duplicate(true)
+		var stats: Dictionary = entry["stats"]
+		for k in stats:
+			w[k] = stats[k]
+		w["id"] = str(entry["id"])
+		w["name"] = str(entry["name"])
+		w["family"] = str(entry["base"])
+		w["desc"] = str(entry.get("desc", ""))
+		w["model"] = "res://assets/models/weapons/" + str(entry["model"])
+		w["shot_sound"] = "res://assets/sfx/" + str(entry["sound"])
+		w["price"] = int(stats.get("price", 0))
+		_weapons_cache[w["id"]] = w
+	return _weapons_cache
+
+
+# ---------------------------------------------------------------------------
 # Terrain d'entraînement Sable : générateur compact de js/world/map/arenas.js
 # (ARENA_CONFIGS.sable) — base FPS avant la grande carte Battle Royale 520 × 520 m.
 # ---------------------------------------------------------------------------
@@ -196,6 +430,8 @@ const KEY_BINDINGS := {
 	"interact": [KEY_F],
 	"scoreboard": [KEY_TAB],
 	"tactical_map": [KEY_M],
+	"weapon_1": [KEY_1],
+	"weapon_2": [KEY_2],
 	"pause": [KEY_ESCAPE],
 }
 
@@ -214,6 +450,10 @@ const PAD_BUTTON_BINDINGS := {
 	"tactical_sprint": [JOY_BUTTON_LEFT_STICK],
 	"scoreboard": [JOY_BUTTON_BACK],
 	"tactical_map": [JOY_BUTTON_RIGHT_STICK],
+	"weapon_1": [JOY_BUTTON_DPAD_UP],
+	"weapon_2": [JOY_BUTTON_DPAD_RIGHT],
+	"weapon_next": [JOY_BUTTON_RIGHT_SHOULDER],
+	"weapon_prev": [JOY_BUTTON_LEFT_SHOULDER],
 	"pause": [JOY_BUTTON_START],
 }
 
