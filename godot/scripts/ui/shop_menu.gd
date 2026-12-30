@@ -6,6 +6,7 @@ extends CanvasLayer
 
 signal weapon_selected(id: String)
 signal infinite_toggled(enabled: bool)
+signal silencer_toggled(enabled: bool)
 signal closed()
 
 const COL_BG := Color(10.0 / 255.0, 14.0 / 255.0, 19.0 / 255.0, 0.95)
@@ -24,6 +25,7 @@ var _secondary_list: VBoxContainer
 var _weapon_buttons: Dictionary = {}
 var _slot_labels: Dictionary = {}
 var _infinite_btn: Button
+var _silencer_btn: Button
 var _subtitle: Label
 var _font_bold: Font
 var _font_semi: Font
@@ -145,6 +147,25 @@ func _build_ui() -> void:
 	_infinite_btn.add_theme_stylebox_override("pressed", _style(Color(COL_OK.r, COL_OK.g, COL_OK.b, 0.85), COL_OK, 1, 5, 14, 8))
 	_infinite_btn.toggled.connect(_on_infinite_toggled)
 	header.add_child(_infinite_btn)
+
+	# Bouton SILENCIEUX : remplace les sons de tir par les versions silencieuses
+	# (assaut / PM / sniper / pistolet / fusil à pompe) — pour les tester en jeu.
+	_silencer_btn = Button.new()
+	_silencer_btn.name = "SilencerButton"
+	_silencer_btn.toggle_mode = true
+	_silencer_btn.focus_mode = Control.FOCUS_ALL
+	_silencer_btn.custom_minimum_size = Vector2(200.0, 44.0)
+	_silencer_btn.add_theme_font_override("font", _font_bold)
+	_silencer_btn.add_theme_font_size_override("font_size", 13)
+	_silencer_btn.add_theme_color_override("font_color", COL_TEXT)
+	_silencer_btn.add_theme_color_override("font_pressed_color", Color("#0f1c12"))
+	_silencer_btn.add_theme_color_override("font_focus_color", COL_TEXT)
+	_silencer_btn.add_theme_stylebox_override("normal", _style(Color(1.0, 1.0, 1.0, 0.06), COL_BORDER, 1, 5, 14, 8))
+	_silencer_btn.add_theme_stylebox_override("hover", _style(Color(1.0, 1.0, 1.0, 0.12), COL_GOLD, 1, 5, 14, 8))
+	_silencer_btn.add_theme_stylebox_override("focus", _style(Color(1.0, 1.0, 1.0, 0.10), COL_GOLD, 2, 5, 14, 8))
+	_silencer_btn.add_theme_stylebox_override("pressed", _style(Color(COL_OK.r, COL_OK.g, COL_OK.b, 0.85), COL_OK, 1, 5, 14, 8))
+	_silencer_btn.toggled.connect(_on_silencer_toggled)
+	header.add_child(_silencer_btn)
 
 	var sep := ColorRect.new()
 	sep.color = COL_BORDER
@@ -299,6 +320,20 @@ func _on_infinite_toggled(pressed: bool) -> void:
 	_refresh_infinite()
 
 
+func _on_silencer_toggled(pressed: bool) -> void:
+	silencer_toggled.emit(pressed)
+	_refresh_silencer()
+
+
+func _refresh_silencer() -> void:
+	if _silencer_btn == null:
+		return
+	var on := _silencer_btn.button_pressed
+	_silencer_btn.text = "SILENCIEUX : OUI" if on else "SILENCIEUX : NON"
+	_silencer_btn.add_theme_color_override("font_pressed_color", Color("#0f1c12"))
+	_silencer_btn.add_theme_color_override("font_color", COL_OK if on else COL_TEXT)
+
+
 func _refresh_infinite() -> void:
 	if _infinite_btn == null:
 		return
@@ -351,6 +386,9 @@ func open(p: Player) -> void:
 	if _infinite_btn != null:
 		_infinite_btn.set_pressed_no_signal(player.infinite_ammo)
 		_refresh_infinite()
+	if _silencer_btn != null:
+		_silencer_btn.set_pressed_no_signal(player.silencer)
+		_refresh_silencer()
 	_refresh_buttons()
 	# Focus sur l'arme active (ou la première) pour la navigation clavier/manette
 	if player != null:
@@ -368,6 +406,9 @@ func refresh() -> void:
 	if _infinite_btn != null:
 		_infinite_btn.set_pressed_no_signal(player.infinite_ammo)
 		_refresh_infinite()
+	if _silencer_btn != null:
+		_silencer_btn.set_pressed_no_signal(player.silencer)
+		_refresh_silencer()
 	_refresh_buttons()
 
 

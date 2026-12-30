@@ -32,6 +32,7 @@ var slots := {"primary": "ar_m4a1", "secondary": "usp"}
 var active_slot := "primary"
 var ammo_state: Dictionary = {}
 var infinite_ammo := true
+var silencer := false
 
 # --- État joueur -----------------------------------------------------------
 var yaw := 0.0
@@ -320,6 +321,42 @@ func _build_flash_assets() -> void:
 	_shell_mat = ViewmodelExtras.make_shell_material()
 
 
+## Cherche la hauteur réelle du dessus de l'arme (vertex le plus haut des
+## maillages) autour de (center_x, target_z) dans le repère de gun_root :
+## permet de poser le viseur exactement sur le dessus du boîtier/rail de
+## chaque modèle (avant, il flottait sur certaines armes).
+func _top_surface_y(center_x: float, target_z: float, sample_half: float = 0.06) -> float:
+	if gun_root == null:
+		return -1e9
+	var best := -1e9
+	var stack: Array = [[gun_root, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var node: Node = item[0]
+		var xf: Transform3D = item[1]
+		for c in node.get_children():
+			var child_xf := xf
+			if c is Node3D:
+				child_xf = xf * (c as Node3D).transform
+			stack.append([c, child_xf])
+		if not (node is MeshInstance3D):
+			continue
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for surf in range(mi.mesh.get_surface_count()):
+			var arr := mi.mesh.surface_get_arrays(surf)
+			if arr.size() <= Mesh.ARRAY_VERTEX or arr[Mesh.ARRAY_VERTEX] == null:
+				continue
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for v in verts:
+				var p: Vector3 = xf * v
+				if absf(p.x - center_x) <= sample_half and absf(p.z - target_z) <= sample_half:
+					if p.y > best:
+						best = p.y
+	return best
+
+
 func _build_viewmodel() -> void:
 	if gun_root != null and is_instance_valid(gun_root):
 		gun_root.queue_free()
@@ -384,7 +421,24 @@ func _build_viewmodel() -> void:
 	# Viseur point rouge + pose ADS centrée (sauf armes à lunette : scope HUD)
 	var has_scope := bool(weapon.get("has_scope", false))
 	if not has_scope:
-		_sight_local = Vector3(preset_pos.x, _gun_top_y + 0.048, preset_pos.z + 0.12)
+		# Balaie le dessus de l'arme du plus près de la caméra vers l'avant : on
+		# garde la première zone arrière nettement plus haute (boîtier / rail /
+		# crosse de visée), puis on pose le viseur dessus. Évite qu'il flotte
+		# au-dessus de certaines armes ou qu'il tombe sur une partie basse.
+		var best_z: float = preset_pos.z + 0.12
+		var best_top := _top_surface_y(preset_pos.x, best_z)
+		for off in [0.08, 0.04, 0.0, -0.04, -0.08]:
+			var z: float = preset_pos.z + float(off)
+			var ty := _top_surface_y(preset_pos.x, z)
+			if ty > best_top + 0.012:
+				best_top = ty
+				best_z = z
+		if best_top < -1000.0:
+			best_top = _gun_top_y
+			best_z = preset_pos.z + 0.12
+		# Le pied du viseur est à _sight_local.y - 0.0555 : on le pose 4 mm
+		# dans le dessus réel de l'arme pour qu'il soit toujours solidaire.
+		_sight_local = Vector3(preset_pos.x, best_top + 0.0515, best_z)
 		_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
 		_build_optic()
 	else:
@@ -834,11 +888,31 @@ func _build_audio() -> void:
 	_mech_streams["bolt"] = _load_stream("res://assets/sfx/bolt_cock.ogg")
 
 
+## Vrai si l'arme courante possède une version silencieuse et que l'option
+## SILENCIEUX de la boutique d'entraînement est active.
+func _silenced_active() -> bool:
+	return silencer and GameSettings.silenced_sound_for(weapon) != ""
+
+
+func _shot_stream_path() -> String:
+	if silencer:
+		var sp := GameSettings.silenced_sound_for(weapon)
+		if sp != "":
+			return sp
+	return str(weapon.get("shot_sound", ""))
+
+
+## Active/désactive les sons de tir avec silencieux (boutique d'entraînement).
+func set_silencer(enabled: bool) -> void:
+	silencer = enabled
+	if shoot_sfx != null:
+		shoot_sfx.stream = _load_stream(_shot_stream_path())
+
+
 func _apply_weapon_audio() -> void:
-	var shot_path := str(weapon.get("shot_sound", ""))
 	var reload_path := str(weapon.get("reload_sound", ""))
 	if shoot_sfx != null:
-		shoot_sfx.stream = _load_stream(shot_path)
+		shoot_sfx.stream = _load_stream(_shot_stream_path())
 	if reload_sfx != null:
 		reload_sfx.stream = _load_stream(reload_path)
 
@@ -1706,8 +1780,11 @@ func _fire() -> void:
 	if shoot_sfx.stream != null:
 		# Fichiers OGG normalisés (crête -1 dBFS, RMS homogène par famille) :
 		# shot_db ne fait que finir d'égaliser la loudness entre les armes.
-		shoot_sfx.volume_db = float(weapon.get("shot_db", 0.0))
-		shoot_sfx.pitch_scale = randf_range(0.97, 1.04)
+		# Silencieux : son dédié (assault/smg/sniper/pistol/shotgun_silenced.ogg)
+		# et volume réduit de 4 dB supplémentaires.
+		var sil := _silenced_active()
+		shoot_sfx.volume_db = float(weapon.get("shot_db", 0.0)) + (-4.0 if sil else 0.0)
+		shoot_sfx.pitch_scale = randf_range(0.98, 1.03) if sil else randf_range(0.97, 1.04)
 		shoot_sfx.play()
 	if cat == "shotgun":
 		_play_mech_delayed("pump", 0.32, 1.0, weapon_id_now)

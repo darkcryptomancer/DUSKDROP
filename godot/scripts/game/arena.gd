@@ -496,6 +496,7 @@ func _setup_shop() -> void:
 	add_child(shop)
 	shop.weapon_selected.connect(_on_shop_weapon_selected)
 	shop.infinite_toggled.connect(_on_shop_infinite_toggled)
+	shop.silencer_toggled.connect(_on_shop_silencer_toggled)
 	shop.closed.connect(_close_shop)
 
 
@@ -557,6 +558,11 @@ func _on_shop_weapon_selected(id: String) -> void:
 func _on_shop_infinite_toggled(enabled: bool) -> void:
 	if player != null:
 		player.set_infinite_ammo(enabled)
+
+
+func _on_shop_silencer_toggled(enabled: bool) -> void:
+	if player != null:
+		player.set_silencer(enabled)
 
 
 ## Cible d'entraînement touchée : son d'impact + hitmarker (la chute est animée
@@ -762,6 +768,8 @@ func _warmup_sounds() -> void:
 	var temp_players: Array = []
 	var seen_paths := {}
 	var warm_paths: Array = ["res://assets/sfx/shotgun_pump.ogg", "res://assets/sfx/bolt_cock.ogg"]
+	for sp in GameSettings.SILENCED_SOUNDS.values():
+		warm_paths.append(str(sp))
 	for wid in GameSettings.weapons():
 		var w: Dictionary = GameSettings.weapons()[wid]
 		for key in ["shot_sound", "reload_sound"]:
@@ -1397,6 +1405,29 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		str(inf_ok), str(finite_ok), str(shop_closed), str(rb_ok), str(lb_ok)])
 	if not (shop_opened and g18_ok and mp5_ok and awp_ok and sec_ok and pri_ok and inf_ok and finite_ok and shop_closed and rb_ok and lb_ok):
 		fails.append("boutique/loadout/munitions infinies/changement manette R1-L1 incorrects")
+
+	# Silencieux : un son dédié par famille (assaut / PM / sniper / pistolet / pompe)
+	_on_shop_silencer_toggled(true)
+	var sil_rifle := player.silencer and player.shoot_sfx.stream != null \
+		and player._shot_stream_path().ends_with("assault_silenced.ogg")
+	player.select_loadout_weapon("mp5")
+	var sil_smg := player.shoot_sfx.stream != null and player._shot_stream_path().ends_with("smg_silenced.ogg")
+	player.select_loadout_weapon("awp")
+	var sil_sniper := player.shoot_sfx.stream != null and player._shot_stream_path().ends_with("sniper_silenced.ogg")
+	player.select_loadout_weapon("usp")
+	var sil_pistol := player.shoot_sfx.stream != null and player._shot_stream_path().ends_with("pistol_silenced.ogg")
+	player.select_loadout_weapon("shotgun")
+	var sil_shotgun := player.shoot_sfx.stream != null and player._shot_stream_path().ends_with("shotgun_silenced.ogg")
+	_on_shop_silencer_toggled(false)
+	player.select_loadout_weapon("usp")
+	player.select_loadout_weapon("ar_m4a1")
+	var sil_off := not player.silencer and not player._silenced_active() \
+		and player.shoot_sfx.stream != null and player._shot_stream_path().ends_with("M4A1_shot.ogg")
+	var sil_ok := sil_rifle and sil_smg and sil_sniper and sil_pistol and sil_shotgun and sil_off
+	print("[SMOKE] Silencieux : assaut=%s pm=%s sniper=%s pistolet=%s pompe=%s retourNormal=%s" % [
+		str(sil_rifle), str(sil_smg), str(sil_sniper), str(sil_pistol), str(sil_shotgun), str(sil_off)])
+	if not sil_ok:
+		fails.append("sons avec silencieux incorrects")
 
 	# 5) Porte automatique : ouverture à proximité
 	if builder.doors.size() > 0:

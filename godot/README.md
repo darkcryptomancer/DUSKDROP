@@ -75,17 +75,22 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
 - **Boutique d'entraînement** (`scripts/ui/shop_menu.gd`, `TrainingShop`) : s'ouvre avec F / Y près d'un des deux comptoirs
   (invite « [F] / [Y] — BOUTIQUE D'ENTRAÎNEMENT »). Listes défilantes (molette / focus manette) : **29 armes principales** (fusils d'assaut, bullpup,
   PM, fusils à pompe, snipers) et **12 secondaires** (pistolets + revolver, dont le **Glock 18 automatique**) ; sélection = équipement immédiat avec munitions pleines pour essayer ; bouton **MUNITIONS INFINIES**
-  (activé par défaut : réserve ∞ affichée en vert, rechargement toujours possible, désactivable). Navigation souris,
-  clavier et manette (croix/stick + A, Échap/B/F/Y ferme, pause du jeu pendant le menu).
-- **Arsenal complet de la version web** (**41 armes** : les 40 armes à feu de `js/core/config/weapons.js` + le **Glock 18 automatique**,
-  pistolet à rafale, données via `GameSettings.weapons()`) : fusils d'assaut (AK-47, M4A1, AKS-74U, G3A3, FAL,
-  M16A1, M16A4, Mk18, XM177), bullpup (AUG A1, AUG A3, Tavor 21), PM (MAC-10, MP9, MAT-49, UMP-45, MP5),
-  fusils à pompe (Mossberg 590, Remington 870, Winchester 1897, Ithaca 37, Canon scié, Mossberg 500), snipers
-  (AWP, Remington 700, AWM, M24, SVD, Barrett M82), pistolets (Glock 17, Glock 18 auto, USP Match, Glock 19,
-  M1911, P226, Desert Eagle) et revolvers (Colt Python, Colt Anaconda, Model 629, Detective Special, Peacemaker) ;
-  cadence, dégâts, chargeur, dispersion, recul, FOV ADS, automatique/semi, pompe 8 plombs, lunettes AWP/SVD (scope HUD +
-  viewmodel masqué + FOV 22/26, les modèles ont déjà leur propre lunette, pas de 2e lunette), finitions par arme (palettes dédiées +
-  alias par famille), sans culasse procédurale (retirée, trop imposante), douilles éjectées près de la carcasse,
+  (activé par défaut : réserve ∞ affichée en vert, rechargement toujours possible, désactivable) et bouton
+  **SILENCIEUX : OUI / NON** (remplace le son de tir par la version silencieuse de la famille : assaut, PM, sniper,
+  pistolet, fusil à pompe — volume réduit de 4 dB). Navigation souris, clavier et manette (croix/stick + A,
+  Échap/B/F/Y ferme, pause du jeu pendant le menu).
+- **Arsenal de 41 armes** : 40 modèles GLB identifiés (descriptions détaillées de chaque modèle dans `desc`,
+  correspondance GLB → arme dans `TRAINING_CATALOG`) + le **Glock 18 automatique** (pistolet à rafale) :
+  fusils (AK-47, AKS-47, AK-74M, AK Draco, PP-19 Vityaz, M4A1, M4A1 SOPMOD, M4 CQB, M4 Patriot), bullpup (AUG 9 mm,
+  AUG 9 mm CQB, OTs-14 Groza), PM (MP9, MP7, MP5K, UMP-45, APC9 Pro), fusils à pompe (Mossberg 590, Remington 870,
+  Winchester 1897, Baikal IZH-18, Canon scié, Mossberg Shockwave), snipers (AWP, Remington 700, M24, M40,
+  McMillan TAC-50, M2010 ESR), pistolets (Makarov PM, Walther PPK, Walther P22, Glock 18 auto, M1911, P226,
+  Desert Eagle) et revolvers (Colt Python, Colt Anaconda, Model 629, Detective Special, Peacemaker) ;
+  chargeurs crédibles (pompes 5-6, Shockwave 5, monocoup 1, canon scié 2, snipers 5 ou 10, PM 25-30),
+  cadence, dégâts, dispersion, recul, FOV ADS, automatique/semi, pompe 8 plombs, lunettes sniper (scope HUD +
+  viewmodel masqué + FOV 22/26, les modèles ont déjà leur propre lunette), **viseur point rouge posé sur le dessus réel
+  de chaque arme** (échantillonnage des sommets du maillage), finitions par arme (palettes dédiées + alias par famille),
+  éclairage dédié du viewmodel, sans culasse procédurale, douilles éjectées près de la carcasse,
   **sons de tir normalisés** (OGG à crête −1 dBFS, RMS homogène par famille, `shot_db` par arme) + pompe (`shotgun_pump.ogg` à 0,32 s)
   et culasse sniper (`bolt_cock.ogg` à 0,55 s), rechargement rifle/pistolet.
 - **Page de chargement** (`scenes/loading.tscn`, `scripts/ui/loading_screen.gd`) : style `#match-loading` du web

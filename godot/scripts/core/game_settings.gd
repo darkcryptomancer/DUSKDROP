@@ -217,51 +217,51 @@ const TRAINING_CATALOG := [
 	{"id": "ar_m4a1", "name": "M4A1", "base": "rifle", "model": "q-guns50-assaultrifle2-1.glb", "sound": "M4A1_shot.ogg",
 		"stats": {"price": 3100, "damage": 33.0, "fire_rate": 0.088, "reload_time": 2.1, "range": 170.0, "move_speed_mult": 0.93, "shot_db": 1.4},
 		"desc": "Il s'agit d'un modèle 3D d'une M4A1 (ou carabine M4), une arme de la famille des fusils d'assaut AR-15 / M16."},
-	{"id": "ar_aks74u", "name": "AKS-74U", "base": "rifle", "model": "q-guns50-assaultrifle-4.glb", "sound": "AKS-74U_shot.ogg",
+	{"id": "ar_aks74u", "name": "AKS-47", "base": "rifle", "model": "q-guns50-assaultrifle-4.glb", "sound": "AKS-74U_shot.ogg",
 		"stats": {"price": 2300, "damage": 30.0, "fire_rate": 0.08, "reload_time": 2.0, "range": 130.0, "move_speed_mult": 0.96, "shot_db": -0.9},
 		"desc": "Il s'agit d'un modèle 3D d'une AKS-47 (ou plus précisément d'une AKMS / AKS-74 selon le calibre, mais le chargeur courbé évoque surtout une AKS-47 / AKM à crosse squelette)."},
-	{"id": "ar_g3a3", "name": "G3A3", "base": "rifle", "model": "q-guns50-assaultrifle-1.glb", "sound": "G3A3_shot.ogg",
+	{"id": "ar_g3a3", "name": "PP-19 Vityaz", "base": "rifle", "model": "q-guns50-assaultrifle-1.glb", "sound": "G3A3_shot.ogg",
 		"stats": {"price": 3300, "damage": 41.0, "fire_rate": 0.12, "mag_size": 20, "reserve_ammo": 80, "reload_time": 2.4, "range": 200.0, "move_speed_mult": 0.88, "recoil_pitch": 0.032, "shot_db": 1.3},
 		"desc": "Ce modèle 3D est basé sur la plateforme AK, mais en version pistolet-mitrailleur (chambrée en 9 mm) et sans crosse. Il ressemble principalement à une PP-19-01 Vityaz (en version compacte/sans crosse), ou à ses équivalents civils de type Draco 9S, KP-9 (Kalashnikov USA) ou Chiappa PAK-9."},
-	{"id": "ar_fal", "name": "FAL", "base": "rifle", "model": "q-guns50-assaultrifle-5.glb", "sound": "FAL_shot.ogg",
+	{"id": "ar_fal", "name": "AK-74M", "base": "rifle", "model": "q-guns50-assaultrifle-5.glb", "sound": "FAL_shot.ogg",
 		"stats": {"price": 3400, "damage": 42.0, "fire_rate": 0.11, "mag_size": 20, "reserve_ammo": 80, "reload_time": 2.3, "range": 195.0, "move_speed_mult": 0.89, "recoil_pitch": 0.031, "shot_db": -0.2},
 		"desc": "Il s'agit d'une version entièrement noire (en polymère ou synthétique) de la famille des AK, généralement appelée AK-74M (si elle est chambrée en 5,45×39 mm) ou AK-103 (en raison de son chargeur très courbé typique du calibre 7,62×39 mm). On peut aussi la désigner simplement comme une AK-47 / AKM tactique ou moderne."},
-	{"id": "ar_m16a1", "name": "M16A1", "base": "rifle", "model": "q-guns50-assaultrifle-3.glb", "sound": "M16A1_shot.ogg",
+	{"id": "ar_m16a1", "name": "AK Draco", "base": "rifle", "model": "q-guns50-assaultrifle-3.glb", "sound": "M16A1_shot.ogg",
 		"stats": {"price": 2800, "damage": 35.0, "fire_rate": 0.1, "mag_size": 20, "reserve_ammo": 80, "reload_time": 2.0, "range": 185.0, "shot_db": 1.8},
 		"desc": "Il s'agit toujours d'une AK-47 / AKM, mais en version sans crosse (souvent appelée AK Pistol ou Draco dans la culture populaire et les jeux vidéo)."},
-	{"id": "ar_m16a4", "name": "M16A4", "base": "rifle", "model": "q-guns50-assaultrifle2-2.glb", "sound": "M16A4_shot.ogg",
+	{"id": "ar_m16a4", "name": "M4A1 SOPMOD", "base": "rifle", "model": "q-guns50-assaultrifle2-2.glb", "sound": "M16A4_shot.ogg",
 		"stats": {"price": 3000, "damage": 34.0, "fire_rate": 0.092, "reload_time": 2.1, "range": 180.0, "shot_db": 2.8},
 		"desc": "Il s'agit toujours d'une M4A1, mais en version tactique / modernisée, souvent appelée M4A1 SOPMOD ou M4A1 RIS (Rail Interface System)."},
-	{"id": "ar_mk18", "name": "Mk18", "base": "rifle", "model": "q-guns50-assaultrifle2-4.glb", "sound": "Mk18_shot.ogg",
+	{"id": "ar_mk18", "name": "M4 CQB", "base": "rifle", "model": "q-guns50-assaultrifle2-4.glb", "sound": "Mk18_shot.ogg",
 		"stats": {"price": 2600, "damage": 31.0, "fire_rate": 0.085, "reload_time": 1.9, "range": 140.0, "move_speed_mult": 0.95, "shot_db": 2.1},
 		"desc": "Il s'agit d'une version ultra-compacte de la M4 / AR-15, généralement appelée M4 Stubby, AR-15 SBR (Short-Barreled Rifle) ou M4 CQB (bien qu'elle n'ait carrément plus de garde-main)."},
-	{"id": "ar_xm177", "name": "XM177", "base": "rifle", "model": "q-guns50-assaultrifle2-3.glb", "sound": "XM177_shot.ogg",
+	{"id": "ar_xm177", "name": "M4 Patriot", "base": "rifle", "model": "q-guns50-assaultrifle2-3.glb", "sound": "XM177_shot.ogg",
 		"stats": {"price": 2500, "damage": 30.0, "fire_rate": 0.082, "reload_time": 1.9, "range": 135.0, "move_speed_mult": 0.96, "shot_db": 0.6},
 		"desc": "Il s'agit d'une version sans crosse et à chargeur court de la M4 / AR-15, ce qu'on appelle généralement un AR-15 Pistol (pistolet AR-15) ou une M4 Patriot (un clin d'œil célèbre au jeu vidéo Metal Gear Solid pour une M4 compacte sans crosse)."},
 	# ---- Fusils bullpup (3) ----
-	{"id": "bp_aug_a1", "name": "AUG A1", "base": "bullpup", "model": "q-guns50-bullpup-1.glb", "sound": "AUG_A1_shot.ogg",
+	{"id": "bp_aug_a1", "name": "AUG 9 mm", "base": "bullpup", "model": "q-guns50-bullpup-1.glb", "sound": "AUG_A1_shot.ogg",
 		"stats": {"price": 3000, "damage": 33.0, "fire_rate": 0.09, "range": 170.0, "shot_db": 1.5},
 		"desc": "Il s'agit d'un modèle 3D d'une arme de type bullpup (le mécanisme et le chargeur sont situés derrière la poignée pistolet et la détente), fortement inspirée d'un fusil à pompe bullpup ou d'une carabine tactique bullpup, notamment le Kel-Tec KSG (ou UTS-15) avec un chargeur droit de pistolet-mitrailleur/carabine ajouté à l'arrière (comme sur le M17S ou le Steyr AUG 9mm)."},
-	{"id": "bp_aug_a3", "name": "AUG A3", "base": "bullpup", "model": "q-guns50-bullpup-2.glb", "sound": "AUG_A3_shot.ogg",
+	{"id": "bp_aug_a3", "name": "AUG 9 mm CQB", "base": "bullpup", "model": "q-guns50-bullpup-2.glb", "sound": "AUG_A3_shot.ogg",
 		"stats": {"price": 3200, "damage": 34.0, "fire_rate": 0.088, "reload_time": 2.0, "range": 175.0, "shot_db": 0.5},
 		"desc": "Il s'agit exactement du même modèle de base que le précédent (une carabine/pistolet-mitrailleur de type bullpup inspirée du Kel-Tec KSG ou d'une plateforme bullpup 9mm), mais en version compacte / raccourcie (CQB / SBR)."},
-	{"id": "bp_tavor", "name": "Tavor 21", "base": "bullpup", "model": "q-guns50-bullpup-3.glb", "sound": "Tavor_21_shot.ogg",
+	{"id": "bp_tavor", "name": "OTs-14 Groza", "base": "bullpup", "model": "q-guns50-bullpup-3.glb", "sound": "Tavor_21_shot.ogg",
 		"stats": {"price": 3000, "damage": 32.0, "fire_rate": 0.086, "reload_time": 2.0, "range": 165.0, "move_speed_mult": 0.94, "shot_db": 1.2},
 		"desc": "Il s'agit d'une nouvelle variante du même modèle bullpup que les deux précédents (toujours avec la crosse raccourcie, le corps rectangulaire et le long rail Picatinny supérieur), mais modifiée pour ressembler à un fusil d'assaut bullpup de type AK / 7,62×39 mm (comme un OTs-14 Groza ou un Norinco Type 86S)."},
 	# ---- Pistolets-mitrailleurs (5) ----
-	{"id": "uzi", "name": "MAC-10", "base": "smg", "model": "q-guns50-submachinegun-1.glb", "sound": "uzi_MAC-10_shot.ogg",
+	{"id": "uzi", "name": "MP9", "base": "smg", "model": "q-guns50-submachinegun-1.glb", "sound": "uzi_MAC-10_shot.ogg",
 		"stats": {"price": 1200, "damage": 18.0, "fire_rate": 0.055, "reload_time": 1.8, "range": 70.0, "move_speed_mult": 1.0, "shot_db": -1.1},
 		"desc": "Il s'agit d'un modèle 3D d'un pistolet-mitrailleur compact (SMG) ou d'un pistolet de défense personnelle (PDW) moderne, sans crosse."},
-	{"id": "smg_mp9", "name": "MP9", "base": "smg", "model": "q-guns50-submachinegun-3.glb", "sound": "MP9_shot.ogg",
+	{"id": "smg_mp9", "name": "MP7", "base": "smg", "model": "q-guns50-submachinegun-3.glb", "sound": "MP9_shot.ogg",
 		"stats": {"price": 1400, "damage": 20.0, "fire_rate": 0.065, "reload_time": 1.9, "range": 85.0, "move_speed_mult": 1.0, "shot_db": 0.5},
 		"desc": "Il s'agit d'une version tactique à crosse rétractable du même pistolet-mitrailleur compact (SMG / PDW) que les deux précédents, toujours fortement inspiré de modèles comme le B&T APC9, le HK MP7 ou le HK UMP / MP5 (pour la configuration crosse/poignée)."},
-	{"id": "smg_mat49", "name": "MAT-49", "base": "smg", "model": "q-guns50-submachinegun-4.glb", "sound": "MAT-49_shot.ogg",
-		"stats": {"price": 1600, "damage": 24.0, "fire_rate": 0.085, "mag_size": 32, "reserve_ammo": 128, "reload_time": 2.1, "range": 100.0, "move_speed_mult": 0.97, "shot_db": -0.5},
+	{"id": "smg_mat49", "name": "MP5K", "base": "smg", "model": "q-guns50-submachinegun-4.glb", "sound": "MAT-49_shot.ogg",
+		"stats": {"price": 1600, "damage": 24.0, "fire_rate": 0.085, "mag_size": 30, "reserve_ammo": 120, "reload_time": 2.1, "range": 100.0, "move_speed_mult": 0.97, "shot_db": -0.5},
 		"desc": "Il s'agit d'une variante ultra-compacte à chargeur courbe du même pistolet-mitrailleur (SMG / PDW) que les trois précédents, se rapprochant cette fois d'un HK MP5K, d'un CZ Scorpion EVO 3 (version courte) ou d'un SIG MPX K sans crosse."},
 	{"id": "smg_ump45", "name": "UMP-45", "base": "smg", "model": "q-guns50-submachinegun-2.glb", "sound": "UMP-45_shot.ogg",
 		"stats": {"price": 1800, "damage": 28.0, "fire_rate": 0.1, "mag_size": 25, "reserve_ammo": 100, "reload_time": 2.2, "range": 105.0, "move_speed_mult": 0.95, "shot_db": -1.4},
 		"desc": "Il s'agit d'une version avec crosse (configurée en pistolet-mitrailleur classique) du même modèle que le précédent, toujours fortement inspiré du HK UMP45 / UMP9 ou du B&T APC9."},
-	{"id": "mp5", "name": "MP5", "base": "smg", "model": "q-guns50-submachinegun-5.glb", "sound": "MP5_shot.ogg",
+	{"id": "mp5", "name": "APC9 Pro", "base": "smg", "model": "q-guns50-submachinegun-5.glb", "sound": "MP5_shot.ogg",
 		"stats": {"price": 1500, "damage": 22.0, "fire_rate": 0.08, "reload_time": 2.1, "range": 95.0, "shot_db": 0.0},
 		"desc": "Il s'agit d'une version allongée / carabine tactique du même pistolet-mitrailleur (SMG) que les précédents, très proche dans sa silhouette du HK UMP45 / UMP9, du B&T APC9 PRO ou du Grand Power Stribog à garde-main long."},
 	# ---- Fusils à pompe (6) ----
@@ -274,13 +274,13 @@ const TRAINING_CATALOG := [
 	{"id": "sg_1897", "name": "Winchester 1897", "base": "shotgun", "model": "q-guns50-shotgun-1.glb", "sound": "Winchester_1897_shot.ogg",
 		"stats": {"price": 1800, "damage": 14.0, "fire_rate": 0.7, "mag_size": 5, "reserve_ammo": 20, "reload_time": 3.0, "range": 42.0, "shot_db": 0.4},
 		"desc": "Il s'agit d'un modèle 3D d'un fusil à pompe classique (calibre 12), fortement inspiré de modèles emblématiques comme le Remington 870, le Mossberg 500 ou le Winchester Model 1897 (pour le chien apparent à l'arrière)."},
-	{"id": "sg_ithaca", "name": "Ithaca 37", "base": "shotgun", "model": "q-guns50-shotgun-4.glb", "sound": "Ithaca_37_shot.ogg",
-		"stats": {"price": 2100, "damage": 15.0, "fire_rate": 0.8, "mag_size": 5, "reserve_ammo": 20, "reload_time": 2.6, "range": 50.0, "shot_db": 0.2},
+	{"id": "sg_ithaca", "name": "Baikal IZH-18", "base": "shotgun", "model": "q-guns50-shotgun-4.glb", "sound": "Ithaca_37_shot.ogg",
+		"stats": {"price": 2100, "damage": 15.0, "fire_rate": 0.8, "mag_size": 1, "reserve_ammo": 24, "reload_time": 2.6, "range": 50.0, "shot_db": 0.2},
 		"desc": "Il s'agit d'un modèle 3D d'un fusil de chasse à canon unique (monocoup / à brisure), fortement inspiré de modèles classiques comme le H&R Topper, le Stevens Model 94 ou le Baïkal IZH-18."},
 	{"id": "sg_sawedoff", "name": "Canon scié", "base": "shotgun", "model": "q-guns50-shotgun-sawedoff.glb", "sound": "sawedoff_shot.ogg",
 		"stats": {"price": 900, "damage": 18.0, "fire_rate": 0.6, "mag_size": 2, "reserve_ammo": 12, "reload_time": 2.2, "range": 28.0, "move_speed_mult": 1.0, "shot_db": 0.3},
 		"desc": "Il s'agit d'un modèle 3D d'un fusil à canon scié (à double canon / juxtaposé, aussi appelé sawed-off shotgun ou lupara)."},
-	{"id": "sg_shortstock", "name": "Mossberg 500", "base": "shotgun", "model": "q-guns50-shotgun-shortstock.glb", "sound": "Mossberg_500_shotgun.ogg",
+	{"id": "sg_shortstock", "name": "Mossberg Shockwave", "base": "shotgun", "model": "q-guns50-shotgun-shortstock.glb", "sound": "Mossberg_500_shotgun.ogg",
 		"stats": {"price": 1950, "damage": 15.0, "fire_rate": 0.82, "mag_size": 5, "reserve_ammo": 20, "reload_time": 2.7, "range": 44.0, "shot_db": 0.1},
 		"desc": "Il s'agit d'un modèle 3D d'un fusil à pompe compact / à canon scié (aussi appelé Cruiser, Breacher ou Shockwave), fortement inspiré de modèles courts comme le Mossberg 590 Shockwave ou le Remington 870 Tac-14."},
 	# ---- Fusils de précision (6) ----
@@ -290,30 +290,30 @@ const TRAINING_CATALOG := [
 	{"id": "sn_700", "name": "Remington 700", "base": "sniper", "model": "q-guns50-sniperrifle-1.glb", "sound": "Remington_700_sniper_shot.ogg",
 		"stats": {"price": 4300, "damage": 105.0, "fire_rate": 1.2, "reload_time": 2.8, "range": 380.0, "move_speed_mult": 0.86, "shot_db": 0.1},
 		"desc": "Il s'agit d'un modèle 3D d'un fusil de précision à verrou (ou carabine de chasse), fortement inspiré de modèles classiques comme le Remington 700, le M24 ou le M40."},
-	{"id": "sn_awm", "name": "AWM", "base": "sniper", "model": "q-guns50-sniperrifle-5.glb", "sound": "AWM_sniper_shot.ogg",
+	{"id": "sn_awm", "name": "McMillan TAC-50", "base": "sniper", "model": "q-guns50-sniperrifle-5.glb", "sound": "AWM_sniper_shot.ogg",
 		"stats": {"price": 5000, "damage": 120.0, "fire_rate": 1.45, "reload_time": 3.0, "range": 450.0, "move_speed_mult": 0.82, "shot_db": 0.5},
 		"desc": "Il s'agit d'une version équipée / complétée du même fusil de précision à verrou sur châssis tactique que le précédent (toujours inspiré d'un Remington 700 ou d'un Savage sur châssis modulaire)."},
 	{"id": "sn_m24", "name": "M24", "base": "sniper", "model": "q-guns50-sniperrifle-2.glb", "sound": "M24_sniper_shot.ogg",
 		"stats": {"price": 4400, "damage": 108.0, "fire_rate": 1.3, "range": 400.0, "move_speed_mult": 0.85, "shot_db": 1.2},
 		"desc": "Il s'agit d'une version tactique / modernisée du même fusil de précision à verrou que le précédent (toujours inspiré du Remington 700, du M24 ou du M40A3/A5)."},
-	{"id": "sn_svd", "name": "SVD", "base": "sniper", "model": "q-guns50-sniperrifle-6.glb", "sound": "SVD_sniper_shot.ogg",
-		"stats": {"price": 3800, "damage": 86.0, "fire_rate": 0.6, "mag_size": 10, "reserve_ammo": 40, "reload_time": 2.6, "range": 350.0, "move_speed_mult": 0.88, "ads_fov": 26.0, "shot_db": 1.9},
+	{"id": "sn_svd", "name": "M40", "base": "sniper", "model": "q-guns50-sniperrifle-6.glb", "sound": "SVD_sniper_shot.ogg",
+		"stats": {"price": 3800, "damage": 86.0, "fire_rate": 1.25, "mag_size": 5, "reserve_ammo": 25, "reload_time": 2.9, "range": 350.0, "move_speed_mult": 0.88, "ads_fov": 26.0, "shot_db": 1.9},
 		"desc": "Il s'agit d'une version classique / en bois du premier fusil de précision à verrou (ou carabine de chasse) vu un peu plus haut, toujours inspiré du Remington 700 ou du M24 / M40."},
-	{"id": "sn_m82", "name": "Barrett M82", "base": "sniper", "model": "q-guns50-sniperrifle-4.glb", "sound": "Barrett_M82_sniper_shot.ogg",
+	{"id": "sn_m82", "name": "M2010 ESR", "base": "sniper", "model": "q-guns50-sniperrifle-4.glb", "sound": "Barrett_M82_sniper_shot.ogg",
 		"stats": {"price": 5600, "damage": 135.0, "fire_rate": 1.6, "mag_size": 10, "reserve_ammo": 30, "reload_time": 3.2, "range": 480.0, "move_speed_mult": 0.8, "shot_db": 1.4},
 		"desc": "Il s'agit d'un modèle 3D d'un fusil de précision à verrou sur châssis tactique (ou carabine de précision modulaire), inspiré de plateformes modernes comme un Remington 700 ou un Savage monté dans un châssis tubulaire, ou encore d'armes de type McMillan TAC-50 / M2010 ESR en version très simplifiée."},
 	# ---- Pistolets (6) ----
-	{"id": "glock", "name": "Glock 17", "base": "pistol", "model": "q-guns50-pistol-2.glb", "sound": "Glock_17.ogg",
+	{"id": "glock", "name": "Walther PPK", "base": "pistol", "model": "q-guns50-pistol-2.glb", "sound": "Glock_17.ogg",
 		"stats": {"price": 200, "damage": 23.0, "fire_rate": 0.145, "mag_size": 17, "reserve_ammo": 51, "reload_time": 1.7, "range": 110.0, "shot_db": -0.2},
 		"desc": "Il s'agit exactement du même modèle 3D que le précédent : un pistolet semi-automatique inspiré du Makarov PM, du Colt M1911 ou du Walther PPK."},
 	# Pistolet automatique (demande utilisateur) : Glock 18, gâchette bloquée en rafale
 	{"id": "pistol_g18", "name": "Glock 18", "base": "pistol", "model": "q-guns50-pistol-5.glb", "sound": "Glock_17.ogg",
 		"stats": {"price": 650, "weapon_class": "Pistolet automatique", "auto": true, "damage": 18.0, "fire_rate": 0.055, "mag_size": 17, "reserve_ammo": 51, "reload_time": 1.7, "range": 90.0, "recoil_pitch": 0.022, "recoil_yaw": 0.014, "base_spread": 0.008, "move_spread": 0.03, "ads_fov": 54.0, "shot_db": 0.2},
 		"desc": "Il s'agit d'un modèle 3D d'un pistolet semi-automatique compact entièrement noir, toujours basé sur la même carcasse que les modèles précédents de style Makarov PM / Walther PPK / P22, mais avec des détails plus modernes et tactiques."},
-	{"id": "usp", "name": "USP Match", "base": "pistol", "model": "q-guns50-pistol-1.glb", "sound": "USP_Match_pistol_shot.ogg",
+	{"id": "usp", "name": "Makarov PM", "base": "pistol", "model": "q-guns50-pistol-1.glb", "sound": "USP_Match_pistol_shot.ogg",
 		"stats": {"price": 200, "damage": 28.0, "fire_rate": 0.17, "range": 120.0, "shot_db": -1.8},
 		"desc": "Il s'agit d'un modèle 3D d'un pistolet semi-automatique classique, fortement inspiré du Makarov PM, du Colt M1911 (dans une version très simplifiée et compacte) ou du Walther PPK."},
-	{"id": "pistol_g19", "name": "Glock 19", "base": "pistol", "model": "q-guns50-pistol-5.glb", "sound": "Glock_19_shot.ogg",
+	{"id": "pistol_g19", "name": "Walther P22", "base": "pistol", "model": "q-guns50-pistol-5.glb", "sound": "Glock_19_shot.ogg",
 		"stats": {"price": 250, "damage": 22.0, "fire_rate": 0.14, "mag_size": 15, "reserve_ammo": 45, "reload_time": 1.6, "range": 105.0, "shot_db": 1.2},
 		"desc": "Il s'agit d'un modèle 3D d'un pistolet semi-automatique compact entièrement noir, toujours basé sur la même carcasse que les modèles précédents de style Makarov PM / Walther PPK / P22, mais avec des détails plus modernes et tactiques."},
 	{"id": "pistol_m1911", "name": "M1911", "base": "pistol", "model": "q-guns50-pistol-3.glb", "sound": "M1911_pistol_shot.ogg",
@@ -369,6 +369,25 @@ static func weapons() -> Dictionary:
 		w["price"] = int(stats.get("price", 0))
 		_weapons_cache[w["id"]] = w
 	return _weapons_cache
+
+
+# Sons de tir avec silencieux (WAV fournis par l'utilisateur, convertis en OGG
+# et normalisés plus bas que les tirs normaux) — un par famille d'arme.
+const SILENCED_SOUNDS := {
+	"rifle": "res://assets/sfx/assault_silenced.ogg",
+	"smg": "res://assets/sfx/smg_silenced.ogg",
+	"sniper": "res://assets/sfx/sniper_silenced.ogg",
+	"pistol": "res://assets/sfx/pistol_silenced.ogg",
+	"shotgun": "res://assets/sfx/shotgun_silenced.ogg",
+}
+
+
+## Chemin du son silencieux correspondant à l'arme ("" si non disponible).
+static func silenced_sound_for(w: Dictionary) -> String:
+	var cat := str(w.get("category", ""))
+	if bool(w.get("has_scope", false)):
+		cat = "sniper"
+	return str(SILENCED_SOUNDS.get(cat, ""))
 
 
 # ---------------------------------------------------------------------------
