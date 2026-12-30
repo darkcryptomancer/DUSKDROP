@@ -944,4 +944,6 @@
 [ ] - Contrôler le placement visuel des composants des armes
 [ ] - Implémentation de grenade fumigène
 [ ] - Pour le sprint tactic l'arme est relevée donc ne reste pas droite
-[ ] - REndre le jeu aussi dynamique que sur warzone 
+[ ] - REndre le jeu aussi dynamique que sur warzone
+[ ] - Au débbut sauf les sniper les armes n'ont que la mire
+[ ] - La glissade en fin de course ralenti le joueur 
