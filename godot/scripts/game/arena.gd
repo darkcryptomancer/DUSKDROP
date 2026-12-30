@@ -731,14 +731,38 @@ func _warmup_visuals() -> void:
 	lbl.shaded = false
 	lbl.position = Vector3(0.0, 2.4, 0.0)
 	root.add_child(lbl)
-	# Lumière d'éclair de bouche allumée le temps du warmup
-	player.flash_light.visible = true
-	player.flash_light.light_energy = 0.01
+	# Chiffres de dégâts flottants des cibles (Label3D, police 900 + contour 18) :
+	# premier atlas de glyphes et premier rendu du Label3D faits ici pour éviter
+	# un freeze au premier impact sur une cible.
+	var cam_tf: Transform3D = player.camera.global_transform
+	var warm_text := "0123456789"
+	for lbl3 in _dmg_labels:
+		if lbl3 == null:
+			continue
+		lbl3.text = warm_text
+		lbl3.visible = true
+		lbl3.scale = Vector3.ONE
+		lbl3.global_position = cam_tf.origin - cam_tf.basis.z * 0.85
+	# Éclair de bouche réel (nœud du viewmodel, mêmes enfants que le tir) allumé
+	# en même temps que la lumière le temps du warmup.
+	if player.muzzle_flash != null:
+		player.muzzle_flash.visible = true
+	if player.flash_light != null:
+		player.flash_light.visible = true
+		player.flash_light.light_energy = 0.01
 	for i in range(3):
 		await get_tree().process_frame
 	player._flash_star_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
 	player._flash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
-	player.flash_light.visible = false
+	if player.muzzle_flash != null:
+		player.muzzle_flash.visible = false
+	if player.flash_light != null:
+		player.flash_light.visible = false
+	for lbl3 in _dmg_labels:
+		if lbl3 == null:
+			continue
+		lbl3.text = ""
+		lbl3.visible = false
 	root.queue_free()
 
 
@@ -751,6 +775,7 @@ func _warmup_sounds() -> void:
 		players.append(player.slide_sfx)
 		players.append(player.ladder_sfx)
 		players.append(player.impact_sfx)
+		players.append(player.mech_sfx)
 	players.append(glass_sfx)
 	players.append(target_sfx)
 	players.append(crate_sfx)
@@ -789,6 +814,12 @@ func _warmup_sounds() -> void:
 		add_child(tap)
 		tap.play()
 		temp_players.append(tap)
+	# Sons mécaniques (pompe / culasse sniper) : le player n'a pas de stream au
+	# repos, on lui en prête un le temps du warmup pour pré-décoder son OGG.
+	if player != null and player.mech_sfx != null and not player._mech_streams.is_empty():
+		player.mech_sfx.stream = player._mech_streams.get("pump")
+		player.mech_sfx.volume_db = -80.0
+		player.mech_sfx.play()
 	var step_old_db := -10.0
 	if player != null and player.step_sfx != null and not player._step_streams_sand.is_empty():
 		step_old_db = player.step_sfx.volume_db
@@ -802,6 +833,9 @@ func _warmup_sounds() -> void:
 		var ap: AudioStreamPlayer = pair[0]
 		ap.stop()
 		ap.volume_db = float(pair[1])
+	if player != null and player.mech_sfx != null:
+		player.mech_sfx.stream = null
+		player.mech_sfx.volume_db = -5.0
 	for tap in temp_players:
 		var t: AudioStreamPlayer = tap
 		t.stop()
