@@ -8,6 +8,7 @@ const GLASS_SFX_PATH := "res://assets/sfx/window_glass_broken.ogg"
 const TARGET_SFX_PATH := "res://assets/sfx/bullet_hit_on_body.ogg"
 const CRATE_SFX_PATH := "res://assets/sfx/open_crate.ogg"
 const DOOR_SFX_PATH := "res://assets/sfx/open_wood_door.ogg"
+const CHEST_SFX_PATH := "res://assets/sfx/open_military_chest.ogg"
 const METAL_HIT_SFX_PATH := "res://assets/sfx/bullet_loud_metal_impact.ogg"
 const COL_ACCENT := Color("#e6b87f")
 const DEBRIS_POOL_SIZE := 120
@@ -22,6 +23,7 @@ var target_sfx: AudioStreamPlayer
 var crate_sfx: AudioStreamPlayer
 var metal_sfx: AudioStreamPlayer
 var door_sfx: AudioStreamPlayer
+var chest_sfx: AudioStreamPlayer
 var shop: TrainingShop
 var _glass_shards: Array = []
 var _glass_shard_mesh: BoxMesh
@@ -262,6 +264,15 @@ func _setup_glass_fx() -> void:
 	door_sfx.max_polyphony = 3
 	door_sfx.volume_db = -4.0
 	add_child(door_sfx)
+
+	# Ouverture / fermeture du coffre à loot (open_military_chest.ogg)
+	chest_sfx = AudioStreamPlayer.new()
+	chest_sfx.name = "ChestSfx"
+	if ResourceLoader.exists(CHEST_SFX_PATH):
+		chest_sfx.stream = load(CHEST_SFX_PATH) as AudioStream
+	chest_sfx.max_polyphony = 2
+	chest_sfx.volume_db = -2.0
+	add_child(chest_sfx)
 
 	# Pool de débris de destruction (caisses / barils / souk) : 120 morceaux
 	# pré-créés, matériaux partagés, recyclés au bris (zéro allocation).
@@ -506,6 +517,26 @@ func _update_shop_prompt() -> void:
 			hud.hide_action_prompt()
 		_near_shop = false
 		return
+	# Coffre à loot le plus proche (interaction F / Y : ouvrir / fermer, avec son)
+	var near_chest: LootChest = null
+	var best_d := 1e9
+	for c in builder.loot_chests:
+		if c is LootChest and is_instance_valid(c):
+			var lc := c as LootChest
+			var cd := lc.global_position.distance_squared_to(player.global_position)
+			if cd < lc.trigger_radius * lc.trigger_radius and cd < best_d:
+				best_d = cd
+				near_chest = lc
+	if near_chest != null:
+		if _near_shop and hud != null:
+			hud.hide_action_prompt()
+		_near_shop = false
+		if hud != null:
+			var chest_hint := "[F] / [Y]  —  FERMER LE COFFRE" if near_chest.is_open() else "[F] / [Y]  —  OUVRIR LE COFFRE"
+			hud.show_action_prompt(chest_hint)
+		if Input.is_action_just_pressed("interact") and not _shop_open:
+			_interact_chest(near_chest)
+		return
 	var near := false
 	for st in builder.meta.get("buy_stations", []):
 		if st is Array and (st as Array).size() >= 2:
@@ -523,6 +554,21 @@ func _update_shop_prompt() -> void:
 		if _near_shop:
 			hud.hide_action_prompt()
 	_near_shop = near
+
+
+## Ouvre / ferme un coffre à loot avec le son militaire (open_military_chest.ogg).
+func _interact_chest(chest: LootChest) -> void:
+	if chest == null or not is_instance_valid(chest):
+		return
+	var opening := not chest.is_open()
+	if opening:
+		chest.open_chest()
+	else:
+		chest.close_chest()
+	if chest_sfx != null and chest_sfx.stream != null:
+		chest_sfx.pitch_scale = randf_range(0.97, 1.04) if opening else randf_range(0.86, 0.92)
+		chest_sfx.volume_db = -1.0 if opening else -6.0
+		chest_sfx.play()
 
 
 func _open_shop() -> void:
@@ -781,6 +827,7 @@ func _warmup_sounds() -> void:
 	players.append(crate_sfx)
 	players.append(metal_sfx)
 	players.append(door_sfx)
+	players.append(chest_sfx)
 	var used: Array = []
 	for ap in players:
 		if ap == null or ap.stream == null:
@@ -1660,6 +1707,27 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		player.ladder_climb_dir = 0
 	if builder.ladders.size() < 4 or not ladder_ok:
 		fails.append("échelle de l'arène : montée non validée")
+
+	# 6) Coffre à loot (storage-chest.glb) : interaction F/Y + son + couvercle animé
+	var chest_ok := false
+	if builder.loot_chests.size() > 0:
+		var chest0: LootChest = builder.loot_chests[0]
+		_interact_chest(chest0)
+		var open_ok := chest0.is_open() and chest_sfx.stream != null
+		for i in range(45):
+			await get_tree().physics_frame
+		var lid_ok := false
+		if chest0.lids.size() > 0 and is_instance_valid(chest0.lids[0]):
+			lid_ok = absf((chest0.lids[0] as Node3D).rotation.x) > 0.5 or \
+				(chest0.lids[0] as Node3D).transform != Transform3D.IDENTITY
+		_interact_chest(chest0)
+		for i in range(45):
+			await get_tree().physics_frame
+		chest_ok = open_ok and lid_ok and not chest0.is_open()
+	print("[SMOKE] Coffre loot : coffres=%d interaction=%s son=%s couvercle=%s" % [
+		builder.loot_chests.size(), str(chest_ok), str(chest_sfx.stream != null), str(builder.loot_chests.size() > 0)])
+	if not chest_ok:
+		fails.append("coffre à loot : interaction / son / animation du couvercle incorrects")
 
 	if fails.is_empty():
 		print("[SMOKE] OK")

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvwxhiu3ribjj"
-path="res://.godot/imported/supply_crate_7ded83a72da74f86.png-a91e2f318aebef721d026f0cf599d3f6.ctex"
+uid="uid://c77q377bxkdqi"
+path="res://.godot/imported/shop_service_ar8_dark_plastic.jpg-bc4d65774866f934e7948cb48ed2dfb4.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "1292349c1840693475377fde56835d52"
+"md5": "6449fc6d92c42ca442325f3287ce0998"
 }
 
 [deps]
 
-source_file="res://assets/models/props/supply_crate_7ded83a72da74f86.png"
-dest_files=["res://.godot/imported/supply_crate_7ded83a72da74f86.png-a91e2f318aebef721d026f0cf599d3f6.ctex"]
+source_file="res://assets/models/props/shop_service_ar8_dark_plastic.jpg"
+dest_files=["res://.godot/imported/shop_service_ar8_dark_plastic.jpg-bc4d65774866f934e7948cb48ed2dfb4.ctex"]
 
 [params]
 

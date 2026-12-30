@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6duptn6doytb"
-path="res://.godot/imported/supply_crate_wood.png-313f6ae7f46151d49ed57a11dd35ef90.ctex"
+uid="uid://5j182k3mid3f"
+path="res://.godot/imported/shop_service_51e234067bc32e0e.jpg-b354ad462243480560f79d81b62dbfe0.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "49faa1e0976ab3039f2118e4e8076b83"
+"md5": "78a9a92e1e36b6ee20d07048123ab272"
 }
 
 [deps]
 
-source_file="res://assets/models/props/supply_crate_wood.png"
-dest_files=["res://.godot/imported/supply_crate_wood.png-313f6ae7f46151d49ed57a11dd35ef90.ctex"]
+source_file="res://assets/models/props/shop_service_51e234067bc32e0e.jpg"
+dest_files=["res://.godot/imported/shop_service_51e234067bc32e0e.jpg-b354ad462243480560f79d81b62dbfe0.ctex"]
 
 [params]
 

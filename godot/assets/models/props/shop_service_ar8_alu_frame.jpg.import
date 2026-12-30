@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lkpp4o2wx362"
-path="res://.godot/imported/supply_crate_canvas.png-11ddc1bc8641e76ef8cd38106f3bfe87.ctex"
+uid="uid://d3dwkkqaq2m46"
+path="res://.godot/imported/shop_service_ar8_alu_frame.jpg-2d8c65deaa4109ce503bc067c1ff3e78.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "5f971192f659358bfb8b081d60073208"
+"md5": "3043d05f029d49dcafc0432a7574f13a"
 }
 
 [deps]
 
-source_file="res://assets/models/props/supply_crate_canvas.png"
-dest_files=["res://.godot/imported/supply_crate_canvas.png-11ddc1bc8641e76ef8cd38106f3bfe87.ctex"]
+source_file="res://assets/models/props/shop_service_ar8_alu_frame.jpg"
+dest_files=["res://.godot/imported/shop_service_ar8_alu_frame.jpg-2d8c65deaa4109ce503bc067c1ff3e78.ctex"]
 
 [params]
 

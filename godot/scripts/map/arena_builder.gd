@@ -25,6 +25,8 @@ const PROP_PATHS := {
 	"car_van": "props/car/car_van.glb",
 	"car_truck": "props/car/car_truck.glb",
 	"supply_crate": "props/supply_crate.glb",
+	"storage_chest": "props/storage_chest.glb",
+	"shop_service": "props/shop_service.glb",
 }
 
 signal glass_broken(pos: Vector3, normal: Vector3)
@@ -48,6 +50,8 @@ var lamp_lights: Array[OmniLight3D] = []
 var _block_info: Dictionary = {}
 var _site_info: Dictionary = {}
 var _buy_station_count := 0
+var _loot_chest_count := 0
+var loot_chests: Array = []
 var _target_mat: StandardMaterial3D
 var _poster_mats: Array[StandardMaterial3D] = []
 var _target_hole_mat: StandardMaterial3D
@@ -64,6 +68,7 @@ func build_sable() -> Dictionary:
 	glass_panes.clear()
 	ladders.clear()
 	targets.clear()
+	loot_chests.clear()
 	posters.clear()
 	breakables.clear()
 	collider_surfaces.clear()
@@ -545,30 +550,34 @@ func _add_buy_station(x: float, z: float, rot_y: float) -> void:
 	shop.rotation.y = rot_y
 	add_child(shop)
 
-	# Comptoir bois, cadre + écran vert, auvent bleu, deux poteaux (maps.js)
-	_shop_box(shop, Vector3(0.0, 0.5, 0.0), Vector3(2.2, 1.0, 0.9), "woodDark", true)
-	_shop_box(shop, Vector3(0.0, 1.45, -0.14), Vector3(0.95, 0.65, 0.06), "metalDark", false)
-	# Écran vert placé devant le cadre (côté façade -Z) pour rester visible
-	_shop_box(shop, Vector3(0.0, 1.45, -0.176), Vector3(0.8, 0.5, 0.02), "shopScreen", false)
-	_shop_box(shop, Vector3(0.0, 2.25, 0.0), Vector3(2.6, 0.12, 1.4), "awningBlue", true)
-	for sx in [-1.05, 1.05]:
-		_shop_box(shop, Vector3(float(sx), 1.1, 0.45), Vector3(0.1, 2.2, 0.1), "metalDark", false)
-
-	# Colliders : comptoir (2,2 × 0,9, hauteur 1,1) + auvent (on passe dessous)
+	# Comptoir de service (shop-service.glb, 2600 mm) revisité style militaire :
+	# teintes olive / vert armée, métal canon de fusil et marquages pochoir blancs.
+	var info := _spawn_prop("shop_service", x, 0.0, z, 1.55, rot_y)
+	if not info.is_empty():
+		_militaryize_shop(info["wrapper"] as Node3D)
+		_add_shop_stencil(info["wrapper"] as Node3D, info["size"] as Vector3)
+	# Colliders : le comptoir (2,7 × 1,1 × 0,75)
 	var basis := Basis(Vector3.UP, rot_y)
 	var origin := Vector3(x, 0.0, z)
-	_add_collider(origin + basis * Vector3(0.0, 0.55, 0.0), Vector3(2.2, 1.1, 0.9), basis, "wood")
-	_add_collider(origin + basis * Vector3(0.0, 2.31, 0.0), Vector3(2.6, 0.12, 1.4), basis, "metal")
+	_add_collider(origin + basis * Vector3(0.0, 0.55, 0.0), Vector3(2.7, 1.1, 0.75), basis, "metal")
 
-	# Panneau « SHOP » devant la boutique, tourné vers l'extérieur
-	var sign_pos := origin + basis * Vector3(0.0, 2.75, -1.11)
-	_add_sign("SHOP", sign_pos, rot_y + PI, Color(20.0 / 255.0, 60.0 / 255.0, 40.0 / 255.0, 0.94),
-		Color("#eafff2"), Color("#7ee787"), 0.35)
+	# Enseigne « SHOP » au-dessus du comptoir, tournée vers l'extérieur
+	var sign_pos := origin + basis * Vector3(0.0, 2.2, -0.5)
+	_add_sign("SHOP", sign_pos, rot_y + PI, Color(20.0 / 255.0, 40.0 / 255.0, 22.0 / 255.0, 0.95),
+		Color("#eef6e8"), Color("#a9c98a"), 0.35)
 
 	# Largage de loadout (supply-crate.glb) exposé à côté du comptoir :
-	# purement décoratif, sans collider ni interaction (aperçu du rendu).
+	# purement décoratif, sans collider ni interaction (aperçu du rendu),
+	# avec marquage militaire blanc en anglais.
 	var crate_pos := origin + basis * Vector3(2.35, 0.0, 0.2)
-	_spawn_prop("supply_crate", crate_pos.x, 0.0, crate_pos.z, 0.95, rot_y + 0.35)
+	var crate_info := _spawn_prop("supply_crate", crate_pos.x, 0.0, crate_pos.z, 0.95, rot_y + 0.35)
+	if not crate_info.is_empty():
+		_add_crate_stencil(crate_info["wrapper"] as Node3D, crate_info["size"] as Vector3)
+
+	# Coffre à loot (storage-chest.glb) de l'autre côté du comptoir : couvercle
+	# animé à l'approche du joueur (décoratif pour l'instant, sans collider).
+	var chest_pos := origin + basis * Vector3(-2.35, 0.0, 0.2)
+	_add_loot_chest(chest_pos.x, chest_pos.z, rot_y + 0.08)
 
 
 func _shop_box(parent: Node3D, pos: Vector3, size: Vector3, mat_key: String, cast_shadow: bool) -> MeshInstance3D:
@@ -1820,6 +1829,274 @@ func _spawn_prop(model_key: String, x: float, base_y: float, z: float,
 	wrapper.add_child(holder)
 	add_child(wrapper)
 	return {"wrapper": wrapper, "size": raw.size * s}
+
+
+## Repeint le comptoir de service (shop-service.glb) en style militaire :
+## multiplie les textures d'origine par une palette olive / vert armée / acier
+## sombre et transforme les écrans en terminaux verts.
+func _militaryize_shop(root: Node3D) -> void:
+	if root == null:
+		return
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if not (n is MeshInstance3D):
+			continue
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var nm := (str(mi.name) + " " + str(mi.get_parent().name if mi.get_parent() != null else "")).to_lower()
+		for surf in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.get_active_material(surf)
+			if not (mat is StandardMaterial3D):
+				continue
+			var src := mat as StandardMaterial3D
+			var m := src.duplicate() as StandardMaterial3D
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			if nm.contains("screen") or nm.contains("glass"):
+				# Terminal militaire : vitre sombre + lueur verte
+				m.albedo_color = Color(0.08, 0.14, 0.08)
+				m.metallic = 0.35
+				m.roughness = 0.15
+				m.emission_enabled = true
+				m.emission = Color(0.22, 0.85, 0.38)
+				m.emission_energy_multiplier = 0.55
+			elif nm.contains("oak") or nm.contains("top"):
+				m.albedo_color = Color(0.42, 0.46, 0.29)  # olive drab (plateau)
+				m.metallic = 0.05
+				m.roughness = 0.62
+			elif nm.contains("fascia") or nm.contains("plinth") or nm.contains("dark grey") or nm.contains("black plastic"):
+				m.albedo_color = Color(0.20, 0.23, 0.18)  # vert armée sombre
+				m.metallic = 0.10
+				m.roughness = 0.68
+			elif nm.contains("aluminium") or nm.contains("frame") or nm.contains("stand") or nm.contains("puck"):
+				m.albedo_color = Color(0.27, 0.29, 0.27)  # acier canon
+				m.metallic = 0.45
+				m.roughness = 0.42
+			else:
+				m.albedo_color = Color(0.50, 0.52, 0.37)  # kaki clair (panneaux / caisses)
+				m.metallic = 0.04
+				m.roughness = 0.72
+			mi.set_surface_override_material(surf, m)
+
+
+## Marquages pochoir militaires blancs en anglais sur la façade du comptoir.
+func _add_shop_stencil(wrapper: Node3D, size: Vector3) -> void:
+	if wrapper == null:
+		return
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Impact", "Arial Black", "Segoe UI", "Arial", "sans-serif"])
+	font.font_weight = 800
+	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	var white := Color("#f5f2e6")
+	var edge := Color(0.04, 0.05, 0.03, 0.65)
+	var w := maxf(0.3, size.x)
+	var h := maxf(0.3, size.y)
+	var d := maxf(0.2, size.z)
+	var px := 0.0019 * (w / 2.7)
+	# Façade avant (locale -Z, côté client)
+	var main := Label3D.new()
+	main.name = "ShopStencil"
+	main.text = "ARMORY"
+	main.font = font
+	main.font_size = 72
+	main.pixel_size = px
+	main.modulate = white
+	main.outline_modulate = edge
+	main.outline_size = 10
+	main.shaded = false
+	main.double_sided = true
+	main.position = Vector3(0.0, h * 0.40, -(d * 0.5 + 0.01))
+	main.rotation = Vector3(0.0, PI, 0.0)
+	wrapper.add_child(main)
+	var sub := Label3D.new()
+	sub.name = "ShopStencilSub"
+	sub.text = "MILITARY SUPPLY  ·  RESTRICTED"
+	sub.font = font
+	sub.font_size = 40
+	sub.pixel_size = px
+	sub.modulate = Color("#f5f2e6", 0.92)
+	sub.outline_modulate = edge
+	sub.outline_size = 8
+	sub.shaded = false
+	sub.double_sided = true
+	sub.position = Vector3(0.0, h * 0.21, -(d * 0.5 + 0.01))
+	sub.rotation = Vector3(0.0, PI, 0.0)
+	wrapper.add_child(sub)
+
+
+## Marquage pochoir militaire blanc sur la caisse de largage de loadout
+## (faces avant/arrière + dessus), style armée US en anglais.
+func _add_crate_stencil(wrapper: Node3D, size: Vector3) -> void:
+	if wrapper == null:
+		return
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Impact", "Arial Black", "Segoe UI", "Arial", "sans-serif"])
+	font.font_weight = 800
+	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	var white := Color("#f5f2e6")
+	var edge := Color(0.05, 0.05, 0.04, 0.55)
+	var w := maxf(0.2, size.x)
+	var h := maxf(0.2, size.y)
+	var d := maxf(0.2, size.z)
+	var px := 0.0021 * (w / 1.5)
+	# Faces verticales (locale +Z = face avant, -Z = face arrière)
+	for side in [1.0, -1.0]:
+		var lbl := Label3D.new()
+		lbl.name = "CrateStencil"
+		lbl.text = "LOADOUT DROP"
+		lbl.font = font
+		lbl.font_size = 64
+		lbl.pixel_size = px
+		lbl.modulate = white
+		lbl.outline_modulate = edge
+		lbl.outline_size = 8
+		lbl.shaded = false
+		lbl.double_sided = true
+		lbl.position = Vector3(0.0, h * 0.55, side * (d * 0.5 + 0.008))
+		lbl.rotation = Vector3(0.0, 0.0 if side > 0.0 else PI, 0.0)
+		wrapper.add_child(lbl)
+		var sub := Label3D.new()
+		sub.name = "CrateStencilSub"
+		sub.text = "SUPPLY  ·  MIL-SPEC"
+		sub.font = font
+		sub.font_size = 40
+		sub.pixel_size = px
+		sub.modulate = Color("#f5f2e6", 0.92)
+		sub.outline_modulate = edge
+		sub.outline_size = 6
+		sub.shaded = false
+		sub.double_sided = true
+		sub.position = Vector3(0.0, h * 0.30, side * (d * 0.5 + 0.008))
+		sub.rotation = Vector3(0.0, 0.0 if side > 0.0 else PI, 0.0)
+		wrapper.add_child(sub)
+	# Dessus de la caisse
+	var top := Label3D.new()
+	top.name = "CrateStencilTop"
+	top.text = "LOADOUT DROP"
+	top.font = font
+	top.font_size = 64
+	top.pixel_size = px * 1.05
+	top.modulate = white
+	top.outline_modulate = edge
+	top.outline_size = 8
+	top.shaded = false
+	top.double_sided = true
+	top.position = Vector3(0.0, h + 0.008, 0.0)
+	top.rotation = Vector3(-PI * 0.5, 0.0, PI)
+	wrapper.add_child(top)
+
+
+## Coffre à loot (storage-chest.glb) avec couvercle animé (LootChest) : les
+## maillages « Chest lid » basculent autour de la charnière arrière quand le
+## joueur s'approche. Décoratif (aucun collider) en attendant le butin.
+func _add_loot_chest(x: float, z: float, rot_y: float) -> LootChest:
+	var chest := LootChest.new()
+	chest.name = "LootChest%d" % _loot_chest_count
+	_loot_chest_count += 1
+	chest.position = Vector3(x, 0.0, z)
+	chest.rotation.y = rot_y
+	add_child(chest)
+	var rel: String = str(PROP_PATHS.get("storage_chest", ""))
+	var path := MODEL_BASE + rel
+	if rel == "" or not ResourceLoader.exists(path):
+		return chest
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return chest
+	var inst := packed.instantiate() as Node3D
+	if inst == null:
+		return chest
+	var raw := _combined_aabb(inst)
+	if raw.size.y <= 0.0001:
+		inst.queue_free()
+		return chest
+	var s := 0.72 / raw.size.y
+	var center := raw.get_center()
+	var holder := Node3D.new()
+	holder.scale = Vector3(s, s, s)
+	holder.position = Vector3(-center.x * s, -raw.position.y * s, -center.z * s)
+	holder.add_child(inst)
+	chest.add_child(holder)
+	var lids: Array = []
+	var body_top := 0.0
+	var lid_z_max := -1e9
+	var stack: Array = [inst]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if not (n is MeshInstance3D) or (n as MeshInstance3D).mesh == null:
+			continue
+		var mi := n as MeshInstance3D
+		var a: AABB = mi.mesh.get_aabb()
+		if str(mi.name).begins_with("Chest lid"):
+			lids.append(mi)
+			lid_z_max = maxf(lid_z_max, a.position.z + a.size.z)
+		else:
+			body_top = maxf(body_top, a.position.y + a.size.y)
+	var hinge := Vector3(0.0, body_top, lid_z_max)
+	chest.setup(lids, hinge, 1.78)
+	var gl := OmniLight3D.new()
+	gl.name = "LootGlow"
+	gl.position = Vector3(0.0, (body_top + 0.16) * s, 0.0)
+	gl.light_color = Color(1.0, 0.82, 0.45)
+	gl.light_energy = 0.0
+	gl.omni_range = 1.5
+	gl.shadow_enabled = false
+	gl.visible = false
+	chest.add_child(gl)
+	chest.glow = gl
+	loot_chests.append(chest)
+	# Marquage militaire blanc en anglais sur les faces avant/arrière.
+	var cw := maxf(0.2, raw.size.x * s)
+	var ch := 0.72
+	var cd := maxf(0.2, raw.size.z * s)
+	_add_chest_stencil(chest, cw, ch, cd)
+	return chest
+
+
+## Texte pochoir militaire blanc en anglais sur le coffre à loot (faces
+## avant / arrière), même style que la caisse de largage de loadout.
+func _add_chest_stencil(chest: Node3D, w: float, h: float, d: float) -> void:
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Impact", "Arial Black", "Segoe UI", "Arial", "sans-serif"])
+	font.font_weight = 800
+	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	var white := Color("#f5f2e6")
+	var edge := Color(0.03, 0.03, 0.03, 0.6)
+	var px := 0.0016 * (w / 0.8)
+	for side in [1.0, -1.0]:
+		var lbl := Label3D.new()
+		lbl.name = "ChestStencil"
+		lbl.text = "FIELD SUPPLY"
+		lbl.font = font
+		lbl.font_size = 64
+		lbl.pixel_size = px
+		lbl.modulate = white
+		lbl.outline_modulate = edge
+		lbl.outline_size = 8
+		lbl.shaded = false
+		lbl.double_sided = true
+		lbl.position = Vector3(0.0, h * 0.54, side * (d * 0.5 + 0.008))
+		lbl.rotation = Vector3(0.0, 0.0 if side > 0.0 else PI, 0.0)
+		chest.add_child(lbl)
+		var sub := Label3D.new()
+		sub.name = "ChestStencilSub"
+		sub.text = "MILITARY CHEST"
+		sub.font = font
+		sub.font_size = 40
+		sub.pixel_size = px
+		sub.modulate = Color("#f5f2e6", 0.92)
+		sub.outline_modulate = edge
+		sub.outline_size = 6
+		sub.shaded = false
+		sub.double_sided = true
+		sub.position = Vector3(0.0, h * 0.27, side * (d * 0.5 + 0.008))
+		sub.rotation = Vector3(0.0, 0.0 if side > 0.0 else PI, 0.0)
+		chest.add_child(sub)
 
 
 func _combined_aabb(root: Node, parent_xform: Transform3D = Transform3D.IDENTITY) -> AABB:
