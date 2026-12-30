@@ -102,10 +102,10 @@ func _run() -> void:
 		await _save("arena_shop")
 
 		# Cibles d'entraînement dans la salle du Site A (20, 0) : debout puis tombée
-		player.global_position = Vector3(14.4, 0.05, -2.4)
+		player.global_position = Vector3(13.9, 0.05, -2.1)
 		player.velocity = Vector3.ZERO
 		player.yaw = -1.285
-		player.pitch = -0.283
+		player.pitch = -0.20
 		await _wait_physics(14)
 		await _save("arena_targets")
 		var builder = scene.get("builder")

@@ -828,7 +828,7 @@ func _get_target_material() -> StandardMaterial3D:
 
 func _get_target_hole_material() -> StandardMaterial3D:
 	if _target_hole_mat == null:
-		_target_hole_mat = ViewmodelExtras.make_impact_material(ViewmodelExtras.make_impact_texture())
+		_target_hole_mat = ViewmodelExtras.shared_impact_material()
 	return _target_hole_mat
 
 
@@ -874,31 +874,31 @@ func _add_target(room: Dictionary, ox: float, oz: float, key: String,
 	pivot.rotation = Vector3(0.0, yaw, 0.0)
 	add_child(pivot)
 
-	# Socle + poteau en bois
+	# Socle + poteau en bois (cibles agrandies : 1,28 × 1,71 m, bien lisibles)
 	var wood := MapMaterials.flat("woodDark")
 	var base_mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.6, 0.04, 0.28)
+	bm.size = Vector3(0.9, 0.05, 0.36)
 	base_mi.mesh = bm
 	base_mi.material_override = wood
-	base_mi.position = Vector3(0.0, 0.02, 0.0)
+	base_mi.position = Vector3(0.0, 0.025, 0.0)
 	pivot.add_child(base_mi)
 	var post_mi := MeshInstance3D.new()
 	var pm := BoxMesh.new()
-	pm.size = Vector3(0.06, 0.84, 0.05)
+	pm.size = Vector3(0.075, 1.15, 0.06)
 	post_mi.mesh = pm
 	post_mi.material_override = wood
-	post_mi.position = Vector3(0.0, 0.42, -0.04)
+	post_mi.position = Vector3(0.0, 0.575, -0.05)
 	pivot.add_child(post_mi)
 
-	# Silhouette ennemie détourée (target.png)
+	# Silhouette ennemie détourée (target.png), format 3:4
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.78, 1.04)
+	quad.size = Vector2(1.28, 1.7067)
 	var img := MeshInstance3D.new()
 	img.name = "TargetImage"
 	img.mesh = quad
 	img.material_override = _get_target_material()
-	img.position = Vector3(0.0, 0.62, 0.02)
+	img.position = Vector3(0.0, 0.953, 0.02)
 	img.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pivot.add_child(img)
 
@@ -908,17 +908,17 @@ func _add_target(room: Dictionary, ox: float, oz: float, key: String,
 	body.collision_layer = TARGET_LAYER
 	body.collision_mask = 0
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.68, 0.98, 0.16)
+	shape.size = Vector3(1.12, 1.58, 0.18)
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
-	cs.position = Vector3(0.0, 0.62, 0.02)
+	cs.position = Vector3(0.0, 0.95, 0.02)
 	body.add_child(cs)
 	pivot.add_child(body)
 	var idx := targets.size()
 	body.set_meta("target_index", idx)
 	targets.append({
 		"id": idx, "pivot": pivot, "body": body, "shape": cs,
-		"center": Vector3(x, 0.62, z), "yaw": yaw,
+		"center": Vector3(x, 0.95, z), "yaw": yaw,
 		"down": false, "angle": 0.0, "vel": 0.0, "settled": false,
 	})
 

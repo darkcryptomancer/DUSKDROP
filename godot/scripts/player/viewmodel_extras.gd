@@ -330,6 +330,19 @@ static func make_impact_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+static var _impact_tex_shared: ImageTexture
+static var _impact_mat_shared: StandardMaterial3D
+
+
+## Matériau d'impact partagé (joueur + cibles) : créé une seule fois et
+## précompilé au chargement pour éviter tout freeze au premier tir.
+static func shared_impact_material() -> StandardMaterial3D:
+	if _impact_mat_shared == null:
+		_impact_tex_shared = make_impact_texture()
+		_impact_mat_shared = make_impact_material(_impact_tex_shared)
+	return _impact_mat_shared
+
+
 static func make_impact_material(tex: Texture2D) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -22,6 +22,7 @@ const WALL_BLOCK_DIST := 1.35
 const WALL_BLOCK_MIN := 0.72
 const WALL_BLOCK_POS := Vector3(0.15, -0.21, 0.03)
 const WALL_BLOCK_PITCH := 1.15
+const PUFF_POOL_SIZE := 72
 
 var cfg: Dictionary = {}
 var weapon: Dictionary = {}
@@ -125,7 +126,10 @@ var _step_streams_sand: Array[AudioStream] = []
 var _step_streams_stone: Array[AudioStream] = []
 var _impacts: Array[MeshInstance3D] = []
 var _impact_mat: StandardMaterial3D
-var _impact_puffs: Array = []
+var _puff_pool: Array = []
+var _puff_mats: Array[StandardMaterial3D] = []
+var _puff_mesh: BoxMesh
+var _puff_cursor := 0
 
 
 func _ready() -> void:
@@ -249,6 +253,9 @@ func _build_viewmodel() -> void:
 	var core_tex := ViewmodelExtras.make_flash_texture(false)
 	_flash_star_mat = ViewmodelExtras.make_flash_material(star_tex)
 	_flash_core_mat = ViewmodelExtras.make_flash_material(core_tex)
+	# Opacité nulle au repos (les matériaux sont précompilés au démarrage)
+	_flash_star_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
+	_flash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
 	var star_mesh := QuadMesh.new()
 	star_mesh.size = Vector2(0.36, 0.36)
 	var star := MeshInstance3D.new()
@@ -452,7 +459,32 @@ func _build_audio() -> void:
 
 
 func _build_impact_assets() -> void:
-	_impact_mat = ViewmodelExtras.make_impact_material(ViewmodelExtras.make_impact_texture())
+	_impact_mat = ViewmodelExtras.shared_impact_material()
+	# Pool de poussière d'impact : maillages + 2 matériaux partagés créés une
+	# fois au démarrage (plus aucune allocation de matériau au moment de tirer).
+	_puff_mesh = BoxMesh.new()
+	_puff_mesh.size = Vector3(0.03, 0.03, 0.03)
+	for col in [Color(0.86, 0.79, 0.64, 0.95), Color(0.56, 0.49, 0.39, 0.95)]:
+		var pm := StandardMaterial3D.new()
+		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pm.albedo_color = col
+		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_puff_mats.append(pm)
+	var fx_parent := get_parent()
+	if fx_parent == null:
+		fx_parent = self
+	for i in range(PUFF_POOL_SIZE):
+		var pmi := MeshInstance3D.new()
+		pmi.name = "ImpactPuff%d" % i
+		pmi.mesh = _puff_mesh
+		pmi.material_override = _puff_mats[0]
+		pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pmi.visible = false
+		fx_parent.add_child(pmi)
+		_puff_pool.append({
+			"mesh": pmi, "active": false, "vel": Vector3.ZERO, "spin": Vector3.ZERO,
+			"life": 0.0, "max_life": 1.0, "scale": 1.0,
+		})
 
 	for i in range(1, 4):
 		var sand := _load_stream("res://assets/sfx/step_sand_%d.ogg" % i)
@@ -1332,54 +1364,45 @@ func _spawn_impact(pos: Vector3, normal: Vector3) -> void:
 	_spawn_impact_puff(pos, normal)
 
 
-## Petit jet de poussière / éclats au point d'impact (équivalent web
-## _spawnParticles 0xdccaa4 / 0xb0844f).
+## Petit jet de poussière / éclats au point d'impact (pool recyclé, zéro
+## allocation : évite tout freeze au premier tir).
 func _spawn_impact_puff(pos: Vector3, normal: Vector3) -> void:
-	var parent := get_parent()
-	if parent == null:
-		parent = self
+	if _puff_pool.is_empty():
+		return
 	var up_ref := Vector3.UP if absf(normal.y) < 0.95 else Vector3.RIGHT
 	var t1 := normal.cross(up_ref).normalized()
 	var t2 := normal.cross(t1).normalized()
 	for i in range(6):
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		var s := randf_range(0.016, 0.036)
-		bm.size = Vector3(s, s, s)
-		mi.mesh = bm
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		var tint := Color(0.86, 0.79, 0.64) if i < 4 else Color(0.56, 0.49, 0.39)
-		mat.albedo_color = Color(tint.r, tint.g, tint.b, 0.95)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(mi)
+		var puff: Dictionary = _puff_pool[_puff_cursor]
+		_puff_cursor = (_puff_cursor + 1) % _puff_pool.size()
+		var mi: MeshInstance3D = puff["mesh"]
+		mi.material_override = _puff_mats[0] if i < 4 else _puff_mats[1]
+		var s := randf_range(0.6, 1.3)
+		puff["scale"] = s
+		mi.scale = Vector3.ONE * s
+		mi.visible = true
 		mi.global_position = pos + normal * 0.03 \
 			+ Vector3(randf_range(-0.03, 0.03), randf_range(-0.03, 0.03), randf_range(-0.03, 0.03))
 		mi.rotation = Vector3(randf() * PI, randf() * PI, randf() * PI)
 		var dir := normal * randf_range(0.5, 2.0) + t1 * randf_range(-1.1, 1.1) \
 			+ t2 * randf_range(-1.1, 1.1) + Vector3.UP * randf_range(0.1, 0.6)
 		var life := randf_range(0.28, 0.48)
-		_impact_puffs.append({
-			"mesh": mi, "mat": mat, "vel": dir * 1.35,
-			"spin": Vector3(randf_range(-9.0, 9.0), randf_range(-9.0, 9.0), randf_range(-9.0, 9.0)),
-			"life": life, "max_life": life,
-		})
-	while _impact_puffs.size() > 140:
-		var old: Dictionary = _impact_puffs.pop_front()
-		var om: MeshInstance3D = old["mesh"]
-		if is_instance_valid(om):
-			om.queue_free()
+		puff["active"] = true
+		puff["vel"] = dir * 1.35
+		puff["spin"] = Vector3(randf_range(-9.0, 9.0), randf_range(-9.0, 9.0), randf_range(-9.0, 9.0))
+		puff["life"] = life
+		puff["max_life"] = life
 
 
 func _update_impact_puffs(dt: float) -> void:
-	for i in range(_impact_puffs.size() - 1, -1, -1):
-		var p: Dictionary = _impact_puffs[i]
+	for p in _puff_pool:
+		if not bool(p["active"]):
+			continue
 		p["life"] = float(p["life"]) - dt
 		var mesh: MeshInstance3D = p["mesh"]
-		if not is_instance_valid(mesh):
-			_impact_puffs.remove_at(i)
+		if float(p["life"]) <= 0.0:
+			p["active"] = false
+			mesh.visible = false
 			continue
 		var vel: Vector3 = p["vel"]
 		vel.y -= 9.0 * dt
@@ -1393,12 +1416,15 @@ func _update_impact_puffs(dt: float) -> void:
 			p["vel"] = vel
 		mesh.global_position = pos
 		mesh.rotation += (p["spin"] as Vector3) * dt
-		var life := float(p["life"])
-		var mat: StandardMaterial3D = p["mat"]
-		mat.albedo_color.a = clampf(life / float(p["max_life"]), 0.0, 1.0) * 0.95
-		if life <= 0.0:
-			mesh.queue_free()
-			_impact_puffs.remove_at(i)
+		var k := clampf(float(p["life"]) / float(p["max_life"]), 0.0, 1.0)
+		mesh.scale = Vector3.ONE * float(p["scale"]) * lerpf(0.25, 1.0, k)
+
+
+func has_active_puffs() -> bool:
+	for p in _puff_pool:
+		if bool(p["active"]):
+			return true
+	return false
 
 
 ## Blocage d'arme : rayon court devant la caméra ; quand un mur est plus proche

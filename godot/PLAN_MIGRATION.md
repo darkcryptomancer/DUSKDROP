@@ -74,6 +74,7 @@
   calé sur l'axe caméra à 0,30 m, FOV 45, réticule masqué, vignette, recul visuel neutralisé), bras/mains simulés
   (`scripts/player/viewmodel_extras.gd`), éclair de bouche additif étoilé + cœur (60 ms), douilles éjectées
   (laiton, gravité/rebond, pool 36), impacts de balles procéduraux (trou irrégulier + éclat + fissures + poussière),
+  warmup anti-freeze au chargement (matériaux précompilés, pools poussière/éclats recyclés, sons pré-décodés),
   blocage d'arme contre les murs (rayon 1,35 m : l'arme se relève), sons `M4A1_shot.ogg`, `reload_rifle.ogg`,
   `player_jump.ogg` (saut), `Fast_tactical_slide.ogg` (glissade), `up_to_metal_ladder.ogg` (échelle),
   pas `step_sand/stone_1..3.ogg`, échelles grimpables (4 sur les façades extérieures, montée 3,4 m/s, bascule toit,
@@ -84,16 +85,21 @@
   badge manette, killfeed, direction des dégâts, bannière de round, confirmation d'élimination, état à terre,
   prompt d'action, largage, C4 (portée/amorcée), vitals, barre d'armes, munitions, jauge de course tactique,
   tableau des scores BR (Tab / Back manette), carte tactique plein écran (`scripts/ui/tacmap.gd`, M / R3),
-  compteur FPS, aides clavier, pause Échap/Start (Reprendre / Retour au menu / Quitter), musique `tactical_loop.ogg`.
+  compteur FPS, aides clavier, pause Échap/Start (Reprendre / Retour au menu / Quitter), ambiance d'entraînement en
+  boucle `military_training_ground_ambient.wav` (WAV 30 s, boucle avant).
 - **Terrain vivant** : 2 boutiques 3D (`BuyStation` : comptoir, écran vert, auvent, panneau `SHOP`), 49 vitres
   cassables au tir ou au contact (16 éclats + son `window_glass_broken.ogg`), 4 échelles grimpables vers les toits,
   6 affiches murales décoratives (`wall_target.jpeg` / `wall_target_2.jpeg`, sans collider), 1 grand panneau unique
   `training_room_poster.jpeg` « TRAINING GROUND » encadré face au spawn et 12 cibles
-  d'entraînement `target.png` dans les pièces (tombent au tir : trou d'impact, chute/rebond, son + hitmarker),
+  d'entraînement `target.png` agrandies (1,28 × 1,71 m) dans les pièces (tombent au tir : trou d'impact, chute/rebond, son + hitmarker),
   éclairage ACES Filmic adouci (ambiance 0,32, soleil 0,72, fill 0,20, exposition 0,84) pour éviter les murs brûlés.
   Le terrain d'entraînement 96 × 96 m reste conservé dans le projet comme terrain de jeu principal.
 - **Menu principal** (`scripts/ui/main_menu.gd`) : `lobby_background.webp`, vignette `thumb_map_sable_2.webp`,
   `menu_theme.ogg`, boutons Jouer / Quitter, navigation clavier/manette.
+- **Page de chargement** (`scenes/loading.tscn`, `scripts/ui/loading_screen.gd`) : style `#match-loading` web
+  (carte « PRÉPARATION DE LA PARTIE / SABLE II », barre de progression animée, spinner, pourcentage, étapes),
+  construction progressive de l'arène via `set_progress` puis fondu quand la partie est prête ; test dédié
+  `tests/smoke_loading.gd`.
 - **Environnement** : ciel procédural, brume sableuse, soleil à ombres 4 cascades, contre-jour bleuté,
   lampes OmniLight3D dans les intérieurs.
 - **Tous les menus à la manette** : le menu principal et la pause sont pilotables à la manette (croix/stick gauche
@@ -113,7 +119,7 @@
   carte tactique, rechargement, tir, douille, scoreboard, widgets HUD, boutique, blocage mur, impacts, menu).
 - **Affichage** : lancement en mode fenêtré 1280 × 720 (`display/window/size/mode=0` dans `project.godot`) ;
   icône du jeu `icon.png` / `icon.ico` (`config/icon`, `config/windows_native_icon`).
-- **Validation** : `[SMOKE] OK` et `[SMOKE MENU] OK` code 0 ; captures rendues (menu + arène) contrôlées ; manette
+- **Validation** : `[SMOKE] OK`, `[SMOKE MENU] OK` et `[SMOKE LOADING] OK` code 0 ; captures rendues (menu + arène) contrôlées ; manette
   validée en headless par simulation d'événements `InputEventJoypadButton` / `InputEventJoypadMotion`.
 
 ## Phase 2 — Finition du terrain d'entraînement : interactions, audio & façades `[ ]`

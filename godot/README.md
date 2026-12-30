@@ -35,6 +35,9 @@ Au premier lancement, si `godot/.godot/imported` est absent, le lanceur exécute
 # Test de fumée navigation manette du menu principal -> "[SMOKE MENU] OK", code 0
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/smoke_menu.gd
 
+# Test de fumée de la page de chargement -> "[SMOKE LOADING] OK", code 0
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/smoke_loading.gd
+
 # Menu principal sans affichage (20 images puis sortie)
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot --quit-after 20
 ```
@@ -66,7 +69,12 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
 ## Contenu de la tranche
 
 - **Menu principal** : fond `lobby_background.webp`, vignette carte Sable II, musique `menu_theme.ogg` en boucle,
-  boutons *Jouer* (→ terrain d'entraînement) et *Quitter*, navigation clavier/manette.
+  boutons *Jouer* (→ page de chargement puis terrain d'entraînement) et *Quitter*, navigation clavier/manette.
+- **Page de chargement** (`scenes/loading.tscn`, `scripts/ui/loading_screen.gd`) : style `#match-loading` du web
+  (fond sombre + halo orange, carte centrale « PRÉPARATION DE LA PARTIE / SABLE II », barre de progression animée,
+  spinner, pourcentage, étapes réelles : environnement → arène → HUD → son → précompilation → prêt). L'arène se
+  construit progressivement (`arena.gd` appelle `set_progress` entre chaque étape), puis la page s'efface en fondu
+  quand la partie est réellement prête (plus de menu figé avec la musique).
 - **Terrain d'entraînement Sable II** (`96 × 96 m`, seed 11) porté de `js/world/map/arenas.js` (`ARENA_CONFIGS.sable`) :
   ruelles de 3,6 m (`x/z = ±10, ±30`), rue périphérique de 6 m, 25 cellules (23 blocs + 2 salles de site),
   murs texturés `wall_sandstone / wall_plaster / wall_accent` (tuilage par boîte identique au web),
@@ -79,8 +87,8 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
   1 grand panneau unique `training_room_poster.jpeg` « TRAINING GROUND » encadré sur la façade sud du bloc (2,0),
   face au point de spawn (visible dès le lancement, début de l'entraînement),
   12 cibles d'entraînement `target.png` dans les pièces (4 dans les salles de site, 8 dans des blocs avec portes :
-  silhouette ennemie sur socle bois, collision dédiée aux balles, trou d'impact, chute en arrière avec rebond amorti,
-  son `bullet_hit_on_body.ogg` + hitmarker, une seule chute par cible).
+  grande silhouette ennemie 1,28 × 1,71 m sur socle bois, collision dédiée aux balles, trou d'impact, chute en
+  arrière avec rebond amorti, son `bullet_hit_on_body.ogg` + hitmarker, une seule chute par cible).
 - **Joueur FPS** (`scripts/player/player.gd`, compléments `scripts/player/viewmodel_extras.gd`) : constantes de
   `GAME_CONFIG`, vitesses/sprint/course tactique, glissade, accroupi, saut, ADS, viewmodel `q-guns50-assaultrifle-1.glb`
   placé exactement comme le web (root hanche `(0,20 ; −0,18 ; −0,40)` → ADS `(0,02 ; −0,115 ; −0,32)`, maquette au preset
@@ -90,7 +98,10 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
   simulés en primitives (gants, doigts, poignets, avant-bras, coudes, layout `rifle`), éclair de bouche additif texturé
   (étoile 0,36 m + cœur 0,16 m face caméra, fondu 60 ms, lumière), douilles en laiton éjectées (gravité, rebond au sol,
   pool 36), impacts de balles crédibles (trou irrégulier + éclat + fissures procéduraux, poussière/éclats au point
-  d'impact), blocage d'arme contre les murs (rayon court devant la caméra : l'arme se relève au lieu de traverser),
+  d'impact), **warmup anti-freeze** au chargement (matériaux des effets précompilés une fois, pools recyclés pour la
+  poussière d'impact et les 16 éclats de verre, matériaux d'impact/éclats partagés, sons tir/vitre/cible pré-décodés :
+  plus de blocage de 0,5–1 s au premier tir ni à la première vitre brisée), blocage d'arme contre les murs (rayon
+  court devant la caméra : l'arme se relève au lieu de traverser),
   échelles grimpables automatiques (4 sur les façades extérieures des blocs donnant sur la rue périphérique, montée
   3,4 m/s, bascule sur le toit, descente, saut pour quitter, son métallique), sons `player_jump.ogg` (saut) et
   `Fast_tactical_slide.ogg` (glissade), sway/bob/recul/rechargement multi-phases, pas sand/stone.
@@ -117,7 +128,8 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
   (`set_br_state`, `set_zone`, `set_gas_intensity`, `set_scoped`, `set_radar_bots`, `set_loadout_drops`,
   `set_bomb_state`, `set_bomb_planted`, `set_carry_c4`, `show_kill_confirm`, `show_banner`, `show_action_prompt`,
   `set_downed`, `set_drop_hud`) ; en entraînement ils restent masqués tant que la boucle BR ne les alimente pas.
-- **Pause** : Échap ou Start → Reprendre / Retour au menu / Quitter (musique `tactical_loop.ogg`).
+- **Pause** : Échap ou Start → Reprendre / Retour au menu / Quitter (ambiance d'entraînement en boucle
+  `military_training_ground_ambient.wav`).
 - **Environnement** : ciel procédural, brume sableuse, soleil à ombres (4 cascades), contre-jour bleuté,
   lampes intérieures dans les blocs traversants et les sites.
 
@@ -142,9 +154,11 @@ godot/
 ├── assets/                    # copie des assets web (677 fichiers) + .import générés
 ├── tests/
 │   ├── smoke_menu.gd          # test headless navigation manette du menu principal
-│   └── capture_shots.gd       # captures 1280×720 (hanche, ADS, rechargement, tir, douille, scoreboard, HUD, menu)
+│   ├── smoke_loading.gd       # test headless page de chargement -> arène prête
+│   └── capture_shots.gd       # captures 1280×720 (hanche, ADS, rechargement, tir, douille, scoreboard, HUD, cibles, menu)
 ├── scenes/
 │   ├── main_menu.tscn         # racine Control + script
+│   ├── loading.tscn           # page de chargement (CanvasLayer + script)
 │   └── arena.tscn             # racine Node3D + script
 └── scripts/
     ├── autoload/game.gd       # autoload « Game » : inputs clavier/souris/manette + libération des caches
@@ -156,6 +170,7 @@ godot/
     ├── game/arena.gd          # scène d'arène : environnement, HUD, pause, musique, test --smoke
     └── ui/
         ├── main_menu.gd       # menu principal
+        ├── loading_screen.gd  # page de chargement de l'arène (progression réelle)
         ├── hud.gd             # GameHud : HUD complet porté du web + scoreboard + FPS
         ├── radar.gd           # HudRadar : radar 2D (murs, sites, boutiques, zone, bots)
         ├── tacmap.gd          # HudTacMap : carte tactique plein écran (M / R3)

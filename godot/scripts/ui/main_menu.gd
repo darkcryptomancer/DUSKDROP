@@ -182,7 +182,11 @@ func _build_music() -> void:
 
 
 func _on_play() -> void:
-	get_tree().change_scene_to_file("res://scenes/arena.tscn")
+	# Page de chargement dédiée : elle construit l'arène progressivement puis
+	# s'efface quand la partie est prête (plus de menu figé avec la musique).
+	if _play_button != null:
+		_play_button.disabled = true
+	get_tree().change_scene_to_file("res://scenes/loading.tscn")
 
 
 func _on_quit() -> void:

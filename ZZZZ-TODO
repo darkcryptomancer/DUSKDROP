@@ -940,3 +940,6 @@
 [ ] - Dans settings, choisir la résolution qu'on veut et la qualité des textures etc
 [ ] - Effet sonore et visuel des composants (silencieux, lampe etc)
 [ ] - Une intro faite avec les assets et sauvegardée en mp4 ?
+[ ] - Pouvoir choisir son viseur en composant et le réticule qui va avec même la mire si il le faut pour chaque arme
+[ ] - Contrôler le placement visuel des composants des armes
+[ ] - Implémentation de grenade fumigène

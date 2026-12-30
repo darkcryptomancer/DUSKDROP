@@ -3,7 +3,7 @@ extends Node3D
 ## la musique et le menu pause. Un mode « --smoke » (args utilisateur) exécute
 ## un test automatisé sans affichage : `godot --headless --path godot -- --smoke`.
 
-const ARENA_MUSIC := "res://assets/music/tactical_loop.ogg"
+const ARENA_MUSIC := "res://assets/music/military_training_ground_ambient.wav"
 const GLASS_SFX_PATH := "res://assets/sfx/window_glass_broken.ogg"
 const TARGET_SFX_PATH := "res://assets/sfx/bullet_hit_on_body.ogg"
 const COL_ACCENT := Color("#e6b87f")
@@ -17,13 +17,24 @@ var glass_sfx: AudioStreamPlayer
 var target_sfx: AudioStreamPlayer
 var _glass_shards: Array = []
 var _glass_shard_mesh: BoxMesh
+var _glass_shard_mat: StandardMaterial3D
 var _is_paused := false
 var _resume_button: Button
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Chargement progressif quand la scène est lancée par loading.tscn : la page
+	# de chargement reste affichée et reçoit la progression entre les étapes.
+	var loader: Node = get_meta("loader", null) if has_meta("loader") else null
+	var progressive := loader != null and is_instance_valid(loader)
+	if progressive:
+		loader.call("set_progress", 0.06, "Initialisation de l'environnement…")
+		await get_tree().process_frame
 	_setup_environment()
+	if progressive:
+		loader.call("set_progress", 0.12, "Construction de l'arène Sable II…")
+		await get_tree().process_frame
 
 	builder = ArenaBuilder.new()
 	builder.name = "Arena"
@@ -34,13 +45,36 @@ func _ready() -> void:
 	builder.target_knocked.connect(_on_target_knocked)
 	_setup_glass_fx()
 
+	if progressive:
+		loader.call("set_progress", 0.50, "Décors, boutiques et cibles…")
+		await get_tree().process_frame
 	_spawn_player(arena_meta)
+	if progressive:
+		loader.call("set_progress", 0.62, "Interface HUD et radar…")
+		await get_tree().process_frame
 	_setup_hud(arena_meta)
+	if progressive:
+		loader.call("set_progress", 0.72, "Ambiance sonore…")
+		await get_tree().process_frame
 	_setup_music()
 	_setup_pause_menu()
+	if progressive:
+		loader.call("set_progress", 0.80, "Précompilation des effets (anti-freeze)…")
+		await get_tree().process_frame
+	if DisplayServer.get_name() != "headless":
+		await _setup_warmup()
+	if progressive:
+		loader.call("set_progress", 0.94, "Derniers préparatifs…")
+		await get_tree().process_frame
+		await get_tree().process_frame
 
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+	if progressive:
+		loader.call("set_progress", 1.0, "Prêt — déploiement sur le terrain")
+		await get_tree().process_frame
+		loader.call("finish")
 
 	if OS.get_cmdline_user_args().has("--smoke"):
 		_run_smoke_test.call_deferred(arena_meta)
@@ -143,6 +177,25 @@ func _setup_glass_fx() -> void:
 	add_child(glass_sfx)
 	_glass_shard_mesh = BoxMesh.new()
 	_glass_shard_mesh.size = Vector3(0.1, 0.015, 0.14)
+	# Pool de 16 éclats avec un seul matériau partagé : créé au démarrage,
+	# recyclé à chaque vitre brisée (aucune allocation pendant le jeu).
+	_glass_shard_mat = StandardMaterial3D.new()
+	_glass_shard_mat.albedo_color = Color(205.0 / 255.0, 238.0 / 255.0, 245.0 / 255.0, 0.85)
+	_glass_shard_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glass_shard_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_glass_shard_mat.roughness = 0.08
+	_glass_shard_mat.metallic = 0.2
+	for i in range(16):
+		var mi := MeshInstance3D.new()
+		mi.name = "GlassShard%d" % i
+		mi.mesh = _glass_shard_mesh
+		mi.material_override = _glass_shard_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		add_child(mi)
+		_glass_shards.append({
+			"mesh": mi, "active": false, "vel": Vector3.ZERO, "spin": Vector3.ZERO, "life": 0.0,
+		})
 
 	target_sfx = AudioStreamPlayer.new()
 	target_sfx.name = "TargetSfx"
@@ -170,60 +223,179 @@ func _on_glass_broken(pos: Vector3, normal: Vector3) -> void:
 
 
 func _spawn_glass_shards(point: Vector3) -> void:
-	# 16 éclats couleur #cdeef5, opacité 0,85, projection + gravité + rebond
-	for i in range(16):
-		var mi := MeshInstance3D.new()
-		mi.mesh = _glass_shard_mesh
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(205.0 / 255.0, 238.0 / 255.0, 245.0 / 255.0, 0.85)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
+	# 16 éclats recyclés (couleur #cdeef5, opacité 0,85), projection + gravité + rebond
+	for p in _glass_shards:
+		var mi: MeshInstance3D = p["mesh"]
+		p["active"] = true
+		mi.visible = true
+		mi.scale = Vector3.ONE
 		mi.global_position = point + Vector3(
 			(randf() - 0.5) * 0.6, (randf() - 0.5) * 0.7, (randf() - 0.5) * 0.6)
 		mi.rotation = Vector3(randf() * PI, randf() * PI, randf() * PI)
-		_glass_shards.append({
-			"mesh": mi, "mat": mat,
-			"vel": Vector3((randf() - 0.5) * 3.6, randf() * 2.6 + 0.6, (randf() - 0.5) * 3.6),
-			"spin": Vector3((randf() - 0.5) * 12.0, (randf() - 0.5) * 12.0, (randf() - 0.5) * 12.0),
-			"life": 0.7 + randf() * 0.5,
-		})
+		p["vel"] = Vector3((randf() - 0.5) * 3.6, randf() * 2.6 + 0.6, (randf() - 0.5) * 3.6)
+		p["spin"] = Vector3((randf() - 0.5) * 12.0, (randf() - 0.5) * 12.0, (randf() - 0.5) * 12.0)
+		p["life"] = 0.7 + randf() * 0.5
 
 
 func _update_glass_shards(dt: float) -> void:
-	for i in range(_glass_shards.size() - 1, -1, -1):
-		var p: Dictionary = _glass_shards[i]
+	for p in _glass_shards:
+		if not bool(p["active"]):
+			continue
 		p["life"] = float(p["life"]) - dt
+		var mesh: MeshInstance3D = p["mesh"]
+		if float(p["life"]) <= 0.0:
+			p["active"] = false
+			mesh.visible = false
+			continue
 		var vel: Vector3 = p["vel"]
 		vel.y -= 14.0 * dt
-		p["vel"] = vel
-		var mesh: MeshInstance3D = p["mesh"]
-		if not is_instance_valid(mesh):
-			_glass_shards.remove_at(i)
-			continue
 		var pos := mesh.global_position + vel * dt
 		if pos.y < 0.05:
 			pos.y = 0.05
 			vel.y *= -0.3
 			vel.x *= 0.7
 			vel.z *= 0.7
-			p["vel"] = vel
+		p["vel"] = vel
 		mesh.global_position = pos
 		mesh.rotation += (p["spin"] as Vector3) * dt
-		var mat: StandardMaterial3D = p["mat"]
-		mat.albedo_color.a = clampf(float(p["life"]) / 1.2, 0.0, 1.0)
-		if float(p["life"]) <= 0.0:
-			mesh.queue_free()
-			_glass_shards.remove_at(i)
+		mesh.scale = Vector3.ONE * clampf(float(p["life"]) / 0.25, 0.0, 1.0)
 
 
 func _process(dt: float) -> void:
 	if _is_paused:
 		return
 	_update_glass_shards(dt)
+
+
+# ===========================================================================
+# Précompilation (warmup) : rend une seule fois, pendant le chargement, tous
+# les matériaux/effets créés à la volée (éclair de bouche, impacts, poussière,
+# éclats de verre, cibles, affiches, boutique) et pré-décode les sons de tir /
+# vitre / cible. Évite les freezes de 0,5–1 s au premier tir et à la première
+# vitre brisée (compilation de shaders OpenGL Compatibility).
+# ===========================================================================
+func _setup_warmup() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await _warmup_visuals()
+	await _warmup_sounds()
+
+
+func _warmup_visuals() -> void:
+	if player == null or player.camera == null or builder == null:
+		return
+	var root := Node3D.new()
+	root.name = "WarmupFX"
+	# Petites quads en bas de l'écran, derrière le HUD, pendant 3 images
+	root.position = Vector3(0.0, -0.43, -0.72)
+	root.scale = Vector3.ONE * 0.004
+	player.camera.add_child(root)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.0, 1.0)
+	var mats: Array = [
+		player._impact_mat,
+		player._puff_mats[0] if player._puff_mats.size() > 0 else null,
+		player._puff_mats[1] if player._puff_mats.size() > 1 else null,
+		_glass_shard_mat,
+		builder.call("_get_target_material"),
+		builder.call("_get_poster_material", 0),
+		builder.call("_get_poster_material", 2),
+		MapMaterials.flat("woodDark"),
+		MapMaterials.flat("awningBlue"),
+		MapMaterials.flat("shopScreen"),
+		MapMaterials.flat("metalDark"),
+	]
+	var idx := 0
+	for mat in mats:
+		if mat == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		mi.material_override = mat as Material
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3((float(idx) - 5.0) * 1.15, 0.0, 0.0)
+		root.add_child(mi)
+		idx += 1
+	# Maillages dédiés : éclat de verre, douille, éclair étoile + cœur
+	var shard := MeshInstance3D.new()
+	shard.mesh = _glass_shard_mesh
+	shard.material_override = _glass_shard_mat
+	shard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shard.position = Vector3(0.0, 1.25, 0.0)
+	root.add_child(shard)
+	var shell := MeshInstance3D.new()
+	shell.mesh = player._shell_mesh
+	shell.material_override = player._shell_mat
+	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shell.position = Vector3(1.15, 1.25, 0.0)
+	root.add_child(shell)
+	player._flash_star_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.02)
+	player._flash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.02)
+	for fm in [player._flash_star_mat, player._flash_core_mat]:
+		var fmi := MeshInstance3D.new()
+		fmi.mesh = quad
+		fmi.material_override = fm
+		fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fmi.position = Vector3(-1.15, 1.25, 0.0)
+		root.add_child(fmi)
+	# Panneau Label3D de la boutique (même police/contour que _add_sign)
+	var lbl := Label3D.new()
+	lbl.text = "SHOP"
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Arial Black", "Segoe UI", "Noto Sans", "sans-serif"])
+	font.font_weight = 800
+	lbl.font = font
+	lbl.font_size = 96
+	lbl.pixel_size = 0.00313
+	lbl.modulate = Color("#eafff2")
+	lbl.outline_modulate = Color("#7ee787")
+	lbl.outline_size = 14
+	lbl.double_sided = true
+	lbl.shaded = false
+	lbl.position = Vector3(0.0, 2.4, 0.0)
+	root.add_child(lbl)
+	# Lumière d'éclair de bouche allumée le temps du warmup
+	player.flash_light.visible = true
+	player.flash_light.light_energy = 0.01
+	for i in range(3):
+		await get_tree().process_frame
+	player._flash_star_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
+	player._flash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
+	player.flash_light.visible = false
+	root.queue_free()
+
+
+func _warmup_sounds() -> void:
+	var players: Array = []
+	if player != null:
+		players.append(player.shoot_sfx)
+		players.append(player.jump_sfx)
+		players.append(player.slide_sfx)
+		players.append(player.ladder_sfx)
+	players.append(glass_sfx)
+	players.append(target_sfx)
+	var used: Array = []
+	for ap in players:
+		if ap == null or ap.stream == null:
+			continue
+		used.append([ap, ap.volume_db])
+		ap.volume_db = -80.0
+		ap.play()
+	var step_old_db := -10.0
+	if player != null and player.step_sfx != null and not player._step_streams_sand.is_empty():
+		step_old_db = player.step_sfx.volume_db
+		player.step_sfx.stream = player._step_streams_sand[0]
+		player.step_sfx.volume_db = -80.0
+		player.step_sfx.play()
+		used.append([player.step_sfx, step_old_db])
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for pair in used:
+		var ap: AudioStreamPlayer = pair[0]
+		ap.stop()
+		ap.volume_db = float(pair[1])
+	if player != null and player.step_sfx != null:
+		player.step_sfx.stream = null
 
 
 func _setup_music() -> void:
@@ -233,8 +405,12 @@ func _setup_music() -> void:
 		var stream := load(ARENA_MUSIC) as AudioStream
 		if stream is AudioStreamOggVorbis:
 			(stream as AudioStreamOggVorbis).loop = true
-		elif stream is AudioStreamMP3:
-			(stream as AudioStreamMP3).loop = true
+		elif stream is AudioStreamWAV:
+			# Ambiance WAV (30 s) : boucle sans coupure sur toute la durée
+			var wav := stream as AudioStreamWAV
+			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wav.loop_begin = 0
+			wav.loop_end = int(wav.get_length() * float(wav.mix_rate))
 		music.stream = stream
 	music.volume_db = -14.0
 	add_child(music)
@@ -543,7 +719,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		fails.append("éclair de bouche incomplet (étoile + cœur)")
 	if player._shells.is_empty():
 		fails.append("aucune douille éjectée au tir")
-	if player._impacts.is_empty() or player._impact_puffs.is_empty():
+	if player._impacts.is_empty() or not player.has_active_puffs():
 		fails.append("impacts de balle / poussière absents")
 
 	# 4) Rechargement complet
