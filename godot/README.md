@@ -1,0 +1,183 @@
+# Strike Arena — Sable II · portage Godot 4.5.1
+
+Projet Godot **autonome** dans `godot/`, portage fidèle du jeu web Three.js situé à la racine du dépôt.
+État actuel : **terrain d'entraînement Sable (base FPS jouable) + M4A1 + support manette**.
+Cap du portage : **Battle Royale solo (30 bots) & Duo (15 binômes, coéquipier bot)** ; le **terrain
+d'entraînement Sable II 96 × 96 m reste conservé** comme terrain de jeu/test principal du projet ; les modes 4v4
+sont abandonnés.
+Seul le portage Godot évolue désormais : le jeu web reste la référence (gameplay, assets) et les points de
+`ZZZZ-TODO` encore ouverts seront traités via Godot. La suite est planifiée dans [`PLAN_MIGRATION.md`](PLAN_MIGRATION.md).
+
+---
+
+## Lancer le jeu
+
+Depuis la **racine du dépôt** (rien à installer, assets déjà copiés) :
+
+| Action | Fichier à double-cliquer |
+| :--- | :--- |
+| Jouer | `LANCER_GODOT.bat` |
+| Ouvrir dans l'éditeur Godot | `EDITEUR_GODOT.bat` |
+
+Les deux scripts utilisent `D:\Godot_v4.5.1-stable_win64.exe` (variable `GODOT` en tête de fichier à modifier si besoin).
+Au premier lancement, si `godot/.godot/imported` est absent, le lanceur exécute automatiquement l'import headless
+(~1 min la première fois, instantané ensuite : `.godot/` est ignoré par Git).
+
+### Ligne de commande (validation)
+
+```powershell
+# Import des ressources
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot --import
+
+# Test de fumée automatisé (terrain, déplacement, tir, rechargement, porte, saut, manette) -> "[SMOKE] OK", code 0
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot res://scenes/arena.tscn -- --smoke
+
+# Test de fumée navigation manette du menu principal -> "[SMOKE MENU] OK", code 0
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/smoke_menu.gd
+
+# Menu principal sans affichage (20 images puis sortie)
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot --quit-after 20
+```
+
+## Contrôles
+
+Touches **physiques** : ZQSD (AZERTY) et WASD (QWERTY) fonctionnent sans réglage.
+Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS_*`), reprise de `js/core/gamepad.js`.
+
+| Action | Clavier / souris | Manette |
+| :--- | :--- | :--- |
+| Se déplacer | ZQSD / WASD / flèches | Stick gauche analogique |
+| Sprint | Maj maintenu + avant (9,6 m/s) | Pousser le stick gauche à fond (≥ 0,72) |
+| Course tactique (endurance 5 s, recharge auto) | Double appui sur Maj + avant (11,8 m/s) | L3 + avant |
+| Marche tactique silencieuse | Alt maintenu (3,6 m/s) | Stick gauche légèrement poussé (< 0,48) |
+| Accroupi | C ou Ctrl maintenu (3,1 m/s) | B (bascule) |
+| Glissade | Accroupi pendant un sprint | B pendant un sprint |
+| Saut | Espace | A |
+| Tirer (automatique) | Clic gauche | RT (gâchette droite) |
+| Viser (ADS, FOV 45) | Clic droit maintenu | LT (gâchette gauche) |
+| Viser à la caméra | Souris | Stick droit |
+| Recharger | R | X |
+| Interaction (phases suivantes) | F | Y |
+| Tableau des scores (maintenu) | Tab | Back (Select) |
+| Carte tactique plein écran | M (bascule) | R3 (clic stick droit) ; B ou Start ferme aussi |
+| Pause | Échap | Start |
+| Tous les menus (principal, pause) | Souris / Entrée / Échap | Croix ou stick gauche pour naviguer, A pour valider, B pour reprendre/fermer |
+
+## Contenu de la tranche
+
+- **Menu principal** : fond `lobby_background.webp`, vignette carte Sable II, musique `menu_theme.ogg` en boucle,
+  boutons *Jouer* (→ terrain d'entraînement) et *Quitter*, navigation clavier/manette.
+- **Terrain d'entraînement Sable II** (`96 × 96 m`, seed 11) porté de `js/world/map/arenas.js` (`ARENA_CONFIGS.sable`) :
+  ruelles de 3,6 m (`x/z = ±10, ±30`), rue périphérique de 6 m, 25 cellules (23 blocs + 2 salles de site),
+  murs texturés `wall_sandstone / wall_plaster / wall_accent` (tuilage par boîte identique au web),
+  fenêtres vitrées, plafonds, toits et acrotères, 22 portes automatiques (11 blocs traversants + 2 × 2 salles),
+  sites A (Souk, 20 ; 0) et B (Atelier, −20 ; 0) de rayon 4,8 m, caisses de couverture, barils,
+  voitures (`car_taxi`, `car_suv`), palmiers et caisses d'angle, 2 boutiques en jeu (`BuyStation` : comptoir bois,
+  cadre + écran vert, auvent bleu, panneau `SHOP`, colliders comptoir/auvent), 49 vitres cassables (tir ou contact :
+  disparition, 16 éclats, son `window_glass_broken.ogg`), 4 échelles grimpables vers les toits, 6 affiches murales
+  décoratives (alternance `wall_target.jpeg` / `wall_target_2.jpeg`, sans collider : tirer dessus ne fait rien) +
+  1 grand panneau unique `training_room_poster.jpeg` « TRAINING GROUND » encadré sur la façade sud du bloc (2,0),
+  face au point de spawn (visible dès le lancement, début de l'entraînement),
+  12 cibles d'entraînement `target.png` dans les pièces (4 dans les salles de site, 8 dans des blocs avec portes :
+  silhouette ennemie sur socle bois, collision dédiée aux balles, trou d'impact, chute en arrière avec rebond amorti,
+  son `bullet_hit_on_body.ogg` + hitmarker, une seule chute par cible).
+- **Joueur FPS** (`scripts/player/player.gd`, compléments `scripts/player/viewmodel_extras.gd`) : constantes de
+  `GAME_CONFIG`, vitesses/sprint/course tactique, glissade, accroupi, saut, ADS, viewmodel `q-guns50-assaultrifle-1.glb`
+  placé exactement comme le web (root hanche `(0,20 ; −0,18 ; −0,40)` → ADS `(0,02 ; −0,115 ; −0,32)`, maquette au preset
+  `rifle` `(0,14 ; −0,15 ; −0,34)`, centrée, rot Y π/2, échelle `0,86 / maxDim`, bouche du canon calculée), viseur
+  point rouge procédural sur le rail et **ADS centrée style CoD** (l'œilleton se cale sur l'axe caméra à 30 cm, FOV 45,
+  réticule HUD masqué, légère vignette, recul visuel neutralisé pour garder le point rouge au centre), bras et mains
+  simulés en primitives (gants, doigts, poignets, avant-bras, coudes, layout `rifle`), éclair de bouche additif texturé
+  (étoile 0,36 m + cœur 0,16 m face caméra, fondu 60 ms, lumière), douilles en laiton éjectées (gravité, rebond au sol,
+  pool 36), impacts de balles crédibles (trou irrégulier + éclat + fissures procéduraux, poussière/éclats au point
+  d'impact), blocage d'arme contre les murs (rayon court devant la caméra : l'arme se relève au lieu de traverser),
+  échelles grimpables automatiques (4 sur les façades extérieures des blocs donnant sur la rue périphérique, montée
+  3,4 m/s, bascule sur le toit, descente, saut pour quitter, son métallique), sons `player_jump.ogg` (saut) et
+  `Fast_tactical_slide.ogg` (glissade), sway/bob/recul/rechargement multi-phases, pas sand/stone.
+- **Manette** : stick gauche (déplacement analogique, marche silencieuse/sprint selon l'amplitude), stick droit
+  (visée avec zone morte radiale, courbe et point de repos appris contre la dérive), RT/LT, A/B/X/Y/L3/Start,
+  accroupi par bascule B, glissade en sprint, course tactique L3, pause au Start avec bouton *Reprendre* focalisé
+  pour la navigation à la manette. **Tous les menus** (principal, pause) sont contrôlables à la manette :
+  croix directionnelle ou stick gauche pour déplacer le focus, A pour valider, B pour reprendre/fermer ;
+  les actions `ui_accept/ui_cancel/ui_up/ui_down/ui_left/ui_right` reçoivent des liaisons « toutes manettes »
+  (`device = -1`), car Godot ne mappe A/B que dans les actions de jeu et les directions que sur la manette 0.
+- **M4A1** : hitscan 170 m, cadence 0,088 s, chargeur 30 / réserve 90, rechargement 2,1 s,
+  dispersion 0,005 + 0,044 × vitesse (réduite accroupi/ADS), recul 0,026 / 0,015 récupéré,
+  multiplicateur de vitesse 0,93, sons `M4A1_shot.ogg` et `reload_rifle.ogg`.
+- **HUD** (`scripts/ui/hud.gd`, `scripts/ui/crosshair.gd`, `scripts/ui/radar.gd`) : portage du HUD web —
+  voiles plein écran (dégâts, flash, gaz, lunette de visée), réticule dynamique vert `#55ff7a` lié à la dispersion réelle,
+  hitmarker 4 segments (rouge tête), radar 2D 168 px (murs/caisses/portes via `radar_walls`, sites A/B, boutiques `$`,
+  largages, C4, zone de gaz, bots clampaient au bord, flèche joueur rotative), nom de zone, score mini BR
+  (VOUS / ÉLIMINÉS / `N VIVANT` / phase / gaz / `⚠ C4 AMORCÉE`), badge manette, killfeed, direction des dégâts
+  (demi-cercle + flèche), bannière de round, confirmation d'élimination (variante tête), état à terre, prompt d'action
+  avec barre de progression, largage (altitude/vitesse), vitals (vie, bouclier, `×plaques`, `$`), barre d'armes, panneau
+  munitions (nom, type coloré, mag/réserve, badge C4 porté), jauge de course tactique, aides clavier, compteur FPS
+  (haut droite), tableau des scores BR (Tab / Back manette) et carte tactique plein écran (M / R3 : murs, sites,
+  boutiques, largages, C4, zone de gaz, bots, flèche joueur). Les widgets BR (zone, bot, largage, agonie, C4) sont prêts et pilotables par API
+  (`set_br_state`, `set_zone`, `set_gas_intensity`, `set_scoped`, `set_radar_bots`, `set_loadout_drops`,
+  `set_bomb_state`, `set_bomb_planted`, `set_carry_c4`, `show_kill_confirm`, `show_banner`, `show_action_prompt`,
+  `set_downed`, `set_drop_hud`) ; en entraînement ils restent masqués tant que la boucle BR ne les alimente pas.
+- **Pause** : Échap ou Start → Reprendre / Retour au menu / Quitter (musique `tactical_loop.ogg`).
+- **Environnement** : ciel procédural, brume sableuse, soleil à ombres (4 cascades), contre-jour bleuté,
+  lampes intérieures dans les blocs traversants et les sites.
+
+### Non porté dans cette tranche (phases suivantes)
+
+Grande carte Battle Royale Sable II 520 × 520 m et 3 autres cartes (Alpes de Givre, Métropole, Atoll Perdu),
+avion de largage / chute libre / parachute, zone de gaz, caisses de largage, 30 bots BR et coéquipier Duo,
+armurerie complète, butin, plaques, dégâts/agonie/réanimation, combat multi-entités, destructibilité des
+caisses/barils (les vitres sont cassables ; menu de boutique et achat à brancher), façades Quaternius
+(`_addEnvBuildingShell`) et mobilier (`_envFurnishRoom`),
+audio spatialisé des bots, lobby complet / boutique / skins / profil, réglages avancés, export Windows/Web.
+Voir `PLAN_MIGRATION.md`.
+
+## Arborescence `godot/`
+
+```text
+godot/
+├── project.godot              # Godot 4.5.1, gl_compatibility, 1280×720, autoload Game
+├── icon.png / icon.ico         # icône du jeu (fenêtre + exe Windows)
+├── README.md                  # ce fichier
+├── PLAN_MIGRATION.md          # plan ordonné complet (phases 0 à 7)
+├── assets/                    # copie des assets web (677 fichiers) + .import générés
+├── tests/
+│   ├── smoke_menu.gd          # test headless navigation manette du menu principal
+│   └── capture_shots.gd       # captures 1280×720 (hanche, ADS, rechargement, tir, douille, scoreboard, HUD, menu)
+├── scenes/
+│   ├── main_menu.tscn         # racine Control + script
+│   └── arena.tscn             # racine Node3D + script
+└── scripts/
+    ├── autoload/game.gd       # autoload « Game » : inputs clavier/souris/manette + libération des caches
+    ├── core/game_settings.gd  # GameSettings : GAME/DROP/ZONE, M4A1, terrain + bindings clavier/souris/manette
+    ├── map/map_materials.gd   # MapMaterials : palette et matériaux texturés (materials.js)
+    ├── map/arena_builder.gd   # ArenaBuilder : construction du terrain Sable + portes (arenas.js/structures.js/props.js)
+    ├── player/player.gd       # Player : contrôleur FPS clavier/manette, M4A1, viewmodel, audio
+    ├── player/viewmodel_extras.gd # ViewmodelExtras : bras/mains, éclair de bouche, douilles
+    ├── game/arena.gd          # scène d'arène : environnement, HUD, pause, musique, test --smoke
+    └── ui/
+        ├── main_menu.gd       # menu principal
+        ├── hud.gd             # GameHud : HUD complet porté du web + scoreboard + FPS
+        ├── radar.gd           # HudRadar : radar 2D (murs, sites, boutiques, zone, bots)
+        ├── tacmap.gd          # HudTacMap : carte tactique plein écran (M / R3)
+        └── crosshair.gd       # Crosshair
+```
+
+Les scènes `.tscn` sont volontairement minimales : toute la scène est construite en code par les scripts,
+comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`class_name`).
+
+## Notes d'architecture
+
+- **Rendu** : `gl_compatibility` (OpenGL 3.3 / WebGL 2), choisi pour rester exportable en Web et portable ;
+  ombres directionnelles, brume et MSAA 4× y fonctionnent.
+- **Entrées** : enregistrées en code par `GameSettings.register_inputs()` (autoload `Game`), avec
+  `physical_keycode` pour être indépendant de la disposition clavier et événements manette `device = -1`
+  (toutes les manettes). Aucune action à saisir dans l'éditeur.
+- **Manette** : sticks lus par `Input.get_joy_axis` (déplacement/visée analogiques), boutons et gâchettes RT/LT
+  par actions `InputMap` (`jump`, `crouch_pad`, `reload`, `interact`, `tactical_sprint`, `pause`, `shoot`, `aim`).
+  Menus : `ui_accept` (A), `ui_cancel` (B), `ui_up/down/left/right` (croix + stick gauche) liés sur `device = -1`.
+  Convention pour tout nouveau menu (lobby, boutique, réglages…) : focaliser son premier bouton à l'ouverture,
+  libérer le focus à la fermeture, et utiliser uniquement les actions `ui_*`. Test dédié : `tests/smoke_menu.gd`.
+- **Chemins** : toujours en `res://` ; les lanceurs pointent vers `godot/` depuis la racine.
+- **Format des constantes** : `GameSettings` recopie les valeurs de `js/core/config/gameplay.js`
+  (`GAME_CONFIG`, `DROP_CONFIG`, `ZONE_CONFIG`), `weapons.js` (M4A1) et `ARENA_CONFIGS.sable` de
+  `js/world/map/arenas.js`.

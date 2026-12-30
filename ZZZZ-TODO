@@ -937,3 +937,6 @@
 [ ] - le joueur est trop rapide
 [ ] - Impact de balles sur les objets plus réaliste (avec pull de destruction)
 [ ] - En duo le bot coéquipier peut ramasser les armes des bots tués si l'arme est meilleure
+[ ] - Dans settings, choisir la résolution qu'on veut et la qualité des textures etc
+[ ] - Effet sonore et visuel des composants (silencieux, lampe etc)
+[ ] - Une intro faite avec les assets et sauvegardée en mp4 ?

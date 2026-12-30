@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# Godot (projet godot/)
+godot/.godot/
+godot/build/
