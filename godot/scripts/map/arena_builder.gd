@@ -24,6 +24,7 @@ const PROP_PATHS := {
 	"car_police": "props/car/car_police.glb",
 	"car_van": "props/car/car_van.glb",
 	"car_truck": "props/car/car_truck.glb",
+	"supply_crate": "props/supply_crate.glb",
 }
 
 signal glass_broken(pos: Vector3, normal: Vector3)
@@ -563,6 +564,11 @@ func _add_buy_station(x: float, z: float, rot_y: float) -> void:
 	var sign_pos := origin + basis * Vector3(0.0, 2.75, -1.11)
 	_add_sign("SHOP", sign_pos, rot_y + PI, Color(20.0 / 255.0, 60.0 / 255.0, 40.0 / 255.0, 0.94),
 		Color("#eafff2"), Color("#7ee787"), 0.35)
+
+	# Largage de loadout (supply-crate.glb) exposé à côté du comptoir :
+	# purement décoratif, sans collider ni interaction (aperçu du rendu).
+	var crate_pos := origin + basis * Vector3(2.35, 0.0, 0.2)
+	_spawn_prop("supply_crate", crate_pos.x, 0.0, crate_pos.z, 0.95, rot_y + 0.35)
 
 
 func _shop_box(parent: Node3D, pos: Vector3, size: Vector3, mat_key: String, cast_shadow: bool) -> MeshInstance3D:
