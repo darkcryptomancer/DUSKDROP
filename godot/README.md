@@ -104,8 +104,7 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
   fenêtres vitrées, plafonds, toits et acrotères, 22 portes automatiques (11 blocs traversants + 2 × 2 salles),
   sites A (Souk, 20 ; 0) et B (Atelier, −20 ; 0) de rayon 4,8 m, caisses de couverture, barils,
   voitures (`car_taxi`, `car_suv`), palmiers et caisses d'angle, 2 boutiques en jeu (`BuyStation` : comptoir bois,
-  cadre + écran vert, auvent bleu, panneau `SHOP`, colliders comptoir/auvent), comptoirs **shop-service.glb** repeints style militaire (olive/vert armée/terminal vert, marquages pochoir
-  « ARMORY / MILITARY SUPPLY · RESTRICTED »), à côté de chaque comptoir : la **caisse de largage de loadout**
+  cadre + écran vert, auvent bleu, panneau `SHOP`, colliders comptoir/auvent), comptoirs **shop-service.glb** repeints style militaire (olive/vert armée/terminal vert, sans enseigne ni texte sur le comptoir), à côté de chaque comptoir : la **caisse de largage de loadout**
   (`supply-crate.glb`, texte pochoir blanc « LOADOUT DROP / SUPPLY · MIL-SPEC », décorative) et un **coffre à loot**
   (`storage-chest.glb`, marquage « FIELD SUPPLY / MILITARY CHEST », couvercle animé à l'interaction F / Y avec le son
   `open_military_chest.ogg`), modèles GLB recompressés (textures 512 px JPEG). 49 vitres cassables (tir ou contact :

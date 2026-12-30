@@ -555,16 +555,10 @@ func _add_buy_station(x: float, z: float, rot_y: float) -> void:
 	var info := _spawn_prop("shop_service", x, 0.0, z, 1.55, rot_y)
 	if not info.is_empty():
 		_militaryize_shop(info["wrapper"] as Node3D)
-		_add_shop_stencil(info["wrapper"] as Node3D, info["size"] as Vector3)
 	# Colliders : le comptoir (2,7 × 1,1 × 0,75)
 	var basis := Basis(Vector3.UP, rot_y)
 	var origin := Vector3(x, 0.0, z)
 	_add_collider(origin + basis * Vector3(0.0, 0.55, 0.0), Vector3(2.7, 1.1, 0.75), basis, "metal")
-
-	# Enseigne « SHOP » au-dessus du comptoir, tournée vers l'extérieur
-	var sign_pos := origin + basis * Vector3(0.0, 2.2, -0.5)
-	_add_sign("SHOP", sign_pos, rot_y + PI, Color(20.0 / 255.0, 40.0 / 255.0, 22.0 / 255.0, 0.95),
-		Color("#eef6e8"), Color("#a9c98a"), 0.35)
 
 	# Largage de loadout (supply-crate.glb) exposé à côté du comptoir :
 	# purement décoratif, sans collider ni interaction (aperçu du rendu),
@@ -1880,51 +1874,6 @@ func _militaryize_shop(root: Node3D) -> void:
 				m.metallic = 0.04
 				m.roughness = 0.72
 			mi.set_surface_override_material(surf, m)
-
-
-## Marquages pochoir militaires blancs en anglais sur la façade du comptoir.
-func _add_shop_stencil(wrapper: Node3D, size: Vector3) -> void:
-	if wrapper == null:
-		return
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Impact", "Arial Black", "Segoe UI", "Arial", "sans-serif"])
-	font.font_weight = 800
-	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-	var white := Color("#f5f2e6")
-	var edge := Color(0.04, 0.05, 0.03, 0.65)
-	var w := maxf(0.3, size.x)
-	var h := maxf(0.3, size.y)
-	var d := maxf(0.2, size.z)
-	var px := 0.0019 * (w / 2.7)
-	# Façade avant (locale -Z, côté client)
-	var main := Label3D.new()
-	main.name = "ShopStencil"
-	main.text = "ARMORY"
-	main.font = font
-	main.font_size = 72
-	main.pixel_size = px
-	main.modulate = white
-	main.outline_modulate = edge
-	main.outline_size = 10
-	main.shaded = false
-	main.double_sided = true
-	main.position = Vector3(0.0, h * 0.40, -(d * 0.5 + 0.01))
-	main.rotation = Vector3(0.0, PI, 0.0)
-	wrapper.add_child(main)
-	var sub := Label3D.new()
-	sub.name = "ShopStencilSub"
-	sub.text = "MILITARY SUPPLY  ·  RESTRICTED"
-	sub.font = font
-	sub.font_size = 40
-	sub.pixel_size = px
-	sub.modulate = Color("#f5f2e6", 0.92)
-	sub.outline_modulate = edge
-	sub.outline_size = 8
-	sub.shaded = false
-	sub.double_sided = true
-	sub.position = Vector3(0.0, h * 0.21, -(d * 0.5 + 0.01))
-	sub.rotation = Vector3(0.0, PI, 0.0)
-	wrapper.add_child(sub)
 
 
 ## Marquage pochoir militaire blanc sur la caisse de largage de loadout
