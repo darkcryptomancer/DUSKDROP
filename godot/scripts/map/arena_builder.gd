@@ -555,6 +555,7 @@ func _add_buy_station(x: float, z: float, rot_y: float) -> void:
 	var info := _spawn_prop("shop_service", x, 0.0, z, 1.55, rot_y)
 	if not info.is_empty():
 		_militaryize_shop(info["wrapper"] as Node3D)
+		_add_shop_wood_stencil(info["wrapper"] as Node3D)
 	# Colliders : le comptoir (2,7 × 1,1 × 0,75)
 	var basis := Basis(Vector3.UP, rot_y)
 	var origin := Vector3(x, 0.0, z)
@@ -1823,6 +1824,110 @@ func _spawn_prop(model_key: String, x: float, base_y: float, z: float,
 	wrapper.add_child(holder)
 	add_child(wrapper)
 	return {"wrapper": wrapper, "size": raw.size * s}
+
+
+## Cherche un MeshInstance3D par nom dans le sous-arbre et renvoie [mesh, transform]
+## relatif au parent `root` (transform locale cumulée depuis les enfants de root).
+func _find_mesh_local(root: Node3D, name_part: String) -> Array:
+	var stack: Array = []
+	for c in root.get_children():
+		stack.append([c, Transform3D.IDENTITY])
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var n: Node = item[0]
+		var px: Transform3D = item[1]
+		var local := px
+		if n is Node3D:
+			local = px * (n as Node3D).transform
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null \
+				and str(n.name).to_lower().contains(name_part):
+			return [n, local]
+		for ch in n.get_children():
+			stack.append([ch, local])
+	return []
+
+
+## Texte pochoir militaire blanc sur la bande contreplaqué (panneaux bois) du
+## comptoir : « TACTICAL ARMORY » / « // AUTHORIZED PERSONNEL ONLY », centré
+## sur la face avant réelle des panneaux (police Stencil, repli Impact).
+func _add_shop_wood_stencil(wrapper: Node3D) -> void:
+	if wrapper == null:
+		return
+	var found := _find_mesh_local(wrapper, "oak")
+	if found.is_empty():
+		return
+	var mi := found[0] as MeshInstance3D
+	var xf := found[1] as Transform3D
+	var aabb := xf * mi.mesh.get_aabb()
+	var front_z := aabb.position.z
+	var fmin_y := 1e9
+	var fmax_y := -1e9
+	var fmin_x := 1e9
+	var fmax_x := -1e9
+	for surf in range(mi.mesh.get_surface_count()):
+		var arr := mi.mesh.surface_get_arrays(surf)
+		if arr.size() <= Mesh.ARRAY_VERTEX or arr[Mesh.ARRAY_VERTEX] == null:
+			continue
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for v in verts:
+			var p: Vector3 = xf * v
+			if absf(p.z - front_z) < 0.02:
+				fmin_y = minf(fmin_y, p.y)
+				fmax_y = maxf(fmax_y, p.y)
+				fmin_x = minf(fmin_x, p.x)
+				fmax_x = maxf(fmax_x, p.x)
+	if fmax_y - fmin_y < 0.08:
+		fmin_y = aabb.position.y + aabb.size.y * 0.10
+		fmax_y = aabb.position.y + aabb.size.y * 0.48
+		fmin_x = aabb.position.x
+		fmax_x = aabb.position.x + aabb.size.x
+	# La face avant du mesh « oak veneer » couvre le plateau + la bande basse :
+	# on garde la partie bois (bande basse sous le plateau).
+	var band_top := minf(fmax_y, aabb.position.y + aabb.size.y * 0.80)
+	var band_bot := fmin_y
+	# si la face avant inclut le plateau (haut), on borne la bande à ~0.5 m
+	if band_top - band_bot > 0.62:
+		band_bot = band_top - 0.55
+	var cx := (fmin_x + fmax_x) * 0.5
+	var cy := (band_bot + band_top) * 0.5
+	var band_h := maxf(0.2, band_top - band_bot)
+	var band_w := maxf(0.5, fmax_x - fmin_x)
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Stencil", "Black Ops One", "Impact", "Bahnschrift", "Arial Black", "Segoe UI", "sans-serif"])
+	font.font_weight = 800
+	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	var white := Color("#f5f2e6")
+	var edge := Color(0.04, 0.04, 0.03, 0.7)
+	# Ligne 1 : TACTICAL ARMORY (grand, centré)
+	var line1 := Label3D.new()
+	line1.name = "ShopWoodStencil1"
+	line1.text = "TACTICAL ARMORY"
+	line1.font = font
+	line1.font_size = 64
+	line1.pixel_size = (band_w * 0.56) / (64.0 * 7.6)
+	line1.modulate = white
+	line1.outline_modulate = edge
+	line1.outline_size = 12
+	line1.shaded = false
+	line1.double_sided = true
+	line1.position = Vector3(cx, cy + band_h * 0.14, front_z - 0.008)
+	line1.rotation = Vector3(0.0, PI, 0.0)
+	wrapper.add_child(line1)
+	# Ligne 2 : // AUTHORIZED PERSONNEL ONLY (plus petit, centré dessous)
+	var line2 := Label3D.new()
+	line2.name = "ShopWoodStencil2"
+	line2.text = "// AUTHORIZED PERSONNEL ONLY"
+	line2.font = font
+	line2.font_size = 64
+	line2.pixel_size = (band_w * 0.80) / (64.0 * 15.4)
+	line2.modulate = Color("#f5f2e6", 0.96)
+	line2.outline_modulate = edge
+	line2.outline_size = 10
+	line2.shaded = false
+	line2.double_sided = true
+	line2.position = Vector3(cx, cy - band_h * 0.16, front_z - 0.008)
+	line2.rotation = Vector3(0.0, PI, 0.0)
+	wrapper.add_child(line2)
 
 
 ## Repeint le comptoir de service (shop-service.glb) en style militaire :

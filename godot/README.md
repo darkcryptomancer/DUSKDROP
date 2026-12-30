@@ -244,3 +244,10 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
 - **Format des constantes** : `GameSettings` recopie les valeurs de `js/core/config/gameplay.js`
   (`GAME_CONFIG`, `DROP_CONFIG`, `ZONE_CONFIG`), `weapons.js` (M4A1) et `ARENA_CONFIGS.sable` de
   `js/world/map/arenas.js`.
+
+## Banque de modèles GLB CC0 — Innerscene
+
+Ressource externe documentée dans [`GLB_LIBRARY_INNERSCENE.md`](GLB_LIBRARY_INNERSCENE.md) :
+bibliothèque de pièces 3D en domaine public (https://www.innerscene.com/tools/library/3d-parts/format/glb) —
+éclairage, architecture/résidentiel (maisons Tudor, cottages, villas…), nature & chemins, véhicules,
+mobilier, électricité, hardware. Outil de compression des textures GLB : `godot/tools/compress_glb.py`.
