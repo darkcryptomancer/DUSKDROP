@@ -1380,10 +1380,10 @@ func _add_souk_details(cfg: Dictionary, _half: float) -> void:
 		[-11.8, 2.85, -22.0, 1.0, 0.0, "awningRed", "clothCream"],
 		[-11.8, 2.85, 4.0, 1.0, 0.0, "awningBlue", "clothCream"],
 		[-11.8, 2.85, 24.0, 1.0, 0.0, "clothOrange", "clothCream"],
-		[-8.2, 2.85, -12.0, -1.0, 0.0, "awningBlue", "clothCream"],
+		[-8.2, 2.85, -16.5, -1.0, 0.0, "awningBlue", "clothCream"],
 		[-8.2, 2.85, 18.0, -1.0, 0.0, "awningRed", "clothOrange"],
 		[8.2, 2.85, -18.0, 1.0, 0.0, "clothGreen", "clothCream"],
-		[8.2, 2.85, 8.0, 1.0, 0.0, "awningRed", "clothCream"],
+		[8.2, 2.85, 4.5, 1.0, 0.0, "awningRed", "clothCream"],
 		[11.8, 2.85, -6.0, -1.0, 0.0, "awningBlue", "clothCream"],
 		[11.8, 2.85, 22.0, -1.0, 0.0, "awningRed", "clothCream"],
 	]
