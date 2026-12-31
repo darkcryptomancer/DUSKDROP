@@ -23,16 +23,24 @@ compte-rendus de tests) reste dans `ZZZZ-TODO` — voir l'annexe « Historique d
   (Phases 0 et 1 terminées : socle, terrain d'entraînement Sable 96 × 96 m, joueur FPS,
   HUD/radar/tacmap, boutique d'entraînement 41 armes, page de chargement, menu minimal).
   Ce fichier-ci est la **liste des tâches** ; `PLAN_MIGRATION.md` donne l'ordre des phases.
+- **Cible de jeu (31/12/2026)** : BR solo à **60 bots** (Duo : 25 binômes), cartes denses
+  de **1 000–1 200 m** avec décor lointain non jouable, action garantie par un directeur
+  de combat et une IA à 3 paliers (items 38, 46, 48) ; l'arène d'entraînement 96 × 96
+  reste le banc d'essai FPS.
+- **Banque GLB externe** : pour le décor, les props et les véhicules des cartes, piocher
+  dans la banque CC0 Innerscene (`godot/GLB_LIBRARY_INNERSCENE.md`,
+  https://www.innerscene.com/tools/library/3d-parts/format/glb), recompresser via
+  `godot/tools/compress_glb.py` et ajouter colliders/placement (items 37/46).
 **Correspondance blocs → phases :**
 
 | Bloc TODO | Items | Phase(s) `godot/PLAN_MIGRATION.md` |
 |---|---|---|
 | N0 — Fondations | 1–10 | Phase 2, transverse |
-| N1 — Gameplay bloquant | 11–18 | Phases 3–4 |
-| N2 — Boucle de combat | 19–27 | Phases 4–5 |
+| N1 — Gameplay bloquant | 11–18, 48 | Phases 3–4 |
+| N2 — Boucle de combat | 19–27, 45 | Phases 4–5 |
 | N3 — Économie & progression | 28–33 | Phase 6 |
-| N4 — Contenu & modes | 35–40 | Phases 3, 4, 5, 6 |
-| N5 — Polish & confort | 41–44 | Transverse, après phase 5 |
+| N4 — Contenu & modes | 35–40, 46 | Phases 3, 4, 5, 6 |
+| N5 — Polish & confort | 41–44, 47 | Transverse, après phase 5 |
 
 - **Chemins** : `godot/data/` = données JSON, `godot/assets/` = assets (copie de la
   référence web), `godot/scripts/` = code, `godot/tests/` = tests headless (`-s`),
@@ -81,14 +89,20 @@ valide ces fichiers au boot, puis `GameSettings` et les écrans s'y abonnent. Le
 de référence est déjà `godot/assets/sfx/VOICES/manifest.json`. Chemins de modèles
 (`res://assets/models/weapons/*.glb`) et de sons (`res://assets/sfx/...ogg`) stockés
 dans les JSON. Chaque écran, la boutique, les tests et les bots ne dépendent plus des
-constantes GDScript.
+constantes GDScript. `maps.json` porte le budget de carte (dimensions, zone utile, POI
+avec rayon, poids de butin et références des props GLB — banque Innerscene/Quaternius —,
+trajectoires d'avion, phases de zone, chunks) et
+`gameplay.json` les réglages de rythme (60 bots solo, 25 binômes Duo, courbe de
+survivants, plafond de kills hors écran, paliers de simulation — item 48).
 **État (31/12/2026) :** étape 1 faite — `godot/data/{weapons,audio,gameplay}.json` +
 `GameData` (`scripts/core/game_data.gd`, cache statique, schémas dans `data/README.md`) ;
 `GameSettings` garde son API (`GAME`, `DROP_CONFIG`, `ZONE_CONFIG`, `PLAYER_MAX_HEALTH`,
 `VIEW_FOV`, `weapons()`, `weapon_ids()`, `silenced_sound_for()`) ; `WEAPON_M4A1` (doublon)
 et constantes 4v4 de `GAME` supprimés ; appelants (joueur, arène, boutique, menu, warmup)
 migrés ; tests `test_data.gd` et `test_audio_registry.gd` verts. Reste : `attachments.json`,
-`skins.json`, `loot.json`, `maps.json`, `SABLE_ARENA`, `KEY_BINDINGS` (items 7 / phase 3).
+`skins.json`, `loot.json`, `maps.json` (budget de carte/POI/trajectoires/phases),
+`SABLE_ARENA`, `KEY_BINDINGS` (items 7 / phase 3), et compléter `gameplay.json` avec les
+réglages du directeur de combat (60 bots, courbe des vivants, paliers — item 48).
 
 ## [x] 2. Décider du bake (ou pas) en Godot, puis le rendre simple
 **Godot (phase 2/3).** `ArenaBuilder` construit la carte en code à chaque chargement et
@@ -120,7 +134,10 @@ fuite (flux OGG libérés + délai audio dans les tests). Test dédié :
 `godot/tests/test_bake.gd` (bake valide, parité générateur, pools recyclés sans nouveau
 nœud) ; `arena.tscn -- --smoke` passe sur la carte pré-cuite (`pré-cuite=true`) et
 `smoke_loading.gd` vérifie le chargement threadé. Export : le `.scn` est une ressource
-(incluse automatiquement) ; les `.json` restent soumis au filtre `*.json`.
+(incluse automatiquement) ; les `.json` restent soumis au filtre `*.json`. Pour les
+grandes cartes (item 46), étendre le bake en chunks de 128–200 m
+(`res://maps/baked/<carte>/chunk_x_y.scn`) chargés en 3×3 autour du joueur ; l'arène
+96 × 96 reste un `.scn` unique.
 
 ## [x] 3. Migrer les sons : tout en OGG, rangés par sous-dossier
 **Godot (phase 2).** `godot/assets/` est déjà presque intégralement en `.ogg`
@@ -262,7 +279,10 @@ strafe 6). Altitude du sol sous **toute l'empreinte** du joueur par raycasts ver
 sans latence (entrées traitées dans `_unhandled_input`/`_physics_process` avec
 `Input.is_action_just_pressed`, pas de file d'entrées périmée) ; carte tactique
 accessible dans l'avion et pendant le saut, avec la ligne de direction de l'avion
-(`tacmap.gd`). Modèle d'avion `military-cargo-plane.glb` et hélices animées.
+(`tacmap.gd`). Modèle d'avion `military-cargo-plane.glb` et hélices animées. Répartition
+des 60 bots sur la trajectoire : 7 à 9 POI survolés, 3–4 bots par POI au largage, au
+moins un POI contesté voisin du joueur pour un premier contact en 20–40 s ; orientation
+en vol (rotation du modèle pendant chute/voile) — voir items 38 et 48.
 
 ## [ ] 14. Anti-blocage des bots (Godot)
 **Godot (phase 4).** Bots en `CharacterBody3D` + navigation (`NavigationAgent3D` ou
@@ -271,8 +291,8 @@ accessible dans l'avion et pendant le saut, avec la ligne de direction de l'avio
 tenu (anti-oscillation), sauter les murets bas (`test_move`/`ShapeCast3D`). Départ de
 chemin toujours accessible (`NavigationServer3D.map_get_closest_point` ou test
 d'accessibilité du nœud AStar), recalcul du chemin si la cible est injoignable, minuteur
-anti-blocage qui inverse le côté puis vide le chemin. Validation headless : 30 bots
-pendant 60 s sans bot figé.
+anti-blocage qui inverse le côté puis vide le chemin. Validation headless : 60 bots
+pendant 60 s sans bot figé (paliers chaud/tiède/froid de l'item 48).
 
 ## [ ] 15. Anti-blocage du joueur (Godot)
 **Godot (phase 3/4).** Le joueur rebondit quand il est sur un toit et ne peut pas
@@ -299,11 +319,40 @@ viewmodel, et les libellés de jauge HUD localisés via `tr()`.
 
 ## [ ] 18. IA des bots (Godot)
 **Godot (phase 4).** Porter la logique `BotAI.js` en GDScript sur le framework de
-l'item 14 : détection/LOS par raycast, couverture, fuite quand PV < 40 %, repli dans
-les bâtiments via la navigation, recherche d'arme, visée avec animation de tir visible,
-et comportement qui évite de rester face à face sans bouger (repositionnement,
-couverture, strafe). États animés par `AnimationTree` (repos/marche/course/accroupi/
-tir/rechargement/glissade/mort, échelle).
+l'item 14 : détection/LOS par raycast limitée à la portée de vue (pas d'agro global),
+perception par bus d'événements sonores (item 48), priorité butin au largage, couverture,
+fuite quand PV < 40 %, repli dans les bâtiments via la navigation, recherche d'arme,
+visée avec animation de tir visible, et comportement qui évite de rester face à face
+sans bouger (repositionnement, couverture, strafe). États animés par `AnimationTree`
+(repos/marche/course/accroupi/tir/rechargement/glissade/mort, échelle), avec variantes
+selon le palier de simulation (chaud/tiède/froid, item 48).
+
+## [ ] 48. Directeur de combat et simulation à paliers (60 bots, action garantie)
+**Godot (phase 4, avec les items 14/18/38/42/46).** Garantir une partie à 60 bots
+rythmée et des cibles pour le joueur : premier contact 20–40 s après le largage, un
+combat toutes les 45–75 s, aucun temps mort > 30–45 s, 8–12 kills joueur par partie.
+- **3 paliers de simulation** : chaud < 120 m (vrais `CharacterBody3D` +
+  `NavigationAgent3D`, tirs réels, 20–30 Hz, **8–12 bots chauds max** simultanément),
+  tiède 120–300 m (déplacement simplifié sur maillage/POI, 5–10 Hz, combats abstraits
+  sans balles réelles), froid > 300 m (jetons de données sur graphe `AStar3D` de POI,
+  résolution toutes les 1–2 s). Passage de palier avec persistance d'état (PV, arme,
+  butin, position) via pool de nœuds pré-créés réutilisés.
+- **Directeur de combat** : courbe de survivants cible (60 → ~42 à 3 min, ~22 à 6 min,
+  ~8 à 9 min, 2–3 en final) ; plafond de kills hors écran (0–1/min en début de partie,
+  montée progressive en fin de zone) ; quota d'engagement (2–3 attaquants max sur le
+  joueur, les autres en couverture/flanc) ; envoi de « chercheurs » vers les coups de feu
+  ou la position du joueur après délai de grâce ; au largage, priorité butin pendant
+  ~20–30 s et les bots n'ouvrent le feu entre eux que si le joueur est à portée
+  (≤ 120 m) ou si le directeur autorise un duel hors écran ; kill feed contrôlé.
+- **Perception** : LOS par raycast + bus d'événements sonores (position, rayon : tirs
+  75–95 m) ; aucun bot ne « sait » où sont les autres au-delà de sa portée ; pas de
+  réaction en chaîne à travers la carte.
+- **Réglages JSON** (`gameplay.json`) : nombre de bots (60 solo / 25 binômes Duo), seuils
+  et fréquences des paliers, courbe des vivants, plafonds hors écran, budget
+  d'engagement, délais de grâce.
+- **Validation** : simulation headless accélérée (ex. 10 parties) mesurant temps jusqu'au
+  1er kill joueur, temps mort maximal, % de morts bots↔bots hors écran, courbe des
+  vivants, temps CPU/FPS ; test dédié `godot/tests/test_pacing.gd` (check C9).
 
 ---
 
@@ -360,14 +409,32 @@ lumineuse ; données et sons dans `weapons.json`/`loot.json`/`audio.json`.
 
 ## [ ] 26. Effets des composants
 **Godot (phase 4).** Son et effet visuel des composants : silencieux (son atténué via
-`SILENCED_SOUNDS` existant, éclair de bouche réduit), lampe (`SpotLight3D` sur l'arme),
-viseur laser (faisceau fin `MeshInstance3D`/`ImmediateMesh` + point), lunettes (FOV/
-surcouche), avec leur son.
+`SILENCED_SOUNDS` existant, éclair de bouche réduit — voir item 45), lampe (`SpotLight3D`
+sur l'arme), viseur laser (faisceau fin `MeshInstance3D`/`ImmediateMesh` + point),
+lunettes (FOV/surcouche), avec leur son.
 
 ## [ ] 27. Carte de visite
 **Godot (phase 6).** Faire de vraies images pour les cartes de visite (WebP), les ranger
 dans `godot/assets/images/calling_cards/`, les déclarer dans `skins.json` et les afficher
 dans le lobby/profil via `TextureRect`.
+
+## [ ] 45. Refonte premium du muzzle des armes
+**Godot (phase 4/5).** Remplacer l'éclair de bouche actuel, encore sommaire (`player.gd` :
+deux quads additifs billboard « étoile » + « cœur » à textures procédurales
+`ViewmodelExtras.make_flash_texture`, une `OmniLight3D` de 0,06 s, position calculée par
+`_find_muzzle_local`), par un effet de bouche crédible et « premium » :
+- flash multi-couches par famille d'arme (pistolet, revolver, SMG, fusil, bullpup, pompe,
+  sniper) : cœur chaud, pétales/flamme orientés le long du canon, cône avant, halo additif,
+  variation aléatoire de rotation/échelle/durée (0,04–0,08 s) ;
+- position exacte au bout du canon : marqueur `Muzzle` du `.glb` quand il existe, sinon
+  `_find_muzzle_local` ; taille du flash et du cône adaptée à l'arme ;
+- lumière dynamique brève (`OmniLight3D` teintée, sans ombre, énergie réglée pour
+  `gl_compatibility`), fumée/étincelles réutilisant les pools recyclés existants
+  (poussière/impacts) — zéro allocation de nœud ou de matériau par tir ;
+- variantes : flash réduit avec silencieux (item 26), flash des bots visible à distance
+  (items 9/18), son `shoot_sfx` conservé et synchronisé ;
+- vérifier en vue hanche et ADS sur toutes les armes, 60 fps, aucun pic de nœuds
+  (`test_bake.gd`/test dédié) et rendu identique en 720p→1440p.
 
 ---
 
@@ -428,7 +495,9 @@ la spatialisation 3D (item 9) ; comportement de référence : voir le détail Du
 interactives ouvertes à la touche (F / Y) qui restent ouvertes et peuvent être
 refermées : `Area3D` de détection + prompt HUD + `Tween` de rotation, porte condamnée
 (verrouillée, voyant rouge) bloquant le passage. Intérieurs meublés, lumières, butin aux
-étages (voir item 12).
+étages (voir item 12). Les GLB Innerscene (souvent des vignettes extérieures sur socle,
+non modulaires) servent de façade/décor ; les intérieurs visitables et les dalles
+praticables restent générés en code, avec colliders et mobilier pioché dans la banque.
 
 ## [ ] 37. Cartes
 **Godot (phase 6).** Ajouter les 3 autres cartes (Alpes de Givre, Métropole, Atoll Perdu)
@@ -436,13 +505,60 @@ et éventuellement une petite carte « Resurgence » (format Warzone). Chaque ca
 générateur GDScript ou scène pré-cuite (selon décision item 2), ambiance `Environment`/
 brume/lumières, POI, bâtiments multi-étages, échelles, rampes, butin, navigation ;
 chargement via `ResourceLoader.load_threaded_request` avec progression dans
-`loading_screen.gd`.
+`loading_screen.gd`. Les dimensions, la densité de POI et l'agrandissement de toutes les
+cartes sont traités à l'item 46 (1 000–1 200 m, 14–16 POI, chunks de 128–200 m).
+**Décor et props** : piocher dans la banque GLB CC0 Innerscene
+(`godot/GLB_LIBRARY_INNERSCENE.md`, https://www.innerscene.com/tools/library/3d-parts/format/glb :
+architecture/villas, mobilier, éclairage, hardware, véhicules, nature et chemins) pour
+habiller rapidement les POI sans tout modéliser : télécharger le `.glb`, compresser ses
+textures (`python godot/tools/compress_glb.py godot/assets/models/props/<fichier>.glb --backup`),
+le déclarer dans `PROP_PATHS`/`_spawn_prop` (`arena_builder.gd`) et lui ajouter un
+collider. Limites connues : beaucoup de vignettes sur socle, géométrie approximative,
+peu de PBR/LOD, pas de personnages riggés ni de style sable/souk ; réserver la banque
+au décor, aux props et véhicules, garder les bâtiments visitables générés en code et
+vérifier le budget par chunk (items 42/46).
 
-## [ ] 38. Bots
-**Godot (phase 4/5).** 40 bots en BR au lieu de 30, niveaux selon la difficulté
-(`DIFFICULTY_PRESETS`), éparpillement plus large pendant le parachutage avec orientation
-en vol (rotation du modèle pendant chute/voile). Vérifier la tenue des performances
-(item 42) avec ce nombre de bots.
+## [ ] 46. Agrandir les cartes (1 000–1 200 m) et densifier l'action
+**Godot (phase 3/6, avec les items 37, 38, 42 et 48).** Passer Sable II de 520 × 520 m à
+**~1 000–1 200 m de côté** (même échelle pour Alpes de Givre, Métropole et Atoll Perdu ;
+agrandir aussi l'arène d'entraînement si elle reste la carte de test FPS), avec une carte
+« perçue » plus grande que la zone utile : décor lointain non jouable (reliefs, océan,
+skyline, brume) autour d'une **zone utile dense**. Budget figé dans `maps.json` (item 1).
+- **Densité** : 14–16 POI (18 max) de 100–140 m, 8–12 bâtiments chacun, espacés de
+  60–120 m bord à bord, reliés par des couloirs avec couverture et repères ; 3–4 bots par
+  POI au largage. Verticalité (étages, toits, sous-sols) prioritaire sur l'étalement.
+- **Flux et traversée** : 1–2 POI chauds (butin riche, boutique, caisse d'armure) qui
+  attirent bots et joueur ; tout POI à POI en ≤ 20–25 s à pied, sinon tyroliennes,
+  véhicules légers ou redéploiement ; trajectoire d'avion qui survole 7–9 POI.
+- **Assets de décor** : banque GLB CC0 Innerscene (architecture, nature, mobilier,
+  éclairage, véhicules ; `godot/GLB_LIBRARY_INNERSCENE.md`) pour varier les 14–16 POI
+  sans tout modéliser ; chaque modèle passe par `tools/compress_glb.py` et reçoit un
+  collider, avec un budget de nœuds/triangles par chunk (item 42).
+- **Zone de gaz** (`gameplay.json`) : première zone couvrant 60–70 % de la zone utile
+  (coupe les bords vides), centre biaisé vers les POI riches, 4–5 phases, vitesse de
+  fermeture et dégâts suffisants pour forcer la rotation sans tuer instantanément ; les
+  bots hors zone rotationnent tôt (pas de morts au gaz hors écran).
+- **Chunks et bake** (items 2/42) : générateurs par chunks de 128–200 m (fusion statique
+  par chunk, `MultiMeshInstance3D` pour les props répétés), bake
+  `res://maps/baked/<carte>/chunk_x_y.scn`, chargement threadé du 3×3 autour du joueur et
+  déchargement du reste ; collisions et navigation (`NavigationRegion3D`/AStar) par chunk.
+- **Gameplay à recalibrer** : `DROP_CONFIG` (vitesse/altitude avion, durée de vol,
+  parachute), dispersion des 60 bots (item 38), radar/tacmap (zoom, échelle), portées
+  audio spatialisées (item 9).
+- **Performance et validation** : mesurer temps de bake/chargement, nœuds, mémoire, draw
+  calls et FPS (moniteur Godot) ; viser 60 fps avec 60 bots ; adapter `test_bake.gd` et
+  `test_maps.gd` (C5) aux nouvelles dimensions/comptages et au chargement par chunks.
+
+## [ ] 38. Bots : 60 en solo, 25 binômes en Duo
+**Godot (phase 4/5).** Cible : **60 bots en BR solo** (au lieu de 30–40) et **25 binômes
+en Duo** (au lieu de 15 ; 50 bots + joueur et coéquipier), valeurs paramétrables dans
+`gameplay.json` (item 48). Niveaux selon la difficulté (`DIFFICULTY_PRESETS`), largage
+réparti sur 7–9 POI le long de l'avion (3–4 bots par POI, au moins un POI contesté près
+du joueur) avec orientation en vol (rotation du modèle pendant chute/voile). IA et
+perception limitées par les paliers et le directeur de combat (item 48) : priorité butin
+au largage, pas d'hécatombe hors écran, 8–12 kills joueur par partie. Vérifier la tenue
+des performances avec 60 bots et les cartes de 1 000–1 200 m (items 42 et 46) ; si la
+version Web est conservée, la plafonner plus bas (~30–40 bots).
 
 ## [ ] 39. Traductions
 **Godot (phase 6).** Corriger les traductions mal faites dans les ressources de
@@ -469,15 +585,23 @@ espacements, adaptation 720p→1440p) et refaire les animations des bots pour qu
 soient plus naturelles (`AnimationTree` : transitions fondues, vitesses synchronisées
 au déplacement, états cohérents).
 
-## [ ] 42. Performance des grandes cartes
-**Godot (transverse, dès la phase 3).** Rendre le jeu fluide sur les plus grandes cartes :
-scènes pré-cuites (item 2), `MultiMeshInstance3D` pour les props répétés, fusion statique
-(déjà présente dans `ArenaBuilder`), `visibility_range`/LOD, occlusion
-(`OccluderInstance3D`), réglages d'ombres et de distance d'affichage, limitation du nombre
-de lumières dynamiques (`gl_compatibility`), couches de collision et `monitoring` réduits
-au strict nécessaire, chargement threadé, pas d'allocations par frame dans `_process`,
-`queue_redraw()` du radar limité. Mesurer avec le moniteur de performances Godot et viser
-60 fps.
+## [ ] 42. Performance des grandes cartes et des 60 bots
+**Godot (transverse, dès la phase 3).** Tenir **60 fps** avec 60 bots sur des cartes de
+1 000–1 200 m (items 38 et 46) :
+- rendu : scènes pré-cuites par chunks (items 2/46), `MultiMeshInstance3D` pour les props
+  répétés, fusion statique (déjà présente dans `ArenaBuilder`), `visibility_range`/LOD,
+  occlusion (`OccluderInstance3D`), réglages d'ombres et de distance d'affichage,
+  limitation des lumières dynamiques (`gl_compatibility`), `AnimationMixer` désactivé et
+  modèles skinnés masqués hors palier chaud ;
+- bots : simulation à paliers et pool de nœuds (item 48), **8–12 bots chauds max**,
+  ticks étalés (20–30 Hz chaud / 5–10 Hz tiède / 1–2 s froid), pathfinding par chunk
+  limité aux bots tièdes/chauds, `monitoring` et couches de collision réduits au strict
+  nécessaire ;
+- moteur : chargement threadé, streaming/déchargement des chunks, pas d'allocations par
+  frame dans `_process`, `queue_redraw()` du radar limité ;
+- mesure : moniteur de performances Godot (temps process/physics, nœuds, mémoire, draw
+  calls) + simulation headless de rythme (item 48) ; documenter les budgets (nœuds,
+  lumières, bots chauds, mémoire) et les vérifier dans `test_bake.gd`/tests dédiés.
 
 ## [ ] 43. Décisions à trancher avant de commencer
 - **Bake ou pas ?** (item 2) — pré-cuire les cartes en `.scn`/`.res` (éditeur/outil
@@ -489,12 +613,33 @@ au strict nécessaire, chargement threadé, pas d'allocations par frame dans `_p
   les sons fournis.
 - **Export Web Godot ?** — `PLAN_MIGRATION.md` (phase 7) prévoit Windows + Web ; décider
   si la build Web Godot est conservée (démo) ou si la cible est Windows uniquement.
+- **Décisions (31/12/2026)** : **60 bots en solo** et 25 binômes en Duo (item 38) ;
+  cartes agrandies à **1 000–1 200 m** avec 14–16 POI denses et décor lointain non jouable
+  (item 46) ; **directeur de combat et IA à 3 paliers** pour garantir l'action et
+  plafonner les morts hors écran (item 48) ; bake par chunks pour les grandes cartes ;
+  décor des cartes puisé dans la banque GLB CC0 Innerscene (items 37/46) ; l'arène
+  96 × 96 reste le banc d'essai FPS.
 - **État (31/12/2026)** : WAV converti en OGG et supprimé (item 3) ; sons fournis conservés
   pour l'instant (recherche de SFX libres reportée, ciblée sur les sons ratés) ; bake
   tranché : pré-cuit par outil headless (option B, item 2), validé sur l'arène 96 × 96,
   générateur GDScript conservé comme source de vérité, invalidation par hash des sources,
   rechargement threadé ; recyclage généralisé des effets par événement (pools pré-créés) ;
   export Web encore à trancher (Windows d'abord, export testé dès la fin de la phase 3).
+
+## [ ] 47. Pointeur de souris en mode souris + clavier
+**Godot (phase 5/6).** En mode souris + clavier, remplacer le curseur système par un
+pointeur de souris cohérent avec l'identité du jeu (thème sombre/orange, style
+réticule/chevron) dans les menus et écrans interactifs : menu principal, paramètres,
+boutique, loadout, pause, fin de mission, carte tactique cliquable. En jeu, la souris
+reste capturée et la visée utilise le réticule existant (`crosshair.gd`).
+- Rendu : `Input.set_custom_mouse_cursor()` (textures 32×32/48×48 avec hotspot, WebP/PNG)
+  ou overlay `Control` en `CanvasLayer` (curseur OS masqué, position souris suivie),
+  états normal / survol / clic / indisponible, lisible sur fond clair comme sombre,
+  net à l'échelle 720p→1440p ; option dans les paramètres (item 6) pour revenir au
+  curseur système.
+- Périphérique : n'afficher le pointeur que si le dernier événement vient de la souris ou
+  du clavier (masqué en navigation manette, réapparaît au premier mouvement souris) ;
+  le check M6 (partie 100 % manette) doit rester vert.
 
 ## [ ] 44. À ne pas faire (ou à faire très tard)
 - Les profils admin et code d'accès (outil de test uniquement, à désactiver/exclure de
@@ -521,6 +666,7 @@ au strict nécessaire, chargement threadé, pas d'allocations par frame dans `_p
 | C6 | Registre audio : chaque clé d'`audio.json` existe et se charge en `AudioStream`, aucun fichier orphelin | `godot/tests/test_audio_registry.gd` | Unité |
 | C7 | Traductions : toutes les clés utilisées existent en FR et EN, aucune chaîne d'UI en dur | `godot/tests/test_i18n.gd` | Unité |
 | C8 | Profil : sauvegarde/relecture `user://profile.json` (chemin de test isolé) et migration de version | `godot/tests/test_profile.gd` | Unité |
+| C9 | Rythme BR : simulation headless 60 bots (1er contact 20–40 s, temps mort max, % de morts hors écran, courbe des vivants, 60 fps) | `godot/tests/test_pacing.gd` | Unité/Perf |
 
 ## Checks manuels (avant chaque commit / release)
 
@@ -549,8 +695,3 @@ au strict nécessaire, chargement threadé, pas d'allocations par frame dans `_p
   les Phases 2 à 7 et sont formulés pour Godot 4.5.1 ; le jeu web Three.js n'est plus
   développé et sert uniquement de référence. Les anciens checks navigateur du web
   (GIF kill, `index.html`, `serve.py`) sont remplacés par les checks M1–M6 ci-dessus.
-
-# Ajout par l'utilisateur
-- En mode souris + clavier mettre un pointeur de souris dans l'idée du jeu
-- Refonte plus premium du muzzle des armes
-- Agrandir considérablement toutes les cartes
