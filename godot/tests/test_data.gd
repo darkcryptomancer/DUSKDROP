@@ -119,6 +119,16 @@ func _run() -> void:
 		_check(sil != "" and ResourceLoader.exists(sil),
 			"weapons '%s' : son silencieux introuvable (%s)" % [wid, sil])
 
+	# Chaque arme doit avoir un recul explicite dans ses propres stats (pas
+	# seulement hérité de la base) : recoil_pitch et recoil_yaw > 0.
+	var raw_w: Variant = GameData.read_json("weapons.json")
+	if raw_w is Dictionary:
+		for rw_v in (raw_w as Dictionary).get("weapons", []):
+			var rw: Dictionary = rw_v
+			var rs: Dictionary = rw.get("stats", {})
+			_check(typeof(rs.get("recoil_pitch")) == TYPE_FLOAT and float(rs.get("recoil_pitch", 0.0)) > 0.0
+				and typeof(rs.get("recoil_yaw")) == TYPE_FLOAT and float(rs.get("recoil_yaw", 0.0)) > 0.0,
+				"weapons '%s' : recul explicite (recoil_pitch/recoil_yaw) manquant dans stats" % str(rw.get("id", "")))
 	_check(int(families.get("shotgun", 0)) == 6, "weapons : 6 fusils à pompe attendus (%d)" % int(families.get("shotgun", 0)))
 	_check(int(families.get("sniper", 0)) == 6, "weapons : 6 snipers attendus (%d)" % int(families.get("sniper", 0)))
 	_check(int(families.get("revolver", 0)) == 5, "weapons : 5 revolvers attendus")

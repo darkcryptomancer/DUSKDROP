@@ -168,6 +168,11 @@ static func apply_bus(player: AudioStreamPlayer, bus_name: String) -> void:
 # ---------------------------------------------------------------------------
 # Armes (weapons.json + audio.json)
 # ---------------------------------------------------------------------------
+## Charge weapons.json : stats de BASE de chaque arme, sans composants.
+## Les futurs composants (attachments.json, TODO items 21/26) ne devront pas
+## modifier ce cache : les stats effectives seront dérivées (base + modifiers)
+## par une fonction dédiée, voir data/README.md « Évolution future : composants
+## et stats dérivées ».
 static func _load_weapons() -> void:
 	if _weapons_loaded:
 		return

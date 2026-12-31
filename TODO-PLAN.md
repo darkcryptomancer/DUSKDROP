@@ -465,7 +465,7 @@ lumineuse ; données et sons dans `weapons.json`/`loot.json`/`audio.json`.
 **Godot (phase 4).** Son et effet visuel des composants : silencieux (son atténué via
 `SILENCED_SOUNDS` existant, éclair de bouche réduit — voir item 45), lampe (`SpotLight3D`
 sur l'arme), viseur laser (faisceau fin `MeshInstance3D`/`ImmediateMesh` + point),
-lunettes (FOV/surcouche), avec leur son.
+lunettes (FOV/surcouche), avec leur son. **Modificateurs de stats** : chaque composant modifiera les stats effectives de l'arme (recul `recoil_pitch`/`recoil_yaw`, dispersion, cadence, chargeur, temps de rechargement, portée, ADS, stabilité, etc.) via un bloc `modifiers` dans `attachments.json` ; calcul centralisé à partir des stats de base de `weapons.json` sans modifier le cache (formule, ops et bornage documentés dans `godot/data/README.md`, section « Évolution future : composants et stats dérivées »).
 
 ## [ ] 27. Carte de visite
 **Godot (phase 6).** Faire de vraies images pour les cartes de visite (WebP), les ranger

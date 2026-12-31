@@ -50,6 +50,10 @@ var yaw := 0.0
 var pitch := 0.0
 var recoil_pitch := 0.0
 var recoil_yaw := 0.0
+var _recoil_recover_delay := 0.0
+var _recoil_shot_index := 0
+var _recoil_h_side := 1.0
+var _vm_recoil_yaw := 0.0
 var health := GameSettings.PLAYER_MAX_HEALTH
 var max_health := GameSettings.PLAYER_MAX_HEALTH
 var armor := 0.0
@@ -300,6 +304,10 @@ func _equip_id(id: String) -> bool:
 	_flash_timer = 0.0
 	recoil_pitch = 0.0
 	recoil_yaw = 0.0
+	_recoil_recover_delay = 0.0
+	_recoil_shot_index = 0
+	_recoil_h_side = 1.0
+	_vm_recoil_yaw = 0.0
 	_bolt_kick = 0.0
 	_vm_shake = 0.0
 	_sway = Vector2.ZERO
@@ -1555,14 +1563,20 @@ func _process(dt: float) -> void:
 	_update_shells(dt)
 	_update_impact_puffs(dt)
 
-	# Récupération du recul (caméra + viewmodel, comme le web)
-	var rec := 1.0 - exp(-9.0 * dt)
-	recoil_pitch = lerpf(recoil_pitch, 0.0, rec)
-	recoil_yaw = lerpf(recoil_yaw, 0.0, rec)
+	# Récupération du recul style Warzone : le recul s'accumule pendant la
+	# rafale (motif vertical + dérive horizontale en S), puis la visée revient
+	# progressivement à sa position d'origine après un court délai sans tir.
+	_recoil_recover_delay = maxf(0.0, _recoil_recover_delay - dt)
+	if _recoil_recover_delay <= 0.0:
+		_recoil_shot_index = 0
+		var rec := 1.0 - exp(-8.5 * dt)
+		recoil_pitch = lerpf(recoil_pitch, 0.0, rec)
+		recoil_yaw = lerpf(recoil_yaw, 0.0, rec)
 	_fire_bloom = lerpf(_fire_bloom, 0.0, minf(1.0, dt * 5.2))
 	_sway = _sway.lerp(Vector2.ZERO, minf(1.0, dt * 10.0))
 	_vm_recoil_z = lerpf(_vm_recoil_z, 0.0, minf(1.0, dt * 16.0))
 	_vm_recoil_pitch = lerpf(_vm_recoil_pitch, 0.0, minf(1.0, dt * 14.0))
+	_vm_recoil_yaw = lerpf(_vm_recoil_yaw, 0.0, minf(1.0, dt * 14.0))
 	# Culasse : recul rapide au tir puis retour (recul de culasse + verrouillage
 	# en arrière pendant la phase culasse du rechargement)
 	_bolt_kick = lerpf(_bolt_kick, 0.0, minf(1.0, dt * 7.5))
@@ -1922,10 +1936,27 @@ func _fire() -> void:
 	fire_cooldown = float(weapon["fire_rate"])
 	ammo_changed.emit(mag, reserve)
 
-	# Recul (ajouté à la visée puis récupéré dans _process)
-	var ads_k := 0.72 if ads else 1.0
-	recoil_pitch += float(weapon["recoil_pitch"]) * ads_k
-	recoil_yaw += randf_range(-1.0, 1.0) * float(weapon["recoil_yaw"]) * ads_k
+	# Recul inspiré de Warzone : montée verticale accumulée pendant la rafale,
+	# motif horizontal en S (dérive d'un côté puis inversion) avec jitter,
+	# premier tir plus fort, léger adoucissement après 9 cartouches, atténuation
+	# en ADS et accroupi. Les stats recoil_pitch / recoil_yaw de l'arme pilotent
+	# l'ensemble ; la montée continue tant que l'arme tire (aucun plafond de
+	# recul : seule la limite physique de visée ~1,45 rad l'arrête).
+	var ads_k := 0.68 if ads else 1.0
+	if crouching:
+		ads_k *= 0.85
+	var idx := _recoil_shot_index
+	var first_shot := idx == 0
+	if first_shot:
+		_recoil_h_side = 1.0 if randf() < 0.5 else -1.0
+	var climb_k := 1.15 if first_shot else (1.0 if idx < 9 else 0.88)
+	recoil_pitch = minf(1.30, recoil_pitch + float(weapon["recoil_pitch"]) * ads_k * climb_k)
+	var burst_pos := idx % 10
+	var side_k := _recoil_h_side * (1.0 if burst_pos < 5 else -0.75)
+	var yaw_kick := (side_k + randf_range(-0.35, 0.35)) * float(weapon["recoil_yaw"]) * ads_k
+	recoil_yaw = clampf(recoil_yaw + yaw_kick, -0.45, 0.45)
+	_recoil_shot_index = idx + 1
+	_recoil_recover_delay = 0.20
 	_fire_bloom = minf(0.04, _fire_bloom + float(weapon["recoil_pitch"]) * 0.3)
 	var cat := str(weapon.get("category", "rifle"))
 	var vm_k := 1.0
@@ -1935,8 +1966,11 @@ func _fire() -> void:
 		vm_k = 1.25
 	elif cat == "sniper":
 		vm_k = 1.35
-	_vm_recoil_z = 0.085 * vm_k
-	_vm_recoil_pitch = 0.11 * vm_k
+	# Le kick visuel du viewmodel suit aussi le recul propre à l'arme.
+	var recoil_ratio := clampf(float(weapon.get("recoil_pitch", 0.026)) / 0.026, 0.55, 2.2)
+	_vm_recoil_z = 0.085 * vm_k * recoil_ratio
+	_vm_recoil_pitch = 0.11 * vm_k * recoil_ratio
+	_vm_recoil_yaw = clampf(_vm_recoil_yaw + yaw_kick * 1.6 + side_k * 0.012, -0.09, 0.09)
 	_bolt_kick = 1.0
 	# Tremblement d'arme façon Warzone : s'accumule en tir automatique soutenu
 	_vm_shake = minf(1.35, _vm_shake + (0.44 if bool(weapon.get("auto", false)) else 0.30))
@@ -2324,7 +2358,7 @@ func _update_viewmodel(dt: float) -> void:
 	)
 	var rot := Vector3(
 		_vm_recoil_pitch * (1.0 - _aim_t) + reload_pitch,
-		reload_yaw,
+		reload_yaw + _vm_recoil_yaw * (1.0 - _aim_t * 0.5),
 		reload_roll
 	)
 	# Blocage contre les murs : l'arme se relève au lieu de traverser

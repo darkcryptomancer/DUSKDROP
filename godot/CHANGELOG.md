@@ -1,5 +1,17 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.61 — 2026-12-31
+- Recul : suppression du plafond de 0,20 rad — la visée continue de monter tant que l'arme tire (limite physique ~1,30 rad), puis redescend après 0,20 s sans tir.
+
+## v0.8.60 — 2026-12-31
+- Recul style Warzone : montée accumulée pendant la rafale (motif vertical + dérive horizontale en S, premier tir renforcé, atténuation ADS/accroupi, plafond 0,20 rad) et récupération après 0,20 s sans tir ; kick visuel du viewmodel proportionnel au recul de l'arme.
+
+## v0.8.59 — 2026-12-31
+- Documentation : composants futurs et stats dérivées (weapons.json = stats de base sans composants ; modificateurs add/mul/set documentés dans data/README.md, TODO-PLAN item 26 et GameData).
+
+## v0.8.58 — 2026-12-31
+- Armes : application des stats corrigées d'armes_corrige.json à chaque arme (recul recoil_pitch/recoil_yaw explicite pour les 41 armes + descriptions corrigées).
+
 ## v0.8.57 — 2026-12-31
 - Explosifs : tailles en jeu augmentées (~+25 %) ; effets d'explosion/fumée/fire allégés (quads billboard, particules et ressources partagées) pour supprimer les chutes de framerate.
 

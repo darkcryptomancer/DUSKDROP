@@ -84,6 +84,62 @@ Source de vérité des données **tabulaires** du portage Godot (item 1 de
 - Les constantes 4v4 abandonnées (`max_rounds`, `team_size`…) n'ont pas été
   reportées.
 
+### Évolution future : composants et stats dérivées
+
+Les `stats` de `weapons.json` sont les **stats de base** de chaque arme, **sans
+aucun composant équipé** (elles incluent désormais explicitement le recul
+`recoil_pitch` / `recoil_yaw` propre à chaque arme). Lorsque le système de
+composants (pièces jointes) sera implémenté (items 21 et 26 de `TODO-PLAN.md`,
+`attachments.json` à créer), **les stats effectives en jeu dépendront des
+composants attachés à l'arme**.
+
+Règles prévues pour cette évolution :
+
+- **Ne jamais modifier `weapons.json` ni le cache `GameData._weapons_cache`** à
+  l'exécution. Les stats de base restent la référence, éventuellement affichées
+  comme point de comparaison dans l'armurerie.
+- `attachments.json` décrira chaque composant avec un bloc `modifiers` appliqué
+  aux clés de `stats` : `damage`, `fire_rate`, `reload_time`, `mag_size`,
+  `reserve_ammo`, `range`, `recoil_pitch`, `recoil_yaw`, `base_spread`,
+  `move_spread`, `ads_fov`, `move_speed_mult`, `shot_db`, `pellet_spread`,
+  `pellets`, `headshot_mult`, et éventuellement `has_scope` / `auto` /
+  `reload_mode`. Exemple de format envisagé :
+
+```json
+{
+  "id": "extended_mag",
+  "type": "magazine",
+  "modifiers": {
+    "mag_size": { "op": "add", "value": 10 },
+    "reload_time": { "op": "mul", "value": 1.15 },
+    "move_speed_mult": { "op": "mul", "value": 0.96 },
+    "recoil_pitch": { "op": "mul", "value": 0.92 },
+    "recoil_yaw": { "op": "mul", "value": 0.92 }
+  }
+}
+```
+
+- Opérations supportées : `add` (somme), `mul` (produit), `set` (valeur
+  absolue, pour les booléens/énumérations comme `has_scope`, `auto`,
+  `reload_mode`). Formule déterministe par statistique :
+  `effective = (base + somme(add)) * produit(mul)` puis `set` éventuel, enfin
+  bornage (`recoil_* >= 0`, `mag_size >= 1`, `ads_fov` dans une plage valide,
+  `fire_rate`/`reload_time` minimaux positifs). Les entiers (`mag_size`,
+  `reserve_ammo`, `pellets`) sont arrondis après calcul.
+- Une fonction centrale (par exemple `GameData.effective_weapon(wid, component_ids)`
+  ou `GameSettings.weapon_with_attachments(...)`) retournera une **copie**
+  dérivée de l'arme avec les stats effectives ; le cache de base reste intact.
+  Les consommateurs devront passer par cette copie : `player.gd` (tir, recul,
+  dispersion, rechargement, ADS, cadence, dégâts, portée, vitesse), les fiches
+  boutique/loadout (affichage des valeurs effectives, avec +/- par rapport à la
+  base), et les tests. `GameData.weapons()` / `GameSettings.weapons()`
+  continuent aujourd'hui de renvoyer les stats de base tant que les composants
+  ne sont pas implémentés.
+- Le coût (`price`) n'est pas une stat de combat modifiable par composant ; il
+  reste géré par la boutique/le déblocage.
+- `armes_corrige.json` (racine) a servi de référence pour appliquer les stats de
+  base ; il ne remplace pas `weapons.json` à l'exécution.
+
 ### `gameplay.json`
 
 ```json
