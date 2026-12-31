@@ -210,4 +210,4 @@ func _on_start_pressed() -> void:
 	_starting = true
 	if _start_button != null:
 		_start_button.disabled = true
-	get_tree().change_scene_to_file(NEXT_SCENE)
+	ScreenFade.change_scene(NEXT_SCENE)

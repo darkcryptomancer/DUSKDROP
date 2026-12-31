@@ -351,6 +351,10 @@ func _run() -> void:
 	_check(root.gui_get_focus_owner() == panel._bind_buttons.get("move_forward"),
 		"SettingsPanel : focus absent de la 1re action de l'onglet TOUCHES")
 	_check((panel._row_labels["jump"] as Label).text == "Jump", "SettingsPanel : libellé jump non traduit")
+	_check(panel._page_scroll != null and panel._page_scroll.is_ancestor_of(panel._box)
+		and panel._box.is_ancestor_of(panel._rows_box)
+		and panel.custom_minimum_size.y <= 640.0,
+		"SettingsPanel : scroll de page globale attendu (hauteur <= 640)")
 	_check(panel._subtitle.text == "BINDINGS — KEYBOARD & GAMEPAD", "SettingsPanel : sous-titre TOUCHES")
 	# Capture clavier jump → T
 	(panel._bind_buttons["jump"] as Button).pressed.emit()

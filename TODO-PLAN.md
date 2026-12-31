@@ -296,6 +296,11 @@ cellule. Dalles/plafonds/linteaux des bâtiments multi-étages. Pour la chute li
 parachute (vitesse élevée), sous-pas ou `move_and_collide` balayé pour éviter le
 tunneling. Recaler les cartes concernées (bunker, rampes, lampadaire, spawn BR) lors du
 portage des maps.
+**Balles et murs (ajout utilisateur)** : les balles ne doivent pas passer à travers les murs
+ni les obstacles — tirs hitscan et projectiles vérifient l'impact sur la couche monde avant
+d'appliquer des dégâts (raycast / `move_and_collide` contre murs, cloisons, toits et props
+solides, arrêt au premier obstacle, pas de pénétration à travers un mur même fin) ; test dédié
+(mur épais + cloison fine + obstacle entre tireur et cible).
 
 ## [ ] 12. Montée / descente aux échelles et bâtiments multi-étages
 **Godot (phase 3).** Étendre l'escalade déjà portée dans `player.gd` (4 échelles du
@@ -369,6 +374,11 @@ visée avec animation de tir visible, et comportement qui évite de rester face 
 sans bouger (repositionnement, couverture, strafe). États animés par `AnimationTree`
 (repos/marche/course/accroupi/tir/rechargement/glissade/mort, échelle), avec variantes
 selon le palier de simulation (chaud/tiède/froid, item 48).
+**Vision (ajout utilisateur)** : les bots ne voient pas derrière les obstacles, murs, véhicules,
+caisses ou bâtiments — la détection d'une cible exige une ligne de vue dégagée (raycast LOS
+sur la couche monde depuis les yeux jusqu'à la cible, aucun dégât/alerte si un mur ou un
+obstacle coupe la ligne) ; seule la perception sonore (coups de feu, pas) peut donner une
+position approximative, sans tir à travers les murs.
 
 ## [ ] 48. Directeur de combat et simulation à paliers (60 bots, action garantie)
 **Godot (phase 4, avec les items 14/18/38/42/46).** Garantir une partie à 60 bots
@@ -388,7 +398,8 @@ combat toutes les 45–75 s, aucun temps mort > 30–45 s, 8–12 kills joueur p
   ~20–30 s et les bots n'ouvrent le feu entre eux que si le joueur est à portée
   (≤ 120 m) ou si le directeur autorise un duel hors écran ; kill feed contrôlé.
 - **Perception** : LOS par raycast + bus d'événements sonores (position, rayon : tirs
-  75–95 m) ; aucun bot ne « sait » où sont les autres au-delà de sa portée ; pas de
+  75–95 m) ; aucun bot ne « sait » où sont les autres au-delà de sa portée ni derrière un
+  obstacle/mur (ajout utilisateur : pas de vision à travers les murs/obstacles) ; pas de
   réaction en chaîne à travers la carte.
 - **Réglages JSON** (`gameplay.json`) : nombre de bots (60 solo / 25 binômes Duo), seuils
   et fréquences des paliers, courbe des vivants, plafonds hors écran, budget
@@ -571,6 +582,12 @@ cartes sont traités à l'item 46 (1 000–1 200 m, 14–16 POI, chunks de 128�
 **Ambiance par carte** : Alpes de Givre (jour froid/enneigé), Atoll Perdu (jour tropical),
 **Métropole de nuit** (ciel nocturne, éclairage urbain et enseignes, brume/lumières
 adaptées, visibilité et ombres réglées en conséquence, fond de chargement `thumb_map_metropole`).
+**Voix d'accueil par carte (ajout utilisateur)** : pour les messages VOICES de bienvenue de
+chaque carte (FR/EN), ajouter la mission « Éliminez tous les hostiles de la zone » (annonce
+d'accueil + rappel de mission) — mise à jour des répliques TTSMP3 / `.ogg` de
+`godot/assets/sfx/VOICES/{FR,EN}/`, `manifest.json` et `godot/data/audio.json`, annonce par
+carte dans le flux de chargement de match, audit `test_audio_registry.gd` (78 voix → nouvelles
+entrées).
 **Décor et props** : piocher dans la banque GLB CC0 Innerscene
 (`godot/GLB_LIBRARY_INNERSCENE.md`, https://www.innerscene.com/tools/library/3d-parts/format/glb :
 architecture/villas, mobilier, éclairage, hardware, véhicules, nature et chemins) pour
@@ -642,8 +659,18 @@ convertir avec ffmpeg si besoin ; à faire très tard (item 44).
 principale) — cover plein écran assombri comme `#splash-screen` du web, carte centrale
 (kicker, DUSKDROP, sous-titre, crédit créateur, bouton COMMENCER/START → menu principal),
 et en bas à droite le copyright **XYNTARO ARCADE** + le numéro de version (`GameVersion`,
-`VERSION`, outil `tools/bump_version.py`, `CHANGELOG.md`). Reste : hub de menu complet
-(About, Comment jouer, Paramètres, Profil), intro `.ogv` plus tard.
+`VERSION`, outil `tools/bump_version.py`, `CHANGELOG.md`).
+**Lobby (style Warzone) en place** (`scenes/main_menu.tscn` / `scripts/ui/main_menu.gd`,
+après le splash) : barre supérieure (marque, 9 onglets LOBBY/ARMES/OPÉRATEURS/PERSONNALISER/
+PASSE/ÉVÉNEMENT/BOUTIQUE/PROFIL/RÉGLAGES, portefeuille + joueur/niveau/XP via `ProfileStore`),
+onglet LOBBY (bandeau carte en cours + rotation 5 min, DAILY avec stats du profil, quête du
+champion, carte en rotation, loadout actif M4A1/USP, opérations, **carte ENTRAÎNEMENT avec
+vignette → loading.tscn**, 4 vignettes `thumb_map_*` en aperçu « BIENTÔT », cartes d'équipe
+SOLOS/DUOS + TRIOS/QUADS verrouillées), sous-menus PROFIL (sélection/création de profils) et
+RÉGLAGES (`SettingsPanel` réutilisé), autres onglets en panneaux « bientôt » ; cartes pas
+encore jouables (item 37). Test `tests/smoke_menu.gd` (lobby → réglages/profil → A entraînement
+→ chargement → arène). Reste : À propos / Comment jouer, intro `.ogv` plus tard, contenus des
+sous-menus (armes, opérateurs, boutique, passe, événements) avec les items 28/30/31/32/37.
 
 ---
 
@@ -766,8 +793,3 @@ reste capturée et la visée utilise le réticule existant (`crosshair.gd`).
   les Phases 2 à 7 et sont formulés pour Godot 4.5.1 ; le jeu web Three.js n'est plus
   développé et sert uniquement de référence. Les anciens checks navigateur du web
   (GIF kill, `index.html`, `serve.py`) sont remplacés par les checks M1–M6 ci-dessus.
-
-# Ajout utilisateur
-- Pour les messages VOICES de bienvenue pour les maps, ajouter votre mission est d'éliminer tous les hostiles de la zone
-- les balles ne doivent pas passer à travers les murs
-- Les bots ne voit pas derrière les obstacles, murs etc

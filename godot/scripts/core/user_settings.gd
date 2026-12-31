@@ -43,6 +43,16 @@ const PAD_MOVE_DEADZONE_STEP := 0.01
 # Affichage / rendu (renderer gl_compatibility).
 const WINDOWED := 0
 const FULLSCREEN := 1
+## Résolutions fenêtrées proposées (jusqu'au 4K UHD 3840 × 2160).
+const RESOLUTIONS := [
+	Vector2i(1280, 720),
+	Vector2i(1366, 768),
+	Vector2i(1600, 900),
+	Vector2i(1920, 1080),
+	Vector2i(2560, 1440),
+	Vector2i(3840, 2160),
+]
+const RESOLUTION_DEFAULT := 0
 const RENDER_SCALE_3D_MIN := 0.5
 const RENDER_SCALE_3D_MAX := 1.0
 const RENDER_SCALE_3D_STEP := 0.05
@@ -56,6 +66,18 @@ const SHADOW_DISTANCE_MAX := 200.0
 const SHADOW_DISTANCE_STEP := 10.0
 const SHADOW_DISTANCE_DEFAULT := 100.0
 const TEXTURE_QUALITY_DEFAULT := 2
+## Accélération matérielle (GPU) : si désactivée, le rendu bascule sur un mode
+## de repli léger (MSAA/anisotrope/ombres désactivés, échelle 3D ≤ 0.5, textures
+## basse qualité) sans effacer les préférences fines de l'utilisateur.
+const HARDWARE_ACCELERATION_DEFAULT := 1
+const VSYNC_DEFAULT := 1
+## Filtre daltonien : 0 aucun, 1 deutéranopie, 2 protanopie, 3 tritanopie, 4 achromatopsie.
+const COLORBLIND_DEFAULT := 0
+## Champ de vision (FOV) : 60–110°, 72° par défaut (= view_fov de gameplay.json).
+const FOV_MIN := 60.0
+const FOV_MAX := 110.0
+const FOV_STEP := 1.0
+const FOV_DEFAULT := 72.0
 ## Indices 0..2 (BASSE/MOYENNE/HAUTE) → biais de mipmap du viewport (négatif = plus flou).
 const TEXTURE_QUALITY_BIAS := [-1.0, -0.5, 0.0]
 const SHADOW_SIZES := [512, 1024, 2048, 4096]
@@ -127,6 +149,15 @@ const DISPLAY := [
 		"default": WINDOWED,
 	},
 	{
+		"key": "resolution",
+		"label": "SET_RESOLUTION",
+		"kind": "choice",
+		"choices": ["1280 × 720", "1366 × 768", "1600 × 900", "1920 × 1080 (FULL HD)",
+			"2560 × 1440 (QHD)", "3840 × 2160 (4K UHD)"],
+		"values": [0, 1, 2, 3, 4, 5],
+		"default": RESOLUTION_DEFAULT,
+	},
+	{
 		"key": "render_scale_3d",
 		"label": "SET_RENDER_SCALE_3D",
 		"kind": "float",
@@ -185,6 +216,40 @@ const DISPLAY := [
 		"choices": ["OPT_TEXTURE_LOW", "OPT_TEXTURE_MEDIUM", "OPT_TEXTURE_HIGH"],
 		"values": [0, 1, 2],
 		"default": TEXTURE_QUALITY_DEFAULT,
+	},
+	{
+		"key": "hardware_acceleration",
+		"label": "SET_HARDWARE_ACCELERATION",
+		"kind": "choice",
+		"choices": ["OPT_OFF", "OPT_ON"],
+		"values": [0, 1],
+		"default": HARDWARE_ACCELERATION_DEFAULT,
+	},
+	{
+		"key": "vsync",
+		"label": "SET_VSYNC",
+		"kind": "choice",
+		"choices": ["OPT_OFF", "OPT_ON"],
+		"values": [0, 1],
+		"default": VSYNC_DEFAULT,
+	},
+	{
+		"key": "colorblind_filter",
+		"label": "SET_COLORBLIND_FILTER",
+		"kind": "choice",
+		"choices": ["OPT_OFF", "CB_DEUTAN", "CB_PROTAN", "CB_TRITAN", "CB_ACHROMA"],
+		"values": [0, 1, 2, 3, 4],
+		"default": COLORBLIND_DEFAULT,
+	},
+	{
+		"key": "fov",
+		"label": "SET_FOV",
+		"kind": "float",
+		"min": FOV_MIN,
+		"max": FOV_MAX,
+		"step": FOV_STEP,
+		"default": FOV_DEFAULT,
+		"format": "degrees",
 	},
 ]
 
@@ -275,6 +340,7 @@ static var pad_move_deadzone: float = PAD_MOVE_DEADZONE_DEFAULT
 
 # Affichage
 static var window_mode: int = WINDOWED
+static var resolution: int = RESOLUTION_DEFAULT
 static var render_scale_3d: float = RENDER_SCALE_3D_DEFAULT
 static var msaa_3d: int = MSAA_3D_DEFAULT
 static var anisotropic_filtering: int = ANISOTROPIC_FILTERING_DEFAULT
@@ -282,6 +348,10 @@ static var shadow_size: int = SHADOW_SIZE_DEFAULT
 static var shadow_quality: int = SHADOW_QUALITY_DEFAULT
 static var shadow_distance: float = SHADOW_DISTANCE_DEFAULT
 static var texture_quality: int = TEXTURE_QUALITY_DEFAULT
+static var hardware_acceleration: int = HARDWARE_ACCELERATION_DEFAULT
+static var vsync: int = VSYNC_DEFAULT
+static var colorblind_filter: int = COLORBLIND_DEFAULT
+static var fov: float = FOV_DEFAULT
 
 # Audio
 static var music_volume: float = VOLUME_DEFAULT
@@ -297,6 +367,12 @@ static var language: int = LANGUAGE_DEFAULT
 static var settings_path := DEFAULT_PATH
 static var _loaded := false
 static var _applied_window_mode := -1
+static var _applied_resolution := -1
+
+
+## Taille en pixels de la résolution choisie (1280×720 à 3840×2160).
+static func resolution_size() -> Vector2i:
+	return RESOLUTIONS[clampi(resolution, 0, RESOLUTIONS.size() - 1)]
 
 
 ## Charge les réglages depuis `path` (par défaut le fichier actif). Fichier absent,
@@ -402,6 +478,28 @@ static func is_choice(section: String, key: String) -> bool:
 	return str(setting_def(section, key).get("kind", "float")) == "choice"
 
 
+## Réglage à liste déroulante : "choice" (index entier) ou "preset" (valeur
+## réelle choisie parmi une liste, ex. échelle 3D 50–100 %, distance d'ombres).
+static func is_dropdown(section: String, key: String) -> bool:
+	var k := str(setting_def(section, key).get("kind", "float"))
+	return k == "choice" or k == "preset"
+
+
+## Index de l'option la plus proche d'une valeur pour un preset.
+static func preset_index(def: Dictionary, value: float) -> int:
+	var values: Array = def.get("values", [])
+	if values.is_empty():
+		return 0
+	var best_i := 0
+	var best_d := INF
+	for i in range(values.size()):
+		var d := absf(float(values[i]) - value)
+		if d < best_d:
+			best_d = d
+			best_i = i
+	return best_i
+
+
 ## Valeur réelle d'un réglage à choix (ex. taille d'ombre 2048 pour l'index 2).
 static func choice_value(section: String, key: String) -> int:
 	var def := setting_def(section, key)
@@ -448,6 +546,8 @@ static func get_setting(section: String, key: String) -> float:
 			match key:
 				"window_mode":
 					return float(window_mode)
+				"resolution":
+					return float(resolution)
 				"render_scale_3d":
 					return render_scale_3d
 				"msaa_3d":
@@ -462,6 +562,14 @@ static func get_setting(section: String, key: String) -> float:
 					return shadow_distance
 				"texture_quality":
 					return float(texture_quality)
+				"hardware_acceleration":
+					return float(hardware_acceleration)
+				"vsync":
+					return float(vsync)
+				"colorblind_filter":
+					return float(colorblind_filter)
+				"fov":
+					return fov
 		SECTION_AUDIO:
 			match key:
 				"music_volume":
@@ -502,12 +610,19 @@ static func format_setting(section: String, key: String, value: float) -> String
 	var def := setting_def(section, key)
 	if def.is_empty():
 		return ""
-	if str(def.get("kind", "float")) == "choice":
+	var kind := str(def.get("kind", "float"))
+	if kind == "choice":
 		var choices: Array = def.get("choices", [])
 		if choices.is_empty():
 			return str(roundi(value))
 		var idx := clampi(roundi(value), 0, choices.size() - 1)
 		return str(TranslationServer.translate(str(choices[idx])))
+	if kind == "preset":
+		var pchoices: Array = def.get("choices", [])
+		var pidx := preset_index(def, value)
+		if pidx < pchoices.size():
+			return str(TranslationServer.translate(str(pchoices[pidx])))
+		return ""
 	match str(def.get("format", "raw")):
 		"mult":
 			return "×%.2f" % value
@@ -515,6 +630,8 @@ static func format_setting(section: String, key: String, value: float) -> String
 			return "%d %%" % roundi(value * 100.0)
 		"meters":
 			return "%d m" % roundi(value)
+		"degrees":
+			return "%d°" % roundi(value)
 	return "%.2f" % value
 
 
@@ -525,30 +642,60 @@ static func apply_display() -> void:
 	var vp: Viewport = null
 	if tree != null:
 		vp = tree.root
+	# Accélération matérielle : ON = réglages fins de l'utilisateur ; OFF = mode de
+	# repli léger (sans MSAA/anisotrope/ombres, échelle 3D ≤ 0.5, textures basse).
+	var hw := hardware_acceleration != 0
+	var eff_scale := render_scale_3d if hw else minf(render_scale_3d, 0.5)
+	var eff_msaa := msaa_3d if hw else 0
+	var eff_aniso := anisotropic_filtering if hw else 0
+	var eff_bias := float(TEXTURE_QUALITY_BIAS[clampi(texture_quality, 0, 2)]) if hw else -1.0
+	var eff_shadow_index := clampi(shadow_size, 0, SHADOW_SIZES.size() - 1) if hw else 0
+	var eff_shadow_quality := shadow_quality if hw else 0
+	var eff_shadow_distance := shadow_distance if hw else minf(shadow_distance, 50.0)
 	if vp != null:
-		vp.scaling_3d_scale = render_scale_3d
-		vp.msaa_3d = msaa_3d
-		vp.anisotropic_filtering_level = anisotropic_filtering
-		vp.texture_mipmap_bias = float(TEXTURE_QUALITY_BIAS[clampi(texture_quality, 0, 2)])
-	ProjectSettings.set_setting("rendering/textures/default_filters/anisotropic_filtering_level", anisotropic_filtering)
-	ProjectSettings.set_setting("rendering/textures/default_filters/texture_mipmap_bias",
-		float(TEXTURE_QUALITY_BIAS[clampi(texture_quality, 0, 2)]))
-	var shadow_px := int(SHADOW_SIZES[clampi(shadow_size, 0, SHADOW_SIZES.size() - 1)])
+		vp.scaling_3d_scale = eff_scale
+		vp.msaa_3d = eff_msaa
+		vp.anisotropic_filtering_level = eff_aniso
+		vp.texture_mipmap_bias = eff_bias
+	ProjectSettings.set_setting("rendering/textures/default_filters/anisotropic_filtering_level", eff_aniso)
+	ProjectSettings.set_setting("rendering/textures/default_filters/texture_mipmap_bias", eff_bias)
+	var shadow_px := int(SHADOW_SIZES[eff_shadow_index])
 	ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size", shadow_px)
-	ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", shadow_quality)
+	ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", eff_shadow_quality)
+	ProjectSettings.set_setting("display/window/vsync/vsync_mode", 1 if vsync != 0 else 0)
 	if tree != null:
+		var cf := tree.root.get_node_or_null("ColorFilter")
+		if cf != null and cf.has_method("set_filter"):
+			cf.call("set_filter", colorblind_filter)
 		for node in tree.root.find_children("*", "DirectionalLight3D", true, false):
 			var light := node as DirectionalLight3D
 			if light != null:
-				light.directional_shadow_max_distance = shadow_distance
+				light.directional_shadow_max_distance = eff_shadow_distance
+				light.shadow_enabled = hw
 	if DisplayServer.get_name() != "headless":
 		RenderingServer.directional_shadow_atlas_set_size(shadow_px, true)
+		DisplayServer.window_set_vsync_mode(
+			DisplayServer.VSYNC_ENABLED if vsync != 0 else DisplayServer.VSYNC_DISABLED)
 		if _applied_window_mode != window_mode:
 			_applied_window_mode = window_mode
+			_applied_resolution = -1
 			if window_mode == FULLSCREEN:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 			else:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		# Résolution fenêtrée (jusqu'au 4K) : appliquée seulement en mode fenêtré
+		# (le plein écran utilise la résolution native de l'écran).
+		if window_mode == WINDOWED and _applied_resolution != resolution:
+			_applied_resolution = resolution
+			var res := resolution_size()
+			DisplayServer.window_set_size(res)
+			var scr := DisplayServer.window_get_current_screen()
+			var spos := DisplayServer.screen_get_position(scr)
+			var ssize := DisplayServer.screen_get_size(scr)
+			var pos := spos + Vector2i(
+				maxi(0, (ssize.x - res.x) / 2),
+				maxi(0, (ssize.y - res.y) / 2))
+			DisplayServer.window_set_position(pos)
 
 
 ## Applique les volumes par bus et la coupure générale via AudioServer.
@@ -601,13 +748,34 @@ static func _set_raw(section: String, key: String, value: float) -> void:
 		return
 	if is_nan(value) or is_inf(value):
 		value = float(def["default"])
-	if str(def.get("kind", "float")) == "choice":
+	var kind := str(def.get("kind", "float"))
+	if kind == "preset":
+		if is_nan(value) or is_inf(value):
+			value = float(def["default"])
+		var vals: Array = def.get("values", [])
+		var best_i := 0
+		var best_d := INF
+		for i in range(vals.size()):
+			var d := absf(float(vals[i]) - value)
+			if d < best_d:
+				best_d = d
+				best_i = i
+		var best := float(vals[best_i]) if not vals.is_empty() else float(def["default"])
+		match key:
+			"render_scale_3d":
+				render_scale_3d = best
+			"shadow_distance":
+				shadow_distance = best
+		return
+	if kind == "choice":
 		var choices: Array = def.get("choices", [])
 		var max_idx := maxi(choices.size() - 1, 0)
 		var idx := clampi(roundi(value), 0, max_idx)
 		match key:
 			"window_mode":
 				window_mode = idx
+			"resolution":
+				resolution = idx
 			"msaa_3d":
 				msaa_3d = idx
 			"anisotropic_filtering":
@@ -618,6 +786,12 @@ static func _set_raw(section: String, key: String, value: float) -> void:
 				shadow_quality = idx
 			"texture_quality":
 				texture_quality = idx
+			"hardware_acceleration":
+				hardware_acceleration = idx
+			"vsync":
+				vsync = idx
+			"colorblind_filter":
+				colorblind_filter = idx
 			"mute":
 				mute = idx
 			"language":
@@ -637,6 +811,8 @@ static func _set_raw(section: String, key: String, value: float) -> void:
 			render_scale_3d = value
 		"shadow_distance":
 			shadow_distance = value
+		"fov":
+			fov = value
 		"music_volume":
 			music_volume = value
 		"sfx_volume":

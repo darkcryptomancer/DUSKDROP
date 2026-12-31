@@ -237,7 +237,7 @@ godot/
 ├── assets/                    # assets du jeu (sfx rangés par catégorie, .ogg uniquement) + .import générés
 ├── tests/
 │   ├── smoke_splash.gd        # test headless première page : cover, copyright XYNTARO ARCADE, version, A → menu
-│   ├── smoke_menu.gd          # test headless navigation manette du menu principal
+│   ├── smoke_menu.gd          # test headless du lobby (onglets, vignettes, entraînement, réglages, profils)
 │   ├── smoke_loading.gd       # test headless page de chargement -> arène prête
 │   ├── test_data.gd           # test headless des JSON (lecture, types, doublons, cohérence) — C2/C3/C4
 │   ├── test_audio_registry.gd # audit du registre audio et des affectations SFX — C6 / item 10
@@ -258,6 +258,8 @@ godot/
 │   └── arena.tscn             # racine Node3D + script
 └── scripts/
     ├── autoload/game.gd       # autoload « Game » : version, réglages, profils, langue, inputs, libération des caches
+    ├── autoload/screen_fade.gd # autoload « ScreenFade » : fondus subtils entre écrans (voile sombre, changement de scène)
+    ├── autoload/color_filter.gd # autoload « ColorFilter » : filtre daltonien plein écran (shader matrice 3×3, couche 127)
     ├── core/game_version.gd   # GameVersion : lecture de res://VERSION (SemVer), libellé « vX.Y.Z »
     ├── core/game_data.gd      # GameData : lecture/validation/cache de data/*.json (armes, audio, gameplay)
     ├── core/game_settings.gd  # GameSettings : API données (JSON), terrain Sable + bindings clavier/souris/manette
@@ -272,7 +274,7 @@ godot/
     ├── game/sky_life.gd       # SkyLife : nuages dérivants + volées d'oiseaux
     └── ui/
         ├── splash_screen.gd   # première page : cover, carte DUSKDROP, copyright XYNTARO ARCADE + version bas droite
-        ├── main_menu.gd       # menu principal
+        ├── main_menu.gd       # lobby (menu principal style Warzone : onglets, DAILY, quête, carte, équipes, carte entraînement)
         ├── loading_screen.gd  # page de chargement (progression réelle, fond par carte via thumb_map_*)
         ├── shop_menu.gd       # TrainingShop : boutique d'entraînement (loadout + munitions infinies)
         ├── hud.gd             # GameHud : HUD complet porté du web + scoreboard + FPS
@@ -316,11 +318,57 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
   `#splash-screen` du web), la carte DUSKDROP (kicker, titre, sous-titre, crédit créateur, bouton
   COMMENCER/START → `main_menu.tscn`), et **en bas à droite le copyright `© XYNTARO ARCADE 2026` et la
   version `vX.Y.Z`**. Test dédié : `tests/smoke_splash.gd`.
-- **Réglages utilisateur (suite)** : `UserSettings` couvre aussi `[display]` (fenêtré/plein écran, échelle de
-  rendu 3D, MSAA, anisotrope, ombres, textures), `[audio]` (volumes Music/SFX/UI/Voice/Ambient + mute) et
+- **Réglages utilisateur (suite)** : `UserSettings` couvre aussi `[display]` (fenêtré/plein écran,
+  **résolution fenêtrée de 1280×720 à 3840×2160 (4K UHD)** — 1366×768, 1600×900, 1920×1080, 2560×1440, 4K —
+  appliquée par `DisplayServer.window_set_size` centrée en mode fenêtré, échelle de
+  rendu 3D, MSAA, anisotrope, ombres, textures, **accélération matérielle** ON/OFF — OFF = repli léger sans
+  MSAA/anisotrope/ombres, échelle 3D ≤ 0.5 et textures basse qualité, les préférences fines étant conservées
+  pour le retour ON — **VSync** ON/OFF via `DisplayServer.window_set_vsync_mode` + ProjectSettings, et
+  **filtre daltonien** : Désactivé / Deutéranopie / Protanopie / Tritanopie / Achromatopsie via l'autoload
+  `ColorFilter` (CanvasLayer 127, shader de correction matrice 3×3 sur la texture d'écran avec BackBufferCopy),
+  **champ de vision FOV** 60–110° par défaut 72° appliqué en direct à la caméra du joueur `Player`
+  (`UserSettings.fov`, remplace `GameSettings.VIEW_FOV` dans la visée/ADS/glissade)),
+  `[audio]` (volumes Music/SFX/UI/Voice/Ambient + mute) et
   `[general]` (`language`, **EN par défaut**, FR en second) ; `apply_display()` / `apply_audio()` /
   `apply_language()` sont appelés au boot par `Game` et en direct par `SettingsPanel` (onglets CONTRÔLES /
-  AFFICHAGE / AUDIO / LANGUE, choix de langue en liste déroulante).
+  AFFICHAGE / AUDIO / LANGUE, choix de langue en liste déroulante). **Curseurs uniquement pour les réglages
+  continus/fins** (sensibilités, zones mortes, volumes, échelle de rendu 3D, distance des ombres, FOV) ;
+  **tous les choix discrets sont des listes déroulantes** (mode fenêtre, résolution jusqu'au 4K, MSAA,
+  anisotrope, taille/qualité des ombres, qualité des textures, accélération matérielle, VSync, filtre
+  daltonien, mute, langue).
+- **Transitions en fondu (tous les écrans)** : autoload `ScreenFade` (`scripts/autoload/screen_fade.gd`,
+  déclaré dans `project.godot`) — voile sombre plein écran (CanvasLayer 128) : `change_scene(path)` enchaîne un
+  fondu sortant (0.22 s) → changement de scène → fondu entrant (0.30 s), utilisé par splash → lobby, lobby →
+  page de chargement, arène → lobby ; `fade_in()` / `fade_out()` ; au démarrage le jeu apparaît en fondu
+  (0.35 s) ; la page de chargement garde en plus son fondu de sortie vers l'arène. Les apparitions de panneaux
+  et d'onglets (lobby, Paramètres, pause/retour de pause) utilisent un fondu doux de 0.16 s
+  (`ScreenFade.fade_in_control` / tweens `modulate:a`) : **tout écran apparaît et disparaît en fondu subtil**.
+- **Lobby (menu principal, style Warzone — référence `js/game/lobby.js`)** : `scenes/main_menu.tscn`
+  (`scripts/ui/main_menu.gd`, scène après le splash) — fond `lobby_background.webp` assombri, barre supérieure
+  (marque DUSKDROP, 9 onglets LOBBY / ARMES / OPÉRATEURS / PERSONNALISER / PASSE / ÉVÉNEMENT / BOUTIQUE /
+  PROFIL / RÉGLAGES, portefeuille + joueur/niveau/XP lus dans `ProfileStore`), onglet LOBBY (bandeau carte en
+  cours + compte à rebours de rotation 5 min, panneau DAILY avec progression des stats du profil, quête du
+  champion, carte en rotation avec pastilles, loadout actif M4A1/USP, opérations + état manette, **carte
+  ENTRAÎNEMENT avec vignette** `duskdrop_training_ground_background.webp` → `scenes/loading.tscn`, 4 vignettes
+  de cartes `thumb_map_*` sélectionnables en aperçu « BIENTÔT », cartes d'équipe SOLOS/DUOS actives +
+  TRIOS/QUADS verrouillées). Sous-menus : PROFIL fonctionnel (liste/sélection/création via `ProfileStore`),
+  RÉGLAGES = `SettingsPanel` réutilisé (retour au lobby par RETOUR), autres onglets = panneaux « bientôt ».
+  Musique `menu_theme` sur le bus Music. Manette : **LT / RT changent d'onglet** (actions `menu_tab_prev` /
+  `menu_tab_next` : LT/RT parcourent les 9 onglets dans l'ordre du lobby web — LOBBY → ARMES → OPÉRATEURS →
+  PERSONNALISER → PASSE → ÉVÉNEMENT → BOUTIQUE → PROFIL → **RÉGLAGES** (RT depuis PROFIL, soit RT×8 depuis
+  LOBBY) ; le bouclage arrière LT depuis LOBBY saute RÉGLAGES pour ne pas rouvrir le panneau juste après B.
+  La barre d'onglets reste utilisable au focus : Haut jusqu'à la barre, Gauche/Droite pour déplacer le focus
+  sur les 9 onglets (sans changer d'onglet), A pour ouvrir l'onglet focalisé — comme le web. **Dans le panneau
+  Paramètres, LT/RT changent ses onglets internes** (CONTRÔLES / AFFICHAGE / AUDIO / LANGUE / TOUCHES, seuil
+  analogique 0.2, hors capture de touche ; alternative : Haut → barre d'onglets du panneau, Gauche/Droite, A) ;
+  B ferme le panneau et revient au LOBBY, puis LT/RT reprennent le cycle (LT → PROFIL, RT → ARMES).
+  Le badge Opérations affiche l'état et le
+  nom de la manette connectée (`Input.get_joy_name`, mise à jour via `joy_connection_changed`), et le focus
+  souris est libéré au **relâchement** du clic (pas de cadre collé, sans annuler l'activation du bouton
+  cliqué) puis repris au premier input clavier/manette. Retour arrière :
+  **B manette (Xbox ; action `ui_cancel`, aussi Échap clavier)** ferme les Paramètres ou revient d'un sous-menu
+  au lobby (`main_menu._unhandled_input`). Les cartes ne
+  sont pas encore jouables (item 37) ; seul le terrain d'entraînement se lance. Test dédié : `tests/smoke_menu.gd`.
 - **Reconfiguration clavier / manette (item 7)** : `KeybindSettings` (`scripts/core/keybind_settings.gd`) gère
   21 actions remappables (déplacement, sprint, course tactique, marche tactique, accroupi/glissade clavier +
   bascule manette, saut, tir, visée, rechargement, interaction, armes 1/2/suivante/précédente, tableau des

@@ -55,6 +55,7 @@ var _pause_menu_button: Button
 var _pause_quit_button: Button
 var _settings_panel: SettingsPanel
 var _settings_open := false
+var _pause_fade_tween: Tween
 
 
 func _ready() -> void:
@@ -1144,6 +1145,13 @@ func _pause() -> void:
 		_settings_panel.visible = false
 	get_tree().paused = true
 	pause_layer.visible = true
+	if _pause_fade_tween != null and _pause_fade_tween.is_valid():
+		_pause_fade_tween.kill()
+	if _pause_box != null:
+		_pause_box.modulate.a = 0.0
+		_pause_fade_tween = create_tween()
+		_pause_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_pause_fade_tween.tween_property(_pause_box, "modulate:a", 1.0, 0.16)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _resume_button != null:
 		_resume_button.grab_focus.call_deferred()
@@ -1161,8 +1169,22 @@ func _resume() -> void:
 	if _settings_panel != null:
 		_settings_panel.visible = false
 	get_tree().paused = false
-	pause_layer.visible = false
 	get_viewport().gui_release_focus()
+	# Fondu sortant subtil de la pause avant de masquer le calque.
+	if _pause_fade_tween != null and _pause_fade_tween.is_valid():
+		_pause_fade_tween.kill()
+	if _pause_box != null and pause_layer != null and pause_layer.visible:
+		_pause_fade_tween = create_tween()
+		_pause_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_pause_fade_tween.tween_property(_pause_box, "modulate:a", 0.0, 0.14)
+		_pause_fade_tween.tween_callback(func() -> void:
+			if not _is_paused and pause_layer != null:
+				pause_layer.visible = false
+			if _pause_box != null:
+				_pause_box.modulate.a = 1.0
+		)
+	else:
+		pause_layer.visible = false
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if music != null:
@@ -1183,6 +1205,13 @@ func _close_settings() -> void:
 	_settings_open = false
 	_settings_panel.visible = false
 	_pause_box.visible = true
+	if _pause_fade_tween != null and _pause_fade_tween.is_valid():
+		_pause_fade_tween.kill()
+	if _pause_box != null:
+		_pause_box.modulate.a = 0.0
+		_pause_fade_tween = create_tween()
+		_pause_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_pause_fade_tween.tween_property(_pause_box, "modulate:a", 1.0, 0.16)
 	if _settings_button != null:
 		_settings_button.grab_focus.call_deferred()
 
@@ -1192,7 +1221,7 @@ func _back_to_menu() -> void:
 	_settings_open = false
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	ScreenFade.change_scene("res://scenes/main_menu.tscn")
 
 
 func _quit_game() -> void:
@@ -1806,6 +1835,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 			saved_all[section][sk] = UserSettings.get_setting(section, sk)
 	UserSettings.set_control("mouse_sensitivity", 1.0)
 	UserSettings.set_control("pad_look_sensitivity", 1.0)
+	UserSettings.set_setting("display", "resolution", 0.0)
 	UserSettings.set_setting("display", "render_scale_3d", 1.0)
 	UserSettings.set_setting("display", "msaa_3d", 1.0)
 	UserSettings.set_setting("audio", "music_volume", 1.0)
@@ -1845,15 +1875,28 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	var display_tab_ok: bool = _settings_panel._active_section == "display" \
 		and _settings_panel._sliders.size() == UserSettings.DISPLAY.size() \
 		and get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("window_mode")
-	# Ligne 2 : échelle de rendu 3D (gauche −0.05) ; ligne 3 : MSAA (droite → 4×)
+	# Ligne 2 : résolution (jusqu'au 4K) ; ligne 3 : échelle de rendu 3D
+	# (gauche −0.05) ; ligne 4 : MSAA (droite → 4×)
+	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	var resolution_row_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("resolution")
+	# OptionButton : A ouvre la liste, Bas sélectionne l'option suivante, A valide.
+	await _tap_pad_button(JOY_BUTTON_A)
+	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	await _tap_pad_button(JOY_BUTTON_A)
+	var resolution_after := UserSettings.resolution
+	var resolution_applied := resolution_after == 1 and UserSettings.resolution_size() == Vector2i(1366, 768)
 	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
 	var display_row2_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("render_scale_3d")
+	# Échelle de rendu 3D : curseur continu (gauche −0.05).
 	await _tap_pad_button(JOY_BUTTON_DPAD_LEFT)
 	var scale_after := UserSettings.render_scale_3d
 	var scale_applied := is_equal_approx(get_viewport().scaling_3d_scale, scale_after)
 	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
 	var display_row3_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("msaa_3d")
-	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	# MSAA : liste déroulante (A, Bas → 4×, A).
+	await _tap_pad_button(JOY_BUTTON_A)
+	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	await _tap_pad_button(JOY_BUTTON_A)
 	var msaa_after := UserSettings.msaa_3d
 	var msaa_applied := get_viewport().msaa_3d == msaa_after and msaa_after == 2
 	# Remonte jusqu'à la barre d'onglets puis passe sur AUDIO (A)
@@ -1880,7 +1923,10 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	for i in range(5):
 		await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
 	var mute_row_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("mute")
-	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	# Mute est un menu déroulant NON/OUI : A, Bas → OUI, A.
+	await _tap_pad_button(JOY_BUTTON_A)
+	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	await _tap_pad_button(JOY_BUTTON_A)
 	var mute_after := UserSettings.mute
 	var mute_applied := mute_after == 1 and AudioServer.is_bus_mute(AudioServer.get_bus_index("Master"))
 	# Haut ×6 (mute → 1re ligne → onglet actif AUDIO), droite → LANGUE, A ouvre l'onglet
@@ -1997,7 +2043,9 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	var settings_ok: bool = pause_for_settings and settings_focused and settings_open and sliders_ok \
 		and second_slider_ok and absf(mouse_after - 1.05) < 0.001 \
 		and absf(pad_after - 1.10) < 0.001 \
-		and tab_controls_focus and tab_display_focus and display_tab_ok and display_row2_focus \
+		and tab_controls_focus and tab_display_focus and display_tab_ok \
+		and resolution_row_focus and resolution_applied \
+		and display_row2_focus \
 		and absf(scale_after - 0.95) < 0.001 and scale_applied \
 		and display_row3_focus and msaa_applied \
 		and tab_reached and tab_audio_focus and audio_tab_ok \

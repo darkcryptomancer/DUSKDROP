@@ -153,6 +153,11 @@ static func register_inputs() -> void:
 		_bind_pad_axis(action, PAD_AXIS_BINDINGS[action])
 	for action in PAD_ACTION_DEADZONES:
 		InputMap.action_set_deadzone(action, PAD_ACTION_DEADZONES[action])
+	# Gâchettes LT / RT : changement d'onglet dans le lobby (menus).
+	_bind_pad_axis("menu_tab_prev", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_bind_pad_axis("menu_tab_next", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	InputMap.action_set_deadzone("menu_tab_prev", 0.2)
+	InputMap.action_set_deadzone("menu_tab_next", 0.2)
 	_bind_ui_pad()
 
 

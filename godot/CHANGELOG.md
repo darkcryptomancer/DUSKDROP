@@ -1,5 +1,53 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.6.1 — 2026-12-31
+- Paramètres : FOV 60–110° (défaut 72°) appliquée en direct à la caméra du joueur ; curseurs réservés aux réglages continus, tous les choix discrets en listes déroulantes (VSync, MSAA, qualité, etc.).
+
+## v0.6.0 — 2026-12-31
+- Affichage : résolutions jusqu'au 4K UHD (1280×720 → 3840×2160) et filtre daltonien (deutéranopie/protanopie/tritanopie/achromatopsie via l'autoload ColorFilter).
+
+## v0.5.0 — 2026-12-31
+- Paramètres : accélération matérielle ON/OFF (repli léger sans MSAA/anisotrope/ombres, 3D ≤ 0.5, textures basse si OFF) et VSync ON/OFF (DisplayServer.window_set_vsync_mode), persistés dans [display].
+
+## v0.4.12 — 2026-12-31
+- Paramètres : les onglets reconstruits rechargent les valeurs sauvegardées (curseurs/dropdowns alignés sur settings.cfg) ; réécriture de settings.cfg à la fermeture.
+
+## v0.4.11 — 2026-12-31
+- Lobby : RT atteint de nouveau RÉGLAGES (cycle à 9 onglets, RT depuis PROFIL) ; le bouclage arrière LT depuis LOBBY saute RÉGLAGES pour ne pas rouvrir le panneau après B.
+
+## v0.4.10 — 2026-12-31
+- Lobby : LT/RT ne parcourent que les 8 onglets principaux (RÉGLAGES exclu, ouvert via la barre d'onglets focus+A comme le web) ; après B, LT/RT ne rouvrent plus les Paramètres ; aide mise à jour.
+
+## v0.4.9 — 2026-12-31
+- Paramètres : verrouillage du parcours LT/RT (scroll parent jusqu'à RÉGLAGES puis LT/RT = onglets internes du panneau, B = retour lobby).
+
+## v0.4.8 — 2026-12-31
+- Paramètres : LT/RT changent les onglets internes du panneau (hors capture de touche), aide mise à jour ; hauteur du panneau ajustée (chrome fixe 250 px, max 560 px).
+
+## v0.4.7 — 2026-12-31
+- Focus manette/clavier renforcé : cadre clair 3 px + halo orange et débord sur les cartes/boutons du lobby, contour lumineux sur la ligne active des Paramètres.
+
+## v0.4.6 — 2026-12-31
+- Fondus subtils sur tous les écrans (autoload ScreenFade : splash/lobby/chargement/arène, onglets, Paramètres, pause) ; clic souris libéré au relâchement (activation conservée) ; LT/RT actifs aussi depuis les Paramètres.
+
+## v0.4.5 — 2026-12-31
+- Harmonisation typographique style Warzone : polices compactes dans le lobby (marque, panneaux, carte entraînement, cartes d'équipe avec pastille compteur en haut à droite, sous-menus) et dans les Paramètres (titre, onglets, lignes, boutons).
+
+## v0.4.4 — 2026-12-31
+- Lobby : fiabilisation LT/RT (seuil analogique abaissé à 0.2 avec hystérésis, zone morte actions 0.2) pour que LT fonctionne sur toutes les manettes.
+
+## v0.4.3 — 2026-12-31
+- Lobby : retour arrière avec B manette Xbox (ui_cancel / Échap) depuis les sous-menus et les Paramètres.
+
+## v0.4.2 — 2026-12-31
+- Lobby : changement d'onglet manette via LT/RT (au lieu de gauche/droite), badge Opérations indiquant la manette connectée (nom du modèle, mise à jour à la connexion).
+
+## v0.4.1 — 2026-12-31
+- Lobby : focus souris libéré (plus de cadre collé), reprise propre à la manette/clavier ; Paramètres : scroll normal de toute la page (plus de petite zone de scroll sur les lignes).
+
+## v0.4.0 — 2026-12-31
+- Lobby style Warzone après le splash : barre supérieure (9 onglets, portefeuille, joueur/XP), onglet LOBBY (rotation de carte, DAILY, quête, loadout, opérations, carte ENTRAÎNEMENT avec vignette vers loading.tscn, vignettes des 4 cartes à venir, équipes), sous-menus PROFIL et RÉGLAGES fonctionnels, placeholders pour les autres onglets.
+
 ## v0.3.0 — 2026-12-31
 - Item 7 : reconfiguration clavier / souris / manette (KeybindSettings, onglet TOUCHES, capture d'événements, conflits, réinitialisation, persistance [keybinds], smoke arène).
 

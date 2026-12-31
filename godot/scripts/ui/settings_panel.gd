@@ -38,7 +38,8 @@ var _active_section := "controls"
 var _tab_buttons: Dictionary = {}
 var _tab_box: HBoxContainer
 var _rows_box: VBoxContainer
-var _scroll: ScrollContainer
+var _page_scroll: ScrollContainer
+var _box: VBoxContainer
 var _subtitle: Label
 var _title_label: Label
 var _hint_label: Label
@@ -46,6 +47,9 @@ var _status_label: Label
 var _status_text := ""
 var _capturing := false
 var _capture_action := ""
+var _fade_tween: Tween
+## Gâchette LT (-1) / RT (+1) pour changer d'onglet du panneau (anti-répétition).
+var _tab_axis_dir := 0
 
 
 func _init() -> void:
@@ -64,6 +68,13 @@ func open() -> void:
 	_retranslate()
 	refresh()
 	visible = true
+	# Apparition en fondu subtil.
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	modulate.a = 0.0
+	_fade_tween = create_tween()
+	_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_fade_tween.tween_property(self, "modulate:a", 1.0, 0.16)
 	if _first_slider != null and is_inside_tree():
 		_first_slider.grab_focus.call_deferred()
 
@@ -102,13 +113,14 @@ func _retranslate() -> void:
 		var opt := _sliders[key] as OptionButton
 		if opt == null:
 			continue
-		var def := UserSettings.setting_def(_active_section, str(key))
+		var key_s := str(key)
+		var def := UserSettings.setting_def(_active_section, key_s)
 		var choices: Array = def.get("choices", [])
 		for i in range(choices.size()):
 			if i < opt.item_count:
 				opt.set_item_text(i, tr(str(choices[i])))
-		opt.select(clampi(roundi(UserSettings.get_setting(_active_section, str(key))),
-			0, maxi(opt.item_count - 1, 0)))
+		if not def.is_empty():
+			opt.select(_option_select_index(def, UserSettings.get_setting(_active_section, key_s)))
 
 
 ## Recharge les curseurs, menus déroulants et libellés de l'onglet actif.
@@ -122,7 +134,8 @@ func refresh() -> void:
 			(ctrl as HSlider).set_value_no_signal(value)
 		elif ctrl is OptionButton:
 			var opt := ctrl as OptionButton
-			opt.select(clampi(roundi(value), 0, maxi(opt.item_count - 1, 0)))
+			var def := UserSettings.setting_def(_active_section, k)
+			opt.select(_option_select_index(def, value))
 		var lbl := _value_labels.get(key) as Label
 		if lbl != null:
 			lbl.text = UserSettings.format_setting(_active_section, k, value)
@@ -131,6 +144,17 @@ func refresh() -> void:
 
 
 ## Change d'onglet ("controls", "display", "audio") et reconstruit ses lignes.
+## Change d'onglet du panneau avec LT (-1) / RT (+1), en bouclant.
+func _cycle_section(dir: int) -> void:
+	var ids: Array = []
+	for tab_v in SECTION_TABS:
+		ids.append(str((tab_v as Dictionary)["id"]))
+	var idx := ids.find(_active_section)
+	if idx < 0:
+		idx = 0
+	_select_section(str(ids[(idx + dir + ids.size()) % ids.size()]))
+
+
 func _select_section(section: String) -> void:
 	if section != "keybinds" and UserSettings.section_defs(section).is_empty():
 		return
@@ -138,6 +162,10 @@ func _select_section(section: String) -> void:
 	_clear_status()
 	_active_section = section
 	_rebuild_rows()
+	# Les lignes reconstruites naissent avec les valeurs par défaut : il faut
+	# recharger les valeurs courantes (mémoire chargée depuis settings.cfg)
+	# pour que curseurs/dropdowns affichent bien les réglages sauvegardés.
+	refresh()
 	_retranslate()
 	if is_inside_tree():
 		_wire_focus()
@@ -155,70 +183,78 @@ func _build() -> void:
 	sb.border_color = COL_ACCENT
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 34.0
-	sb.content_margin_right = 34.0
-	sb.content_margin_top = 26.0
-	sb.content_margin_bottom = 26.0
+	sb.content_margin_left = 28.0
+	sb.content_margin_right = 28.0
+	sb.content_margin_top = 20.0
+	sb.content_margin_bottom = 20.0
 	add_theme_stylebox_override("panel", sb)
-	custom_minimum_size = Vector2(820.0, 0.0)
+	custom_minimum_size = Vector2(800.0, 0.0)
+
+	# Scroll « normal » de toute la page Paramètres (titre, onglets, lignes, boutons) :
+	# la hauteur du panneau s'adapte au contenu jusqu'à 640 px, puis c'est la page
+	# entière qui défile (plus de petite zone de scroll limitée aux lignes).
+	_page_scroll = ScrollContainer.new()
+	_page_scroll.name = "PageScroll"
+	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_page_scroll.follow_focus = true
+	_page_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_page_scroll)
 
 	var box := VBoxContainer.new()
 	box.name = "SettingsBox"
-	box.add_theme_constant_override("separation", 12)
-	add_child(box)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 8)
+	_page_scroll.add_child(box)
+	_box = box
 
 	_title_label = Label.new()
 	_title_label.name = "Title"
 	_title_label.text = tr("SETTINGS_TITLE")
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", 40)
+	_title_label.add_theme_font_size_override("font_size", 26)
 	_title_label.add_theme_color_override("font_color", COL_TEXT)
 	_title_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
-	_title_label.add_theme_constant_override("outline_size", 8)
+	_title_label.add_theme_constant_override("outline_size", 6)
 	box.add_child(_title_label)
 
 	_subtitle = Label.new()
 	_subtitle.name = "Subtitle"
 	_subtitle.text = tr("SETTINGS_SUB_CONTROLS")
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle.add_theme_font_size_override("font_size", 15)
+	_subtitle.add_theme_font_size_override("font_size", 11)
 	_subtitle.add_theme_color_override("font_color", COL_ACCENT)
 	box.add_child(_subtitle)
 
 	_tab_box = HBoxContainer.new()
 	_tab_box.name = "Tabs"
 	_tab_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_tab_box.add_theme_constant_override("separation", 14)
+	_tab_box.add_theme_constant_override("separation", 8)
 	box.add_child(_tab_box)
 	for tab_v in SECTION_TABS:
 		var tab: Dictionary = tab_v
 		var tab_id := str(tab["id"])
-		var tab_btn := _make_button(tr(str(tab["label"])), _on_tab_pressed.bind(tab_id), false, Vector2(190.0, 42.0))
+		var tab_btn := _make_button(tr(str(tab["label"])), _on_tab_pressed.bind(tab_id), false, Vector2(150.0, 34.0), 11)
 		tab_btn.name = "Tab_" + tab_id
 		_tab_buttons[tab_id] = tab_btn
 		_tab_box.add_child(tab_btn)
 
 	var gap_top := Control.new()
-	gap_top.custom_minimum_size = Vector2(0.0, 4.0)
+	gap_top.custom_minimum_size = Vector2(0.0, 2.0)
 	box.add_child(gap_top)
-
-	_scroll = ScrollContainer.new()
-	_scroll.name = "RowsScroll"
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true
-	box.add_child(_scroll)
 
 	_rows_box = VBoxContainer.new()
 	_rows_box.name = "Rows"
 	_rows_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rows_box.add_theme_constant_override("separation", 10)
-	_scroll.add_child(_rows_box)
+	_rows_box.add_theme_constant_override("separation", 8)
+	box.add_child(_rows_box)
 
 	_status_label = Label.new()
 	_status_label.name = "Status"
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.add_theme_font_size_override("font_size", 13)
+	_status_label.add_theme_font_size_override("font_size", 10)
 	_status_label.add_theme_color_override("font_color", COL_ACCENT)
 	box.add_child(_status_label)
 
@@ -227,18 +263,18 @@ func _build() -> void:
 	_hint_label.text = tr("SETTINGS_HINT")
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint_label.add_theme_font_size_override("font_size", 12)
+	_hint_label.add_theme_font_size_override("font_size", 10)
 	_hint_label.add_theme_color_override("font_color", COL_MUTED)
 	box.add_child(_hint_label)
 
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0.0, 4.0)
+	gap.custom_minimum_size = Vector2(0.0, 2.0)
 	box.add_child(gap)
 
 	var buttons := HBoxContainer.new()
 	buttons.name = "Buttons"
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 18)
+	buttons.add_theme_constant_override("separation", 12)
 	box.add_child(buttons)
 
 	_reset_button = _make_button(tr("SETTINGS_RESET"), _on_reset_pressed, false)
@@ -265,19 +301,28 @@ func _rebuild_rows() -> void:
 	_focus_rows.clear()
 	_first_slider = null
 	_last_row = null
-	_scroll.scroll_vertical = 0
 	if _active_section == "keybinds":
-		_scroll.custom_minimum_size = Vector2(0.0, 336.0)
 		for def_v in KeybindSettings.ACTIONS:
 			_rows_box.add_child(_build_binding_row(def_v as Dictionary))
 	else:
 		for def_v in UserSettings.section_defs(_active_section):
 			var def: Dictionary = def_v
 			_rows_box.add_child(_build_row(def, _active_section))
-		_scroll.custom_minimum_size = Vector2(0.0, _rows_box.get_combined_minimum_size().y + 4.0)
+	_update_page_layout.call_deferred()
 
 
-func _build_row(def: Dictionary, section: String) -> HBoxContainer:
+## Ajuste la hauteur du panneau au contenu (420–640 px) et remet le scroll en haut.
+func _update_page_layout() -> void:
+	if _box == null or _page_scroll == null:
+		return
+	# Hauteur = lignes de l'onglet + chrome fixe (titre, sous-titre, onglets, aide,
+	# boutons, marges), plafonnée à 560 px pour que la page entière défile au-delà.
+	var rows_h := _rows_box.get_combined_minimum_size().y
+	custom_minimum_size.y = clampf(rows_h + 250.0, 360.0, 560.0)
+	_page_scroll.scroll_vertical = 0
+
+
+func _build_row(def: Dictionary, section: String) -> PanelContainer:
 	var key := str(def["key"])
 	var row := HBoxContainer.new()
 	row.name = "Row_" + key
@@ -285,49 +330,58 @@ func _build_row(def: Dictionary, section: String) -> HBoxContainer:
 
 	var lbl := Label.new()
 	lbl.text = tr(str(def["label"]))
-	lbl.custom_minimum_size = Vector2(270.0, 0.0)
-	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.custom_minimum_size = Vector2(220.0, 0.0)
+	lbl.add_theme_font_size_override("font_size", 12)
 	lbl.add_theme_color_override("font_color", COL_TEXT)
 	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
 	lbl.add_theme_constant_override("outline_size", 3)
 	row.add_child(lbl)
 
-	var is_choice := str(def.get("kind", "float")) == "choice"
-	# Choix de langue : menu déroulant (OptionButton), pas un curseur.
-	if is_choice and section == UserSettings.SECTION_GENERAL and key == "language":
+	# Tous les réglages à choix/presets (qualité d'affichage, mode fenêtre,
+	# résolution, MSAA, anisotrope, ombres, textures, accélération matérielle,
+	# VSync, filtre daltonien, mute, langue) sont des menus déroulants, pas des
+	# curseurs. Seuls les réglages continus (sensibilités, zones mortes, échelle
+	# 3D/distance d'ombres en paliers, volumes) restent des curseurs.
+	var is_dropdown := UserSettings.is_dropdown(section, key)
+	if is_dropdown:
 		var opt := _make_dropdown(def, section, key)
 		row.add_child(opt)
+		var opt_val: Label = null
+		if not (section == UserSettings.SECTION_GENERAL and key == "language"):
+			opt_val = Label.new()
+			opt_val.name = "Value_" + key
+			opt_val.custom_minimum_size = Vector2(96.0, 0.0)
+			opt_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			opt_val.add_theme_font_size_override("font_size", 13)
+			opt_val.add_theme_color_override("font_color", COL_ACCENT)
+			opt_val.text = UserSettings.format_setting(section, key, UserSettings.get_setting(section, key))
+			row.add_child(opt_val)
+			_value_labels[key] = opt_val
 		_sliders[key] = opt
 		_row_labels[key] = lbl
 		_focus_rows.append(opt)
 		if _first_slider == null:
 			_first_slider = opt
 		_last_row = opt
-		return row
+		return _wrap_focus_row(row, opt, key)
 	var slider := HSlider.new()
 	slider.name = "Slider_" + key
-	if is_choice:
-		var choices: Array = def.get("choices", [])
-		slider.min_value = 0.0
-		slider.max_value = float(maxi(choices.size() - 1, 0))
-		slider.step = 1.0
-	else:
-		slider.min_value = float(def["min"])
-		slider.max_value = float(def["max"])
-		slider.step = float(def["step"])
+	slider.min_value = float(def["min"])
+	slider.max_value = float(def["max"])
+	slider.step = float(def["step"])
 	slider.value = float(def["default"])
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.custom_minimum_size = Vector2(220.0, 22.0)
+	slider.custom_minimum_size = Vector2(220.0, 18.0)
 	slider.focus_mode = Control.FOCUS_ALL
 	slider.value_changed.connect(_on_slider_changed.bind(section, key))
 	row.add_child(slider)
 
 	var val := Label.new()
 	val.name = "Value_" + key
-	val.custom_minimum_size = Vector2(112.0, 0.0)
+	val.custom_minimum_size = Vector2(96.0, 0.0)
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	val.add_theme_font_size_override("font_size", 18)
+	val.add_theme_font_size_override("font_size", 13)
 	val.add_theme_color_override("font_color", COL_ACCENT)
 	val.text = UserSettings.format_setting(section, key, UserSettings.get_setting(section, key))
 	row.add_child(val)
@@ -339,10 +393,10 @@ func _build_row(def: Dictionary, section: String) -> HBoxContainer:
 	if _first_slider == null:
 		_first_slider = slider
 	_last_row = slider
-	return row
+	return _wrap_focus_row(row, slider, key)
 
 
-func _build_binding_row(def: Dictionary) -> HBoxContainer:
+func _build_binding_row(def: Dictionary) -> PanelContainer:
 	var action := str(def["action"])
 	var row := HBoxContainer.new()
 	row.name = "Row_bind_" + action
@@ -350,18 +404,18 @@ func _build_binding_row(def: Dictionary) -> HBoxContainer:
 
 	var lbl := Label.new()
 	lbl.text = tr(str(def["label"]))
-	lbl.custom_minimum_size = Vector2(270.0, 0.0)
-	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.custom_minimum_size = Vector2(220.0, 0.0)
+	lbl.add_theme_font_size_override("font_size", 12)
 	lbl.add_theme_color_override("font_color", COL_TEXT)
 	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
 	lbl.add_theme_constant_override("outline_size", 3)
 	row.add_child(lbl)
 
 	var btn := _make_button(KeybindSettings.binding_text(action),
-		_on_bind_pressed.bind(action), false, Vector2(300.0, 38.0))
+		_on_bind_pressed.bind(action), false, Vector2(280.0, 32.0), 12)
 	btn.name = "Bind_" + action
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.add_theme_font_size_override("font_size", 15)
+	btn.add_theme_font_size_override("font_size", 12)
 	row.add_child(btn)
 
 	_row_labels[action] = lbl
@@ -370,7 +424,65 @@ func _build_binding_row(def: Dictionary) -> HBoxContainer:
 	if _first_slider == null:
 		_first_slider = btn
 	_last_row = btn
-	return row
+	return _wrap_focus_row(row, btn, "bind_" + action)
+
+
+## Enveloppe une ligne dans un panneau dont le contour s'illumine quand le
+## contrôle de la ligne a le focus (focus manette/clavier bien visible).
+func _wrap_focus_row(row: HBoxContainer, ctrl: Control, key: String) -> PanelContainer:
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var wrap := PanelContainer.new()
+	wrap.name = "RowWrap_" + key
+	_style_row_focus(wrap, false)
+	wrap.add_child(row)
+	if ctrl != null:
+		ctrl.focus_entered.connect(_style_row_focus.bind(wrap, true))
+		ctrl.focus_exited.connect(_style_row_focus.bind(wrap, false))
+	return wrap
+
+
+func _style_row_focus(wrap: PanelContainer, focused: bool) -> void:
+	if wrap == null or not is_instance_valid(wrap):
+		return
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	sb.anti_aliasing = true
+	if focused:
+		sb.bg_color = Color(1.0, 0.54, 0.16, 0.16)
+		sb.border_color = Color("#ffd9b3")
+		sb.set_border_width_all(2)
+		sb.shadow_color = Color(1.0, 0.54, 0.16, 0.45)
+		sb.shadow_size = 8
+	else:
+		sb.bg_color = Color(1.0, 1.0, 1.0, 0.015)
+		sb.border_color = Color(1.0, 1.0, 1.0, 0.05)
+		sb.set_border_width_all(1)
+	wrap.add_theme_stylebox_override("panel", sb)
+
+
+## Index d'option sélectionné pour un réglage (choice = index, preset = valeur
+## réelle la plus proche).
+func _option_select_index(def: Dictionary, value: float) -> int:
+	var kind := str(def.get("kind", "float"))
+	if kind == "preset":
+		return UserSettings.preset_index(def, value)
+	var choices: Array = def.get("choices", [])
+	return clampi(roundi(value), 0, maxi(choices.size() - 1, 0))
+
+
+## Valeur réelle d'une option sélectionnée (choice → index, preset → valeur).
+func _option_value_at(def: Dictionary, index: int) -> float:
+	var kind := str(def.get("kind", "float"))
+	if kind == "preset":
+		var vals: Array = def.get("values", [])
+		if not vals.is_empty():
+			return float(vals[clampi(index, 0, vals.size() - 1)])
+		return float(def.get("default", 0.0))
+	return float(index)
 
 
 func _make_dropdown(def: Dictionary, section: String, key: String) -> OptionButton:
@@ -379,20 +491,20 @@ func _make_dropdown(def: Dictionary, section: String, key: String) -> OptionButt
 	var choices: Array = def.get("choices", [])
 	for c in choices:
 		opt.add_item(tr(str(c)))
-	opt.select(clampi(roundi(UserSettings.get_setting(section, key)), 0, maxi(choices.size() - 1, 0)))
-	opt.custom_minimum_size = Vector2(260.0, 40.0)
+	opt.select(_option_select_index(def, UserSettings.get_setting(section, key)))
+	opt.custom_minimum_size = Vector2(220.0, 34.0)
 	opt.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	opt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	opt.focus_mode = Control.FOCUS_ALL
-	opt.add_theme_font_size_override("font_size", 17)
+	opt.add_theme_font_size_override("font_size", 12)
 
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.08, 0.10, 0.13, 0.92)
 	normal.border_color = COL_ACCENT
 	normal.set_border_width_all(2)
 	normal.set_corner_radius_all(4)
-	normal.content_margin_left = 14.0
-	normal.content_margin_right = 12.0
+	normal.content_margin_left = 10.0
+	normal.content_margin_right = 8.0
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = COL_ACCENT
 	var pressed := normal.duplicate() as StyleBoxFlat
@@ -409,11 +521,11 @@ func _make_dropdown(def: Dictionary, section: String, key: String) -> OptionButt
 	return opt
 
 
-func _make_button(text: String, callback: Callable, primary: bool, min_size: Vector2 = Vector2(230.0, 48.0)) -> Button:
+func _make_button(text: String, callback: Callable, primary: bool, min_size: Vector2 = Vector2(190.0, 38.0), font_size: int = 0) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = min_size
-	btn.add_theme_font_size_override("font_size", 19 if primary else 17)
+	btn.add_theme_font_size_override("font_size", font_size if font_size > 0 else (13 if primary else 12))
 	btn.add_theme_color_override("font_color", COL_TEXT)
 	btn.add_theme_color_override("font_hover_color", Color("#14161a"))
 	btn.add_theme_color_override("font_pressed_color", Color("#14161a"))
@@ -518,7 +630,8 @@ func _on_slider_changed(value: float, section: String, key: String) -> void:
 func _on_option_selected(index: int, section: String, key: String) -> void:
 	if _refreshing:
 		return
-	_commit_setting(section, key, float(index))
+	var def := UserSettings.setting_def(section, key)
+	_commit_setting(section, key, _option_value_at(def, index))
 
 
 ## Applique une valeur de ligne (curseur ou menu déroulant), met à jour l'UI,
@@ -532,7 +645,8 @@ func _commit_setting(section: String, key: String, value: float) -> void:
 			slider.set_value_no_signal(applied)
 	elif ctrl is OptionButton:
 		var opt := ctrl as OptionButton
-		var idx := clampi(roundi(applied), 0, maxi(opt.item_count - 1, 0))
+		var def := UserSettings.setting_def(section, key)
+		var idx := _option_select_index(def, applied)
 		if opt.selected != idx:
 			opt.select(idx)
 	var lbl := _value_labels.get(key) as Label
@@ -565,6 +679,9 @@ func _on_reset_pressed() -> void:
 
 func _on_back_pressed() -> void:
 	_cancel_capture()
+	# Sécurité : les changements sont déjà enregistrés à chaque modification,
+	# on réécrit le fichier à la fermeture pour garantir la persistance.
+	UserSettings.save_settings()
 	closed.emit()
 
 
@@ -594,7 +711,23 @@ func _refresh_bindings() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _capturing or not visible:
+	if not is_visible_in_tree():
+		_tab_axis_dir = 0
+		return
+	if not _capturing:
+		# LT / RT : changement d'onglet du panneau Paramètres (même seuil bas
+		# que le lobby, hystérésis anti-répétition).
+		if event is InputEventJoypadMotion:
+			var tm := event as InputEventJoypadMotion
+			if tm.axis == JOY_AXIS_TRIGGER_LEFT or tm.axis == JOY_AXIS_TRIGGER_RIGHT:
+				var tab_dir := 1 if tm.axis == JOY_AXIS_TRIGGER_RIGHT else -1
+				if tm.axis_value >= 0.2:
+					if _tab_axis_dir == 0:
+						_tab_axis_dir = tab_dir
+						_cycle_section(tab_dir)
+						get_viewport().set_input_as_handled()
+				elif _tab_axis_dir == tab_dir or tm.axis_value < 0.1:
+					_tab_axis_dir = 0
 		return
 	if event is InputEventKey:
 		var k := event as InputEventKey

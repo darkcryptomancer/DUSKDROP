@@ -294,7 +294,7 @@ func _build_body() -> void:
 
 	camera = Camera3D.new()
 	camera.name = "Camera"
-	camera.fov = GameSettings.VIEW_FOV
+	camera.fov = UserSettings.fov
 	camera.near = 0.05
 	camera.far = 600.0
 	camera.current = true
@@ -1099,7 +1099,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var m := event as InputEventMouseMotion
 		var ads_factor := 1.0
 		if ads:
-			ads_factor = maxf(0.4, camera.fov / GameSettings.VIEW_FOV)
+			ads_factor = maxf(0.4, camera.fov / maxf(1.0, UserSettings.fov))
 		var sens := mouse_look_scale(ads_factor)
 		yaw -= m.relative.x * sens
 		pitch -= m.relative.y * sens
@@ -1150,7 +1150,7 @@ func _physics_process(dt: float) -> void:
 		if look.length_squared() > 0.0:
 			var scope_mult := 1.0
 			if ads:
-				scope_mult = maxf(0.5, float(weapon["ads_fov"]) / GameSettings.VIEW_FOV)
+				scope_mult = maxf(0.5, float(weapon["ads_fov"]) / maxf(1.0, UserSettings.fov))
 			var look_speed := pad_look_speed(scope_mult)
 			yaw -= look.x * look_speed * dt
 			pitch -= look.y * look_speed * 0.78 * dt
@@ -1537,15 +1537,16 @@ func _process(dt: float) -> void:
 	# Visée (ADS) : transition douce du FOV (72 base, élargi sprint/glissade)
 	var ads_target := 1.0 if ads else 0.0
 	_aim_t = lerpf(_aim_t, ads_target, minf(1.0, dt * 14.0))
-	var target_fov: float = float(weapon["ads_fov"]) if ads else GameSettings.VIEW_FOV
+	var base_fov: float = maxf(1.0, UserSettings.fov)
+	var target_fov: float = float(weapon["ads_fov"]) if ads else base_fov
 	if not ads:
 		if _slide_timer > 0.0:
 			var sl_k := clampf(_slide_timer / float(cfg["slide_duration"]), 0.0, 1.0)
-			target_fov = 72.0 + 5.0 + 5.0 * sl_k
+			target_fov = base_fov + 5.0 + 5.0 * sl_k
 		elif tactical_sprint:
-			target_fov = 72.0 + 6.0
+			target_fov = base_fov + 6.0
 		elif sprinting:
-			target_fov = 72.0 + 3.0
+			target_fov = base_fov + 3.0
 	camera.fov = lerpf(camera.fov, target_fov, minf(1.0, dt * 12.0))
 	if absf(camera.fov - target_fov) < 0.06:
 		camera.fov = target_fov
