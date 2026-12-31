@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.32 — 2026-12-31
+- ARMES : grenade GLB intégrée (aperçu 3D dans la carte ÉQUIPEMENT LÉTAL, vignette dans le sélecteur HE Grenade, modèle posé sur la table du lobby quand l'équipement létal est HE).
+
 ## v0.8.31 — 2026-12-31
 - Menus : ascenseurs parasites évités (Paramètres : tolérance 24 px + hauteur de panneau ajustée ; onglets du lobby : tolérance 32 px).
 

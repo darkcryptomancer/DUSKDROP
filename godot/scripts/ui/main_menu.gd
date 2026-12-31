@@ -12,6 +12,7 @@ extends Control
 const BG_PATH := "res://assets/images/lobby_background.webp"
 const COVER_PATH := "res://assets/images/cover.webp"
 const TRAINING_THUMB_PATH := "res://assets/images/duskdrop_training_ground_background.webp"
+const GRENADE_MODEL_PATH := "res://assets/models/props/grenade.glb"
 const LOADING_SCENE := "res://scenes/loading.tscn"
 const ROTATION_PERIOD := 300.0
 const MAP_ORDER := ["sable", "alpes", "metropole", "atoll"]
@@ -717,6 +718,14 @@ func _build_loadout_table(lo: Dictionary, weapons: Dictionary) -> Node3D:
 	if s_id != "" and weapons.has(s_id):
 		var ws: Dictionary = weapons[s_id]
 		_place_weapon_flat(table, ws, 0.30, Vector3(0.55, 0.828, 0.10), -18.0)
+	# Grenade HE (GLB) posée sur le plateau si l'équipement létal est sélectionné.
+	var lethal_pick: Variant = lo.get("lethal", null)
+	if lethal_pick is String and str(lethal_pick) == "he":
+		var gren := _make_operator_weapon(_grenade_preview_data(), 0.22, true)
+		if gren != null:
+			gren.position = Vector3(0.50, 0.9225, -0.19)
+			gren.rotation.y = deg_to_rad(28.0)
+			table.add_child(gren)
 
 	# Lumière douce au-dessus du plateau
 	var lamp := OmniLight3D.new()
@@ -2483,8 +2492,14 @@ func _build_loadout_tab() -> void:
 
 ## Carte de la page d'ensemble : en-tête (libellé + CHANGER), bouton corps
 ## (vignette 3D de l'arme ou valeur, sous-titre, finition, pied VOIR EN 3D / MODIFIER).
+## Petite fiche pseudo-arme pour afficher le GLB de grenade dans les aperçus.
+func _grenade_preview_data() -> Dictionary:
+	return {"id": "he_grenade", "model": GRENADE_MODEL_PATH, "category": "pistol", "family": "grenade"}
+
+
 func _loadout_overview_card(card_key: String, label_key: String, value_text: String, sub_text: String,
-		footer_key: String, weapon: Dictionary = {}, desc_text: String = "") -> PanelContainer:
+		footer_key: String, weapon: Dictionary = {}, desc_text: String = "",
+		thumb_data: Dictionary = {}) -> PanelContainer:
 	var panel := _panel(Color(10.0 / 255.0, 7.0 / 255.0, 5.0 / 255.0, 0.93),
 		Color(1.0, 0.54, 0.16, 0.28), 1, 7, 8.0, 6.0)
 	panel.name = "LoadoutCardPanel_" + card_key
@@ -2534,8 +2549,9 @@ func _loadout_overview_card(card_key: String, label_key: String, value_text: Str
 	bvb.offset_top = 1.0
 	bvb.offset_right = -2.0
 	bvb.offset_bottom = -1.0
-	if not weapon.is_empty():
-		var thumb := _build_weapon_preview(weapon, 68.0, false, true)
+	var thumb_src: Dictionary = weapon if not weapon.is_empty() else thumb_data
+	if not thumb_src.is_empty():
+		var thumb := _build_weapon_preview(thumb_src, 68.0, false, true)
 		thumb.name = "WeaponThumb"
 		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bvb.add_child(thumb)
@@ -2598,7 +2614,8 @@ func _build_loadout_overview(editor: VBoxContainer, lo: Dictionary, weapons: Dic
 	var lethal_v: Variant = lo.get("lethal", null)
 	var lethal_id := str(lethal_v) if lethal_v is String else ""
 	row.add_child(_loadout_overview_card("lethal", "LOADOUT_SLOT_LETHAL", tr(_lethal_label_key(lethal_id)),
-		tr(_lethal_desc_key(lethal_id)), "LOADOUT_EDIT_SHORT"))
+		tr(_lethal_desc_key(lethal_id)), "LOADOUT_EDIT_SHORT", {}, "",
+		_grenade_preview_data() if lethal_id == "he" else {}))
 	var tact_v: Variant = lo.get("tactical", null)
 	var tact_id := str(tact_v) if tact_v is String else ""
 	row.add_child(_loadout_overview_card("tactical", "LOADOUT_SLOT_TACTICAL", tr(_tactical_label_key(tact_id)),
@@ -2670,7 +2687,8 @@ func _build_loadout_picker_page(editor: VBoxContainer, lo: Dictionary, weapons: 
 				["mine", "LOADOUT_LETHAL_MINE", "LOADOUT_LETHAL_MINE_DESC"]]:
 			var o: Array = o_v
 			var val := str(o[0])
-			grid.add_child(_loadout_option_button(edit, val, tr(str(o[1])), tr(str(o[2])), cur_l == val, false))
+			var gthumb: Dictionary = _grenade_preview_data() if val == "he" else {}
+			grid.add_child(_loadout_option_button(edit, val, tr(str(o[1])), tr(str(o[2])), cur_l == val, false, "", gthumb))
 	elif edit == "tactical":
 		var tv: Variant = lo.get("tactical", null)
 		var cur_t := str(tv) if tv is String else ""
