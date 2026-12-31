@@ -7,7 +7,8 @@ config_version=5
 
 config/name="DUSKDROP - LAST OPS PROTOCOL"
 config/description="Portage Godot 4.5.1 de DUSKDROP — LAST OPS PROTOCOL (terrain d'entraînement Sable II, FPS + M4A1, cap sur Battle Royale & Duo)."
-run/main_scene="res://scenes/main_menu.tscn"
+config/version="0.2.2"
+run/main_scene="res://scenes/splash.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 boot_splash/bg_color=Color(0.07, 0.08, 0.1, 1)
 boot_splash/show_image=false
@@ -25,6 +26,11 @@ window/size/viewport_height=720
 window/size/mode=0
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[internationalization]
+
+locale/fallback="en"
+locale/translations=PackedStringArray("res://localization/strings.en.translation", "res://localization/strings.fr.translation")
 
 [physics]
 

@@ -5,7 +5,17 @@ extends CanvasLayer
 ## puis s'efface en fondu quand la partie est réellement prête.
 
 const ARENA_SCENE := "res://scenes/arena.tscn"
-const BG_PATH := "res://assets/images/lobby_background.webp"
+## Fond de page de chargement par carte : le terrain d'entraînement a son visuel
+## dédié, chaque carte jouable utilise sa vignette (thumb_map_*, aussi affichée
+## en petit dans le lobby). `map_id` peut être surchargé via la méta "map_id".
+const MAP_BACKGROUNDS := {
+	"training": "res://assets/images/duskdrop_training_ground_background.webp",
+	"sable": "res://assets/images/thumb_map_sable_2.webp",
+	"alpes": "res://assets/images/thumb_map_alpes.webp",
+	"metropole": "res://assets/images/thumb_map_metropole.webp",
+	"atol": "res://assets/images/thumb_map_atol.webp",
+}
+const BG_PATH := "res://assets/images/duskdrop_training_ground_background.webp"
 
 const COL_ACCENT := Color("#ff8a2a")
 const COL_ACCENT_LIGHT := Color("#ffb066")
@@ -69,14 +79,23 @@ var _target := 0.0
 var _shown := 0.0
 var _finishing := false
 var _finish_timer := 0.0
+var map_id := "training"
+
+
+func background_for_map(id: String) -> String:
+	return str(MAP_BACKGROUNDS.get(id, BG_PATH))
 
 
 func _ready() -> void:
+	if has_meta("map_id"):
+		map_id = str(get_meta("map_id"))
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	GameSettings.register_inputs()
+	UserSettings.ensure_loaded()
+	UserSettings.apply_language()
 	_build_ui()
 	_start.call_deferred()
 
@@ -113,17 +132,18 @@ func _build_ui() -> void:
 
 	# Fond : lobby assombri + voile dégradé + halo orange central (style Warzone)
 	var bg := TextureRect.new()
-	if ResourceLoader.exists(BG_PATH):
-		bg.texture = load(BG_PATH) as Texture2D
+	var bg_path := background_for_map(map_id)
+	if ResourceLoader.exists(bg_path):
+		bg.texture = load(bg_path) as Texture2D
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.modulate = Color(1.0, 1.0, 1.0, 0.32)
+	bg.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_root.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var tint := ColorRect.new()
-	tint.color = Color(0.035, 0.028, 0.022, 0.84)
+	tint.color = Color(0.035, 0.028, 0.022, 0.30)
 	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_root.add_child(tint)
 	tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -185,14 +205,14 @@ func _build_ui() -> void:
 	card.add_child(box)
 
 	# Kicker espacé (letter-spacing 0.32em simulé par des espaces)
-	box.add_child(_label("P R É P A R A T I O N   D E   L A   P A R T I E", 12, COL_ACCENT_LIGHT, font_bold))
+	box.add_child(_label(tr("LOAD_KICKER"), 12, COL_ACCENT_LIGHT, font_bold))
 
 	var title := _label("DUSKDROP", 50, COL_TITLE, font_black)
 	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.55))
 	title.add_theme_constant_override("outline_size", 6)
 	box.add_child(title)
 
-	box.add_child(_label("LAST OPS PROTOCOL  ·  TERRAIN D'ENTRAÎNEMENT  ·  BASE CAMP", 12, COL_MODE, font_bold))
+	box.add_child(_label(tr("LOAD_MODE"), 12, COL_MODE, font_bold))
 
 	var gap1 := Control.new()
 	gap1.custom_minimum_size = Vector2(0.0, 18.0)
@@ -221,7 +241,7 @@ func _build_ui() -> void:
 	_spinner = Spinner.new()
 	_spinner.name = "Spinner"
 	status_row.add_child(_spinner)
-	_status = _label("Initialisation…", 13, COL_STATUS, font_semibold, HORIZONTAL_ALIGNMENT_LEFT)
+	_status = _label(tr("LOAD_INITIAL"), 13, COL_STATUS, font_semibold, HORIZONTAL_ALIGNMENT_LEFT)
 	_status.custom_minimum_size = Vector2(360.0, 0.0)
 	status_row.add_child(_status)
 	_percent = _label("0 %", 13, COL_ACCENT_LIGHT, font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -233,27 +253,11 @@ func _build_ui() -> void:
 	gap3.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(gap3)
 
-	# Vignette de la carte + rappel de la scène
-	var thumb_row := HBoxContainer.new()
-	thumb_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	thumb_row.add_theme_constant_override("separation", 12)
-	thumb_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(thumb_row)
-	var thumb := TextureRect.new()
-	if ResourceLoader.exists("res://assets/images/thumb_map_sable_2.webp"):
-		thumb.texture = load("res://assets/images/thumb_map_sable_2.webp") as Texture2D
-	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	thumb.custom_minimum_size = Vector2(148.0, 84.0)
-	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	thumb_row.add_child(thumb)
-	var tip := _label(
-		"Terrain d'entraînement — Sable II · 96 × 96 m\n" +
-		"Cibles, vitres cassables, échelles, boutiques,\n" +
-		"bras et viseur point rouge M4A1.\n" +
-		"Manette prise en charge.",
-		12, COL_MUTED, font_semibold, HORIZONTAL_ALIGNMENT_LEFT)
-	thumb_row.add_child(tip)
+	# Rappel de la scène (sans vignette de la grande carte : le fond dédié au
+	# terrain d'entraînement sert déjà d'illustration).
+	var tip_lines := [tr("LOAD_TIP_1"), tr("LOAD_TIP_2"), tr("LOAD_TIP_3"), tr("LOAD_TIP_4")]
+	var tip := _label("\n".join(tip_lines), 12, COL_MUTED, font_semibold, HORIZONTAL_ALIGNMENT_CENTER)
+	box.add_child(tip)
 
 
 func _process(dt: float) -> void:
@@ -290,7 +294,7 @@ func finish() -> void:
 	if _finishing:
 		return
 	_target = 1.0
-	_status.text = "Prêt — déploiement sur le terrain"
+	_status.text = tr("LOAD_READY")
 	_spinner.visible = false
 	_finishing = true
 	_finish_timer = 0.30
@@ -311,7 +315,7 @@ func _load_baked_map() -> PackedScene:
 			var p := 0.0
 			if prog.size() > 0:
 				p = clampf(float(prog[0]), 0.0, 1.0)
-			set_progress(0.06 + 0.40 * p, "Chargement de la carte pré-cuite…")
+			set_progress(0.06 + 0.40 * p, tr("LOAD_BAKED_MAP"))
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return null
@@ -327,22 +331,22 @@ func _start() -> void:
 	# Laisse la page s'afficher au moins deux images avant de charger l'arène
 	await get_tree().process_frame
 	await get_tree().process_frame
-	set_progress(0.04, "Chargement des ressources…")
+	set_progress(0.04, tr("LOAD_RESOURCES"))
 	var baked_packed := await _load_baked_map()
 	if not is_inside_tree():
 		return
-	set_progress(0.48, "Chargement de l'arène…")
+	set_progress(0.48, tr("LOAD_ARENA"))
 	var packed := load(ARENA_SCENE) as PackedScene
 	await get_tree().process_frame
 	if packed == null:
-		_status.text = "Erreur : scène d'arène introuvable"
+		_status.text = tr("LOAD_ERROR_ARENA")
 		_spinner.visible = false
 		return
 	var arena := packed.instantiate()
 	arena.set_meta("loader", self)
 	if baked_packed != null:
 		arena.set_meta("baked_scene", baked_packed)
-	set_progress(0.50, "Préparation de l'arène…")
+	set_progress(0.50, tr("LOAD_ARENA_PREP"))
 	await get_tree().process_frame
 	get_tree().root.add_child(arena)
 	get_tree().current_scene = arena

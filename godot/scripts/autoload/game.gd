@@ -1,13 +1,20 @@
 extends Node
 ## Autoload global « Game » (project.godot > [autoload]).
-## Enregistre la table d'entrées dès le démarrage et accueillera l'état
-## persistant (profil, loadout, préférences) dans les phases suivantes.
+## Charge au démarrage les réglages persistants (user://settings.cfg) et les
+## profils joueur (ProfileStore : user://profiles.json + user://profiles/*.json,
+## profil actif mémorisé), puis enregistre la table d'entrées.
 
-const VERSION := "0.1.0-slice"
+## Version courante (lue depuis res://VERSION, synchronisée avec project.godot).
+var VERSION: String = "0.0.0"
 
 
 func _ready() -> void:
+	VERSION = GameVersion.read_version()
 	UserSettings.load_settings()
+	UserSettings.apply_language()
+	UserSettings.apply_audio()
+	UserSettings.apply_display()
+	ProfileStore.ensure_loaded()
 	GameSettings.register_inputs()
 
 

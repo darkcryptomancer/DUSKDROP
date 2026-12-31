@@ -19,6 +19,15 @@ compte-rendus de tests) reste dans `ZZZZ-TODO` — voir l'annexe « Historique d
 - **Projet actif** : `godot/` — Godot 4.5.1, renderer `gl_compatibility`, 1280×720
   (`canvas_items` / `expand`), 60 Hz physique, autoload `Game`
   (`godot/scripts/autoload/game.gd`), scène principale `scenes/main_menu.tscn`.
+- **Langue par défaut** : **l'anglais (EN)** est la langue par défaut du jeu ; le français
+  (FR) reste disponible en second (item 8 : `TranslationServer.set_locale("en")` au boot,
+  choix de langue dans les Paramètres, FR sélectionnable).
+- **Version** (ajout utilisateur) : `godot/VERSION` (SemVer, source de vérité, synchronisé
+  avec `application/config/version` de `project.godot`) est affiché sur la première page
+  avec le copyright XYNTARO ARCADE. **Incrémenter à chaque update selon le travail fait**
+  avec `python godot/tools/bump_version.py [patch|minor|major] "note"` (patch =
+  correctifs/ajustements, minor = nouveau bloc de fonctionnalités, major = refonte/jalon) ;
+  l'outil met à jour `VERSION`, `project.godot` et `godot/CHANGELOG.md`.
 - **Plan chronologique de référence** : `godot/PLAN_MIGRATION.md`
   (Phases 0 et 1 terminées : socle, terrain d'entraînement Sable 96 × 96 m, joueur FPS,
   HUD/radar/tacmap, boutique d'entraînement 41 armes, page de chargement, menu minimal).
@@ -177,7 +186,7 @@ déclarés dans `audio.json` (item 1) avec leur source et crédit dans `ASSETS_C
 Remplacer les sons actuels qui ne correspondent pas assez (voir aussi item 10). Si les
 sons libres ne conviennent pas, conserver les sons fournis (décision item 43).
 
-## [ ] 6. Qualité de rendu et fluidité générale (Godot)
+## [~] 6. Qualité de rendu et fluidité générale (Godot)
 **Godot (phase 2/6).** Écran Paramètres Godot (navigable manette, `ui_*`) : mode
 fenêtré/plein écran (`DisplayServer.window_set_mode`), échelle de rendu 3D
 (`get_viewport().scaling_3d_scale`, sans flouter l'UI), MSAA 3D (`msaa_3d`), filtrage
@@ -186,11 +195,18 @@ textures ; persistance dans `user://settings.cfg` (`ConfigFile`). Hors menu / lo
 plafonner le rendu : `get_viewport().disable_3d = true` ou monde de jeu non monté quand
 un menu plein écran est affiché ; aperçu 3D du lobby dans un `SubViewport` limité à
 ~30 i/s et arrêté hors lobby. Rester dans les limites du renderer `gl_compatibility`.
-**État (31/12/2026) :** base de l'écran Paramètres en place dans la pause du terrain d'entraînement
-(`SettingsPanel` + `UserSettings`, `user://settings.cfg`) avec les **contrôles** : sensibilité
-souris, sensibilité manette, zones mortes des sticks droit/gauche (appliqués en direct au
-joueur, test `test_settings.gd` ; panneau réutilisable pour le menu principal). Restent les
-options de rendu (fenêtré/plein écran, échelle 3D, MSAA, anisotrope, ombres, textures).
+**État (31/12/2026) :** `SettingsPanel` organisé en 3 onglets navigables manette
+(ui_* / A / B) dans la pause du terrain d'entraînement — **CONTRÔLES** (sensibilité souris,
+sensibilité manette, zones mortes des sticks gauche/droit, appliqués en direct au joueur),
+**AFFICHAGE** (fenêtré/plein écran, échelle de rendu 3D, MSAA 3D, filtrage anisotrope,
+taille/qualité/distance des ombres directionnelles, qualité des textures, compatibles
+`gl_compatibility`) et **AUDIO** (volumes par bus Music/SFX/UI/Voice/Ambient via
+`AudioServer`, coupure générale). `UserSettings` étendu aux sections `[display]` et `[audio]`
+de `user://settings.cfg` (bornes/défauts, `apply_display()` / `apply_audio()` au chargement
+via l'autoload `Game` et à l'ouverture de l'arène) ; `test_settings.gd` et le smoke arène
+(onglets, navigation manette complète, application en direct, persistance après
+rechargement) validés. Reste à faire dans cet item : plafonner le rendu hors partie / aperçu
+3D du lobby limité (à traiter avec le menu/lobby).
 
 ## [ ] 7. Reconfiguration clavier / manette (Godot InputMap)
 **Godot (phase 6, base déjà posée).** Les entrées sont déjà enregistrées en code par
@@ -204,15 +220,26 @@ score/menu, tableau des scores, carte tactique, pause), capture d'un événement
 « réinitialiser », sauvegarde dans `user://settings.cfg` (ou `keybinds.json`), réapplication
 au boot après `register_inputs()`. Les actions `ui_*` de navigation des menus restent fixes.
 
-## [ ] 8. Traductions FR / EN des panneaux de bâtiments (Godot)
+## [~] 8. Traductions FR / EN des panneaux de bâtiments (Godot)
 **Godot (phase 2/6).** Mettre en place la localisation Godot : `godot/localization/strings.csv`
 (ou `.po`) importé en ressources `Translation` et déclaré dans
 `project.godot` (`internationalization/locale/translations`), bascule
 `TranslationServer.set_locale("fr" / "en")`. Remplacer les textes en dur par `tr("CLE")` :
 panneaux de bâtiments (si texte 3D `Label3D`, utiliser `tr()` ; si texture générée,
 la régénérer au changement de langue), HUD, noms/descriptions d'objets et d'armes
-(clés de traduction dans `weapons.json`), menus. FR par défaut, EN en second.
+(clés de traduction dans `weapons.json`), menus. **EN (anglais) par défaut**, FR en second :
+la langue par défaut du jeu est l'anglais, appliquée au boot (`TranslationServer.set_locale("en")`),
+le français restant sélectionnable dans les Paramètres et mémorisé dans `user://settings.cfg`.
 `TRADUCTIONS.md` reste la référence des libellés.
+**État (31/12/2026) :** socle en place — `godot/localization/strings.csv` importé en
+`strings.en.translation` / `strings.fr.translation` (project.godot, fallback `en`),
+langue section `[general]` de `user://settings.cfg` (EN par défaut, FR sélectionnable dans
+l'onglet LANGUE des Paramètres, appliquée au boot par `Game` et en direct via
+`UserSettings.apply_language()` + `language_changed`). Écrans traduits et retraduits en
+direct : menu principal, chargement, pause, Paramètres, HUD, boutique d'entraînement, carte
+tactique. Reste : textes 3D des panneaux de bâtiments (déjà en anglais dans le décor),
+champs `desc`/`weapon_class` de `weapons.json` et autres données JSON à passer par des clés
+`tr()`, autres écrans (fin de mission, lobby) à venir.
 
 ## [ ] 9. Sons des bots : proximité et spatialisation (AudioStreamPlayer3D)
 **Godot (phase 4).** Remplacer la spatialisation manuelle web (`_computeSpatial`,
@@ -468,6 +495,24 @@ Duo en bas à droite (pseudo, vie, plaques), profil détaillé. Persistance
 `user://profile.json` (`FileAccess` + `JSON`) avec numéro de version et migration ;
 équivalent de `profile.js` (crédits, XP, inventaire, loadouts, camos, réglages). Profils
 admin/code d'accès : outil de test uniquement (item 44).
+**Plusieurs profils sauvegardés en dur** (ajout utilisateur) : gérer une collection de
+profils persistants plutôt qu'un seul (ex. `user://profiles.json` index des profils +
+`user://profiles/<id>.json` par profil, ou un fichier unique versionné), avec profil
+actif mémorisé et rechargé au boot via l'autoload `Game`, création / sélection /
+renommage / suppression (sans écraser les autres profils), chaque profil gardant son
+propre état (crédits, XP, inventaire, loadouts, camos, réglages). Test headless dédié
+(sauvegarde/relecture de plusieurs profils isolés dans `user://`, changement de profil
+actif, migration de version).
+**État (31/12/2026) — multi-profils (ajout utilisateur) fait :** `ProfileStore`
+(`godot/scripts/core/profile_store.gd`) gère `user://profiles.json` (index + profil actif)
+et `user://profiles/<id>.json` (document versionné par profil, données par défaut
+crédits/XP/niveau/inventaire/loadouts/camos/skins/stats/réglages). API : création,
+sélection (`switch_profile`), renommage, suppression sans écraser les autres (si l'actif
+est supprimé → suivant ; si c'est le dernier → profil par défaut recréé), `get_value`/
+`set_value`/`save_active`, import de l'ancien `user://profile.json`, migration v0 → v1,
+récupération d'index/fichier corrompu ; profil actif rechargé au boot par l'autoload
+`Game`. Test `tests/test_profiles.gd` vert. Reste : UI de sélection des profils (lobby),
+et le reste de l'item 30 (boutique, opérateurs, loadout, cartes de visite).
 
 ## [ ] 31. Boosts (2X XP, seconde vie)
 **Godot (phase 6).** Achat d'un boost 2X XP et d'une seconde vie, consommation depuis le
@@ -512,6 +557,9 @@ brume/lumières, POI, bâtiments multi-étages, échelles, rampes, butin, naviga
 chargement via `ResourceLoader.load_threaded_request` avec progression dans
 `loading_screen.gd`. Les dimensions, la densité de POI et l'agrandissement de toutes les
 cartes sont traités à l'item 46 (1 000–1 200 m, 14–16 POI, chunks de 128–200 m).
+**Ambiance par carte** : Alpes de Givre (jour froid/enneigé), Atoll Perdu (jour tropical),
+**Métropole de nuit** (ciel nocturne, éclairage urbain et enseignes, brume/lumières
+adaptées, visibilité et ombres réglées en conséquence, fond de chargement `thumb_map_metropole`).
 **Décor et props** : piocher dans la banque GLB CC0 Innerscene
 (`godot/GLB_LIBRARY_INNERSCENE.md`, https://www.innerscene.com/tools/library/3d-parts/format/glb :
 architecture/villas, mobilier, éclairage, hardware, véhicules, nature et chemins) pour
@@ -568,16 +616,23 @@ version Web est conservée, la plafonner plus bas (~30–40 bots).
 ## [ ] 39. Traductions
 **Godot (phase 6).** Corriger les traductions mal faites dans les ressources de
 localisation Godot (item 8) ; tester qu'aucune clé `tr()` n'est absente en FR/EN et
-qu'aucune chaîne en dur ne reste dans l'UI ; vérifier la mise en page EN (retours à la
+qu'aucune chaîne en dur ne reste dans l'UI ; vérifier que le jeu démarre bien en anglais
+par défaut (EN) et que FR reste sélectionnable ; vérifier la mise en page EN (retours à la
 ligne, `Label` extensibles).
 
-## [ ] 40. Menu, about et intro
+## [~] 40. Menu, about et intro
 **Godot (phase 6).** Menu hub unifié (thème sombre + orange, même police que le web —
 `SystemFont` « Segoe UI » ou police embarquée), complétant le menu actuel
 (`scenes/main_menu.tscn` : Jouer / Quitter) avec À propos, Comment jouer, Paramètres,
 Profil, quitter ; navigation clavier/manette. Intro éventuelle faite avec les assets et
 sauvegardée en `.ogv` (Ogg Theora) car `VideoStreamPlayer` Godot ne lit pas le MP4 —
 convertir avec ffmpeg si besoin ; à faire très tard (item 44).
+**État (31/12/2026) :** première page (splash) en place (`scenes/splash.tscn`, scène
+principale) — cover plein écran assombri comme `#splash-screen` du web, carte centrale
+(kicker, DUSKDROP, sous-titre, crédit créateur, bouton COMMENCER/START → menu principal),
+et en bas à droite le copyright **XYNTARO ARCADE** + le numéro de version (`GameVersion`,
+`VERSION`, outil `tools/bump_version.py`, `CHANGELOG.md`). Reste : hub de menu complet
+(About, Comment jouer, Paramètres, Profil), intro `.ogv` plus tard.
 
 ---
 

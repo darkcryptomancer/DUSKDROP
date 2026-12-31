@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2gnp0ryupdua"
-path="res://.godot/imported/wall_target_2.jpeg-158e466fc68dab25329a4f831cbfa52c.ctex"
+uid="uid://dys0dv30f4vg1"
+path="res://.godot/imported/duskdrop_training_ground_background.webp-86df6806264a2d4bede5278940bacf1f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/targets/wall_target_2.jpeg"
-dest_files=["res://.godot/imported/wall_target_2.jpeg-158e466fc68dab25329a4f831cbfa52c.ctex"]
+source_file="res://assets/images/duskdrop_training_ground_background.webp"
+dest_files=["res://.godot/imported/duskdrop_training_ground_background.webp-86df6806264a2d4bede5278940bacf1f.ctex"]
 
 [params]
 

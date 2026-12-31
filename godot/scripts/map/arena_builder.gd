@@ -425,11 +425,11 @@ func _bind_baked() -> Dictionary:
 		var tex_path := ""
 		if sm.albedo_texture != null:
 			tex_path = sm.albedo_texture.resource_path
-		if tex_path.ends_with("wall_target.jpeg"):
+		if tex_path.ends_with("wall_target.webp"):
 			found[0] = sm
-		elif tex_path.ends_with("wall_target_2.jpeg"):
+		elif tex_path.ends_with("wall_target_2.webp"):
 			found[1] = sm
-		elif tex_path.ends_with("training_room_poster.jpeg"):
+		elif tex_path.ends_with("training_room_poster.webp"):
 			found[2] = sm
 	for m in found:
 		if m is StandardMaterial3D:
@@ -1052,14 +1052,14 @@ func get_ladder_near(pos: Vector3, radius: float = 1.4) -> Dictionary:
 
 
 # ===========================================================================
-# Affiches murales (wall_target.jpeg) : décor uniquement, quelques-unes dans
+# Affiches murales (wall_target.webp) : décor uniquement, quelques-unes dans
 # les pièces (aucun collider, tirer dessus ne fait rien)
 # ===========================================================================
 func _get_poster_material(variant: int = 0) -> StandardMaterial3D:
 	var paths := [
-		"res://assets/textures/targets/wall_target.jpeg",
-		"res://assets/textures/targets/wall_target_2.jpeg",
-		"res://assets/textures/targets/training_room_poster.jpeg",
+		"res://assets/textures/targets/wall_target.webp",
+		"res://assets/textures/targets/wall_target_2.webp",
+		"res://assets/textures/targets/training_room_poster.webp",
 	]
 	while _poster_mats.size() < paths.size():
 		_poster_mats.append(null)
@@ -1087,12 +1087,12 @@ func _build_wall_posters() -> void:
 			specs.append([_block_info[key], key])
 	for i in range(specs.size()):
 		var sp: Array = specs[i]
-		# Alterne les deux affiches (wall_target.jpeg / wall_target_2.jpeg)
+		# Alterne les deux affiches (wall_target.webp / wall_target_2.webp)
 		_place_poster(sp[0] as Dictionary, str(sp[1]), i % 2)
 	_place_training_poster()
 
 
-## Panneau unique du début d'entraînement (training_room_poster.jpeg) : grand
+## Panneau unique du début d'entraînement (training_room_poster.webp) : grand
 ## panneau encadré sur la façade sud du bloc (2,0), face au point de spawn
 ## (-10 ; -45), visible dès le lancement de la partie.
 func _place_training_poster() -> void:

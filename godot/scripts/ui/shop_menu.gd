@@ -27,6 +27,9 @@ var _slot_labels: Dictionary = {}
 var _infinite_btn: Button
 var _silencer_btn: Button
 var _subtitle: Label
+var _title_label: Label
+var _hint_label: Label
+var _close_btn: Button
 var _font_bold: Font
 var _font_semi: Font
 var _font_regular: Font
@@ -127,8 +130,9 @@ func _build_ui() -> void:
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_box.add_theme_constant_override("separation", 2)
 	header.add_child(title_box)
-	title_box.add_child(_label("BOUTIQUE D'ENTRAÎNEMENT", 26, COL_GOLD, _font_bold))
-	_subtitle = _label("Choisissez vos armes de loadout pour les essayer immédiatement.", 13, COL_MUTED, _font_regular)
+	_title_label = _label(tr("SHOP_TITLE"), 26, COL_GOLD, _font_bold)
+	title_box.add_child(_title_label)
+	_subtitle = _label(tr("SHOP_SUBTITLE"), 13, COL_MUTED, _font_regular)
 	title_box.add_child(_subtitle)
 
 	_infinite_btn = Button.new()
@@ -182,7 +186,7 @@ func _build_ui() -> void:
 	primary_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	primary_col.add_theme_constant_override("separation", 8)
 	cols.add_child(primary_col)
-	_slot_labels["primary"] = _label("ARME PRINCIPALE  —  SLOT [1]", 13, COL_GOLD, _font_bold)
+	_slot_labels["primary"] = _label(tr("SHOP_PRIMARY_SLOT"), 13, COL_GOLD, _font_bold)
 	primary_col.add_child(_slot_labels["primary"])
 	# Liste défilante (29 primaires) : la molette/le focus manette fait défiler.
 	var primary_scroll := ScrollContainer.new()
@@ -203,7 +207,7 @@ func _build_ui() -> void:
 	secondary_col.custom_minimum_size = Vector2(340.0, 0.0)
 	secondary_col.add_theme_constant_override("separation", 8)
 	cols.add_child(secondary_col)
-	_slot_labels["secondary"] = _label("ARME SECONDAIRE  —  SLOT [2]", 13, COL_GOLD, _font_bold)
+	_slot_labels["secondary"] = _label(tr("SHOP_SECONDARY_SLOT"), 13, COL_GOLD, _font_bold)
 	secondary_col.add_child(_slot_labels["secondary"])
 	var secondary_scroll := ScrollContainer.new()
 	secondary_scroll.name = "SecondaryScroll"
@@ -239,15 +243,13 @@ func _build_ui() -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 12)
 	box.add_child(footer)
-	var hint := _label(
-		"En jeu : [1] / [2], R1/L1 (RB/LB) ou croix haut / droite pour changer d'arme   ·   " +
-		"[F] / [Y] près d'un comptoir pour rouvrir   ·   [Échap] / [B] / [F] / [Y] fermer",
-		12, COL_MUTED, _font_regular)
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.add_child(hint)
+	_hint_label = _label(tr("SHOP_HINT"), 12, COL_MUTED, _font_regular)
+	_hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(_hint_label)
 	var close_btn := Button.new()
 	close_btn.name = "CloseButton"
-	close_btn.text = "FERMER"
+	close_btn.text = tr("SHOP_CLOSE")
+	_close_btn = close_btn
 	close_btn.custom_minimum_size = Vector2(130.0, 38.0)
 	close_btn.add_theme_font_override("font", _font_bold)
 	close_btn.add_theme_font_size_override("font_size", 13)
@@ -270,9 +272,11 @@ func _make_weapon_button(w: Dictionary) -> Button:
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.add_theme_font_override("font", _font_semi)
 	btn.add_theme_font_size_override("font_size", 13)
-	btn.tooltip_text = "%s\nCadence %.2f s · rechargement %.1f s · portée %d m · %s" % [
-		str(w.get("desc", "")), float(w["fire_rate"]), float(w["reload_time"]),
-		int(round(float(w["range"]))), str(w.get("weapon_class", "")),
+	btn.tooltip_text = "%s\n%s" % [
+		str(w.get("desc", "")), tr("SHOP_TOOLTIP_LINE") % [
+			float(w["fire_rate"]), float(w["reload_time"]),
+			int(round(float(w["range"]))), str(w.get("weapon_class", "")),
+		],
 	]
 	# Contenu deux lignes : nom + classe / stats (enfants non interactifs)
 	var margin := MarginContainer.new()
@@ -291,7 +295,7 @@ func _make_weapon_button(w: Dictionary) -> Button:
 	var name_lbl := _label(str(w["name"]), 14, COL_TEXT, _font_bold)
 	name_lbl.clip_text = true
 	vb.add_child(name_lbl)
-	var sub_lbl := _label("%s · %d dgt · %d/%d" % [
+	var sub_lbl := _label(tr("SHOP_STATS_SUB") % [
 		str(w.get("weapon_class", "")), int(round(float(w["damage"]))),
 		int(w["mag_size"]), int(w["reserve_ammo"]),
 	], 11, COL_MUTED, _font_regular)
@@ -329,7 +333,7 @@ func _refresh_silencer() -> void:
 	if _silencer_btn == null:
 		return
 	var on := _silencer_btn.button_pressed
-	_silencer_btn.text = "SILENCIEUX : OUI" if on else "SILENCIEUX : NON"
+	_silencer_btn.text = tr("SHOP_SILENCER_ON") if on else tr("SHOP_SILENCER_OFF")
 	_silencer_btn.add_theme_color_override("font_pressed_color", Color("#0f1c12"))
 	_silencer_btn.add_theme_color_override("font_color", COL_OK if on else COL_TEXT)
 
@@ -338,7 +342,7 @@ func _refresh_infinite() -> void:
 	if _infinite_btn == null:
 		return
 	var on := _infinite_btn.button_pressed
-	_infinite_btn.text = "MUNITIONS INFINIES : OUI" if on else "MUNITIONS INFINIES : NON"
+	_infinite_btn.text = tr("SHOP_INFINITE_ON") if on else tr("SHOP_INFINITE_OFF")
 	_infinite_btn.add_theme_color_override("font_pressed_color", Color("#0f1c12"))
 	_infinite_btn.add_theme_color_override("font_color", COL_OK if on else COL_TEXT)
 
@@ -355,6 +359,17 @@ func _refresh_buttons() -> void:
 		var active: bool = str(player.weapon.get("id", "")) == id
 		var name_lbl: Label = btn.get_meta("name_label")
 		var sub_lbl: Label = btn.get_meta("sub_label")
+		if not w.is_empty():
+			sub_lbl.text = tr("SHOP_STATS_SUB") % [
+				str(w.get("weapon_class", "")), int(round(float(w["damage"]))),
+				int(w["mag_size"]), int(w["reserve_ammo"]),
+			]
+			btn.tooltip_text = "%s\n%s" % [
+				str(w.get("desc", "")), tr("SHOP_TOOLTIP_LINE") % [
+					float(w["fire_rate"]), float(w["reload_time"]),
+					int(round(float(w["range"]))), str(w.get("weapon_class", "")),
+				],
+			]
 		if equipped:
 			var sb_bg := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.26 if active else 0.16)
 			btn.add_theme_stylebox_override("normal", _style(sb_bg, COL_GOLD, 2 if active else 1, 5, 12, 6))
@@ -371,13 +386,28 @@ func _refresh_buttons() -> void:
 			continue
 		var wid := str(player.slots.get(slot_name, ""))
 		var wname := str(ws.get(wid, {}).get("name", "—"))
-		var prefix := "ARME PRINCIPALE  —  SLOT [1]" if slot_name == "primary" else "ARME SECONDAIRE  —  SLOT [2]"
+		var prefix := tr("SHOP_PRIMARY_SLOT") if slot_name == "primary" else tr("SHOP_SECONDARY_SLOT")
 		lbl.text = "%s   ·   %s" % [prefix, wname.to_upper()]
 	if _subtitle != null and player != null:
-		_subtitle.text = "Loadout actuel : %s + %s — choisissez pour essayer immédiatement." % [
+		_subtitle.text = tr("SHOP_CURRENT_LOADOUT") % [
 			str(ws.get(str(player.slots.get("primary", "")), {}).get("name", "—")),
 			str(ws.get(str(player.slots.get("secondary", "")), {}).get("name", "—")),
 		]
+
+
+## Réapplique les libellés traduits (changement de langue en pause).
+func retranslate() -> void:
+	if _title_label != null:
+		_title_label.text = tr("SHOP_TITLE")
+	if _hint_label != null:
+		_hint_label.text = tr("SHOP_HINT")
+	if _close_btn != null:
+		_close_btn.text = tr("SHOP_CLOSE")
+	if _subtitle != null and player == null:
+		_subtitle.text = tr("SHOP_SUBTITLE")
+	_refresh_silencer()
+	_refresh_infinite()
+	_refresh_buttons()
 
 
 func open(p: Player) -> void:

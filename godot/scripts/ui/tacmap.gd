@@ -113,7 +113,7 @@ func _ready() -> void:
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(head)
 
-	_title = _make_label("SABLE II", 13, COL_TITLE, _font_bold)
+	_title = _make_label(tr("TACMAP_TITLE"), 13, COL_TITLE, _font_bold)
 	_title.custom_minimum_size = Vector2(140.0, 0.0)
 	head.add_child(_title)
 
@@ -121,7 +121,7 @@ func _ready() -> void:
 	_zone_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_zone_info)
 
-	_close_hint = _make_label("[M] / [R3] Fermer", 12, COL_MUTED, _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
+	_close_hint = _make_label(tr("TACMAP_CLOSE_HINT"), 12, COL_MUTED, _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
 	_close_hint.custom_minimum_size = Vector2(160.0, 0.0)
 	head.add_child(_close_hint)
 
@@ -216,10 +216,18 @@ func _zone_text() -> String:
 	var mode := str(zone.get("mode", "idle"))
 	var sec := int(ceil(maxf(0.0, float(zone.get("timer", 0.0)))))
 	if mode == "shrink":
-		return "☣ GAZ : RÉTRÉCISSEMENT"
+		return tr("HUD_GAS_SHRINK")
 	if mode == "final":
-		return "☣ ZONE FINALE"
-	return "☣ ZONE DANS %d:%02d" % [sec / 60, sec % 60]
+		return tr("TACMAP_GAS_FINAL")
+	return tr("HUD_GAS_TIMER") % [sec / 60, sec % 60]
+
+
+func retranslate() -> void:
+	if _title != null:
+		_title.text = tr("TACMAP_TITLE")
+	if _close_hint != null:
+		_close_hint.text = tr("TACMAP_CLOSE_HINT")
+	_refresh_header()
 
 
 func _process(_dt: float) -> void:

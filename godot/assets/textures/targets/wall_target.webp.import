@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqjcobv11k8p5"
-path="res://.godot/imported/training_room_poster.jpeg-6c716a072a1449365262be2185a4a2bd.ctex"
+uid="uid://b8by77ts4uwfp"
+path="res://.godot/imported/wall_target.webp-a19c93b797b760bf2c1379cad71ea4de.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/targets/training_room_poster.jpeg"
-dest_files=["res://.godot/imported/training_room_poster.jpeg-6c716a072a1449365262be2185a4a2bd.ctex"]
+source_file="res://assets/textures/targets/wall_target.webp"
+dest_files=["res://.godot/imported/wall_target.webp-a19c93b797b760bf2c1379cad71ea4de.ctex"]
 
 [params]
 

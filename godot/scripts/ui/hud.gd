@@ -177,6 +177,18 @@ var _gas_info: Label
 var _bomb_badge: Label
 var _killfeed: VBoxContainer
 var _pad_badge: PanelContainer
+var _pad_badge_label: Label
+var _tag_left_label: Label
+var _tag_right_label: Label
+var _downed_title_label: Label
+var _alt_title_label: Label
+var _spd_title_label: Label
+var _hint_descs: Array = []
+var _hint_desc_keys: Array = [
+	"HINT_MOVE", "HINT_SPRINT", "HINT_TAC", "HINT_WALK", "HINT_AIM_SHOOT",
+	"HINT_RELOAD", "HINT_CROUCH", "HINT_SCORES", "HINT_PAUSE",
+]
+var _sb_head_labels: Array = []
 
 var _hp_label: Label
 var _armor_label: Label
@@ -448,7 +460,7 @@ func _build_top(root: Control) -> void:
 	var zone_wrap := _panel(Color(0.0, 0.0, 0.0, 0.35), Color.TRANSPARENT, 0, 0, 4.0, 3.0)
 	zone_wrap.custom_minimum_size = Vector2(0.0, 21.0)
 	radar_box.add_child(zone_wrap)
-	_zone_label = _label("ARÈNE SABLE II", 11, Color("#e5d8b8"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_zone_label = _label(tr("HUD_ZONE_ARENA"), 11, Color("#e5d8b8"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	zone_wrap.add_child(_zone_label)
 
 	# --- Score mini (haut centre) -----------------------------------------
@@ -497,7 +509,8 @@ func _build_top(root: Control) -> void:
 	left_row.add_child(alive_badge_l)
 	_score_left = _label("0", 24, COL_CT, _font_bold)
 	left_row.add_child(_score_left)
-	left_row.add_child(_label("VOUS", 12, Color(0.92, 0.94, 0.96, 0.8), _font_bold))
+	_tag_left_label = _label(tr("HUD_YOU"), 12, Color(0.92, 0.94, 0.96, 0.8), _font_bold)
+	left_row.add_child(_tag_left_label)
 
 	# Centre : chrono / survivants + phase + gaz + badge C4
 	var center_sb := _stylebox(Color(8.0 / 255.0, 11.0 / 255.0, 15.0 / 255.0, 0.92), COL_BORDER, 1, 0, 14.0, 5.0)
@@ -514,14 +527,14 @@ func _build_top(root: Control) -> void:
 	center_box.add_theme_constant_override("separation", 0)
 	center_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_panel.add_child(center_box)
-	_score_timer = _label("1 VIVANT", 20, COL_TEXT, _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_score_timer = _label(tr("HUD_ALIVE") % 1, 20, COL_TEXT, _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	center_box.add_child(_score_timer)
-	_score_phase = _label("TERRAIN D'ENTRAÎNEMENT", 10, COL_MUTED, _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_score_phase = _label(tr("HUD_TRAINING_GROUND"), 10, COL_MUTED, _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	center_box.add_child(_score_phase)
-	_gas_info = _label("ZONE", 10, Color("#8fe08f"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_gas_info = _label(tr("HUD_ZONE"), 10, Color("#8fe08f"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	_gas_info.visible = false
 	center_box.add_child(_gas_info)
-	_bomb_badge = _label("⚠ C4 AMORCÉE", 10, Color("#ff5b5b"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_bomb_badge = _label(tr("HUD_BOMB_PLANTED"), 10, Color("#ff5b5b"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	_bomb_badge.visible = false
 	center_box.add_child(_bomb_badge)
 
@@ -548,7 +561,8 @@ func _build_top(root: Control) -> void:
 	right_row.add_theme_constant_override("separation", 8)
 	right_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	right_panel.add_child(right_row)
-	right_row.add_child(_label("ÉLIMINÉS", 12, Color(0.92, 0.94, 0.96, 0.8), _font_bold))
+	_tag_right_label = _label(tr("HUD_ELIMINATED"), 12, Color(0.92, 0.94, 0.96, 0.8), _font_bold)
+	right_row.add_child(_tag_right_label)
 	_score_right = _label("0", 24, COL_T, _font_bold)
 	right_row.add_child(_score_right)
 	var alive_badge_r := _panel(Color(1.0, 1.0, 1.0, 0.09), Color.TRANSPARENT, 0, 3, 6.0, 2.0)
@@ -582,7 +596,8 @@ func _build_top(root: Control) -> void:
 		Color(126.0 / 255.0, 231.0 / 255.0, 135.0 / 255.0, 0.45), 1, 4, 8.0, 3.0)
 	_pad_badge.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_pad_badge.visible = false
-	_pad_badge.add_child(_label("MANETTE", 11, COL_OK, _font_bold))
+	_pad_badge_label = _label(tr("HUD_GAMEPAD"), 11, COL_OK, _font_bold)
+	_pad_badge.add_child(_pad_badge_label)
 	top_right.add_child(_pad_badge)
 
 	_killfeed = VBoxContainer.new()
@@ -734,7 +749,7 @@ func _build_stamina(root: Control) -> void:
 	box.add_theme_constant_override("separation", 3)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stamina_panel.add_child(box)
-	_stamina_label = _label("COURSE TACTIQUE", 9, Color("#9fb0a6"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_stamina_label = _label(tr("HUD_TACTICAL_SPRINT"), 9, Color("#9fb0a6"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	box.add_child(_stamina_label)
 
 	_stamina_tex_normal = _make_bar_gradient(Color("#5ca9e6"), Color("#c3d94e"))
@@ -775,23 +790,20 @@ func _build_hints(root: Control) -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(row)
 
-	var hints := [
-		["ZQSD/WASD", "Bouger"], ["Shift", "Sprint"], ["2×Shift", "Tac"],
-		["Alt", "Marche"], ["Souris", "Viser/Tirer"], ["R", "Recharger"],
-		["C", "Accroupi"], ["Tab", "Scores"], ["Échap", "Pause"],
-	]
-	for h in hints:
+	var hint_keys := ["ZQSD/WASD", "Shift", "2×Shift", "Alt", tr("HINT_KEY_MOUSE"), "R", "C", "Tab", tr("HINT_KEY_ESC")]
+	for i in range(_hint_desc_keys.size()):
 		var pair := HBoxContainer.new()
 		pair.add_theme_constant_override("separation", 4)
 		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(pair)
 		var chip := _panel(Color(0.0, 0.0, 0.0, 0.55), Color(1.0, 1.0, 1.0, 0.16), 1, 3, 5.0, 1.0)
-		chip.add_child(_label(str(h[0]), 10, Color("#e6edf3"), _font_bold))
+		chip.add_child(_label(str(hint_keys[i]), 10, Color("#e6edf3"), _font_bold))
 		pair.add_child(chip)
-		var desc := _label(str(h[1]), 10, Color(1.0, 1.0, 1.0, 0.62), _font_semibold)
+		var desc := _label(tr(str(_hint_desc_keys[i])), 10, Color(1.0, 1.0, 1.0, 0.62), _font_semibold)
 		desc.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
 		desc.add_theme_constant_override("outline_size", 2)
 		pair.add_child(desc)
+		_hint_descs.append(desc)
 
 
 # ===========================================================================
@@ -871,10 +883,11 @@ func _build_center(root: Control) -> void:
 	downed_box.add_theme_constant_override("separation", 4)
 	downed_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	downed_panel.add_child(downed_box)
-	downed_box.add_child(_label("À TERRE", 22, Color("#ff6b5a"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER))
-	_downed_timer_label = _label("10.0 s avant l'élimination", 14, Color("#ffd7d0"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_downed_title_label = _label(tr("HUD_DOWNED"), 22, Color("#ff6b5a"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	downed_box.add_child(_downed_title_label)
+	_downed_timer_label = _label(tr("HUD_DOWNED_TIMER") % 10.0, 14, Color("#ffd7d0"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	downed_box.add_child(_downed_timer_label)
-	_downed_hint_label = _label("Maintenez [G] / [B] pour abandonner", 12, Color("#cbd5e1"), _font_regular, HORIZONTAL_ALIGNMENT_CENTER)
+	_downed_hint_label = _label(tr("HUD_DOWNED_HINT"), 12, Color("#cbd5e1"), _font_regular, HORIZONTAL_ALIGNMENT_CENTER)
 	_downed_hint_label.name = "DownedHint"
 	downed_box.add_child(_downed_hint_label)
 
@@ -917,7 +930,7 @@ func _build_center(root: Control) -> void:
 	kc_main.add_theme_constant_override("separation", 2)
 	kc_main.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	kc_row.add_child(kc_main)
-	_kc_title = _label("ENNEMI ÉLIMINÉ", 18, Color.WHITE, _font_bold)
+	_kc_title = _label(tr("HUD_KILL"), 18, Color.WHITE, _font_bold)
 	kc_main.add_child(_kc_title)
 	_kc_sub = _label("", 12, Color("#e6d7d2"), _font_regular)
 	kc_main.add_child(_kc_sub)
@@ -1006,9 +1019,9 @@ func _build_center(root: Control) -> void:
 	alt_row.add_theme_constant_override("separation", 8)
 	alt_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alt_panel.add_child(alt_row)
-	var alt_lbl := _label("ALTITUDE", 10, Color("#94a3b8"), _font_bold)
-	alt_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	alt_row.add_child(alt_lbl)
+	_alt_title_label = _label(tr("HUD_ALTITUDE"), 10, Color("#94a3b8"), _font_bold)
+	_alt_title_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	alt_row.add_child(_alt_title_label)
 	_drop_altitude = _label("0 m", 18, Color("#f1e6c8"), _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
 	_drop_altitude.custom_minimum_size = Vector2(62.0, 0.0)
 	alt_row.add_child(_drop_altitude)
@@ -1020,9 +1033,9 @@ func _build_center(root: Control) -> void:
 	spd_row.add_theme_constant_override("separation", 8)
 	spd_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spd_panel.add_child(spd_row)
-	var spd_lbl := _label("VITESSE", 10, Color("#94a3b8"), _font_bold)
-	spd_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	spd_row.add_child(spd_lbl)
+	_spd_title_label = _label(tr("HUD_SPEED"), 10, Color("#94a3b8"), _font_bold)
+	_spd_title_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	spd_row.add_child(_spd_title_label)
 	_drop_speed = _label("0 m/s", 18, Color("#f1e6c8"), _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
 	_drop_speed.custom_minimum_size = Vector2(76.0, 0.0)
 	spd_row.add_child(_drop_speed)
@@ -1031,7 +1044,7 @@ func _build_center(root: Control) -> void:
 		Color.TRANSPARENT, 0, 4, 12.0, 4.0)
 	drop_hint_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	drop_box.add_child(drop_hint_panel)
-	_drop_hint = _label("[Espace] Ouvrir le parachute", 12, Color("#e5d8b8"), _font_bold,
+	_drop_hint = _label(tr("HUD_DROP_HINT"), 12, Color("#e5d8b8"), _font_bold,
 		HORIZONTAL_ALIGNMENT_CENTER)
 	drop_hint_panel.add_child(_drop_hint)
 
@@ -1072,12 +1085,12 @@ func _build_scoreboard(root: Control) -> void:
 	header.add_theme_constant_override("separation", 8)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(header)
-	_sb_header_left = _label("BATTLE ROYALE — 1 SURVIVANT(S)", 15, COL_CT, _font_bold)
+	_sb_header_left = _label(tr("HUD_SB_BR_ALIVE") % 1, 15, COL_CT, _font_bold)
 	_sb_header_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_sb_header_left)
-	_sb_header_mid = _label("SABLE II • ENTRAÎNEMENT", 12, COL_MUTED, _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_sb_header_mid = _label(tr("HUD_SB_TRAINING"), 12, COL_MUTED, _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	header.add_child(_sb_header_mid)
-	_sb_header_right = _label("0 — VOS ÉLIMINATIONS", 15, COL_T, _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
+	_sb_header_right = _label(tr("HUD_SB_KILLS") % 0, 15, COL_T, _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
 	_sb_header_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_sb_header_right)
 
@@ -1115,7 +1128,8 @@ func _make_score_table(parent: Control) -> VBoxContainer:
 	head.add_theme_stylebox_override("panel", hsb)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	table.add_child(head)
-	head.add_child(_score_cells(["JOUEUR", "STATUT", "K", "D", "$"], 10, COL_MUTED, _font_bold))
+	head.add_child(_score_cells([tr("HUD_SB_PLAYER"), tr("HUD_SB_STATUS"), "K", "D", "$"],
+		10, COL_MUTED, _font_bold, true))
 
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 0)
@@ -1124,13 +1138,16 @@ func _make_score_table(parent: Control) -> VBoxContainer:
 	return rows
 
 
-func _score_cells(texts: Array, fsize: int, color: Color, font: Font) -> HBoxContainer:
+func _score_cells(texts: Array, fsize: int, color: Color, font: Font,
+		collect_headers: bool = false) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in range(5):
 		var txt := str(texts[i]) if i < texts.size() else ""
 		var lbl := _label(txt, fsize, color, font)
+		if collect_headers:
+			_sb_head_labels.append(lbl)
 		lbl.clip_text = true
 		var w: float = float(SCORE_COL_WIDTHS[i])
 		if w <= 0.0:
@@ -1320,7 +1337,7 @@ func show_kill_confirm(victim: String, weapon_name: String, headshot: bool = fal
 		xp: int = 0) -> void:
 	if _kill_confirm_panel == null:
 		return
-	_kc_title.text = "ÉLIMINATION — TÊTE" if headshot else "ENNEMI ÉLIMINÉ"
+	_kc_title.text = tr("HUD_KILL_HEADSHOT") if headshot else tr("HUD_KILL")
 	_kc_sub.text = "%s • %s" % [victim, weapon_name]
 	_kc_xp.text = "+%d XP" % xp if xp > 0 else ""
 	_kill_confirm_panel.add_theme_stylebox_override("panel",
@@ -1339,7 +1356,7 @@ func show_kill_confirm(victim: String, weapon_name: String, headshot: bool = fal
 func set_downed(remaining: float, hint: String = "") -> void:
 	if _downed_wrap == null:
 		return
-	_downed_timer_label.text = "%.1f s avant l'élimination" % maxf(0.0, remaining)
+	_downed_timer_label.text = tr("HUD_DOWNED_TIMER") % maxf(0.0, remaining)
 	if hint != "":
 		_downed_hint_label.text = hint
 	_downed_wrap.visible = true
@@ -1537,19 +1554,19 @@ func _refresh_scoreboard() -> void:
 	if _sb_rows_left == null or player == null or not is_instance_valid(player):
 		return
 	var alive_total := (1 if player.alive else 0) + (br_alive_bots if br_active else 0)
-	_sb_header_left.text = "BATTLE ROYALE — %d SURVIVANT(S)" % alive_total
+	_sb_header_left.text = tr("HUD_SB_BR_ALIVE") % alive_total
 	if br_active:
-		_sb_header_mid.text = "SABLE II • DUOS" if br_mode == "duo" else "SABLE II • FREE-FOR-ALL"
+		_sb_header_mid.text = tr("HUD_SB_DUOS") if br_mode == "duo" else tr("HUD_SB_FFA")
 	else:
-		_sb_header_mid.text = "SABLE II • ENTRAÎNEMENT"
-	_sb_header_right.text = "%d — VOS ÉLIMINATIONS" % player.kills
+		_sb_header_mid.text = tr("HUD_SB_TRAINING")
+	_sb_header_right.text = tr("HUD_SB_KILLS") % player.kills
 
 	var rows: Array = []
 	for r in extra_score_rows:
 		if r is Dictionary:
 			rows.append(r)
 	rows.append({
-		"name": "VOUS", "alive": player.alive, "kills": player.kills,
+		"name": tr("HUD_YOU"), "alive": player.alive, "kills": player.kills,
 		"deaths": player.deaths, "money": player.money,
 		"is_player": true, "has_bomb": false,
 	})
@@ -1565,14 +1582,60 @@ func _refresh_scoreboard() -> void:
 	for c in _sb_rows_right.get_children():
 		c.queue_free()
 	for r in rows:
-		var nm := str(r.get("name", "Joueur"))
+		var nm := str(r.get("name", tr("HUD_PLAYER_NAME")))
 		if bool(r.get("has_bomb", false)):
 			nm += " [C4]"
 		var alive := bool(r.get("alive", true))
 		_add_score_row(_sb_rows_left,
-			[nm, "Vivant" if alive else "Mort", str(int(r.get("kills", 0))),
+			[nm, tr("HUD_SB_ALIVE") if alive else tr("HUD_SB_DEAD"), str(int(r.get("kills", 0))),
 				str(int(r.get("deaths", 0))), "$%d" % int(r.get("money", 0))],
 			bool(r.get("is_player", false)), alive)
+
+
+## Réapplique les libellés traduits après un changement de langue en pause.
+func retranslate() -> void:
+	if _zone_label == null:
+		return
+	_zone_label.text = tr("HUD_ZONE_ARENA") if sites.is_empty() else _zone_label.text
+	if _tag_left_label != null:
+		_tag_left_label.text = tr("HUD_YOU")
+	if _tag_right_label != null:
+		_tag_right_label.text = tr("HUD_ELIMINATED")
+	if _pad_badge_label != null:
+		_pad_badge_label.text = tr("HUD_GAMEPAD")
+	if _stamina_label != null:
+		_stamina_label.text = tr("HUD_TACTICAL_SPRINT")
+	if _downed_title_label != null:
+		_downed_title_label.text = tr("HUD_DOWNED")
+	if _downed_timer_label != null:
+		_downed_timer_label.text = tr("HUD_DOWNED_TIMER") % 10.0
+	if _downed_hint_label != null:
+		_downed_hint_label.text = tr("HUD_DOWNED_HINT")
+	if _kc_title != null:
+		_kc_title.text = tr("HUD_KILL")
+	if _bomb_badge != null:
+		_bomb_badge.text = tr("HUD_BOMB_PLANTED")
+	if _alt_title_label != null:
+		_alt_title_label.text = tr("HUD_ALTITUDE")
+	if _spd_title_label != null:
+		_spd_title_label.text = tr("HUD_SPEED")
+	if _drop_hint != null:
+		_drop_hint.text = tr("HUD_DROP_HINT")
+	for i in range(_hint_descs.size()):
+		var desc := _hint_descs[i] as Label
+		if desc != null and i < _hint_desc_keys.size():
+			desc.text = tr(str(_hint_desc_keys[i]))
+	var header_texts := [tr("HUD_SB_PLAYER"), tr("HUD_SB_STATUS"), "K", "D", "$"]
+	for i in range(_sb_head_labels.size()):
+		var hl := _sb_head_labels[i] as Label
+		if hl != null:
+			hl.text = str(header_texts[i % header_texts.size()])
+	if _tacmap != null:
+		_tacmap.retranslate()
+	if player != null and is_instance_valid(player):
+		_sync_values()
+		if _scoreboard_overlay != null and _scoreboard_overlay.visible:
+			_refresh_scoreboard()
 
 
 func _set_text(lbl: Label, t: String) -> void:
@@ -1645,12 +1708,12 @@ func _sync_values() -> void:
 		_set_text(_score_right, str(br_total_bots - br_alive_bots))
 		_set_text(_score_right_alive, str(br_alive_bots))
 		_set_text(_score_timer, "👥 %d" % ((1 if player.alive else 0) + br_alive_bots))
-		_set_text(_score_phase, "BATTLE ROYALE DUO" if br_mode == "duo" else "BATTLE ROYALE")
+		_set_text(_score_phase, tr("HUD_BR_DUO") if br_mode == "duo" else tr("HUD_BR"))
 	else:
 		_set_text(_score_right, "0")
 		_set_text(_score_right_alive, "0")
-		_set_text(_score_timer, "%d VIVANT" % (1 if player.alive else 0))
-		_set_text(_score_phase, "TERRAIN D'ENTRAÎNEMENT")
+		_set_text(_score_timer, tr("HUD_ALIVE") % (1 if player.alive else 0))
+		_set_text(_score_phase, tr("HUD_TRAINING_GROUND"))
 	_set_text(_score_left, str(player.kills))
 	_set_text(_score_left_alive, "1" if player.alive else "0")
 
@@ -1661,7 +1724,7 @@ func _sync_values() -> void:
 	if gas_show:
 		var sec := int(ceil(maxf(0.0, float(_zone.get("timer", 0.0)))))
 		var shrinking := str(_zone.get("mode", "idle")) == "shrink"
-		_set_text(_gas_info, "☣ GAZ : RÉTRÉCISSEMENT" if shrinking else "☣ ZONE DANS %d:%02d" % [sec / 60, sec % 60])
+		_set_text(_gas_info, tr("HUD_GAS_SHRINK") if shrinking else tr("HUD_GAS_TIMER") % [sec / 60, sec % 60])
 		if shrinking != _gas_danger:
 			_gas_danger = shrinking
 			_gas_info.add_theme_color_override("font_color",
@@ -1688,12 +1751,18 @@ func _sync_values() -> void:
 				Color("#ffb199") if ex else Color("#9fb0a6"))
 
 	# Zone courante (Site A / Site B / arène) — écrite seulement si elle change
-	var zone_text := "ARÈNE SABLE II"
+	var zone_text := tr("HUD_ZONE_ARENA")
 	for s in sites:
 		var c: Vector3 = s["center"]
 		var r: float = float(s["radius"]) + 0.8
 		if Vector2(player.global_position.x - c.x, player.global_position.z - c.z).length() <= r:
-			zone_text = str(s["label"]).to_upper()
+			var raw_site := str(s["label"])
+			if raw_site.begins_with("Site A"):
+				zone_text = tr("SITE_A")
+			elif raw_site.begins_with("Site B"):
+				zone_text = tr("SITE_B")
+			else:
+				zone_text = raw_site.to_upper()
 			break
 	_set_text(_zone_label, zone_text)
 

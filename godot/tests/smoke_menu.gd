@@ -41,13 +41,13 @@ func _run() -> void:
 		await process_frame
 
 	var focus := root.gui_get_focus_owner()
-	var focus_play := focus is Button and (focus as Button).text.begins_with("JOUER")
+	var focus_play := focus is Button and (focus as Button).text.begins_with("PLAY")
 	await _press_button(JOY_BUTTON_DPAD_DOWN)
 	focus = root.gui_get_focus_owner()
-	var down_ok := focus is Button and (focus as Button).text == "QUITTER"
+	var down_ok := focus is Button and (focus as Button).text == "QUIT"
 	await _press_button(JOY_BUTTON_DPAD_UP)
 	focus = root.gui_get_focus_owner()
-	var up_ok := focus is Button and (focus as Button).text.begins_with("JOUER")
+	var up_ok := focus is Button and (focus as Button).text.begins_with("PLAY")
 
 	# Stick gauche vers le bas puis vers le haut
 	_send_axis(JOY_AXIS_LEFT_Y, 1.0)
@@ -57,7 +57,7 @@ func _run() -> void:
 	for i in range(2):
 		await process_frame
 	focus = root.gui_get_focus_owner()
-	var stick_down := focus is Button and (focus as Button).text == "QUITTER"
+	var stick_down := focus is Button and (focus as Button).text == "QUIT"
 	_send_axis(JOY_AXIS_LEFT_Y, -1.0)
 	for i in range(3):
 		await process_frame
@@ -65,7 +65,7 @@ func _run() -> void:
 	for i in range(2):
 		await process_frame
 	focus = root.gui_get_focus_owner()
-	var stick_up := focus is Button and (focus as Button).text.begins_with("JOUER")
+	var stick_up := focus is Button and (focus as Button).text.begins_with("PLAY")
 
 	print("[SMOKE MENU] focus JOUER=%s · croix bas=%s haut=%s · stick bas=%s haut=%s" % [
 		str(focus_play), str(down_ok), str(up_ok), str(stick_down), str(stick_up)])

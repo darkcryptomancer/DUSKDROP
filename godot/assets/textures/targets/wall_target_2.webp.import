@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c184vcpyhls0m"
-path="res://.godot/imported/wall_target.jpeg-3784e8424bbec2e3b7fb61d5bf81c832.ctex"
+uid="uid://daqo2al38ktlq"
+path="res://.godot/imported/wall_target_2.webp-35cd73d7db1c98a8f3b2a1dadb782f05.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/targets/wall_target.jpeg"
-dest_files=["res://.godot/imported/wall_target.jpeg-3784e8424bbec2e3b7fb61d5bf81c832.ctex"]
+source_file="res://assets/textures/targets/wall_target_2.webp"
+dest_files=["res://.godot/imported/wall_target_2.webp-35cd73d7db1c98a8f3b2a1dadb782f05.ctex"]
 
 [params]
 

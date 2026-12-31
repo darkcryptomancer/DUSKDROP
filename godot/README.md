@@ -219,11 +219,16 @@ Voir `PLAN_MIGRATION.md`.
 
 ```text
 godot/
-├── project.godot              # Godot 4.5.1, gl_compatibility, 1280×720, autoload Game
+├── project.godot              # Godot 4.5.1, gl_compatibility, 1280×720, scène principale splash.tscn, autoload Game
+├── VERSION                    # version SemVer du jeu (source de vérité, ex. 0.2.0), synchronisée avec config/version
+├── CHANGELOG.md               # historique des versions (mis à jour par tools/bump_version.py)
 ├── icon.png / icon.ico         # icône du jeu (fenêtre + exe Windows)
 ├── README.md                  # ce fichier
 ├── PLAN_MIGRATION.md          # plan ordonné complet (phases 0 à 7)
 ├── default_bus_layout.tres    # bus audio : Master, Music, SFX, UI, Voice, Ambient
+├── localization/
+│   ├── strings.csv            # traductions EN (défaut) / FR de l'interface
+│   └── strings.{en,fr}.translation  # générées à l'import (project.godot > internationalization)
 ├── data/                      # données JSON (source de vérité, voir data/README.md)
 │   ├── audio.json             # registre des 178 sons (chemins, bus, catégorie, boucle)
 │   ├── weapons.json           # 7 bases + 41 armes + loadout + sons silencieux
@@ -231,26 +236,32 @@ godot/
 │   └── README.md              # schémas, conventions, rappel export *.json
 ├── assets/                    # assets du jeu (sfx rangés par catégorie, .ogg uniquement) + .import générés
 ├── tests/
+│   ├── smoke_splash.gd        # test headless première page : cover, copyright XYNTARO ARCADE, version, A → menu
 │   ├── smoke_menu.gd          # test headless navigation manette du menu principal
 │   ├── smoke_loading.gd       # test headless page de chargement -> arène prête
 │   ├── test_data.gd           # test headless des JSON (lecture, types, doublons, cohérence) — C2/C3/C4
 │   ├── test_audio_registry.gd # audit du registre audio et des affectations SFX — C6 / item 10
-│   ├── test_settings.gd       # réglages utilisateur : bornes, settings.cfg, SettingsPanel, Player
+│   ├── test_settings.gd       # réglages utilisateur : contrôles/affichage/audio/langue, settings.cfg, SettingsPanel, Player
+│   ├── test_profiles.gd       # profils multiples (ProfileStore) : CRUD, état isolé, persistance, migrations — item 30
 │   ├── test_bake.gd           # bake pré-cuit valide, parité générateur, pools recyclés — item 2
 │   └── capture_shots.gd       # captures 1280×720 (hanche, ADS, rechargement, tir, douille, scoreboard, HUD, cibles, menu)
 ├── maps/baked/
 │   └── sable_training.scn     # arène Sable pré-cuite (générée par tools/bake_map.gd, livrée avec l'export)
 ├── tools/
-│   └── bake_map.gd            # outil headless de pré-cuisson (générateur GDScript = source de vérité)
+│   ├── bake_map.gd            # outil headless de pré-cuisson (générateur GDScript = source de vérité)
+│   └── bump_version.py        # incrémente VERSION (patch/minor/major), project.godot et CHANGELOG.md
 ├── scenes/
+│   ├── splash.tscn            # première page (cover, copyright XYNTARO ARCADE + version) — scène principale
 │   ├── main_menu.tscn         # racine Control + script
 │   ├── loading.tscn           # page de chargement (CanvasLayer + script)
 │   └── arena.tscn             # racine Node3D + script
 └── scripts/
-    ├── autoload/game.gd       # autoload « Game » : inputs clavier/souris/manette + libération des caches
+    ├── autoload/game.gd       # autoload « Game » : version, réglages, profils, langue, inputs, libération des caches
+    ├── core/game_version.gd   # GameVersion : lecture de res://VERSION (SemVer), libellé « vX.Y.Z »
     ├── core/game_data.gd      # GameData : lecture/validation/cache de data/*.json (armes, audio, gameplay)
     ├── core/game_settings.gd  # GameSettings : API données (JSON), terrain Sable + bindings clavier/souris/manette
-    ├── core/user_settings.gd  # UserSettings : réglages contrôles persistants (user://settings.cfg)
+    ├── core/user_settings.gd  # UserSettings : réglages persistants (user://settings.cfg : contrôles, affichage, audio, langue)
+    ├── core/profile_store.gd  # ProfileStore : profils joueur multiples persistants (user://profiles.json + user://profiles/*.json)
     ├── map/map_materials.gd   # MapMaterials : palette et matériaux texturés (materials.js)
     ├── map/arena_builder.gd   # ArenaBuilder : construction du terrain Sable + portes (arenas.js/structures.js/props.js)
     ├── player/player.gd       # Player : contrôleur FPS clavier/manette, M4A1, viewmodel, audio
@@ -258,13 +269,14 @@ godot/
     ├── game/arena.gd          # scène d'arène : environnement, HUD, pause, musique, tests, warmup, boutique
     ├── game/sky_life.gd       # SkyLife : nuages dérivants + volées d'oiseaux
     └── ui/
+        ├── splash_screen.gd   # première page : cover, carte DUSKDROP, copyright XYNTARO ARCADE + version bas droite
         ├── main_menu.gd       # menu principal
-        ├── loading_screen.gd  # page de chargement de l'arène (progression réelle)
+        ├── loading_screen.gd  # page de chargement (progression réelle, fond par carte via thumb_map_*)
         ├── shop_menu.gd       # TrainingShop : boutique d'entraînement (loadout + munitions infinies)
         ├── hud.gd             # GameHud : HUD complet porté du web + scoreboard + FPS
         ├── radar.gd           # HudRadar : radar 2D (murs, sites, boutiques, zone, bots)
         ├── tacmap.gd          # HudTacMap : carte tactique plein écran (M / R3)
-        ├── settings_panel.gd  # SettingsPanel : panneau Paramètres (sensibilité souris/manette, zones mortes)
+        ├── settings_panel.gd  # SettingsPanel : onglets CONTRÔLES / AFFICHAGE / AUDIO / LANGUE (dropdown langue)
         └── crosshair.gd       # Crosshair
 ```
 
@@ -292,6 +304,33 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
   curseurs, applique et enregistre à chaque changement, et émet `closed` au retour ; l'arène l'affiche dans le
   menu pause (Échap / Start → PARAMÈTRES). Le futur écran Paramètres du menu principal (items 6/7) réutilisera
   le même panneau. Test dédié : `tests/test_settings.gd`.
+- **Version et première page (ajout utilisateur)** : la version SemVer vit dans `godot/VERSION` (source de
+  vérité, dupliquée dans `project.godot` → `application/config/version`) et est lue par `GameVersion`
+  (`scripts/core/game_version.gd`, `Game.VERSION` au boot). **À chaque update, l'incrémenter selon le travail
+  fait** : `patch` = correctifs/ajustements, `minor` = nouveau bloc de fonctionnalités, `major` =
+  refonte/jalon — commande : `python godot/tools/bump_version.py [patch|minor|major] "note"` (met à jour
+  `VERSION`, `project.godot` et `CHANGELOG.md` ; `--dry-run` pour prévisualiser). La scène principale
+  `scenes/splash.tscn` (`scripts/ui/splash_screen.gd`) affiche le cover plein écran assombri (comme
+  `#splash-screen` du web), la carte DUSKDROP (kicker, titre, sous-titre, crédit créateur, bouton
+  COMMENCER/START → `main_menu.tscn`), et **en bas à droite le copyright `© XYNTARO ARCADE 2026` et la
+  version `vX.Y.Z`**. Test dédié : `tests/smoke_splash.gd`.
+- **Réglages utilisateur (suite)** : `UserSettings` couvre aussi `[display]` (fenêtré/plein écran, échelle de
+  rendu 3D, MSAA, anisotrope, ombres, textures), `[audio]` (volumes Music/SFX/UI/Voice/Ambient + mute) et
+  `[general]` (`language`, **EN par défaut**, FR en second) ; `apply_display()` / `apply_audio()` /
+  `apply_language()` sont appelés au boot par `Game` et en direct par `SettingsPanel` (onglets CONTRÔLES /
+  AFFICHAGE / AUDIO / LANGUE, choix de langue en liste déroulante).
+- **Localisation** : `localization/strings.csv` (colonnes `keys,en,fr`) importé en `strings.{en,fr}.translation`
+  et déclaré dans `project.godot` (`internationalization/locale/translations`, fallback `en`). Le jeu démarre
+  en anglais (`TranslationServer.set_locale("en")`) ; changer la langue dans les Paramètres retraduit en direct
+  panneau, pause, HUD, boutique et carte tactique (`language_changed`). Textes via `tr("CLE")`.
+- **Profils multiples (ajout utilisateur)** : `ProfileStore` (`scripts/core/profile_store.gd`) gère
+  `user://profiles.json` (index + `active_id`) et `user://profiles/<id>.json` (un document versionné par
+  profil : crédits, XP, niveau, inventaire, loadouts, camos, skins, stats, réglages). API : `create_profile`,
+  `switch_profile`, `rename_profile`, `delete_profile` (sans toucher aux autres ; dernier supprimé → profil
+  par défaut recréé), `get_value`/`set_value`/`save_active`, `reload_profiles`. Le profil actif est rechargé au
+  boot par `Game` (`ProfileStore.ensure_loaded()`). Migration : ancien `user://profile.json` importé comme
+  premier profil, documents v0 → v1, index/fichier corrompu récupéré depuis le dossier. Test dédié :
+  `tests/test_profiles.gd`.
 - **Chemins** : toujours en `res://` ; les lanceurs pointent vers `godot/` depuis la racine.
 - **Données (item 1)** : `gameplay.json`, `weapons.json` et `audio.json` (dossier `data/`) sont la
   source de vérité ; `GameData` les charge et les met en cache, `GameSettings` expose toujours la même API

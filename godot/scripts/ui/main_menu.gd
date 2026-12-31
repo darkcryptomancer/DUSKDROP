@@ -19,6 +19,8 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	GameSettings.register_inputs()
+	UserSettings.ensure_loaded()
+	UserSettings.apply_language()
 	_build_background()
 	_build_ui()
 	_build_music()
@@ -67,16 +69,12 @@ func _build_ui() -> void:
 	box.offset_right = 660.0
 	box.offset_bottom = 0.0
 
-	box.add_child(_make_label("TACTICAL FPS  ·  PORTAGE GODOT 4.5", 16, COL_ACCENT))
+	box.add_child(_make_label(tr("MENU_KICKER"), 16, COL_ACCENT))
 	box.add_child(_make_label("DUSKDROP", 78, COL_TEXT, 10))
 	box.add_child(_make_label("LAST OPS PROTOCOL", 34, COL_ACCENT, 8))
 
-	var desc := _make_label(
-		"Terrain d'entraînement compact de 96 × 96 m : ruelles du souk, boutiques traversantes,\n" +
-		"Site A — Souk et Site B — Atelier.\n" +
-		"Base FPS du portage (M4A1, portes automatiques, props 3D) avant la grande carte\n" +
-		"Battle Royale & Duo.",
-		16, COL_MUTED, 3)
+	var desc_lines := [tr("MENU_DESC_1"), tr("MENU_DESC_2"), tr("MENU_DESC_3"), tr("MENU_DESC_4")]
+	var desc := _make_label("\n".join(desc_lines), 16, COL_MUTED, 3)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(540.0, 0.0)
 	box.add_child(desc)
@@ -85,13 +83,13 @@ func _build_ui() -> void:
 	spacer.custom_minimum_size = Vector2(0.0, 16.0)
 	box.add_child(spacer)
 
-	_play_button = _make_button("JOUER  —  TERRAIN D'ENTRAÎNEMENT", _on_play, true)
+	_play_button = _make_button(tr("MENU_PLAY"), _on_play, true)
 	box.add_child(_play_button)
 
-	var quit_button := _make_button("QUITTER", _on_quit, false)
+	var quit_button := _make_button(tr("MENU_QUIT"), _on_quit, false)
 	box.add_child(quit_button)
 
-	var hint := _make_label("Entrée / A : lancer la partie   ·   Échap / Start en jeu : pause   ·   Manette prise en charge", 13, COL_MUTED)
+	var hint := _make_label(tr("MENU_HINT"), 13, COL_MUTED)
 	box.add_child(hint)
 
 	# Carte jouable en bas à droite (vignette du jeu web)
@@ -113,7 +111,7 @@ func _build_ui() -> void:
 	card.add_child(thumb)
 
 	var cap := Label.new()
-	cap.text = "SABLE II — TERRAIN D'ENTRAÎNEMENT"
+	cap.text = tr("MENU_CARD_CAPTION")
 	cap.add_theme_font_size_override("font_size", 14)
 	cap.add_theme_color_override("font_color", COL_ACCENT)
 	cap.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))

@@ -48,22 +48,29 @@ var _is_paused := false
 var _resume_button: Button
 var _settings_button: Button
 var _pause_box: VBoxContainer
+var _pause_title_label: Label
+var _pause_sub_label: Label
+var _pause_hint_label: Label
+var _pause_menu_button: Button
+var _pause_quit_button: Button
 var _settings_panel: SettingsPanel
 var _settings_open := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	UserSettings.ensure_loaded()
+	UserSettings.apply_language()
 	# Chargement progressif quand la scène est lancée par loading.tscn : la page
 	# de chargement reste affichée et reçoit la progression entre les étapes.
 	var loader: Node = get_meta("loader", null) if has_meta("loader") else null
 	var progressive := loader != null and is_instance_valid(loader)
 	if progressive:
-		loader.call("set_progress", 0.06, "Initialisation de l'environnement…")
+		loader.call("set_progress", 0.06, tr("LOAD_ENV_INIT"))
 		await get_tree().process_frame
 	_setup_environment()
 	if progressive:
-		loader.call("set_progress", 0.12, "Chargement de Sable II…")
+		loader.call("set_progress", 0.12, tr("LOAD_SABLE"))
 		await get_tree().process_frame
 
 	builder = _create_builder()
@@ -83,25 +90,26 @@ func _ready() -> void:
 	add_child(_sky_life)
 
 	if progressive:
-		loader.call("set_progress", 0.50, "Ciel, décors souk et boutiques…")
+		loader.call("set_progress", 0.50, tr("LOAD_SKY"))
 		await get_tree().process_frame
 	_spawn_player(arena_meta)
 	if progressive:
-		loader.call("set_progress", 0.62, "Interface HUD et radar…")
+		loader.call("set_progress", 0.62, tr("LOAD_HUD"))
 		await get_tree().process_frame
 	_setup_hud(arena_meta)
 	if progressive:
-		loader.call("set_progress", 0.72, "Ambiance sonore…")
+		loader.call("set_progress", 0.72, tr("LOAD_SFX"))
 		await get_tree().process_frame
 	_setup_music()
+	UserSettings.apply_display()
 	_setup_pause_menu()
 	if progressive:
-		loader.call("set_progress", 0.80, "Précompilation des effets (anti-freeze)…")
+		loader.call("set_progress", 0.80, tr("LOAD_WARMUP"))
 		await get_tree().process_frame
 	if DisplayServer.get_name() != "headless":
 		await _setup_warmup()
 	if progressive:
-		loader.call("set_progress", 0.94, "Derniers préparatifs…")
+		loader.call("set_progress", 0.94, tr("LOAD_FINAL"))
 		await get_tree().process_frame
 		await get_tree().process_frame
 
@@ -109,7 +117,7 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 	if progressive:
-		loader.call("set_progress", 1.0, "Prêt — déploiement sur le terrain")
+		loader.call("set_progress", 1.0, tr("LOAD_READY"))
 		await get_tree().process_frame
 		loader.call("finish")
 
@@ -572,7 +580,7 @@ func _update_shop_prompt() -> void:
 			hud.hide_action_prompt()
 		_near_shop = false
 		if hud != null:
-			var chest_hint := "[F] / [Y]  —  FERMER LE COFFRE" if near_chest.is_open() else "[F] / [Y]  —  OUVRIR LE COFFRE"
+			var chest_hint := tr("PROMPT_CLOSE_CHEST") if near_chest.is_open() else tr("PROMPT_OPEN_CHEST")
 			hud.show_action_prompt(chest_hint)
 		if Input.is_action_just_pressed("interact") and not _shop_open:
 			_interact_chest(near_chest)
@@ -587,7 +595,7 @@ func _update_shop_prompt() -> void:
 				break
 	if near:
 		if not _near_shop:
-			hud.show_action_prompt("[F] / [Y]  —  BOUTIQUE D'ENTRAÎNEMENT")
+			hud.show_action_prompt(tr("PROMPT_TRAINING_SHOP"))
 		if Input.is_action_just_pressed("interact") and not _shop_open:
 			_open_shop()
 	else:
@@ -979,45 +987,70 @@ func _setup_pause_menu() -> void:
 	holder.add_child(box)
 	_pause_box = box
 
-	var title := Label.new()
-	title.text = "PAUSE"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 52)
-	title.add_theme_color_override("font_color", Color("#f4f1e8"))
-	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
-	title.add_theme_constant_override("outline_size", 8)
-	box.add_child(title)
+	_pause_title_label = Label.new()
+	_pause_title_label.text = tr("PAUSE_TITLE")
+	_pause_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause_title_label.add_theme_font_size_override("font_size", 52)
+	_pause_title_label.add_theme_color_override("font_color", Color("#f4f1e8"))
+	_pause_title_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
+	_pause_title_label.add_theme_constant_override("outline_size", 8)
+	box.add_child(_pause_title_label)
 
-	var sub := Label.new()
-	sub.text = "Terrain d'entraînement — Sable II"
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 16)
-	sub.add_theme_color_override("font_color", COL_ACCENT)
-	box.add_child(sub)
+	_pause_sub_label = Label.new()
+	_pause_sub_label.text = tr("PAUSE_SUB")
+	_pause_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause_sub_label.add_theme_font_size_override("font_size", 16)
+	_pause_sub_label.add_theme_color_override("font_color", COL_ACCENT)
+	box.add_child(_pause_sub_label)
 
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0.0, 10.0)
 	box.add_child(spacer)
 
-	_resume_button = _make_menu_button("REPRENDRE", _resume)
+	_resume_button = _make_menu_button(tr("PAUSE_RESUME"), _resume)
 	box.add_child(_resume_button)
-	_settings_button = _make_menu_button("PARAMÈTRES", _open_settings)
+	_settings_button = _make_menu_button(tr("PAUSE_SETTINGS"), _open_settings)
 	box.add_child(_settings_button)
-	box.add_child(_make_menu_button("RETOUR AU MENU", _back_to_menu))
-	box.add_child(_make_menu_button("QUITTER", _quit_game))
+	_pause_menu_button = _make_menu_button(tr("PAUSE_MENU"), _back_to_menu)
+	box.add_child(_pause_menu_button)
+	_pause_quit_button = _make_menu_button(tr("PAUSE_QUIT"), _quit_game)
+	box.add_child(_pause_quit_button)
 
 	_settings_panel = SettingsPanel.new()
 	_settings_panel.name = "SettingsPanel"
 	_settings_panel.visible = false
 	_settings_panel.closed.connect(_close_settings)
+	_settings_panel.language_changed.connect(_on_language_changed)
 	holder.add_child(_settings_panel)
 
-	var hint := Label.new()
-	hint.text = "Manette : croix/stick pour choisir · A valider · B ou Start reprendre"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color(0.85, 0.87, 0.90, 0.82))
-	box.add_child(hint)
+	_pause_hint_label = Label.new()
+	_pause_hint_label.text = tr("PAUSE_HINT")
+	_pause_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause_hint_label.add_theme_font_size_override("font_size", 13)
+	_pause_hint_label.add_theme_color_override("font_color", Color(0.85, 0.87, 0.90, 0.82))
+	box.add_child(_pause_hint_label)
+
+
+## Changement de langue dans les Paramètres : retraduit pause, HUD, boutique et carte.
+func _on_language_changed() -> void:
+	if _pause_title_label != null:
+		_pause_title_label.text = tr("PAUSE_TITLE")
+	if _pause_sub_label != null:
+		_pause_sub_label.text = tr("PAUSE_SUB")
+	if _pause_hint_label != null:
+		_pause_hint_label.text = tr("PAUSE_HINT")
+	if _resume_button != null:
+		_resume_button.text = tr("PAUSE_RESUME")
+	if _settings_button != null:
+		_settings_button.text = tr("PAUSE_SETTINGS")
+	if _pause_menu_button != null:
+		_pause_menu_button.text = tr("PAUSE_MENU")
+	if _pause_quit_button != null:
+		_pause_quit_button.text = tr("PAUSE_QUIT")
+	if hud != null and is_instance_valid(hud):
+		hud.retranslate()
+	if shop != null and is_instance_valid(shop):
+		shop.retranslate()
 
 
 func _make_menu_button(text: String, callback: Callable) -> Button:
@@ -1761,12 +1794,26 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	if not pause_reopened or not resumed_by_b:
 		fails.append("reprise de la pause manette (B) incorrecte")
 
-	# 10b) Paramètres (pause → PARAMÈTRES) : sensibilité souris/manette, navigation manette
-	var saved_controls := {}
-	for def in UserSettings.CONTROLS:
-		saved_controls[str(def["key"])] = UserSettings.get_control(str(def["key"]))
+	# 10b) Paramètres (pause → PARAMÈTRES) : onglets CONTRÔLES / AFFICHAGE / AUDIO,
+	# navigation manette complète (onglets, lignes, boutons), application en direct,
+	# persistance après rechargement.
+	var saved_all := {}
+	for section in UserSettings.SECTIONS:
+		saved_all[section] = {}
+		for def_v in UserSettings.section_defs(section):
+			var sk := str(def_v["key"])
+			saved_all[section][sk] = UserSettings.get_setting(section, sk)
 	UserSettings.set_control("mouse_sensitivity", 1.0)
 	UserSettings.set_control("pad_look_sensitivity", 1.0)
+	UserSettings.set_setting("display", "render_scale_3d", 1.0)
+	UserSettings.set_setting("display", "msaa_3d", 1.0)
+	UserSettings.set_setting("audio", "music_volume", 1.0)
+	UserSettings.set_setting("audio", "mute", 0.0)
+	UserSettings.set_setting("general", "language", 0.0)
+	UserSettings.apply_language()
+	_on_language_changed()
+	UserSettings.apply_display()
+	UserSettings.apply_audio()
 	await _tap_pad_button(JOY_BUTTON_START)
 	var pause_for_settings := _is_paused
 	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
@@ -1784,24 +1831,166 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
 	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
 	var pad_after := UserSettings.pad_look_sensitivity
-	await _tap_pad_button(JOY_BUTTON_B)
+	var second_slider_ok: bool = second_focus is HSlider and is_instance_valid(second_focus)
+	# Haut ×2 : 2e ligne → 1re ligne → barre d'onglets (onglet actif CONTRÔLES)
+	await _tap_pad_button(JOY_BUTTON_DPAD_UP)
+	await _tap_pad_button(JOY_BUTTON_DPAD_UP)
+	var tab_controls_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._tab_buttons["controls"]
+	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	var tab_display_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._tab_buttons["display"]
+	await _tap_pad_button(JOY_BUTTON_A)
+	for i in range(2):
+		await get_tree().process_frame
+	var display_tab_ok: bool = _settings_panel._active_section == "display" \
+		and _settings_panel._sliders.size() == UserSettings.DISPLAY.size() \
+		and get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("window_mode")
+	# Ligne 2 : échelle de rendu 3D (gauche −0.05) ; ligne 3 : MSAA (droite → 4×)
+	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	var display_row2_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("render_scale_3d")
+	await _tap_pad_button(JOY_BUTTON_DPAD_LEFT)
+	var scale_after := UserSettings.render_scale_3d
+	var scale_applied := is_equal_approx(get_viewport().scaling_3d_scale, scale_after)
+	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	var display_row3_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("msaa_3d")
+	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	var msaa_after := UserSettings.msaa_3d
+	var msaa_applied := get_viewport().msaa_3d == msaa_after and msaa_after == 2
+	# Remonte jusqu'à la barre d'onglets puis passe sur AUDIO (A)
+	var tab_reached := false
+	for i in range(12):
+		if get_viewport().gui_get_focus_owner() == _settings_panel._tab_buttons["display"]:
+			tab_reached = true
+			break
+		await _tap_pad_button(JOY_BUTTON_DPAD_UP)
+	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	var tab_audio_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._tab_buttons["audio"]
+	await _tap_pad_button(JOY_BUTTON_A)
+	for i in range(2):
+		await get_tree().process_frame
+	var audio_tab_ok: bool = _settings_panel._active_section == "audio" \
+		and _settings_panel._sliders.size() == UserSettings.AUDIO.size() \
+		and get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("music_volume")
+	# Volume Music (gauche −0.05) puis 5 lignes plus bas : mute (droite → OUI)
+	await _tap_pad_button(JOY_BUTTON_DPAD_LEFT)
+	var music_after := UserSettings.music_volume
+	var music_idx := AudioServer.get_bus_index("Music")
+	var music_applied := music_idx >= 0 \
+		and absf(AudioServer.get_bus_volume_db(music_idx) - linear_to_db(music_after)) < 0.01
+	for i in range(5):
+		await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	var mute_row_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("mute")
+	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	var mute_after := UserSettings.mute
+	var mute_applied := mute_after == 1 and AudioServer.is_bus_mute(AudioServer.get_bus_index("Master"))
+	# Haut ×6 (mute → 1re ligne → onglet actif AUDIO), droite → LANGUE, A ouvre l'onglet
+	for i in range(6):
+		await _tap_pad_button(JOY_BUTTON_DPAD_UP)
+	var audio_tab_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._tab_buttons["audio"]
+	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	var general_tab_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._tab_buttons["general"]
+	await _tap_pad_button(JOY_BUTTON_A)
+	for i in range(2):
+		await get_tree().process_frame
+	var general_tab_ok: bool = _settings_panel._active_section == "general" \
+		and _settings_panel._sliders.size() == UserSettings.GENERAL.size() \
+		and get_viewport().gui_get_focus_owner() == _settings_panel._sliders.get("language")
+	# Dropdown LANGUE : A ouvre la liste, Bas sélectionne FRANÇAIS, A valide
+	var lang_opt: OptionButton = _settings_panel._sliders["language"] as OptionButton
+	var dropdown_ok: bool = lang_opt != null and lang_opt.item_count == 2 and lang_opt.selected == 0 \
+		and lang_opt.get_item_text(0) == "ENGLISH" and lang_opt.get_item_text(1) == "FRANÇAIS"
+	await _tap_pad_button(JOY_BUTTON_A)
+	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	await _tap_pad_button(JOY_BUTTON_A)
+	var language_after := UserSettings.language
+	var french_live: bool = language_after == 1 and TranslationServer.get_locale() == "fr" \
+		and lang_opt.selected == 1 and lang_opt.get_item_text(1) == "FRANÇAIS" \
+		and _settings_panel._subtitle.text == "LANGUE — INTERFACE" \
+		and _resume_button.text == "REPRENDRE" \
+		and hud._kc_title.text == "ENNEMI ÉLIMINÉ"
+	# Persistance après rechargement : reset mémoire → load_settings → valeurs + refresh + réapplication
+	UserSettings.reset_all()
+	UserSettings.apply_language()
+	UserSettings.apply_display()
+	UserSettings.apply_audio()
+	UserSettings.load_settings()
+	UserSettings.apply_language()
+	_settings_panel.refresh()
+	var persisted_ok: bool = absf(UserSettings.mouse_sensitivity - 1.05) < 0.001 \
+		and absf(UserSettings.pad_look_sensitivity - 1.10) < 0.001 \
+		and absf(UserSettings.render_scale_3d - 0.95) < 0.001 \
+		and UserSettings.msaa_3d == 2 \
+		and absf(UserSettings.music_volume - 0.95) < 0.001 \
+		and UserSettings.mute == 1 \
+		and UserSettings.language == 1 and TranslationServer.get_locale() == "fr" \
+		and lang_opt != null and lang_opt.selected == 1
+	UserSettings.apply_display()
+	UserSettings.apply_audio()
+	var reapplied_ok: bool = get_viewport().msaa_3d == 2 \
+		and is_equal_approx(get_viewport().scaling_3d_scale, 0.95) \
+		and AudioServer.is_bus_mute(AudioServer.get_bus_index("Master")) \
+		and absf(AudioServer.get_bus_volume_db(music_idx) - linear_to_db(0.95)) < 0.01
+	# Dropdown LANGUE : A ouvre la liste, Haut sélectionne ENGLISH, A valide
+	await _tap_pad_button(JOY_BUTTON_A)
+	await _tap_pad_button(JOY_BUTTON_DPAD_UP)
+	await _tap_pad_button(JOY_BUTTON_A)
+	var back_en_ok: bool = UserSettings.language == 0 and TranslationServer.get_locale() == "en" \
+		and lang_opt.selected == 0 and lang_opt.get_item_text(0) == "ENGLISH" \
+		and _settings_panel._subtitle.text == "LANGUAGE — INTERFACE" \
+		and _resume_button.text == "RESUME" \
+		and hud._kc_title.text == "ENEMY ELIMINATED"
+	# Bas depuis la dernière ligne → RÉINITIALISER, droite → RETOUR, A ferme le panneau
+	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	var reset_focus := get_viewport().gui_get_focus_owner() == _settings_panel._reset_button
+	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	var back_focus := get_viewport().gui_get_focus_owner() == _settings_panel._back_button
+	await _tap_pad_button(JOY_BUTTON_A)
+	for i in range(2):
+		await get_tree().process_frame
 	var back_to_pause := _is_paused and not _settings_open and _pause_box.visible \
 		and not _settings_panel.visible
-	await get_tree().process_frame
 	back_to_pause = back_to_pause and get_viewport().gui_get_focus_owner() == _settings_button
+	# Rouvre (A sur PARAMÈTRES) puis B referme le panneau (ui_cancel), B reprend
+	await _tap_pad_button(JOY_BUTTON_A)
+	for i in range(2):
+		await get_tree().process_frame
+	var reopened_ok := _is_paused and _settings_open and _settings_panel.visible
+	await _tap_pad_button(JOY_BUTTON_B)
+	await get_tree().process_frame
+	var closed_by_b := _is_paused and not _settings_open and _pause_box.visible \
+		and not _settings_panel.visible
 	await _tap_pad_button(JOY_BUTTON_B)
 	var resumed_after_settings := not _is_paused
-	for key in saved_controls:
-		UserSettings.set_control(str(key), float(saved_controls[key]))
+	# Restaure les réglages réels de l'utilisateur
+	for section in UserSettings.SECTIONS:
+		for k in saved_all[section]:
+			UserSettings.set_setting(section, str(k), float(saved_all[section][k]))
+	UserSettings.apply_language()
+	UserSettings.apply_display()
+	UserSettings.apply_audio()
 	UserSettings.save_settings()
-	var settings_ok := pause_for_settings and settings_focused and settings_open and sliders_ok \
-		and second_focus is HSlider and absf(mouse_after - 1.05) < 0.001 \
-		and absf(pad_after - 1.10) < 0.001 and back_to_pause and resumed_after_settings
-	print("[SMOKE] Paramètres : pause=%s focus=%s ouvert=%s curseurs=%s souris→%.2f manette→%.2f retour=%s reprise=%s" % [
+	var settings_ok: bool = pause_for_settings and settings_focused and settings_open and sliders_ok \
+		and second_slider_ok and absf(mouse_after - 1.05) < 0.001 \
+		and absf(pad_after - 1.10) < 0.001 \
+		and tab_controls_focus and tab_display_focus and display_tab_ok and display_row2_focus \
+		and absf(scale_after - 0.95) < 0.001 and scale_applied \
+		and display_row3_focus and msaa_applied \
+		and tab_reached and tab_audio_focus and audio_tab_ok \
+		and absf(music_after - 0.95) < 0.001 and music_applied \
+		and mute_row_focus and mute_applied \
+		and audio_tab_focus and general_tab_focus and general_tab_ok \
+		and dropdown_ok and french_live and back_en_ok \
+		and persisted_ok and reapplied_ok \
+		and reset_focus and back_focus and back_to_pause \
+		and reopened_ok and closed_by_b and resumed_after_settings
+	print("[SMOKE] Paramètres : pause=%s focus=%s ouvert=%s curseurs=%s souris→%.2f manette→%.2f onglets=%s/%s affichage=%s (3D→%.2f msaa→%d) audio=%s (music→%.2f mute=%d) langue(dropdown/onglet/focus/FR/EN)=%s/%s/%s/%s/%s/%s persistance=%s réappli=%s boutons=%s/%s retour=%s B=%s reprise=%s" % [
 		str(pause_for_settings), str(settings_focused), str(settings_open), str(sliders_ok),
-		mouse_after, pad_after, str(back_to_pause), str(resumed_after_settings)])
+		mouse_after, pad_after, str(tab_controls_focus), str(tab_display_focus), str(display_tab_ok),
+		scale_after, msaa_after, str(audio_tab_ok), music_after, mute_after,
+		str(dropdown_ok), str(audio_tab_focus), str(general_tab_focus), str(general_tab_ok), str(french_live), str(back_en_ok),
+		str(persisted_ok), str(reapplied_ok), str(reset_focus), str(back_focus),
+		str(back_to_pause), str(closed_by_b), str(resumed_after_settings)])
 	if not settings_ok:
-		fails.append("paramètres (sensibilité souris/manette, navigation manette) incorrects")
+		fails.append("paramètres (onglets/navigation manette/application/persistance/langue) incorrects")
 
 	# 11) Échelle de l'arène : montée automatique + bascule sur le toit
 	var ladder_ok := false
