@@ -273,7 +273,7 @@ func _make_weapon_button(w: Dictionary) -> Button:
 	btn.add_theme_font_override("font", _font_semi)
 	btn.add_theme_font_size_override("font_size", 13)
 	btn.tooltip_text = "%s\n%s" % [
-		str(w.get("desc", "")), tr("SHOP_TOOLTIP_LINE") % [
+		GameData.localized_weapon_desc(w), tr("SHOP_TOOLTIP_LINE") % [
 			float(w["fire_rate"]), float(w["reload_time"]),
 			int(round(float(w["range"]))), str(w.get("weapon_class", "")),
 		],
@@ -365,7 +365,7 @@ func _refresh_buttons() -> void:
 				int(w["mag_size"]), int(w["reserve_ammo"]),
 			]
 			btn.tooltip_text = "%s\n%s" % [
-				str(w.get("desc", "")), tr("SHOP_TOOLTIP_LINE") % [
+				GameData.localized_weapon_desc(w), tr("SHOP_TOOLTIP_LINE") % [
 					float(w["fire_rate"]), float(w["reload_time"]),
 					int(round(float(w["range"]))), str(w.get("weapon_class", "")),
 				],

@@ -73,7 +73,9 @@ Source de vérité des données **tabulaires** du portage Godot (item 1 de
 ```
 
 - `stats` surcharge la base ; `id`, `name`, `base`, `model`, `shot_audio`,
-  `desc` sont propres à l'arme.
+  `desc` (français) et `desc_en` (anglais) sont propres à l'arme. Les deux
+  descriptions sont obligatoires et affichées par
+  `GameData.localized_weapon_desc(w)` selon la langue active (EN par défaut).
 - `GameSettings.weapons()` renvoie le dictionnaire complet attendu par les
   appelants (`shot_sound`/`reload_sound` en chemins `res://`, `ammo_color` en
   `Color`, `family` = base, `shot_audio`/`reload_audio` conservés).

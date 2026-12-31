@@ -114,6 +114,20 @@ func _run() -> void:
 	_check(menu._level_label.text == (str(TranslationServer.translate("LOBBY_LVL")) % int(ProfileStore.get_value("level", 1))),
 		"niveau joueur incohérent : %s" % menu._level_label.text)
 	_check(menu._daily_list.get_child_count() == 3, "DAILY : 3 lignes attendues (%d)" % menu._daily_list.get_child_count())
+	# Lobby façon web : modes + niveau, loadout actif 2×2, opérateur 3D
+	_check(menu._mode_buttons.size() == 5 and menu._mode_desc_label != null and menu._mode_desc_label.text != ""
+		and menu._level_buttons.size() == 3,
+		"lobby : cartes OPÉRATIONS (modes/description/niveau) incomplètes")
+	menu._on_mode_pressed("duo")
+	_check(menu._selected_mode == "duo" and menu._mode_desc_label.text == str(TranslationServer.translate("LOBBY_MODE_DUO_DESC")),
+		"lobby : changement de mode non répercuté")
+	menu._on_mode_pressed("br")
+	_check(menu._loadout_chip_labels.has("LOBBY_EQUIPMENT") and menu._loadout_chip_labels.has("LOBBY_PERK")
+		and (menu._loadout_chip_labels["LOBBY_EQUIPMENT"] as Label).text != ""
+		and (menu._loadout_chip_labels["LOBBY_PRIMARY"] as Label).text != "",
+		"lobby : loadout actif 2×2 (équipement/perk/arme) incomplet")
+	_check(menu._lobby_op_pivot != null and menu._play_root.get_node_or_null("Outer") == null,
+		"lobby : aperçu 3D de l'opérateur absent")
 	_check(menu._rotation_map_label.text == str(TranslationServer.translate("MAP_SABLE")),
 		"bandeau de rotation : carte initiale incorrecte (%s)" % menu._rotation_map_label.text)
 	_check(menu._map_card_name.text == str(TranslationServer.translate("MAP_SABLE"))
@@ -375,6 +389,110 @@ func _run() -> void:
 		await process_frame
 	_check(not menu._profile_menu_open and not menu._profile_menu_layer.visible,
 		"menu Profil : B ne referme pas le menu")
+
+	# 4c) Onglet ARMES : pages séparées loadout / sélecteur / fiche arme (3D + stats + description)
+	(menu._nav_buttons["loadout"] as Button).pressed.emit()
+	for i in range(2):
+		await process_frame
+	_check(menu._active_tab == "loadout" and menu._sub_root.visible
+		and menu._loadout_slot_buttons.size() == 5 and menu._loadout_card_buttons.size() == 6,
+		"onglet ARMES : 5 loadouts et 6 emplacements attendus")
+	_check(menu._sub_back.text != "", "bouton RETOUR vide dans l'onglet ARMES")
+	# Navigation manette : barre → loadout actif → carte principale → A ouvre la fiche arme, B revient
+	(menu._nav_buttons["loadout"] as Button).grab_focus()
+	await process_frame
+	await _press_button(JOY_BUTTON_DPAD_DOWN)
+	var loadout_down_ok: bool = root.gui_get_focus_owner() == menu._loadout_slot_buttons[0]
+	await _press_button(JOY_BUTTON_DPAD_RIGHT)
+	var loadout_right_ok: bool = root.gui_get_focus_owner() == menu._loadout_card_buttons.get("primary")
+	await _press_button(JOY_BUTTON_A)
+	for i in range(2):
+		await process_frame
+	var weapon_page_ok: bool = menu._loadout_view_weapon == "ak47" \
+		and menu._loadout_view_back_btn != null \
+		and root.gui_get_focus_owner() == menu._loadout_view_back_btn \
+		and menu._preview_viewport != null and menu._preview_root != null \
+		and menu._preview_camera != null
+	_check(loadout_down_ok and loadout_right_ok and weapon_page_ok,
+		"navigation manette ARMES : barre→loadout→carte→fiche arme 3D incorrecte (down=%s right=%s weapon=%s)" % [str(loadout_down_ok), str(loadout_right_ok), str(weapon_page_ok)])
+	_check(menu._loadout_card_buttons.is_empty(), "fiche arme : les cartes du loadout ne doivent pas rester affichées")
+	await _press_button(JOY_BUTTON_B)
+	for i in range(2):
+		await process_frame
+	_check(menu._loadout_view_weapon == "" and menu._loadout_card_buttons.size() == 6 and menu._active_tab == "loadout",
+		"B : retour de la fiche arme vers la page loadout incorrect")
+	# Fiche AK-47 puis CHANGER D'ARME → sélecteur (page dédiée, sans cartes)
+	(menu._loadout_card_buttons["primary"] as Button).pressed.emit()
+	for i in range(2):
+		await process_frame
+	_check(menu._loadout_view_weapon == "ak47" and menu._loadout_edit_slot == ""
+		and menu._loadout_card_buttons.is_empty() and menu._preview_viewport != null,
+		"fiche arme AK-47 non isolée sur sa page")
+	menu._loadout_view_change_btn.pressed.emit()
+	for i in range(2):
+		await process_frame
+	_check(menu._loadout_edit_slot == "primary" and menu._loadout_view_weapon == ""
+		and menu._loadout_card_buttons.is_empty() and not menu._loadout_option_buttons.is_empty(),
+		"sélecteur d'arme : page dédiée attendue sans cartes loadout")
+	_check(menu._loadout_option_buttons.has("ar_m4a1")
+		and (menu._loadout_option_buttons["ar_m4a1"] as Button).disabled,
+		"arme verrouillée (M4A1, niveau 2) devrait être désactivée au niveau 1")
+	ProfileStore.set_value("level", 5)
+	menu._build_sub_tab("loadout")
+	for i in range(2):
+		await process_frame
+	var m4_opt := menu._loadout_option_buttons.get("ar_m4a1") as Button
+	_check(m4_opt != null and not m4_opt.disabled, "M4A1 devrait être débloquée au niveau 5")
+	if m4_opt != null:
+		m4_opt.pressed.emit()
+	for i in range(2):
+		await process_frame
+	_check(ProfileStore.loadout_weapon(ProfileStore.get_loadout(0), "primary") == "ar_m4a1"
+		and menu._loadout_edit_slot == ""
+		and menu._loadout_view_weapon == "ar_m4a1"
+		and menu._preview_root != null
+		and (menu._loadout_chip_labels["LOBBY_PRIMARY"] as Label).text == "M4A1",
+		"sélection d'arme principale non appliquée/sauvegardée ou fiche/lobby non rafraîchi")
+	menu._loadout_view_back_btn.pressed.emit()
+	for i in range(2):
+		await process_frame
+	_check(menu._loadout_card_buttons.size() == 6 and menu._loadout_view_weapon == "",
+		"RETOUR de la fiche arme vers la page loadout incorrect")
+	(menu._loadout_card_buttons["plates"] as Button).pressed.emit()
+	for i in range(2):
+		await process_frame
+	_check(menu._loadout_card_buttons.is_empty(), "sélecteur plaques : cartes loadout encore affichées")
+	var p3_opt := menu._loadout_option_buttons.get("3") as Button
+	if p3_opt != null:
+		p3_opt.pressed.emit()
+	for i in range(2):
+		await process_frame
+	_check(int(ProfileStore.get_loadout(0).get("plates", -1)) == 3 and menu._loadout_card_buttons.size() == 6,
+		"plaques non enregistrées depuis l'onglet ARMES")
+	(menu._loadout_card_buttons["lethal"] as Button).pressed.emit()
+	for i in range(2):
+		await process_frame
+	var lethal_page_ok: bool = menu._loadout_edit_slot == "lethal" and menu._loadout_card_buttons.is_empty()
+	await _press_button(JOY_BUTTON_B)
+	for i in range(2):
+		await process_frame
+	_check(lethal_page_ok and menu._loadout_edit_slot == "" and menu._loadout_card_buttons.size() == 6 and menu._active_tab == "loadout",
+		"B : le sélecteur doit revenir à la page loadout avant de quitter l'onglet ARMES")
+	(menu._loadout_slot_buttons[1] as Button).pressed.emit()
+	for i in range(2):
+		await process_frame
+	_check(ProfileStore.active_loadout_index() == 1 and ProfileStore.get_loadout(1).get("primary") == null,
+		"sélection du loadout 2 non persistée")
+	(menu._loadout_slot_buttons[0] as Button).pressed.emit()
+	for i in range(2):
+		await process_frame
+	ProfileStore.set_value("level", 1)
+	menu._sub_back.pressed.emit()
+	for i in range(2):
+		await process_frame
+	_check(menu._active_tab == "play" and menu._play_root.visible
+		and (menu._loadout_chip_labels["LOBBY_PRIMARY"] as Label).text == "M4A1",
+		"retour ARMES → LOBBY : loadout actif du profil non reflété")
 
 	# 5) Retour à l'onglet LOBBY (navigation croix) puis A sur la carte ENTRAÎNEMENT
 	var keep_name: String = str(menu._player_name_label.text)

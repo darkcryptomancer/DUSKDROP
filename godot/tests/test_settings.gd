@@ -618,10 +618,16 @@ func _run() -> void:
 	UserSettings.set_setting("display", "fov", 90.0)
 	var player := Player.new()
 	player.name = "TestSettingsPlayer"
+	player.loadout_override = {"primary": "ak47", "secondary": "awp"}
 	root.add_child(player)
 	player.setup_arena(Vector3.ZERO, 0.0, [])
 	for i in range(2):
 		await process_frame
+	# Loadout de profil appliqué au démarrage (principale + sniper en secondaire)
+	_check(str(player.weapon.get("id", "")) == "ak47"
+		and str(player.slots.get("primary", "")) == "ak47"
+		and str(player.slots.get("secondary", "")) == "awp",
+		"Player : loadout du profil non appliqué au démarrage")
 	var expect_mouse := Player.MOUSE_SENS_BASE * 2.0
 	_check(_approx(player.mouse_look_scale(1.0), expect_mouse, 1e-7), "Player : sensibilité souris non appliquée")
 	_check(_approx(player.mouse_look_scale(0.5), expect_mouse * 0.5, 1e-7), "Player : facteur ADS souris")

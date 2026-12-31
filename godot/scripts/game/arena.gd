@@ -223,6 +223,8 @@ func _spawn_player(arena_meta: Dictionary) -> void:
 	player = Player.new()
 	player.name = "Player"
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	# Loadout actif du profil (armes principale/secondaire choisies dans le lobby).
+	player.loadout_override = ProfileStore.get_active_loadout()
 	add_child(player)
 	player.setup_arena(spawn_pos, spawn_yaw, arena_meta["sites"])
 

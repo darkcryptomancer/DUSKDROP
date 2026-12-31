@@ -260,6 +260,68 @@ func _run() -> void:
 	_check(ProfileStore.count() == 1 and ProfileStore.has_profile(ProfileStore.active_id),
 		"stockage vide/corrompu : profil par défaut non recréé")
 
+	# 10) Loadouts façon Warzone (5 emplacements) : rôles, déblocage, équipement, perk, persistance
+	_reset_test_env()
+	ProfileStore.load_profiles()
+	_check(ProfileStore.LOADOUT_SLOT_COUNT == 5 and ProfileStore.active_loadout_index() == 0,
+		"loadout : 5 emplacements attendus, actif 0 par défaut")
+	var lo0 := ProfileStore.get_active_loadout()
+	_check(str(lo0.get("primary", "")) == "ak47" and str(lo0.get("secondary", "")) == "usp"
+		and str(lo0.get("lethal", "")) == "he" and str(lo0.get("tactical", "")) == "flash"
+		and int(lo0.get("plates", -1)) == 2 and str(lo0.get("perk", "")) == "none",
+		"loadout par défaut incorrect")
+	_check(ProfileStore.get_loadout(4).get("primary") == null
+		and ProfileStore.loadout_weapon(ProfileStore.get_loadout(4), "primary") == "",
+		"loadout 5 : principale vide attendue par défaut")
+	_check(ProfileStore.weapon_unlocked("ak47") and ProfileStore.weapon_unlocked("usp") and ProfileStore.weapon_unlocked("mp5")
+		and not ProfileStore.weapon_unlocked("ar_m4a1") and ProfileStore.weapon_unlock_level("ar_m4a1") == 2
+		and not ProfileStore.weapon_unlocked("awp") and ProfileStore.weapon_unlock_level("awp") == 8,
+		"déblocage d'armes par niveau incorrect au niveau 1")
+	_check(not ProfileStore.set_loadout_weapon(0, "primary", "ar_m4a1"), "arme verrouillée (niveau 2) acceptée au niveau 1")
+	_check(not ProfileStore.set_loadout_weapon(0, "primary", "usp"), "pistolet accepté en arme principale")
+	_check(not ProfileStore.set_loadout_weapon(0, "secondary", "ak47"), "fusil non-sniper accepté en arme secondaire")
+	ProfileStore.set_value("level", 5)
+	_check(ProfileStore.weapon_unlocked("ar_m4a1") and ProfileStore.weapon_unlocked("deagle")
+		and not ProfileStore.weapon_unlocked("awp"), "déblocage par niveau 5 incorrect")
+	_check(ProfileStore.set_loadout_weapon(0, "primary", "ar_m4a1")
+		and ProfileStore.loadout_weapon(ProfileStore.get_loadout(0), "primary") == "ar_m4a1",
+		"changement d'arme principale refusé")
+	_check(ProfileStore.set_loadout_weapon(0, "secondary", "glock")
+		and ProfileStore.loadout_weapon(ProfileStore.get_loadout(0), "secondary") == "glock",
+		"changement d'arme secondaire refusé")
+	ProfileStore.update_loadout(0, {"lethal": "mine", "tactical": null, "plates": 9, "perk": "stealth"})
+	var lo_u := ProfileStore.get_loadout(0)
+	_check(str(lo_u.get("lethal", "")) == "mine" and lo_u.get("tactical") == null
+		and int(lo_u.get("plates", -1)) == 3 and str(lo_u.get("perk", "")) == "stealth",
+		"mise à jour équipement/plaques/perk incorrecte")
+	ProfileStore.set_value("level", 1)
+	ProfileStore.update_loadout(0, {"perk": "ammo"})
+	_check(str(ProfileStore.get_loadout(0).get("perk", "")) == "stealth", "perk verrouillé accepté")
+	ProfileStore.set_value("level", 8)
+	_check(ProfileStore.can_equip_loadout_role("awp", "secondary")
+		and not ProfileStore.can_equip_loadout_role("ak47", "secondary"),
+		"règle sniper en secondaire incorrecte")
+	_check(ProfileStore.set_loadout_weapon(0, "secondary", "awp")
+		and ProfileStore.loadout_weapon(ProfileStore.get_loadout(0), "secondary") == "awp",
+		"sniper refusé en arme secondaire")
+	_check(ProfileStore.set_active_loadout(1) == 1 and ProfileStore.active_loadout_index() == 1,
+		"changement de loadout actif échoué")
+	_check(ProfileStore.set_loadout_weapon(1, "primary", "mp5")
+		and ProfileStore.loadout_weapon(ProfileStore.get_loadout(1), "primary") == "mp5",
+		"loadout 2 : arme principale non enregistrée")
+	_check(ProfileStore.set_loadout_weapon(1, "primary", "")
+		and ProfileStore.get_loadout(1).get("primary") == null,
+		"retrait d'arme principale échoué")
+	ProfileStore.reload_profiles()
+	_check(ProfileStore.active_loadout_index() == 1, "loadout actif non persisté")
+	var lo0_r := ProfileStore.get_loadout(0)
+	_check(ProfileStore.loadout_weapon(lo0_r, "primary") == "ar_m4a1"
+		and ProfileStore.loadout_weapon(lo0_r, "secondary") == "awp"
+		and str(lo0_r.get("lethal", "")) == "mine" and lo0_r.get("tactical") == null
+		and int(lo0_r.get("plates", -1)) == 3 and str(lo0_r.get("perk", "")) == "stealth"
+		and ProfileStore.get_loadout(1).get("primary") == null,
+		"loadouts non persistés après rechargement")
+
 	# Nettoyage
 	_remove_tree(BASE)
 	ProfileStore.configure()

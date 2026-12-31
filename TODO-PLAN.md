@@ -494,7 +494,13 @@ deux quads additifs billboard « étoile » + « cœur » à textures procédura
 
 # N3 — Économie & progression
 
-## [ ] 28. Loadout façon Warzone
+## [~] 28. Loadout façon Warzone
+**État (31/12/2026) :** onglet ARMES & LOADOUTS du lobby fonctionnel — 5 loadouts persistés dans
+`ProfileStore` (`PROFILE_VERSION` 2, `get_loadout`/`set_loadout_weapon`/`update_loadout`/
+`set_active_loadout`, déblocage par niveau, snipers en secondaire), cartes principale/secondaire/
+létal/tactique/plaques/perk, sélecteur en grille, carte LOADOUT ACTIF du lobby et application au
+joueur au lancement de l'entraînement. Reste : aperçu 3D de l'arme (`SubViewport`), onglets
+COMPOSANTS/CAMOS et skins, coût de changement de loadout/fusée.
 **Godot (phase 6).** UI Godot du loadout : 5 slots, collection d'armes à pimper, choix
 des armes, aperçu 3D interactif dans un `SubViewportContainer`/`SubViewport` (monde
 dédié, caméra, lumières, modèle `godot/assets/models/weapons/*.glb`, rotation/zoom
@@ -793,3 +799,8 @@ reste capturée et la visée utilise le réticule existant (`crosshair.gd`).
   les Phases 2 à 7 et sont formulés pour Godot 4.5.1 ; le jeu web Three.js n'est plus
   développé et sert uniquement de référence. Les anciens checks navigateur du web
   (GIF kill, `index.html`, `serve.py`) sont remplacés par les checks M1–M6 ci-dessus.
+
+# Ajout Utilisateur
+- Insister par un texte quelque part que c'est le premier jeu battle royale en 100% solo non multijoueur pour le fun
+- Implémenter des succès
+- Cartes de visites aux couleurs des drapeaux des pays

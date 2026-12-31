@@ -227,6 +227,7 @@ static func _load_weapons() -> void:
 		w["name"] = str(entry.get("name", wid))
 		w["family"] = base_id
 		w["desc"] = str(entry.get("desc", ""))
+		w["desc_en"] = str(entry.get("desc_en", w["desc"]))
 		w["model"] = WEAPONS_MODEL_DIR + str(entry.get("model", ""))
 		var shot_audio := str(entry.get("shot_audio", ""))
 		if shot_audio != "" and not _audio_entries.has(shot_audio):
@@ -241,6 +242,15 @@ static func _load_weapons() -> void:
 
 
 ## Dictionnaire des armes jouables : id → dictionnaire complet (typé).
+## Description localisée d'une arme : `desc` (français) ou `desc_en` (anglais)
+## selon la langue active (anglais par défaut).
+static func localized_weapon_desc(w: Dictionary) -> String:
+	if TranslationServer.get_locale().begins_with("fr"):
+		return str(w.get("desc", ""))
+	var en := str(w.get("desc_en", ""))
+	return en if en != "" else str(w.get("desc", ""))
+
+
 static func weapons() -> Dictionary:
 	_load_weapons()
 	return _weapons_cache

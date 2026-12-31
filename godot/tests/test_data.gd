@@ -109,6 +109,12 @@ func _run() -> void:
 			"weapons '%s' : shot_audio absent de audio.json" % wid)
 		_check(GameData.has_audio(str(w.get("reload_audio", ""))),
 			"weapons '%s' : reload_audio absent de audio.json" % wid)
+		var desc_fr := str(w.get("desc", ""))
+		var desc_ens := str(w.get("desc_en", ""))
+		_check(desc_fr.length() > 40 and desc_ens.length() > 40 and desc_fr != desc_ens,
+			"weapons '%s' : descriptions FR/EN manquantes ou identiques" % wid)
+		_check(not desc_fr.to_lower().contains("modèle 3d") and not desc_ens.to_lower().contains("3d model"),
+			"weapons '%s' : description encore rédigée comme une fiche de modèle 3D" % wid)
 		var sil := GameSettings.silenced_sound_for(w)
 		_check(sil != "" and ResourceLoader.exists(sil),
 			"weapons '%s' : son silencieux introuvable (%s)" % [wid, sil])
@@ -138,6 +144,14 @@ func _run() -> void:
 		if str(w2.get("family", "")) == "revolver":
 			_check(str(w2.get("reload_sound", "")).ends_with("reload_pistol.ogg"),
 				"weapons '%s' : revolver rechargement classé reload_pistol attendu" % str(wid))
+
+	# Descriptions localisées FR/EN selon la langue active
+	TranslationServer.set_locale("fr")
+	var desc_fr_ak := GameData.localized_weapon_desc(ws["ak47"])
+	TranslationServer.set_locale("en")
+	var desc_en_ak := GameData.localized_weapon_desc(ws["ak47"])
+	_check(desc_fr_ak.begins_with("Fusil") and desc_en_ak.begins_with("Automatic assault rifle"),
+		"weapons : localized_weapon_desc FR/EN incorrect")
 
 	# 5) Loadout de départ.
 	var loadout: Dictionary = GameData.starting_loadout()

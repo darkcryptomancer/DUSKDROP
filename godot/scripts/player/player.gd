@@ -30,6 +30,9 @@ var cfg: Dictionary = {}
 var weapon: Dictionary = {}
 # Loadout d'entraînement : arme principale (slot 1) + secondaire (slot 2)
 var slots := {"primary": "ar_m4a1", "secondary": "usp"}
+## Loadout du profil actif à appliquer au démarrage (renseigné par l'arène avant
+## l'ajout au tree ; vide = loadout de départ de weapons.json).
+var loadout_override: Dictionary = {}
 var active_slot := "primary"
 var ammo_state: Dictionary = {}
 var infinite_ammo := true
@@ -156,6 +159,7 @@ var _puff_cursor := 0
 func _ready() -> void:
 	cfg = GameSettings.GAME
 	slots = GameData.starting_loadout().duplicate()
+	_apply_loadout_override()
 	active_slot = "primary"
 	weapon = GameSettings.weapons()[str(slots[active_slot])]
 	_init_ammo_state()
@@ -189,6 +193,24 @@ func setup_arena(spawn_pos: Vector3, spawn_yaw: float, arena_sites: Array) -> vo
 # ===========================================================================
 # Loadout d'entraînement : sélection d'armes (boutique) et munitions infinies
 # ===========================================================================
+## Applique primary/secondary validés du loadout de profil (avant création de
+## l'arme et du viewmodel).
+func _apply_loadout_override() -> void:
+	if loadout_override.is_empty():
+		return
+	var ws: Dictionary = GameSettings.weapons()
+	var p_raw: Variant = loadout_override.get("primary", null)
+	if p_raw is String and ws.has(str(p_raw)):
+		var pw: Dictionary = ws[str(p_raw)]
+		if int(pw.get("slot", 0)) == 1:
+			slots["primary"] = str(p_raw)
+	var s_raw: Variant = loadout_override.get("secondary", null)
+	if s_raw is String and ws.has(str(s_raw)):
+		var sw: Dictionary = ws[str(s_raw)]
+		if int(sw.get("slot", 0)) == 2 or str(sw.get("category", "")) == "sniper":
+			slots["secondary"] = str(s_raw)
+
+
 func _init_ammo_state() -> void:
 	ammo_state.clear()
 	var ws: Dictionary = GameSettings.weapons()

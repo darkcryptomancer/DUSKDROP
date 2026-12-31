@@ -346,13 +346,27 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
 - **Lobby (menu principal, style Warzone — référence `js/game/lobby.js`)** : `scenes/main_menu.tscn`
   (`scripts/ui/main_menu.gd`, scène après le splash) — fond `lobby_background.webp` assombri, barre supérieure
   (marque DUSKDROP, 9 onglets LOBBY / ARMES / OPÉRATEURS / PERSONNALISER / PASSE / ÉVÉNEMENT / BOUTIQUE /
-  PROFIL / RÉGLAGES, portefeuille + joueur/niveau/XP lus dans `ProfileStore`), onglet LOBBY (bandeau carte en
-  cours + compte à rebours de rotation 5 min, panneau DAILY avec progression des stats du profil, quête du
-  champion, carte en rotation avec pastilles, loadout actif M4A1/USP, opérations + état manette, **carte
-  ENTRAÎNEMENT avec vignette** `duskdrop_training_ground_background.webp` → `scenes/loading.tscn`, 4 vignettes
-  de cartes `thumb_map_*` sélectionnables en aperçu « BIENTÔT », cartes d'équipe SOLOS/DUOS actives +
-  TRIOS/QUADS verrouillées). Sous-menus : PROFIL fonctionnel (liste/sélection/création via `ProfileStore`),
-  RÉGLAGES = `SettingsPanel` réutilisé (retour au lobby par RETOUR), autres onglets = panneaux « bientôt ».
+  PROFIL / RÉGLAGES, portefeuille + joueur/niveau/XP lus dans `ProfileStore`), onglet LOBBY façon web :
+  **opérateur 3D** centré (`Soldier_Male.gltf` dans un `SubViewport` transparent + disque orange, léger
+  balancement), bandeau carte en cours + compte à rebours de rotation 5 min, panneau DAILY, quête du
+  champion, carte en rotation avec pastilles, **LOADOUT ACTIF en grille 2×2** (principale / secondaire /
+  équipement / perk) + bouton orange MODIFIER LE LOADOUT, opérations (modes sélectionnables + description,
+  niveau Rookie/Veteran/Elite surligné selon le niveau du profil, badge manette), **carte GAME MODE
+  (BATTLE ROYALE / SOLO — LAST SURVIVOR + pastille orange START)** avec vignette
+  `duskdrop_training_ground_background.webp` → `scenes/loading.tscn`, 4 vignettes de cartes `thumb_map_*`
+  sélectionnables en aperçu, cartes d'équipe SOLOS/DUOS actives + TRIOS/QUADS verrouillées.
+  Sous-menus : **ARMES & LOADOUTS** fonctionnel (5 loadouts façon Warzone persistés dans `ProfileStore` —
+  version de profil 2, migration automatique des anciens profils : arme principale/secondaire, équipement
+  létal (HE/mine), tactique (flashbang), 0–3 plaques d'armure, perk ; déblocage des armes par niveau joueur,
+  snipers autorisés en secondaire). L'onglet ARMES utilise **trois pages distinctes** : vue d'ensemble
+  (6 cartes sur une rangée avec vignettes 3D des armes équipées, ligne CHANGER / VOIR EN 3D / MODIFIER),
+  sélecteur en grille 4 colonnes (vignettes 3D, nom, catégorie, stats compactes, description JSON
+  `weapons.json`, état verrouillé/débloqué), et **fiche arme** (aperçu 3D interactif : glisser pour pivoter,
+  molette pour zoomer, double-clic pour réinitialiser ; description complète, barres de caractéristiques
+  dégâts/cadence/chargeur/réserve/mobilité/portée, chips munitions/mode/tir à la tête, panneau
+  COMPOSANTS/CAMOS à venir). Le loadout actif est appliqué au joueur au lancement de l'entraînement.
+  PROFIL fonctionnel (liste/sélection/création via `ProfileStore`), RÉGLAGES = `SettingsPanel` réutilisé
+  (retour au lobby par RETOUR), autres onglets = panneaux « bientôt ».
   **Chip joueur cliquable** (pseudo/niveau/XP en haut à droite) : ouvre un menu Profil en surimpression
   (liste des profils locaux pour basculer, `+ NEW PROFILE`, séparateur, bouton **QUIT GAME** qui joue le fondu
   sortant puis quitte proprement) ; clic sur le voile ou B/Échap referme, navigation croix dans le menu,

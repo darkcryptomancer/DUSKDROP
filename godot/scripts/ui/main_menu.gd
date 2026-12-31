@@ -115,12 +115,51 @@ var _profile_menu_status: Label
 var _profile_menu_buttons: Array = []
 var _profile_menu_open := false
 var _quit_game_button: Button
+# --- Onglet ARMES / loadout ------------------------------------------------
+var _loadout_chip_labels: Dictionary = {}
+var _loadout_slot_buttons: Array = []
+var _loadout_card_buttons: Dictionary = {}
+var _loadout_option_buttons: Dictionary = {}
+var _loadout_option_list: Array = []
+var _loadout_edit_slot := ""
+var _loadout_active_index := 0
+## Fiche arme (page dédiée) : arme affichée et rôle d'origine.
+var _loadout_view_weapon := ""
+var _loadout_view_slot := ""
+var _loadout_view_tab := "attachments"
+var _loadout_card_change_buttons: Dictionary = {}
+var _loadout_view_back_btn: Button
+var _loadout_view_change_btn: Button
+var _loadout_editor_first_ctrl: Control
+## Aperçu 3D (SubViewport) de l'arme dans la fiche.
+var _preview_viewport: SubViewport
+var _preview_root: Node3D
+var _preview_camera: Camera3D
+var _preview_yaw := PI * 0.5
+var _preview_pitch := 0.0
+var _preview_zoom := 1.0
+var _preview_base_dist := 0.65
+var _preview_dragging := false
 ## Mode d'entrée : à la souris, aucun focus ne reste « collé » sur un bouton ;
 ## au clavier/manette, le focus est visible et la navigation ui_* reprend la main.
 var _mouse_mode := false
 var _pending_mouse_release := false
 ## Gâchette LT (-1) / RT (+1) actuellement enfoncée pour changer d'onglet (anti-répétition).
 var _tab_trigger_dir := 0
+# --- Lobby (onglet LOBBY) : opérateur 3D, modes, niveau ----------------------
+var _lobby_op_pivot: Node3D
+var _lobby_op_time := 0.0
+var _mode_buttons: Dictionary = {}
+var _selected_mode := "br"
+var _mode_desc_label: Label
+var _level_buttons: Dictionary = {}
+const LOBBY_MODES := [
+	["br", "LOBBY_MODE_BR", "LOBBY_MODE_BR_DESC"],
+	["duo", "LOBBY_MODE_DUO", "LOBBY_MODE_DUO_DESC"],
+	["dm", "LOBBY_MODE_DM", "LOBBY_MODE_DM_DESC"],
+	["ctf", "LOBBY_MODE_CTF", "LOBBY_MODE_CTF_DESC"],
+	["tac", "LOBBY_MODE_TAC", "LOBBY_MODE_TAC_DESC"],
+]
 
 
 func _ready() -> void:
@@ -229,6 +268,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _settings_panel != null:
 			_settings_panel._on_back_pressed()
 			get_viewport().set_input_as_handled()
+	elif _active_tab == "loadout" and _loadout_edit_slot != "":
+		# B referme d'abord le sélecteur d'emplacement avant de quitter l'onglet.
+		var prev_slot := _loadout_edit_slot
+		_loadout_edit_slot = ""
+		_build_sub_tab("loadout")
+		if not _mouse_mode:
+			_grab_loadout_focus.call_deferred("card", prev_slot)
+		get_viewport().set_input_as_handled()
+	elif _active_tab == "loadout" and _loadout_view_weapon != "":
+		# Puis referme la fiche arme (retour à la page loadout).
+		_on_loadout_view_back()
+		get_viewport().set_input_as_handled()
 	elif _active_tab != "play":
 		_on_sub_back()
 		get_viewport().set_input_as_handled()
@@ -244,6 +295,8 @@ func _default_focus_for_tab() -> Control:
 		if s != null and s.is_visible_in_tree():
 			return s
 		return _settings_panel._back_button as Control
+	if _active_tab == "loadout":
+		return _loadout_default_focus_control()
 	if _active_tab != "play":
 		return _sub_back as Control
 	return _training_button as Control
@@ -273,7 +326,151 @@ func _build_music() -> void:
 		_music.play()
 
 
+## Aperçu 3D de l'opérateur dans le lobby (façon web : modèle soldat + disque orange).
+func _build_lobby_operator_preview() -> SubViewportContainer:
+	var cont := SubViewportContainer.new()
+	cont.name = "OperatorPreview"
+	cont.stretch = true
+	cont.custom_minimum_size = Vector2(430.0, 420.0)
+	cont.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cont.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vp := SubViewport.new()
+	vp.name = "OperatorViewport"
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_2X
+	vp.size = Vector2i(430, 420)
+	vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	cont.add_child(vp)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#ffeedd")
+	env.ambient_light_energy = 0.9
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-32.0, 28.0, 0.0)
+	key.light_energy = 2.2
+	key.light_color = Color("#ffffff")
+	key.shadow_enabled = false
+	vp.add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-12.0, -150.0, 0.0)
+	rim.light_energy = 2.2
+	rim.light_color = COL_ACCENT
+	rim.shadow_enabled = false
+	vp.add_child(rim)
+	var rim2 := DirectionalLight3D.new()
+	rim2.rotation_degrees = Vector3(-22.0, 140.0, 0.0)
+	rim2.light_energy = 1.0
+	rim2.light_color = Color("#ffc48a")
+	rim2.shadow_enabled = false
+	vp.add_child(rim2)
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	cam.near = 0.05
+	cam.far = 30.0
+	cam.position = Vector3(0.0, 0.1, 4.6)
+	cam.rotation = Vector3(-atan2(0.1, 4.6), 0.0, 0.0)
+	vp.add_child(cam)
+	var pivot := Node3D.new()
+	pivot.name = "OperatorPivot"
+	vp.add_child(pivot)
+	_lobby_op_pivot = pivot
+	# Disque orange au sol (comme le lobby web)
+	var disc_mesh := CylinderMesh.new()
+	disc_mesh.top_radius = 0.85
+	disc_mesh.bottom_radius = 0.85
+	disc_mesh.height = 0.02
+	disc_mesh.radial_segments = 48
+	var disc_mat := StandardMaterial3D.new()
+	disc_mat.albedo_color = Color(1.0, 0.54, 0.16, 0.22)
+	disc_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	disc_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disc_mesh.material = disc_mat
+	var disc := MeshInstance3D.new()
+	disc.name = "OperatorDisc"
+	disc.mesh = disc_mesh
+	disc.position = Vector3(0.0, -1.06, 0.0)
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vp.add_child(disc)
+	# Modèle opérateur (soldat, référence web OPERATOR_ITEMS[0])
+	var model_path := "res://assets/models/characters/Soldier_Male.gltf"
+	if ResourceLoader.exists(model_path):
+		var packed := load(model_path) as PackedScene
+		if packed != null:
+			var op := packed.instantiate() as Node3D
+			if op != null:
+				var raw := _node_aabb(op)
+				if raw.size.y > 0.001:
+					var s := 2.1 / raw.size.y
+					var holder := Node3D.new()
+					holder.scale = Vector3(s, s, s)
+					var centered := Node3D.new()
+					centered.position = -raw.get_center()
+					centered.add_child(op)
+					holder.add_child(centered)
+					pivot.add_child(holder)
+					_preview_no_shadow(op)
+				else:
+					op.queue_free()
+	return cont
+
+
+## Applique le style sélectionné / non sélectionné aux boutons de mode du lobby.
+func _refresh_lobby_mode() -> void:
+	for mid_v in _mode_buttons:
+		var mid := str(mid_v)
+		var btn := _mode_buttons[mid_v] as Button
+		if btn == null:
+			continue
+		var active := mid == _selected_mode
+		btn.add_theme_color_override("font_color", Color("#ffd0a1") if active else Color("#a9b8c8"))
+		btn.add_theme_stylebox_override("normal", _sb(Color(1.0, 0.54, 0.16, 0.16) if active else Color(1.0, 1.0, 1.0, 0.035),
+			COL_ACCENT if active else Color(1.0, 1.0, 1.0, 0.12), 2 if active else 1, 4, 4.0, 3.0))
+		btn.add_theme_stylebox_override("hover", _sb(Color(1.0, 0.54, 0.16, 0.12), COL_ACCENT, 1, 4, 4.0, 3.0))
+		btn.add_theme_stylebox_override("pressed", _sb(Color(1.0, 0.54, 0.16, 0.2), COL_ACCENT, 2, 4, 4.0, 3.0))
+	if _mode_desc_label != null:
+		for mode_def_v in LOBBY_MODES:
+			var mode_def: Array = mode_def_v
+			if str(mode_def[0]) == _selected_mode:
+				_mode_desc_label.text = tr(str(mode_def[2]))
+				break
+
+
+func _on_mode_pressed(mode_id: String) -> void:
+	_selected_mode = mode_id
+	_refresh_lobby_mode()
+
+
+## Niveau de joueur (Rookie / Veteran / Elite) surligné selon le niveau du profil.
+func _refresh_lobby_level() -> void:
+	var level := int(ProfileStore.get_value("level", 1))
+	var skill := "rookie"
+	if level >= 25:
+		skill = "elite"
+	elif level >= 10:
+		skill = "veteran"
+	for sk_v in _level_buttons:
+		var sk := str(sk_v)
+		var btn := _level_buttons[sk_v] as Button
+		if btn == null:
+			continue
+		var active := sk == skill
+		btn.add_theme_color_override("font_color", Color("#ffd0a1") if active else Color("#a9b8c8"))
+		btn.add_theme_stylebox_override("normal", _sb(Color(1.0, 0.54, 0.16, 0.16) if active else Color(1.0, 1.0, 1.0, 0.035),
+			COL_ACCENT if active else Color(1.0, 1.0, 1.0, 0.12), 2 if active else 1, 4, 4.0, 3.0))
+		btn.add_theme_stylebox_override("hover", _sb(Color(1.0, 0.54, 0.16, 0.12), COL_ACCENT, 1, 4, 4.0, 3.0))
+		btn.add_theme_stylebox_override("pressed", _sb(Color(1.0, 0.54, 0.16, 0.2), COL_ACCENT, 2, 4, 4.0, 3.0))
+
+
 func _process(dt: float) -> void:
+	if _lobby_op_pivot != null and is_instance_valid(_lobby_op_pivot) and _play_root != null and _play_root.visible:
+		_lobby_op_time += dt
+		_lobby_op_pivot.rotation.y = sin(_lobby_op_time * 0.7) * 0.16
 	_rotation_left -= dt
 	if _rotation_left <= 0.0:
 		_rotation_left += ROTATION_PERIOD
@@ -728,7 +925,7 @@ func _build_body() -> void:
 	daily_box.add_child(view_btn)
 	_reg_button(view_btn, "LOBBY_VIEW_CHALLENGES")
 
-	# Centre : héros / opérateur
+	# Centre : opérateur 3D (façon lobby web)
 	var center := Control.new()
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -737,17 +934,7 @@ func _build_body() -> void:
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(hero)
 	hero.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var hero_box := VBoxContainer.new()
-	hero_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	hero_box.add_theme_constant_override("separation", 0)
-	hero_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hero.add_child(hero_box)
-	hero_box.add_child(_tr_label("LOBBY_OPERATOR", 11, Color("#fff8f2"), _font_black, HORIZONTAL_ALIGNMENT_CENTER))
-	hero_box.add_child(_tr_label("LOBBY_OPERATOR_SUB", 7, COL_ACCENT_LIGHT, _font_bold, HORIZONTAL_ALIGNMENT_CENTER))
-	var emblem := _tr_label("◈", 112, Color(1.0, 0.54, 0.16, 0.14), _font_black, HORIZONTAL_ALIGNMENT_CENTER)
-	hero_box.add_child(emblem)
-	var ghost := _label("DUSKDROP", 40, Color(1.0, 1.0, 1.0, 0.055), _font_black, HORIZONTAL_ALIGNMENT_CENTER)
-	hero_box.add_child(ghost)
+	hero.add_child(_build_lobby_operator_preview())
 
 	# Colonne droite
 	var right := VBoxContainer.new()
@@ -823,15 +1010,22 @@ func _build_body() -> void:
 	load_box.add_theme_constant_override("separation", 4)
 	load_card.add_child(load_box)
 	load_box.add_child(_kicker("LOBBY_LOADOUT_KICKER"))
-	var load_row := HBoxContainer.new()
-	load_row.add_theme_constant_override("separation", 5)
-	load_box.add_child(load_row)
-	var weapons := GameSettings.weapons()
-	var start_loadout := GameData.starting_loadout()
-	var primary_name := str((weapons.get(str(start_loadout.get("primary", "")), {}) as Dictionary).get("name", "M4A1"))
-	var secondary_name := str((weapons.get(str(start_loadout.get("secondary", "")), {}) as Dictionary).get("name", "USP"))
-	load_row.add_child(_loadout_chip("LOBBY_PRIMARY", primary_name))
-	load_row.add_child(_loadout_chip("LOBBY_SECONDARY", secondary_name))
+	_loadout_chip_labels.clear()
+	var load_row1 := HBoxContainer.new()
+	load_row1.add_theme_constant_override("separation", 5)
+	load_box.add_child(load_row1)
+	load_row1.add_child(_loadout_chip("LOBBY_PRIMARY", "—"))
+	load_row1.add_child(_loadout_chip("LOBBY_SECONDARY", "—"))
+	var load_row2 := HBoxContainer.new()
+	load_row2.add_theme_constant_override("separation", 5)
+	load_box.add_child(load_row2)
+	load_row2.add_child(_loadout_chip("LOBBY_EQUIPMENT", "—"))
+	load_row2.add_child(_loadout_chip("LOBBY_PERK", "—"))
+	var edit_loadout_btn := _button("", _on_lobby_edit_loadout, Vector2(0.0, 28.0), 8, true)
+	edit_loadout_btn.name = "EditLoadoutButton"
+	edit_loadout_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	load_box.add_child(edit_loadout_btn)
+	_reg_button(edit_loadout_btn, "LOBBY_LOADOUT_EDIT")
 
 	# Opérations
 	var ops := _glass(12.0, 9.0)
@@ -840,10 +1034,17 @@ func _build_body() -> void:
 	ops_box.add_theme_constant_override("separation", 5)
 	ops.add_child(ops_box)
 	ops_box.add_child(_kicker("LOBBY_OPERATIONS"))
-	var mode_row := HBoxContainer.new()
-	mode_row.add_theme_constant_override("separation", 3)
-	ops_box.add_child(mode_row)
-	for mk in ["LOBBY_MODE_BR", "LOBBY_MODE_DUO", "LOBBY_MODE_DM", "LOBBY_MODE_CTF", "LOBBY_MODE_TAC"]:
+	_mode_buttons.clear()
+	var mode_rows: Array = []
+	for r in range(2):
+		var mr := HBoxContainer.new()
+		mr.add_theme_constant_override("separation", 3)
+		ops_box.add_child(mr)
+		mode_rows.append(mr)
+	for mi in range(LOBBY_MODES.size()):
+		var mode_def: Array = LOBBY_MODES[mi]
+		var mode_id := str(mode_def[0])
+		var mk := str(mode_def[1])
 		var mbtn := Button.new()
 		mbtn.text = tr(mk)
 		mbtn.focus_mode = Control.FOCUS_NONE
@@ -851,14 +1052,38 @@ func _build_body() -> void:
 		mbtn.add_theme_font_override("font", _font_bold)
 		mbtn.add_theme_font_size_override("font_size", 7)
 		mbtn.add_theme_color_override("font_color", Color("#a9b8c8"))
-		mbtn.add_theme_stylebox_override("normal", _sb(Color(1.0, 1.0, 1.0, 0.035), Color(1.0, 1.0, 1.0, 0.12), 1, 4, 4.0, 3.0))
-		mbtn.add_theme_stylebox_override("hover", _sb(Color(1.0, 1.0, 1.0, 0.06), Color(1.0, 1.0, 1.0, 0.12), 1, 4, 4.0, 3.0))
-		mbtn.add_theme_stylebox_override("pressed", _sb(Color(1.0, 1.0, 1.0, 0.06), Color(1.0, 1.0, 1.0, 0.12), 1, 4, 4.0, 3.0))
-		mode_row.add_child(mbtn)
+		mbtn.add_theme_color_override("font_pressed_color", Color("#ffd0a1"))
+		mbtn.pressed.connect(_on_mode_pressed.bind(mode_id))
+		(mode_rows[mi / 3] as HBoxContainer).add_child(mbtn)
+		_mode_buttons[mode_id] = mbtn
 		_i18n.append([mbtn, mk])
+	_mode_desc_label = _label("", 7, COL_MUTED, _font_regular)
+	_mode_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ops_box.add_child(_mode_desc_label)
+	ops_box.add_child(_kicker("LOBBY_YOUR_LEVEL", false))
+	_level_buttons.clear()
+	var level_row := HBoxContainer.new()
+	level_row.add_theme_constant_override("separation", 3)
+	ops_box.add_child(level_row)
+	for sk in [["rookie", "LOBBY_SKILL_ROOKIE"], ["veteran", "LOBBY_SKILL_VETERAN"], ["elite", "LOBBY_SKILL_ELITE"]]:
+		var skill_id := str((sk as Array)[0])
+		var skill_key := str((sk as Array)[1])
+		var sbtn := Button.new()
+		sbtn.text = tr(skill_key)
+		sbtn.focus_mode = Control.FOCUS_NONE
+		sbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sbtn.add_theme_font_override("font", _font_bold)
+		sbtn.add_theme_font_size_override("font_size", 7)
+		sbtn.add_theme_color_override("font_color", Color("#a9b8c8"))
+		sbtn.add_theme_color_override("font_pressed_color", Color("#ffd0a1"))
+		level_row.add_child(sbtn)
+		_level_buttons[skill_id] = sbtn
+		_i18n.append([sbtn, skill_key])
 	_gp_badge_label = _label("", 7, Color("#9db4c9"), _font_semi, HORIZONTAL_ALIGNMENT_CENTER)
 	_gp_badge_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ops_box.add_child(_gp_badge_label)
+	_refresh_lobby_mode()
+	_refresh_lobby_level()
 
 	# --- Bas du lobby : entraînement + vignettes cartes / équipes ------------
 	var bottom_margin := MarginContainer.new()
@@ -963,6 +1188,9 @@ func _build_body() -> void:
 
 
 func _reg_button(btn: Button, key: String) -> void:
+	# Texte immédiat (sinon les boutons construits avec "" restent vides tant
+	# qu'aucun changement de langue n'a eu lieu).
+	btn.text = tr(key)
 	_i18n.append([btn, key])
 
 
@@ -1030,15 +1258,20 @@ func _build_training_card() -> Button:
 	text_box.add_theme_constant_override("separation", 0)
 	text_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(text_box)
-	text_box.add_child(_tr_label("LOBBY_PLAY_NOW", 7, COL_ACCENT_LIGHT, _font_bold))
-	text_box.add_child(_tr_label("LOBBY_TRAINING_TITLE", 13, Color("#fff8f2"), _font_black))
-	text_box.add_child(_tr_label("LOBBY_TRAINING_SUB", 7, Color("#c7d3de"), _font_bold))
+	text_box.add_child(_tr_label("LOBBY_GAMEMODE_KICKER", 7, COL_ACCENT_LIGHT, _font_bold))
+	text_box.add_child(_tr_label("LOBBY_GAMEMODE_TITLE", 13, Color("#fff8f2"), _font_black))
+	text_box.add_child(_tr_label("LOBBY_GAMEMODE_SUB", 7, Color("#c7d3de"), _font_bold))
+	var start_badge := _panel(Color("#ff8a2a"), Color("#ffb066"), 1, 5, 10.0, 5.0)
+	start_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	start_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(start_badge)
 	var go_box := VBoxContainer.new()
 	go_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	go_box.add_theme_constant_override("separation", 0)
 	go_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(go_box)
-	go_box.add_child(_tr_label("▶", 18, COL_ACCENT, _font_black, HORIZONTAL_ALIGNMENT_CENTER))
-	go_box.add_child(_tr_label("LOBBY_START_TRAINING", 7, COL_ACCENT_SOFT, _font_bold, HORIZONTAL_ALIGNMENT_CENTER))
+	start_badge.add_child(go_box)
+	go_box.add_child(_tr_label("LOBBY_GAMEMODE_START", 11, Color("#1a1208"), _font_black, HORIZONTAL_ALIGNMENT_CENTER))
+	go_box.add_child(_tr_label("LOBBY_GAMEMODE_START_SUB", 6, Color("#3a2410"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER))
 	return btn
 
 
@@ -1199,7 +1432,11 @@ func _loadout_chip(label_key: String, weapon_name: String) -> PanelContainer:
 	vb.add_theme_constant_override("separation", 0)
 	p.add_child(vb)
 	vb.add_child(_tr_label(label_key, 6, Color("#8fa3b7"), _font_bold))
-	vb.add_child(_label(weapon_name, 9, Color("#fff1e2"), _font_bold))
+	var val := _label(weapon_name, 9, Color("#fff1e2"), _font_bold)
+	val.clip_text = true
+	val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(val)
+	_loadout_chip_labels[label_key] = val
 	return p
 
 
@@ -1281,6 +1518,8 @@ func _refresh_player_info() -> void:
 	_xp_bar.value = float(xp % 1000)
 	_credits_label.text = "%d" % int(ProfileStore.get_value("credits", 0))
 	_avatar_label.text = name_s.substr(0, 2).to_upper()
+	_refresh_lobby_loadout()
+	_refresh_lobby_level()
 
 
 func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
@@ -1384,7 +1623,13 @@ func _cycle_tab(dir: int) -> void:
 func _show_tab(tab_id: String, move_focus: bool = true) -> void:
 	if _profile_menu_open:
 		_close_profile_menu(false)
+	var prev_tab := _active_tab
 	_active_tab = tab_id
+	if tab_id == "loadout" and prev_tab != "loadout":
+		_loadout_edit_slot = ""
+		_loadout_view_weapon = ""
+		_loadout_view_slot = ""
+		_loadout_active_index = ProfileStore.active_loadout_index()
 	_style_nav_buttons()
 	if tab_id == "settings":
 		_play_root.visible = false
@@ -1443,6 +1688,8 @@ func _wire_top_nav_focus() -> void:
 			target = _settings_panel._first_slider as Control
 			if target == null:
 				target = _settings_panel._back_button as Control
+		elif _active_tab == "loadout":
+			target = _loadout_active_slot_control()
 		elif _active_tab != "play":
 			target = _sub_back
 		if target != null:
@@ -1462,6 +1709,8 @@ func _wire_top_nav_focus() -> void:
 			below_profile = _settings_panel._first_slider as Control
 			if below_profile == null:
 				below_profile = _settings_panel._back_button as Control
+		elif _active_tab == "loadout":
+			below_profile = _loadout_active_slot_control()
 		elif _active_tab != "play":
 			below_profile = _sub_back
 		if below_profile != null:
@@ -1469,6 +1718,8 @@ func _wire_top_nav_focus() -> void:
 	if _training_button != null:
 		_training_button.focus_neighbor_top = _training_button.get_path_to(_nav_buttons["play"])
 		_training_button.focus_neighbor_bottom = _training_button.get_path_to(_map_thumb_buttons["sable"])
+	if _active_tab == "loadout":
+		_wire_loadout_focus()
 
 
 func _build_sub_tab(tab_id: String) -> void:
@@ -1487,6 +1738,8 @@ func _build_sub_tab(tab_id: String) -> void:
 		_build_profile_tab()
 	elif tab_id == "challenges":
 		_build_challenges_tab()
+	elif tab_id == "loadout":
+		_build_loadout_tab()
 	else:
 		var card := _glass(18.0, 16.0)
 		_sub_content.add_child(card)
@@ -1499,6 +1752,1095 @@ func _build_sub_tab(tab_id: String) -> void:
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vb.add_child(line)
 
+
+# ===========================================================================
+# Onglet ARMES & LOADOUTS (5 loadouts façon Warzone, persistés dans ProfileStore)
+# ===========================================================================
+const LOADOUT_SLOT_KEYS := ["primary", "secondary", "lethal", "tactical", "plates", "perk"]
+const LOADOUT_SLOT_LABEL_KEYS := {
+	"primary": "LOADOUT_SLOT_PRIMARY",
+	"secondary": "LOADOUT_SLOT_SECONDARY",
+	"lethal": "LOADOUT_SLOT_LETHAL",
+	"tactical": "LOADOUT_SLOT_TACTICAL",
+	"plates": "LOADOUT_SLOT_PLATES",
+	"perk": "LOADOUT_SLOT_PERK",
+}
+
+
+func _on_lobby_edit_loadout() -> void:
+	_show_tab("loadout")
+	if not _mouse_mode:
+		_grab_loadout_focus.call_deferred("slot", str(ProfileStore.active_loadout_index()))
+
+
+## Contrôle de focus pour l'entrée dans l'onglet ARMES : loadout actif (ou RETOUR).
+func _loadout_active_slot_control() -> Control:
+	if _loadout_slot_buttons.is_empty():
+		return _sub_back as Control
+	var i := clampi(_loadout_active_index, 0, _loadout_slot_buttons.size() - 1)
+	return _loadout_slot_buttons[i] as Control
+
+
+## Contrôle focalisé par défaut dans l'onglet ARMES selon la page affichée.
+func _loadout_default_focus_control() -> Control:
+	if _loadout_edit_slot != "" and not _loadout_option_list.is_empty():
+		return _loadout_option_list[0] as Control
+	if _loadout_view_weapon != "" and _loadout_view_back_btn != null:
+		return _loadout_view_back_btn as Control
+	return _loadout_active_slot_control()
+
+
+func _refresh_lobby_loadout() -> void:
+	if _loadout_chip_labels.is_empty():
+		return
+	var lo := ProfileStore.get_active_loadout()
+	var weapons: Dictionary = GameSettings.weapons()
+	for role in ["primary", "secondary"]:
+		var key := "LOBBY_PRIMARY" if role == "primary" else "LOBBY_SECONDARY"
+		var lbl := _loadout_chip_labels.get(key) as Label
+		if lbl != null:
+			lbl.text = _loadout_weapon_name(lo, role, weapons, "—")
+	# Équipement : létal · tactique · plaques
+	var parts: Array = []
+	var lv: Variant = lo.get("lethal", null)
+	var lid := str(lv) if lv is String else ""
+	if lid == "he":
+		parts.append(tr("LOADOUT_LETHAL_HE_SHORT"))
+	elif lid == "mine":
+		parts.append(tr("LOADOUT_LETHAL_MINE_SHORT"))
+	var tv: Variant = lo.get("tactical", null)
+	if tv is String and str(tv) == "flash":
+		parts.append(tr("LOADOUT_TACTICAL_FLASH_SHORT"))
+	var plates := int(clampi(int(lo.get("plates", 0)), 0, 3))
+	if plates > 0:
+		parts.append(tr("LOBBY_PLATES_SHORT") % plates)
+	var eq_lbl := _loadout_chip_labels.get("LOBBY_EQUIPMENT") as Label
+	if eq_lbl != null:
+		eq_lbl.text = " · ".join(PackedStringArray(parts)) if not parts.is_empty() else "—"
+	var perk_lbl := _loadout_chip_labels.get("LOBBY_PERK") as Label
+	if perk_lbl != null:
+		var pdef := ProfileStore.perk_def(str(lo.get("perk", "none")))
+		perk_lbl.text = tr(str(pdef.get("label", "PERK_NONE")))
+
+
+func _loadout_weapon_name(lo: Dictionary, role: String, weapons: Dictionary, fallback: String) -> String:
+	var wid := ProfileStore.loadout_weapon(lo, role)
+	if wid != "" and weapons.has(wid):
+		return str((weapons[wid] as Dictionary).get("name", wid))
+	return fallback
+
+
+func _weapon_category_key(w: Dictionary) -> String:
+	if str(w.get("family", "")) == "revolver":
+		return "LOADOUT_CAT_REVOLVER"
+	match str(w.get("category", "")):
+		"rifle":
+			return "LOADOUT_CAT_RIFLE"
+		"smg":
+			return "LOADOUT_CAT_SMG"
+		"pistol":
+			return "LOADOUT_CAT_PISTOL"
+		"shotgun":
+			return "LOADOUT_CAT_SHOTGUN"
+		"sniper":
+			return "LOADOUT_CAT_SNIPER"
+		"melee":
+			return "LOADOUT_CAT_MELEE"
+	return "LOADOUT_CAT_DEFAULT"
+
+
+func _lethal_label_key(id: String) -> String:
+	if id == "he":
+		return "LOADOUT_LETHAL_HE"
+	if id == "mine":
+		return "LOADOUT_LETHAL_MINE"
+	return "LOADOUT_NONE"
+
+
+func _lethal_desc_key(id: String) -> String:
+	if id == "he":
+		return "LOADOUT_LETHAL_HE_DESC"
+	if id == "mine":
+		return "LOADOUT_LETHAL_MINE_DESC"
+	return "LOADOUT_LETHAL_NONE_DESC"
+
+
+func _tactical_label_key(id: String) -> String:
+	return "LOADOUT_TACTICAL_FLASH" if id == "flash" else "LOADOUT_NONE"
+
+
+func _tactical_desc_key(id: String) -> String:
+	return "LOADOUT_TACTICAL_FLASH_DESC" if id == "flash" else "LOADOUT_TACTICAL_NONE_DESC"
+
+
+func _weapon_rpm(w: Dictionary) -> int:
+	var fr := float(w.get("fire_rate", 0.0))
+	return roundi(60.0 / fr) if fr > 0.0001 else 0
+
+
+## Résumé compact des caractéristiques pour les cartes du sélecteur.
+func _weapon_short_stats(w: Dictionary) -> String:
+	return "%s · %d dmg · %d rpm · %d/%d · %d m" % [
+		tr(_weapon_category_key(w)),
+		roundi(float(w.get("damage", 0.0))),
+		_weapon_rpm(w),
+		int(w.get("mag_size", 0)),
+		int(w.get("reserve_ammo", 0)),
+		roundi(float(w.get("range", 0.0))),
+	]
+
+
+func _loadout_slot_button(index: int, lo: Dictionary, weapons: Dictionary, active: bool) -> Button:
+	var btn := Button.new()
+	btn.name = "LoadoutSlot%d" % (index + 1)
+	btn.focus_mode = Control.FOCUS_ALL
+	btn.custom_minimum_size = Vector2(226.0, 48.0)
+	btn.add_theme_stylebox_override("normal",
+		_sb(Color(1.0, 0.54, 0.16, 0.14) if active else Color(1.0, 1.0, 1.0, 0.035),
+			COL_ACCENT if active else Color(1.0, 1.0, 1.0, 0.10), 2 if active else 1, 6, 0.0, 0.0))
+	btn.add_theme_stylebox_override("hover",
+		_sb(Color(1.0, 0.54, 0.16, 0.16), COL_ACCENT, 1, 6, 0.0, 0.0))
+	btn.add_theme_stylebox_override("pressed",
+		_sb(Color(1.0, 0.54, 0.16, 0.22), COL_ACCENT, 2, 6, 0.0, 0.0))
+	btn.add_theme_stylebox_override("focus",
+		_focus_glow_sb(Color(1.0, 0.54, 0.16, 0.14), 6, 0.0, 0.0))
+	btn.pressed.connect(_on_loadout_slot_pressed.bind(index))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(hb)
+	hb.anchor_left = 0.0
+	hb.anchor_top = 0.0
+	hb.anchor_right = 1.0
+	hb.anchor_bottom = 1.0
+	hb.offset_left = 10.0
+	hb.offset_top = 4.0
+	hb.offset_right = -8.0
+	hb.offset_bottom = -4.0
+	var num := _label(str(index + 1), 12, COL_ACCENT if active else COL_MUTED, _font_black, HORIZONTAL_ALIGNMENT_CENTER)
+	num.custom_minimum_size = Vector2(18.0, 0.0)
+	hb.add_child(num)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 0)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(vb)
+	var lname := str(lo.get("name", "Loadout %d" % (index + 1)))
+	vb.add_child(_label(lname, 10, Color("#fff8f2"), _font_bold))
+	var p_name := _loadout_weapon_name(lo, "primary", weapons, "—")
+	var s_name := _loadout_weapon_name(lo, "secondary", weapons, "—")
+	var sub := _label("%s · %s" % [p_name, s_name], 8, COL_ACCENT_SOFT if active else COL_MUTED, _font_regular)
+	sub.clip_text = true
+	vb.add_child(sub)
+	_loadout_slot_buttons.append(btn)
+	return btn
+
+
+func _loadout_option_button(slot_key: String, value_key: String, name_text: String, sub_text: String,
+		active: bool, disabled: bool, desc_text: String = "", thumb_weapon: Dictionary = {}) -> Button:
+	var has_thumb := not thumb_weapon.is_empty()
+	var btn := Button.new()
+	btn.name = "LoadoutOpt_%s_%s" % [slot_key, value_key if value_key != "" else "none"]
+	btn.focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
+	btn.disabled = disabled
+	btn.custom_minimum_size = Vector2(0.0, 150.0 if has_thumb else (62.0 if desc_text != "" else 42.0))
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.tooltip_text = sub_text if desc_text == "" else (desc_text + "\n" + sub_text)
+	btn.add_theme_stylebox_override("normal",
+		_sb(Color(1.0, 0.54, 0.16, 0.12) if active else Color(1.0, 1.0, 1.0, 0.04),
+			COL_ACCENT if active else Color(1.0, 1.0, 1.0, 0.10), 2 if active else 1, 6, 0.0, 0.0))
+	btn.add_theme_stylebox_override("hover",
+		_sb(Color(1.0, 0.54, 0.16, 0.16), COL_ACCENT, 1, 6, 0.0, 0.0))
+	btn.add_theme_stylebox_override("pressed",
+		_sb(Color(1.0, 0.54, 0.16, 0.22), COL_ACCENT, 2, 6, 0.0, 0.0))
+	btn.add_theme_stylebox_override("focus",
+		_focus_glow_sb(Color(1.0, 0.54, 0.16, 0.14), 6, 0.0, 0.0))
+	btn.add_theme_stylebox_override("disabled",
+		_sb(Color(1.0, 1.0, 1.0, 0.025), Color(1.0, 1.0, 1.0, 0.06), 1, 6, 0.0, 0.0))
+	btn.pressed.connect(_on_loadout_option_pressed.bind(slot_key, value_key))
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 1)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(vb)
+	vb.anchor_left = 0.0
+	vb.anchor_top = 0.0
+	vb.anchor_right = 1.0
+	vb.anchor_bottom = 1.0
+	vb.offset_left = 7.0
+	vb.offset_top = 5.0
+	vb.offset_right = -7.0
+	vb.offset_bottom = -5.0
+	if has_thumb:
+		var thumb := _build_weapon_preview(thumb_weapon, 84.0, false, true)
+		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if disabled:
+			thumb.modulate = Color(1.0, 1.0, 1.0, 0.35)
+		vb.add_child(thumb)
+	var nm := _label(name_text, 10, Color("#6c7885") if disabled else Color("#fff8f2"), _font_bold)
+	nm.clip_text = true
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(nm)
+	var sb_lbl := _label(sub_text, 8, Color("#5d6874") if disabled else (COL_ACCENT_SOFT if active else COL_MUTED), _font_regular)
+	sb_lbl.clip_text = true
+	sb_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(sb_lbl)
+	if desc_text != "":
+		var d_lbl := _label(desc_text, 8, Color("#3f4852") if disabled else Color(0.62, 0.68, 0.74, 0.9), _font_regular)
+		d_lbl.clip_text = true
+		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.add_child(d_lbl)
+	_loadout_option_buttons[value_key] = btn
+	_loadout_option_list.append(btn)
+	return btn
+
+
+func _build_loadout_tab() -> void:
+	_loadout_slot_buttons.clear()
+	_loadout_card_buttons.clear()
+	_loadout_card_change_buttons.clear()
+	_loadout_option_buttons.clear()
+	_loadout_option_list.clear()
+	_loadout_editor_first_ctrl = null
+	_loadout_view_back_btn = null
+	_loadout_view_change_btn = null
+	_preview_viewport = null
+	_preview_root = null
+	_preview_camera = null
+	_preview_dragging = false
+	var weapons: Dictionary = GameSettings.weapons()
+	var active_idx := ProfileStore.active_loadout_index()
+	_loadout_active_index = active_idx
+	if _loadout_edit_slot != "" and not LOADOUT_SLOT_KEYS.has(_loadout_edit_slot):
+		_loadout_edit_slot = ""
+	if _loadout_view_weapon != "" and not weapons.has(_loadout_view_weapon):
+		_loadout_view_weapon = ""
+		_loadout_view_slot = ""
+	var layout := HBoxContainer.new()
+	layout.name = "LoadoutLayout"
+	layout.add_theme_constant_override("separation", 14)
+	_sub_content.add_child(layout)
+
+	# Colonne gauche : les 5 loadouts
+	var side := VBoxContainer.new()
+	side.name = "LoadoutSide"
+	side.custom_minimum_size = Vector2(226.0, 0.0)
+	side.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	side.add_theme_constant_override("separation", 6)
+	layout.add_child(side)
+	side.add_child(_kicker("LOADOUT_SIDE_TITLE", false))
+	for i in range(ProfileStore.LOADOUT_SLOT_COUNT):
+		side.add_child(_loadout_slot_button(i, ProfileStore.get_loadout(i), weapons, i == active_idx))
+
+	# Colonne droite : une seule page à la fois (loadout / sélecteur / fiche arme).
+	var editor := VBoxContainer.new()
+	editor.name = "LoadoutEditor"
+	editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	editor.add_theme_constant_override("separation", 8)
+	layout.add_child(editor)
+	var lo := ProfileStore.get_loadout(active_idx)
+	if _loadout_edit_slot != "":
+		_build_loadout_picker_page(editor, lo, weapons, _loadout_edit_slot)
+	elif _loadout_view_weapon != "":
+		_build_loadout_weapon_page(editor, lo, weapons)
+	else:
+		_build_loadout_overview(editor, lo, weapons, active_idx)
+	_wire_loadout_focus()
+
+
+## Carte de la page d'ensemble : en-tête (libellé + CHANGER), bouton corps
+## (vignette 3D de l'arme ou valeur, sous-titre, finition, pied VOIR EN 3D / MODIFIER).
+func _loadout_overview_card(card_key: String, label_key: String, value_text: String, sub_text: String,
+		footer_key: String, weapon: Dictionary = {}, desc_text: String = "") -> PanelContainer:
+	var panel := _panel(Color(1.0, 1.0, 1.0, 0.04), Color(1.0, 1.0, 1.0, 0.10), 1, 7, 8.0, 6.0)
+	panel.name = "LoadoutCardPanel_" + card_key
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.custom_minimum_size = Vector2(136.0, 188.0)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	panel.add_child(vb)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 4)
+	vb.add_child(head)
+	var lbl := _label(tr(label_key), 7, COL_MUTED, _font_bold)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.clip_text = true
+	head.add_child(lbl)
+	if not weapon.is_empty():
+		var ch_btn := _button(tr("LOADOUT_CARD_CHANGE"), _on_loadout_card_change.bind(card_key),
+			Vector2(58.0, 20.0), 6)
+		ch_btn.name = "LoadoutChange_" + card_key
+		ch_btn.focus_mode = Control.FOCUS_NONE
+		ch_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(ch_btn)
+		_loadout_card_change_buttons[card_key] = ch_btn
+	var body := Button.new()
+	body.name = "LoadoutCard_" + card_key
+	body.focus_mode = Control.FOCUS_ALL
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.custom_minimum_size = Vector2(0.0, 148.0)
+	body.add_theme_stylebox_override("normal", _sb(Color.TRANSPARENT, Color.TRANSPARENT, 0, 5, 0.0, 0.0))
+	body.add_theme_stylebox_override("hover",
+		_sb(Color(1.0, 0.54, 0.16, 0.08), Color(1.0, 0.54, 0.16, 0.5), 1, 5, 0.0, 0.0))
+	body.add_theme_stylebox_override("pressed",
+		_sb(Color(1.0, 0.54, 0.16, 0.14), COL_ACCENT, 1, 5, 0.0, 0.0))
+	body.add_theme_stylebox_override("focus", _focus_glow_sb(Color(1.0, 0.54, 0.16, 0.10), 5, 0.0, 0.0))
+	body.tooltip_text = sub_text if desc_text == "" else (desc_text + "\n" + sub_text)
+	body.pressed.connect(_on_loadout_card_pressed.bind(card_key))
+	vb.add_child(body)
+	var bvb := VBoxContainer.new()
+	bvb.add_theme_constant_override("separation", 1)
+	bvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(bvb)
+	bvb.anchor_left = 0.0
+	bvb.anchor_top = 0.0
+	bvb.anchor_right = 1.0
+	bvb.anchor_bottom = 1.0
+	bvb.offset_left = 2.0
+	bvb.offset_top = 1.0
+	bvb.offset_right = -2.0
+	bvb.offset_bottom = -1.0
+	if not weapon.is_empty():
+		var thumb := _build_weapon_preview(weapon, 68.0, false, true)
+		thumb.name = "WeaponThumb"
+		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bvb.add_child(thumb)
+	else:
+		var spacer := Control.new()
+		spacer.custom_minimum_size = Vector2(0.0, 24.0)
+		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bvb.add_child(spacer)
+	var val_lbl := _label(value_text, 12, Color("#fff8f2"), _font_black)
+	val_lbl.clip_text = true
+	bvb.add_child(val_lbl)
+	var sub_lbl := _label(sub_text, 7, COL_MUTED, _font_regular)
+	sub_lbl.clip_text = true
+	bvb.add_child(sub_lbl)
+	if not weapon.is_empty():
+		var fin := _label(tr("LOADOUT_FINISH_STANDARD"), 7, COL_ACCENT_SOFT, _font_bold)
+		fin.clip_text = true
+		bvb.add_child(fin)
+	var grow := Control.new()
+	grow.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bvb.add_child(grow)
+	var footer := _label(tr(footer_key), 7, COL_ACCENT_LIGHT, _font_bold)
+	footer.clip_text = true
+	bvb.add_child(footer)
+	_loadout_card_buttons[card_key] = body
+	return panel
+
+
+## Page 1 : vue d'ensemble du loadout actif (6 cartes sur une rangée, façon web).
+func _build_loadout_overview(editor: VBoxContainer, lo: Dictionary, weapons: Dictionary, active_idx: int) -> void:
+	var head := VBoxContainer.new()
+	head.add_theme_constant_override("separation", 2)
+	editor.add_child(head)
+	var lname := str(lo.get("name", "Loadout %d" % (active_idx + 1)))
+	head.add_child(_label("LOADOUT %d — %s" % [active_idx + 1, lname], 12, Color("#fff8f2"), _font_black))
+	var hint := _label(tr("LOADOUT_HINT"), 8, COL_MUTED, _font_regular)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.add_child(hint)
+	var row := HBoxContainer.new()
+	row.name = "LoadoutGrid"
+	row.add_theme_constant_override("separation", 6)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	editor.add_child(row)
+
+	for role in ["primary", "secondary"]:
+		var wid := ProfileStore.loadout_weapon(lo, role)
+		var w: Dictionary = weapons.get(wid, {}) if wid != "" else {}
+		var value_text := tr("LOADOUT_WEAPON_NONE")
+		var sub_text := tr("LOADOUT_PRIMARY_EMPTY") if role == "primary" else tr("LOADOUT_SECONDARY_DEFAULT")
+		var footer := "LOADOUT_EDIT_SHORT"
+		var desc_text := ""
+		if not w.is_empty():
+			value_text = str(w.get("name", wid))
+			sub_text = tr(_weapon_category_key(w))
+			footer = "LOADOUT_CARD_VIEW_3D"
+			desc_text = GameData.localized_weapon_desc(w)
+		row.add_child(_loadout_overview_card(role, str(LOADOUT_SLOT_LABEL_KEYS[role]), value_text, sub_text,
+			footer, w, desc_text))
+	var lethal_v: Variant = lo.get("lethal", null)
+	var lethal_id := str(lethal_v) if lethal_v is String else ""
+	row.add_child(_loadout_overview_card("lethal", "LOADOUT_SLOT_LETHAL", tr(_lethal_label_key(lethal_id)),
+		tr(_lethal_desc_key(lethal_id)), "LOADOUT_EDIT_SHORT"))
+	var tact_v: Variant = lo.get("tactical", null)
+	var tact_id := str(tact_v) if tact_v is String else ""
+	row.add_child(_loadout_overview_card("tactical", "LOADOUT_SLOT_TACTICAL", tr(_tactical_label_key(tact_id)),
+		tr(_tactical_desc_key(tact_id)), "LOADOUT_EDIT_SHORT"))
+	var plates := int(clampi(int(lo.get("plates", 0)), 0, 3))
+	row.add_child(_loadout_overview_card("plates", "LOADOUT_SLOT_PLATES",
+		tr("LOADOUT_PLATES_VALUE") % plates, tr("LOADOUT_PLATES_DESC"), "LOADOUT_EDIT_SHORT"))
+	var perk_def := ProfileStore.perk_def(str(lo.get("perk", "none")))
+	row.add_child(_loadout_overview_card("perk", "LOADOUT_SLOT_PERK", tr(str(perk_def.get("label", "PERK_NONE"))),
+		tr(str(perk_def.get("desc", "PERK_NONE_DESC"))), "LOADOUT_EDIT_SHORT"))
+	_loadout_editor_first_ctrl = _loadout_card_buttons.get("primary") as Control
+
+
+## Page 2 : sélecteur d'emplacement (page dédiée : grille de cartes avec vignettes 3D).
+func _build_loadout_picker_page(editor: VBoxContainer, lo: Dictionary, weapons: Dictionary, edit: String) -> void:
+	var page := _panel(Color(12.0 / 255.0, 9.0 / 255.0, 6.0 / 255.0, 0.78),
+		Color(1.0, 0.54, 0.16, 0.45), 1, 7, 11.0, 9.0)
+	page.name = "LoadoutPickerPage"
+	editor.add_child(page)
+	var pvb := VBoxContainer.new()
+	pvb.add_theme_constant_override("separation", 8)
+	page.add_child(pvb)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	pvb.add_child(head)
+	var title := _label(tr("LOADOUT_PICKER_TITLE") % tr(str(LOADOUT_SLOT_LABEL_KEYS.get(edit, "LOADOUT_SLOT_PRIMARY"))),
+		11, COL_ACCENT_LIGHT, _font_bold)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close_btn := _button(tr("LOADOUT_PICKER_CLOSE"), _on_loadout_picker_close, Vector2(102.0, 26.0), 8)
+	close_btn.name = "LoadoutPickerClose"
+	head.add_child(close_btn)
+	var grid := GridContainer.new()
+	grid.name = "LoadoutOptions"
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pvb.add_child(grid)
+
+	if edit == "primary" or edit == "secondary":
+		var cur := ProfileStore.loadout_weapon(lo, edit)
+		grid.add_child(_loadout_option_button(edit, "", tr("LOADOUT_WEAPON_NONE"),
+			tr("LOADOUT_PRIMARY_EMPTY") if edit == "primary" else tr("LOADOUT_SECONDARY_DEFAULT"),
+			cur == "", false))
+		for wid_v in GameData.weapon_ids():
+			var wid := str(wid_v)
+			if not ProfileStore.can_equip_loadout_role(wid, edit):
+				continue
+			var w: Dictionary = weapons.get(wid, {})
+			if w.is_empty():
+				continue
+			var unlocked := ProfileStore.weapon_unlocked(wid)
+			var sub_text := _weapon_short_stats(w)
+			if not unlocked:
+				sub_text = "%s · %s" % [tr(_weapon_category_key(w)),
+					tr("LOADOUT_LOCK_LEVEL") % ProfileStore.weapon_unlock_level(wid)]
+			grid.add_child(_loadout_option_button(edit, wid, str(w.get("name", wid)), sub_text,
+				cur == wid, not unlocked, GameData.localized_weapon_desc(w), w))
+	elif edit == "lethal":
+		var lv: Variant = lo.get("lethal", null)
+		var cur_l := str(lv) if lv is String else ""
+		for o_v in [["", "LOADOUT_NONE", "LOADOUT_LETHAL_NONE_DESC"],
+				["he", "LOADOUT_LETHAL_HE", "LOADOUT_LETHAL_HE_DESC"],
+				["mine", "LOADOUT_LETHAL_MINE", "LOADOUT_LETHAL_MINE_DESC"]]:
+			var o: Array = o_v
+			var val := str(o[0])
+			grid.add_child(_loadout_option_button(edit, val, tr(str(o[1])), tr(str(o[2])), cur_l == val, false))
+	elif edit == "tactical":
+		var tv: Variant = lo.get("tactical", null)
+		var cur_t := str(tv) if tv is String else ""
+		for o_v in [["", "LOADOUT_NONE", "LOADOUT_TACTICAL_NONE_DESC"],
+				["flash", "LOADOUT_TACTICAL_FLASH", "LOADOUT_TACTICAL_FLASH_DESC"]]:
+			var o: Array = o_v
+			var val := str(o[0])
+			grid.add_child(_loadout_option_button(edit, val, tr(str(o[1])), tr(str(o[2])), cur_t == val, false))
+	elif edit == "plates":
+		var cur_p := int(clampi(int(lo.get("plates", 0)), 0, 3))
+		for n in range(4):
+			grid.add_child(_loadout_option_button(edit, str(n), str(n), tr("LOADOUT_PLATES_DESC"),
+				cur_p == n, false))
+	elif edit == "perk":
+		var cur_pk := str(lo.get("perk", "none"))
+		for p_v in ProfileStore.PERKS:
+			var p: Dictionary = p_v
+			var pid := str(p.get("id", "none"))
+			var unlocked := ProfileStore.perk_unlocked(pid)
+			var sub_text := tr(str(p.get("desc", ""))) if unlocked else tr("LOADOUT_LOCK_LEVEL") % int(p.get("unlock_level", 1))
+			grid.add_child(_loadout_option_button(edit, pid, tr(str(p.get("label", pid))), sub_text,
+				cur_pk == pid, not unlocked))
+	_loadout_editor_first_ctrl = close_btn as Control
+	if not _loadout_option_list.is_empty():
+		_loadout_editor_first_ctrl = _loadout_option_list[0] as Control
+
+
+## Page 3 : fiche arme façon Warzone (aperçu 3D interactif, caractéristiques,
+## description en tête, panneau COMPOSANTS / CAMOS à droite).
+func _build_loadout_weapon_page(editor: VBoxContainer, lo: Dictionary, weapons: Dictionary) -> void:
+	var wid := _loadout_view_weapon
+	if not weapons.has(wid):
+		_loadout_view_weapon = ""
+		return
+	var w: Dictionary = weapons[wid]
+	var unlocked := ProfileStore.weapon_unlocked(wid)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	editor.add_child(top)
+	var title_box := VBoxContainer.new()
+	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_box.add_theme_constant_override("separation", 1)
+	top.add_child(title_box)
+	var slot_key := _loadout_view_slot if _loadout_view_slot != "" else ("primary" if int(w.get("slot", 1)) == 1 else "secondary")
+	var slot_label := tr(str(LOADOUT_SLOT_LABEL_KEYS.get(slot_key, "LOADOUT_SLOT_PRIMARY")))
+	var ammo := str(w.get("ammo_type", ""))
+	var sub := "%s · %s" % [tr(_weapon_category_key(w)), slot_label]
+	if ammo != "":
+		sub += " · %s %s" % [tr("LOADOUT_SPEC_AMMO"), ammo]
+	title_box.add_child(_label(sub.to_upper(), 8, COL_ACCENT_LIGHT, _font_bold))
+	title_box.add_child(_label(str(w.get("name", wid)), 20, Color("#fff8f2"), _font_black))
+	var desc := _label(GameData.localized_weapon_desc(w), 9, COL_MUTED, _font_regular)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_box.add_child(desc)
+	if not unlocked:
+		title_box.add_child(_label(tr("LOADOUT_LOCK_BANNER") % [ProfileStore.weapon_unlock_level(wid),
+			int(ProfileStore.get_value("level", 1))], 9, Color("#ff9c7a"), _font_bold))
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 6)
+	actions.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(actions)
+	_loadout_view_back_btn = _button(tr("LOADOUT_VIEW_BACK"), _on_loadout_view_back, Vector2(174.0, 28.0), 7)
+	_loadout_view_back_btn.name = "LoadoutWeaponBack"
+	actions.add_child(_loadout_view_back_btn)
+	_loadout_view_change_btn = _button(tr("LOADOUT_VIEW_CHANGE"), _on_loadout_weapon_change, Vector2(140.0, 28.0), 7)
+	_loadout_view_change_btn.name = "LoadoutWeaponChange"
+	actions.add_child(_loadout_view_change_btn)
+
+	var main := HBoxContainer.new()
+	main.name = "LoadoutWeaponMain"
+	main.add_theme_constant_override("separation", 12)
+	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	editor.add_child(main)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 5)
+	main.add_child(left)
+	var stage := _panel(Color(8.0 / 255.0, 6.0 / 255.0, 4.0 / 255.0, 0.72), Color(1.0, 0.54, 0.16, 0.35), 1, 7, 0.0, 0.0)
+	stage.name = "LoadoutWeaponStage"
+	left.add_child(stage)
+	stage.add_child(_build_weapon_preview(w, 214.0, true, false))
+	left.add_child(_label(tr("LOADOUT_VIEW_3D_HINT"), 8, COL_MUTED, _font_regular, HORIZONTAL_ALIGNMENT_CENTER))
+	var style_row := HBoxContainer.new()
+	left.add_child(style_row)
+	var st_l := _label(tr("LOADOUT_STYLE_LABEL"), 7, COL_MUTED, _font_bold)
+	st_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	style_row.add_child(st_l)
+	style_row.add_child(_label(tr("LOADOUT_FINISH_STANDARD"), 8, COL_ACCENT_SOFT, _font_bold))
+	left.add_child(_label(tr("LOADOUT_STATS_TITLE"), 8, COL_ACCENT_LIGHT, _font_bold))
+	var dmg := float(w.get("damage", 0.0))
+	var rpm := _weapon_rpm(w)
+	var mob := maxf(float(w.get("move_speed_mult", 1.0)), 0.01)
+	left.add_child(_loadout_stat_row(tr("LOADOUT_STAT_DAMAGE"), dmg, 140.0, "%d" % roundi(dmg)))
+	left.add_child(_loadout_stat_row(tr("LOADOUT_STAT_RPM"), float(rpm), 700.0, tr("LOADOUT_STAT_RPM_VALUE") % rpm))
+	left.add_child(_loadout_stat_row(tr("LOADOUT_STAT_MAG"), float(w.get("mag_size", 0)), 35.0, "%d" % int(w.get("mag_size", 0))))
+	left.add_child(_loadout_stat_row(tr("LOADOUT_STAT_RESERVE"), float(w.get("reserve_ammo", 0)), 140.0, "%d" % int(w.get("reserve_ammo", 0))))
+	left.add_child(_loadout_stat_row(tr("LOADOUT_STAT_MOBILITY"), mob, 1.2, tr("LOADOUT_STAT_MOBILITY_VALUE") % roundi(mob * 100.0)))
+	left.add_child(_loadout_stat_row(tr("LOADOUT_STAT_RANGE"), float(w.get("range", 0.0)), 500.0, tr("LOADOUT_STAT_RANGE_VALUE") % roundi(float(w.get("range", 0.0)))))
+	var specs := HBoxContainer.new()
+	specs.add_theme_constant_override("separation", 6)
+	left.add_child(specs)
+	specs.add_child(_loadout_spec_chip(tr("LOADOUT_SPEC_AMMO"), ammo if ammo != "" else "—"))
+	specs.add_child(_loadout_spec_chip(tr("LOADOUT_SPEC_MODE"),
+		tr("LOADOUT_MODE_AUTO") if bool(w.get("auto", false)) else tr("LOADOUT_MODE_SEMI")))
+	specs.add_child(_loadout_spec_chip(tr("LOADOUT_SPEC_HEADSHOT"), "×%.1f" % float(w.get("headshot_mult", 1.0))))
+
+	var panel := _panel(Color(12.0 / 255.0, 9.0 / 255.0, 6.0 / 255.0, 0.78),
+		Color(1.0, 1.0, 1.0, 0.10), 1, 7, 10.0, 8.0)
+	panel.name = "LoadoutWeaponPanel"
+	panel.custom_minimum_size = Vector2(350.0, 0.0)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	main.add_child(panel)
+	var pvb := VBoxContainer.new()
+	pvb.add_theme_constant_override("separation", 8)
+	panel.add_child(pvb)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 4)
+	pvb.add_child(tabs)
+	for tab_v in [["attachments", "LOADOUT_TAB_ATTACHMENTS"], ["camos", "LOADOUT_TAB_CAMOS"]]:
+		var t_id := str((tab_v as Array)[0])
+		var t_key := str((tab_v as Array)[1])
+		var t_active := _loadout_view_tab == t_id
+		var t_btn := Button.new()
+		t_btn.name = "WeaponTab_" + t_id
+		t_btn.text = tr(t_key)
+		t_btn.focus_mode = Control.FOCUS_ALL
+		t_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t_btn.custom_minimum_size = Vector2(0.0, 30.0)
+		t_btn.add_theme_font_override("font", _font_bold)
+		t_btn.add_theme_font_size_override("font_size", 8)
+		t_btn.add_theme_color_override("font_color", Color.WHITE if t_active else COL_MUTED)
+		t_btn.add_theme_color_override("font_hover_color", Color.WHITE)
+		t_btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+		t_btn.add_theme_color_override("font_focus_color", Color.WHITE)
+		t_btn.add_theme_stylebox_override("normal", _sb(Color(1.0, 0.54, 0.16, 0.16) if t_active else Color(1.0, 1.0, 1.0, 0.03),
+			COL_ACCENT if t_active else Color(1.0, 1.0, 1.0, 0.10), 2 if t_active else 1, 5, 0.0, 0.0))
+		t_btn.add_theme_stylebox_override("hover", _sb(Color(1.0, 0.54, 0.16, 0.14), COL_ACCENT, 1, 5, 0.0, 0.0))
+		t_btn.add_theme_stylebox_override("pressed", _sb(Color(1.0, 0.54, 0.16, 0.2), COL_ACCENT, 2, 5, 0.0, 0.0))
+		t_btn.add_theme_stylebox_override("focus", _focus_glow_sb(Color(1.0, 0.54, 0.16, 0.14), 5, 0.0, 0.0))
+		t_btn.pressed.connect(_on_loadout_view_tab_pressed.bind(t_id))
+		tabs.add_child(t_btn)
+	var tab_msg := _label(tr("LOADOUT_COMPONENTS_SOON") if _loadout_view_tab == "attachments" else tr("LOADOUT_CAMOS_SOON"),
+		9, COL_MUTED, _font_regular)
+	tab_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pvb.add_child(tab_msg)
+	_loadout_editor_first_ctrl = _loadout_view_back_btn as Control
+
+
+func _loadout_stat_row(label_text: String, value: float, max_value: float, display: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var lbl := _label(label_text, 7, COL_MUTED, _font_bold)
+	lbl.custom_minimum_size = Vector2(86.0, 0.0)
+	lbl.clip_text = true
+	row.add_child(lbl)
+	var bar := Control.new()
+	bar.custom_minimum_size = Vector2(0.0, 7.0)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(bar)
+	var bg := ColorRect.new()
+	bg.color = Color(1.0, 1.0, 1.0, 0.10)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var ratio := clampf(value / maxf(max_value, 0.0001), 0.02, 1.0)
+	var fill := ColorRect.new()
+	fill.color = COL_ACCENT
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(fill)
+	fill.anchor_left = 0.0
+	fill.anchor_top = 0.0
+	fill.anchor_right = ratio
+	fill.anchor_bottom = 1.0
+	var val_lbl := _label(display, 8, COL_ACCENT_SOFT, _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
+	val_lbl.custom_minimum_size = Vector2(58.0, 0.0)
+	row.add_child(val_lbl)
+	return row
+
+
+func _loadout_spec_chip(label_text: String, value_text: String) -> PanelContainer:
+	var p := _panel(Color(1.0, 1.0, 1.0, 0.04), Color(1.0, 1.0, 1.0, 0.08), 1, 5, 7.0, 4.0)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 0)
+	p.add_child(vb)
+	vb.add_child(_label(label_text, 6, COL_MUTED, _font_bold))
+	var v := _label(value_text, 8, Color("#fff1e2"), _font_bold)
+	v.clip_text = true
+	vb.add_child(v)
+	return p
+
+
+func _build_weapon_preview(weapon: Dictionary, height: float = 250.0, interactive: bool = true,
+		once: bool = false) -> TextureRect:
+	var view := TextureRect.new()
+	view.name = "WeaponPreview"
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	view.stretch_mode = TextureRect.STRETCH_SCALE
+	view.custom_minimum_size = Vector2(0.0, height)
+	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if interactive:
+		view.mouse_filter = Control.MOUSE_FILTER_STOP
+		view.gui_input.connect(_on_preview_gui_input)
+	else:
+		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vp := SubViewport.new()
+	vp.name = "PreviewViewport"
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_2X
+	# Rendu en suréchantillonnage ×2 (net même si la fenêtre est agrandie).
+	vp.size = Vector2i(560, maxi(2, int(height * 2.0)))
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE if once else SubViewport.UPDATE_WHEN_VISIBLE
+	view.add_child(vp)
+	view.texture = vp.get_texture()
+
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#fff0df")
+	env.ambient_light_energy = 0.85
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
+	key.light_energy = 2.0
+	key.light_color = Color("#ffffff")
+	key.shadow_enabled = false
+	vp.add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-12.0, -150.0, 0.0)
+	rim.light_energy = 1.8
+	rim.light_color = COL_ACCENT
+	rim.shadow_enabled = false
+	vp.add_child(rim)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(25.0, 120.0, 0.0)
+	fill.light_energy = 0.9
+	fill.light_color = Color("#ffc48a")
+	fill.shadow_enabled = false
+	vp.add_child(fill)
+	var cam := Camera3D.new()
+	cam.name = "PreviewCamera"
+	cam.fov = 30.0
+	cam.near = 0.01
+	cam.far = 40.0
+	vp.add_child(cam)
+	_fit_preview_camera(cam, vp)
+	var pivot := Node3D.new()
+	pivot.name = "PreviewPivot"
+	# Vue de côté par défaut (profil net, sans angle vers l'avant).
+	pivot.rotation = Vector3(0.0, PI * 0.5, 0.0)
+	vp.add_child(pivot)
+	_attach_weapon_model(pivot, weapon)
+	view.resized.connect(_on_preview_view_resized.bind(view, vp, cam, interactive, once))
+	if interactive:
+		_preview_zoom = 1.0
+		_preview_yaw = PI * 0.5
+		_preview_pitch = 0.0
+		_preview_base_dist = _fit_preview_camera(cam, vp)
+		_preview_viewport = vp
+		_preview_root = pivot
+		_preview_camera = cam
+	return view
+
+
+## Cadre l'arme normalisée (longueur ~1) en vue de profil : remplit ~88 % de la
+## largeur du viewport, quelle que soit son inclusion (vignette ou fiche).
+func _fit_preview_camera(cam: Camera3D, vp: SubViewport) -> float:
+	var aspect := float(maxi(vp.size.x, 2)) / float(maxi(vp.size.y, 2))
+	var half_v := tan(deg_to_rad(cam.fov * 0.5))
+	var tan_h := half_v * aspect
+	var d := maxf(0.56 / maxf(tan_h, 0.001), 0.24 / maxf(half_v, 0.001))
+	cam.position = Vector3(0.0, 0.0, d)
+	cam.rotation = Vector3.ZERO
+	return d
+
+
+func _on_preview_view_resized(view: TextureRect, vp: SubViewport, cam: Camera3D,
+		interactive: bool, once: bool) -> void:
+	var sz := Vector2i(maxi(2, int(view.size.x * 2.0)), maxi(2, int(view.size.y * 2.0)))
+	if vp.size == sz:
+		return
+	vp.size = sz
+	if interactive and _preview_camera == cam:
+		_preview_base_dist = _fit_preview_camera(cam, vp)
+		_update_preview_camera()
+	else:
+		_fit_preview_camera(cam, vp)
+		if once:
+			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _attach_weapon_model(pivot: Node3D, weapon: Dictionary) -> void:
+	var model_path := str(weapon.get("model", ""))
+	if model_path == "" or not ResourceLoader.exists(model_path):
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return
+	var gun := packed.instantiate() as Node3D
+	if gun == null:
+		return
+	var raw := _node_aabb(gun)
+	var max_dim := maxf(raw.size.x, maxf(raw.size.y, raw.size.z))
+	if max_dim <= 0.0001:
+		gun.queue_free()
+		return
+	var holder := Node3D.new()
+	holder.name = "WeaponHolder"
+	holder.scale = Vector3.ONE / max_dim
+	var centered := Node3D.new()
+	centered.position = -raw.get_center()
+	centered.add_child(gun)
+	holder.add_child(centered)
+	pivot.add_child(holder)
+	# Matériaux d'origine du GLB (bois/acier comme le rendu web), sans la finition
+	# orange du viewmodel de gameplay ; filtrage anisotrope pour un rendu net.
+	_set_preview_materials(gun)
+	_preview_no_shadow(gun)
+
+
+func _set_preview_materials(node: Node) -> void:
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		var mi := node as MeshInstance3D
+		for s in range(mi.mesh.get_surface_count()):
+			var mat := mi.get_active_material(s)
+			if mat is BaseMaterial3D:
+				(mat as BaseMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	for c in node.get_children():
+		_set_preview_materials(c)
+
+
+func _node_aabb(root_node: Node3D) -> AABB:
+	var out := AABB()
+	var has := false
+	var stack: Array = [[root_node, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var node: Node = item[0]
+		var xf: Transform3D = item[1]
+		if node is Node3D:
+			xf = xf * (node as Node3D).transform
+		if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+			var a: AABB = xf * (node as MeshInstance3D).get_aabb()
+			if not has:
+				out = a
+				has = true
+			else:
+				out = out.merge(a)
+		for c in node.get_children():
+			stack.append([c, xf])
+	return out
+
+
+func _preview_no_shadow(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c in node.get_children():
+		_preview_no_shadow(c)
+
+
+func _apply_preview_transform() -> void:
+	if _preview_root != null and is_instance_valid(_preview_root):
+		_preview_root.rotation = Vector3(_preview_pitch, _preview_yaw, 0.0)
+
+
+func _update_preview_camera() -> void:
+	if _preview_camera == null or not is_instance_valid(_preview_camera):
+		return
+	var z := _preview_base_dist / maxf(_preview_zoom, 0.01)
+	_preview_camera.position = Vector3(0.0, 0.0, z)
+	_preview_camera.rotation = Vector3.ZERO
+
+
+func _on_preview_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed and mb.double_click:
+				_preview_yaw = PI * 0.5
+				_preview_pitch = 0.0
+				_preview_zoom = 1.0
+				_apply_preview_transform()
+				_update_preview_camera()
+			_preview_dragging = mb.pressed
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_preview_zoom = clampf(_preview_zoom * 1.1, 0.6, 2.6)
+			_update_preview_camera()
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_preview_zoom = clampf(_preview_zoom / 1.1, 0.6, 2.6)
+			_update_preview_camera()
+	elif event is InputEventMouseMotion and _preview_dragging:
+		var mm := event as InputEventMouseMotion
+		_preview_yaw += mm.relative.x * 0.012
+		_preview_pitch = clampf(_preview_pitch + mm.relative.y * 0.012, -1.2, 1.2)
+		_apply_preview_transform()
+
+
+func _on_loadout_slot_pressed(index: int) -> void:
+	_loadout_active_index = ProfileStore.set_active_loadout(index)
+	_loadout_edit_slot = ""
+	_loadout_view_weapon = ""
+	_loadout_view_slot = ""
+	_refresh_lobby_loadout()
+	_build_sub_tab("loadout")
+	if not _mouse_mode:
+		_grab_loadout_focus.call_deferred("slot", str(index))
+
+
+func _on_loadout_card_pressed(slot_key: String) -> void:
+	if slot_key == "primary" or slot_key == "secondary":
+		var lo := ProfileStore.get_loadout(_loadout_active_index)
+		var wid := ProfileStore.loadout_weapon(lo, slot_key)
+		if wid != "" and GameSettings.weapons().has(wid):
+			_loadout_view_weapon = wid
+			_loadout_view_slot = slot_key
+			_loadout_view_tab = "attachments"
+			_loadout_edit_slot = ""
+			_build_sub_tab("loadout")
+			if not _mouse_mode:
+				_grab_loadout_focus.call_deferred("view_back", "")
+			return
+	var opening := _loadout_edit_slot != slot_key
+	_loadout_edit_slot = slot_key if opening else ""
+	_loadout_view_weapon = ""
+	_build_sub_tab("loadout")
+	if not _mouse_mode:
+		if opening:
+			_grab_loadout_focus.call_deferred("option", "")
+		else:
+			_grab_loadout_focus.call_deferred("card", slot_key)
+
+
+func _on_loadout_card_change(slot_key: String) -> void:
+	_loadout_view_weapon = ""
+	_loadout_view_slot = ""
+	_loadout_edit_slot = slot_key
+	_build_sub_tab("loadout")
+	if not _mouse_mode:
+		_grab_loadout_focus.call_deferred("option", "")
+
+
+func _on_loadout_view_back() -> void:
+	var prev_slot := _loadout_view_slot
+	_loadout_view_weapon = ""
+	_loadout_view_slot = ""
+	_build_sub_tab("loadout")
+	if not _mouse_mode:
+		_grab_loadout_focus.call_deferred("card", prev_slot if prev_slot != "" else "primary")
+
+
+func _on_loadout_weapon_change() -> void:
+	var slot_key := _loadout_view_slot if _loadout_view_slot != "" else "primary"
+	_loadout_view_weapon = ""
+	_loadout_view_slot = ""
+	_loadout_edit_slot = slot_key
+	_build_sub_tab("loadout")
+	if not _mouse_mode:
+		_grab_loadout_focus.call_deferred("option", "")
+
+
+func _on_loadout_view_tab_pressed(tab_id: String) -> void:
+	_loadout_view_tab = tab_id
+	_build_sub_tab("loadout")
+	if not _mouse_mode:
+		_grab_loadout_focus.call_deferred("view_back", "")
+
+
+func _on_loadout_picker_close() -> void:
+	var prev_slot := _loadout_edit_slot
+	_loadout_edit_slot = ""
+	_build_sub_tab("loadout")
+	if not _mouse_mode:
+		_grab_loadout_focus.call_deferred("card", prev_slot)
+
+
+func _on_loadout_option_pressed(slot_key: String, value_key: String) -> void:
+	var ok := false
+	if slot_key == "primary" or slot_key == "secondary":
+		ok = ProfileStore.set_loadout_weapon(_loadout_active_index, slot_key, value_key)
+	elif slot_key == "lethal":
+		ProfileStore.update_loadout(_loadout_active_index, {"lethal": value_key if value_key != "" else null})
+		ok = true
+	elif slot_key == "tactical":
+		ProfileStore.update_loadout(_loadout_active_index, {"tactical": value_key if value_key != "" else null})
+		ok = true
+	elif slot_key == "plates":
+		ProfileStore.update_loadout(_loadout_active_index, {"plates": int(value_key)})
+		ok = true
+	elif slot_key == "perk":
+		ProfileStore.update_loadout(_loadout_active_index, {"perk": value_key})
+		ok = true
+	if not ok:
+		return
+	_loadout_edit_slot = ""
+	if (slot_key == "primary" or slot_key == "secondary") and value_key != "":
+		_loadout_view_weapon = value_key
+		_loadout_view_slot = slot_key
+		_loadout_view_tab = "attachments"
+	else:
+		_loadout_view_weapon = ""
+		_loadout_view_slot = ""
+	_build_sub_tab("loadout")
+	_sub_status_label.text = str(TranslationServer.translate("LOADOUT_SAVED"))
+	_refresh_lobby_loadout()
+	if not _mouse_mode:
+		if _loadout_view_weapon != "":
+			_grab_loadout_focus.call_deferred("view_back", "")
+		else:
+			_grab_loadout_focus.call_deferred("card", slot_key)
+
+
+## Navigation clavier/manette explicite dans l'onglet ARMES : barre → loadouts →
+## page active (cartes / sélecteur / fiche arme) → RETOUR.
+func _wire_loadout_focus() -> void:
+	if _loadout_slot_buttons.is_empty():
+		return
+	var nav_btn := _nav_buttons.get("loadout") as Button
+	if nav_btn != null:
+		nav_btn.focus_neighbor_bottom = nav_btn.get_path_to(_loadout_active_slot_control())
+	var slots_n := _loadout_slot_buttons.size()
+	for i in range(slots_n):
+		var sb := _loadout_slot_buttons[i] as Control
+		if i == 0:
+			if nav_btn != null:
+				sb.focus_neighbor_top = sb.get_path_to(nav_btn)
+		else:
+			sb.focus_neighbor_top = sb.get_path_to(_loadout_slot_buttons[i - 1] as Control)
+		if i < slots_n - 1:
+			sb.focus_neighbor_bottom = sb.get_path_to(_loadout_slot_buttons[i + 1] as Control)
+		else:
+			sb.focus_neighbor_bottom = sb.get_path_to(_sub_back)
+		if _loadout_editor_first_ctrl != null:
+			sb.focus_neighbor_right = sb.get_path_to(_loadout_editor_first_ctrl)
+	if _loadout_edit_slot == "" and _loadout_view_weapon == "" and not _loadout_card_buttons.is_empty():
+		var order := ["primary", "secondary", "lethal", "tactical", "plates", "perk"]
+		var controls: Array = []
+		for key in order:
+			var c := _loadout_card_buttons.get(key) as Control
+			if c != null:
+				controls.append(c)
+		for j in range(controls.size()):
+			var ctrl := controls[j] as Control
+			if j == 0:
+				ctrl.focus_neighbor_left = ctrl.get_path_to(_loadout_active_slot_control())
+			else:
+				ctrl.focus_neighbor_left = ctrl.get_path_to(controls[j - 1] as Control)
+			if j == controls.size() - 1:
+				ctrl.focus_neighbor_right = ctrl.get_path_to(_loadout_active_slot_control())
+			else:
+				ctrl.focus_neighbor_right = ctrl.get_path_to(controls[j + 1] as Control)
+			ctrl.focus_neighbor_top = ctrl.get_path_to(_loadout_active_slot_control())
+			ctrl.focus_neighbor_bottom = ctrl.get_path_to(_sub_back)
+	if _loadout_view_weapon != "" and _loadout_view_back_btn != null and _loadout_view_change_btn != null:
+		_loadout_view_back_btn.focus_neighbor_left = _loadout_view_back_btn.get_path_to(_loadout_view_back_btn)
+		_loadout_view_back_btn.focus_neighbor_right = _loadout_view_back_btn.get_path_to(_loadout_view_change_btn)
+		_loadout_view_change_btn.focus_neighbor_left = _loadout_view_change_btn.get_path_to(_loadout_view_back_btn)
+		var back_slot := _loadout_active_slot_control()
+		if back_slot != null:
+			_loadout_view_change_btn.focus_neighbor_right = _loadout_view_change_btn.get_path_to(back_slot)
+		if nav_btn != null:
+			_loadout_view_back_btn.focus_neighbor_top = _loadout_view_back_btn.get_path_to(nav_btn)
+			_loadout_view_change_btn.focus_neighbor_top = _loadout_view_change_btn.get_path_to(nav_btn)
+		_loadout_view_back_btn.focus_neighbor_bottom = _loadout_view_back_btn.get_path_to(_sub_back)
+		_loadout_view_change_btn.focus_neighbor_bottom = _loadout_view_change_btn.get_path_to(_sub_back)
+	if _sub_back != null:
+		var top_ctrl: Control = _loadout_editor_first_ctrl
+		if top_ctrl == null:
+			top_ctrl = _loadout_active_slot_control()
+		if top_ctrl != null and top_ctrl != _sub_back:
+			_sub_back.focus_neighbor_top = _sub_back.get_path_to(top_ctrl)
+		_sub_back.focus_neighbor_left = _sub_back.get_path_to(_sub_back)
+		_sub_back.focus_neighbor_right = _sub_back.get_path_to(_sub_back)
+
+
+func _grab_loadout_focus(kind: String, key: String) -> void:
+	if _active_tab != "loadout":
+		return
+	var ctrl: Control = null
+	if kind == "slot":
+		var idx := int(key)
+		if idx >= 0 and idx < _loadout_slot_buttons.size():
+			ctrl = _loadout_slot_buttons[idx] as Control
+	elif kind == "card":
+		ctrl = _loadout_card_buttons.get(key) as Control
+	elif kind == "option":
+		if key != "" and _loadout_option_buttons.has(key):
+			ctrl = _loadout_option_buttons[key] as Control
+		elif not _loadout_option_list.is_empty():
+			ctrl = _loadout_option_list[0] as Control
+	elif kind == "view_back":
+		ctrl = _loadout_view_back_btn as Control
+	elif kind == "view_change":
+		ctrl = _loadout_view_change_btn as Control
+	if ctrl == null and kind == "option" and _loadout_edit_slot != "":
+		ctrl = _loadout_editor_first_ctrl
+	if ctrl == null and not _loadout_slot_buttons.is_empty():
+		var fi := clampi(_loadout_active_index, 0, _loadout_slot_buttons.size() - 1)
+		ctrl = _loadout_slot_buttons[fi] as Control
+	if ctrl != null and is_instance_valid(ctrl) and ctrl.is_visible_in_tree() and ctrl.focus_mode != Control.FOCUS_NONE:
+		ctrl.grab_focus()
 
 # ===========================================================================
 # Menu Profil (chip joueur cliquable) : liste des profils + QUIT GAME
@@ -1778,6 +3120,10 @@ func _on_language_changed() -> void:
 	_refresh_gamepad_badge()
 	if _profile_menu_open:
 		_refresh_profile_menu()
+	_refresh_lobby_mode()
+	_refresh_lobby_level()
+	if _active_tab == "loadout":
+		_build_sub_tab("loadout")
 
 
 func _on_view_challenges() -> void:

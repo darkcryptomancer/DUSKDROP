@@ -12,12 +12,34 @@ extends RefCounted
 ## vers PROFILE_VERSION en complétant les champs manquants.
 
 const INDEX_VERSION := 1
-const PROFILE_VERSION := 1
+const PROFILE_VERSION := 2
 const DEFAULT_INDEX_PATH := "user://profiles.json"
 const DEFAULT_DIR := "user://profiles"
 const LEGACY_PROFILE_PATH := "user://profile.json"
 const DEFAULT_NAME := "Player"
 const MAX_NAME_LENGTH := 32
+## Loadouts façon Warzone : 5 emplacements (armes, équipement, plaques, perk).
+const LOADOUT_SLOT_COUNT := 5
+const PERKS := [
+	{"id": "none", "label": "PERK_NONE", "desc": "PERK_NONE_DESC", "unlock_level": 1},
+	{"id": "vitality", "label": "PERK_VITALITY", "desc": "PERK_VITALITY_DESC", "unlock_level": 1},
+	{"id": "ammo", "label": "PERK_AMMO", "desc": "PERK_AMMO_DESC", "unlock_level": 2},
+	{"id": "stealth", "label": "PERK_STEALTH", "desc": "PERK_STEALTH_DESC", "unlock_level": 3},
+]
+## Niveau joueur requis par arme (référence `js/core/profile.js`) ; les armes
+## non listées retombent sur une progression par prix.
+const WEAPON_UNLOCK_LEVELS := {
+	"usp": 1, "glock": 1, "mp5": 1, "ak47": 1, "shotgun": 1,
+	"pistol_g19": 2, "uzi": 2, "ar_m4a1": 2, "sg_870": 2,
+	"pistol_m1911": 3, "smg_mp9": 3, "ar_aks74u": 3, "sn_700": 3,
+	"pistol_p226": 4, "smg_mat49": 4, "ar_m16a1": 4, "sg_1897": 4,
+	"deagle": 5, "smg_ump45": 5, "ar_m16a4": 5, "sg_ithaca": 5,
+	"rev_python": 6, "ar_mk18": 6, "bp_aug_a1": 6, "sn_m24": 6, "sg_sawedoff": 6,
+	"rev_anaconda": 7, "ar_xm177": 7, "bp_aug_a3": 7, "sn_awm": 7, "sg_shortstock": 7,
+	"rev_m629": 8, "ar_g3a3": 8, "bp_tavor": 8, "sn_svd": 8, "awp": 8,
+	"rev_detective": 9, "ar_fal": 9, "sn_m82": 9,
+	"rev_peacemaker": 10,
+}
 
 static var index_path := DEFAULT_INDEX_PATH
 static var profiles_dir := DEFAULT_DIR
@@ -35,12 +57,34 @@ static func default_data() -> Dictionary:
 		"xp": 0,
 		"level": 1,
 		"inventory": {},
-		"loadouts": [],
+		"loadouts": default_loadouts(),
+		"activeLoadout": 0,
 		"camos": {},
 		"weapon_skins": {},
 		"stats": {"kills": 0, "deaths": 0, "wins": 0},
 		"settings": {},
 	}
+
+
+## Loadout par défaut n° `index` (modèle web `defaultLoadouts`).
+static func default_loadout(index: int = 0) -> Dictionary:
+	var i := clampi(index, 0, LOADOUT_SLOT_COUNT - 1)
+	return {
+		"name": "Loadout %d" % (i + 1),
+		"primary": "ak47" if i == 0 else null,
+		"secondary": "usp",
+		"lethal": "he",
+		"tactical": "flash",
+		"plates": 2,
+		"perk": "none",
+	}
+
+
+static func default_loadouts() -> Array:
+	var out: Array = []
+	for i in range(LOADOUT_SLOT_COUNT):
+		out.append(default_loadout(i))
+	return out
 
 
 ## Isole les chemins pour les tests (ou un futur stockage alternatif).
@@ -261,6 +305,165 @@ static func set_value(key: String, value: Variant) -> void:
 	data[key] = value
 
 
+# ---------------------------------------------------------------------------
+# Loadouts (5 emplacements façon Warzone, portage de `js/core/profile.js`)
+# ---------------------------------------------------------------------------
+static func active_loadout_index() -> int:
+	ensure_loaded()
+	var v: Variant = get_value("activeLoadout", 0)
+	if v is int or v is float:
+		return clampi(int(v), 0, LOADOUT_SLOT_COUNT - 1)
+	return 0
+
+
+## Liste des 5 loadouts du profil actif (crée les entrées manquantes au besoin).
+static func _ensure_loadouts() -> Array:
+	ensure_loaded()
+	if not _docs.has(active_id):
+		return default_loadouts()
+	var data: Dictionary = (_docs[active_id] as Dictionary)["data"]
+	var raw: Variant = data.get("loadouts", [])
+	var list := _normalize_loadouts(raw if raw is Array else [])
+	data["loadouts"] = list
+	return list
+
+
+static func get_loadout(index: int = -1) -> Dictionary:
+	var i := active_loadout_index() if index < 0 else clampi(index, 0, LOADOUT_SLOT_COUNT - 1)
+	var list := _ensure_loadouts()
+	return list[i] as Dictionary
+
+
+static func get_active_loadout() -> Dictionary:
+	return get_loadout(active_loadout_index())
+
+
+static func set_active_loadout(index: int) -> int:
+	ensure_loaded()
+	var i := clampi(index, 0, LOADOUT_SLOT_COUNT - 1)
+	set_value("activeLoadout", i)
+	save_active()
+	return i
+
+
+## Identifiant d'arme équipé sur un rôle ("primary"/"secondary"), "" si aucun.
+static func loadout_weapon(loadout: Dictionary, role: String) -> String:
+	var raw: Variant = loadout.get(role, null)
+	if raw is String and str(raw) != "":
+		return str(raw)
+	return ""
+
+
+static func weapon_unlock_level(weapon_id: String) -> int:
+	if WEAPON_UNLOCK_LEVELS.has(weapon_id):
+		return int(WEAPON_UNLOCK_LEVELS[weapon_id])
+	var ws: Dictionary = GameSettings.weapons()
+	if not ws.has(weapon_id):
+		return 1
+	var p := float((ws[weapon_id] as Dictionary).get("price", 0.0))
+	if p <= 500.0:
+		return 2
+	if p <= 1500.0:
+		return 3
+	if p <= 2500.0:
+		return 4
+	if p <= 3500.0:
+		return 5
+	if p <= 4500.0:
+		return 6
+	return 7
+
+
+static func weapon_unlocked(weapon_id: String) -> bool:
+	if not GameSettings.weapons().has(weapon_id):
+		return false
+	return int(get_value("level", 1)) >= weapon_unlock_level(weapon_id)
+
+
+static func perk_def(perk_id: String) -> Dictionary:
+	for p_v in PERKS:
+		var p: Dictionary = p_v
+		if str(p.get("id", "")) == perk_id:
+			return p
+	return PERKS[0] as Dictionary
+
+
+static func has_perk(perk_id: String) -> bool:
+	for p_v in PERKS:
+		if str((p_v as Dictionary).get("id", "")) == perk_id:
+			return true
+	return false
+
+
+static func perk_unlocked(perk_id: String) -> bool:
+	if not has_perk(perk_id):
+		return false
+	return int(get_value("level", 1)) >= int(perk_def(perk_id).get("unlock_level", 1))
+
+
+## Une arme peut-elle occuper ce rôle ? Les fusils snipers (slot 1) sont
+## autorisés en secondaire en plus des armes de slot 2.
+static func can_equip_loadout_role(weapon_id: String, role: String) -> bool:
+	var ws: Dictionary = GameSettings.weapons()
+	if not ws.has(weapon_id):
+		return false
+	var w: Dictionary = ws[weapon_id]
+	var slot := int(w.get("slot", 0))
+	if role == "primary":
+		return slot == 1
+	if role == "secondary":
+		return slot == 2 or (slot == 1 and str(w.get("category", "")) == "sniper")
+	return false
+
+
+static func set_loadout_weapon(slot_index: int, role: String, weapon_id: String) -> bool:
+	if role != "primary" and role != "secondary":
+		return false
+	var list := _ensure_loadouts()
+	var lo: Dictionary = list[clampi(slot_index, 0, LOADOUT_SLOT_COUNT - 1)]
+	if weapon_id != "":
+		if not can_equip_loadout_role(weapon_id, role):
+			return false
+		if not weapon_unlocked(weapon_id):
+			return false
+	lo[role] = weapon_id if weapon_id != "" else null
+	save_active()
+	return true
+
+
+## Met à jour équipement létal/tactique, plaques, perk ou nom d'un loadout.
+static func update_loadout(slot_index: int, patch: Dictionary) -> Dictionary:
+	var list := _ensure_loadouts()
+	var lo: Dictionary = list[clampi(slot_index, 0, LOADOUT_SLOT_COUNT - 1)]
+	if patch.has("lethal"):
+		var lv: Variant = patch["lethal"]
+		if lv == null or str(lv) == "":
+			lo["lethal"] = null
+		elif str(lv) == "he" or str(lv) == "mine":
+			lo["lethal"] = str(lv)
+	if patch.has("tactical"):
+		var tv: Variant = patch["tactical"]
+		if tv == null or str(tv) == "":
+			lo["tactical"] = null
+		elif str(tv) == "flash":
+			lo["tactical"] = "flash"
+	if patch.has("plates"):
+		var pv: Variant = patch["plates"]
+		lo["plates"] = clampi(int(pv) if (pv is int or pv is float) else 0, 0, 3)
+	if patch.has("perk"):
+		var pid := str(patch["perk"])
+		if pid == "":
+			pid = "none"
+		if perk_unlocked(pid):
+			lo["perk"] = pid
+	if patch.has("name"):
+		var nm := str(patch["name"]).strip_edges().left(20)
+		if nm != "":
+			lo["name"] = nm
+	save_active()
+	return lo
+
+
 ## Écrit le profil actif sur disque (et l'index) et renvoie le code d'erreur.
 static func save_active() -> Error:
 	ensure_loaded()
@@ -381,13 +584,59 @@ static func _normalize_data(raw: Variant) -> Dictionary:
 			d[k] = (v as Dictionary).duplicate(true)
 	var loadouts: Variant = src.get("loadouts", null)
 	if loadouts is Array:
-		d["loadouts"] = (loadouts as Array).duplicate(true)
+		d["loadouts"] = _normalize_loadouts(loadouts as Array)
+	var active_lo: Variant = src.get("activeLoadout", 0)
+	if active_lo is int or active_lo is float:
+		d["activeLoadout"] = clampi(int(active_lo), 0, LOADOUT_SLOT_COUNT - 1)
 	# Conserve les champs futurs inconnus (forward-compatible).
 	for k in src.keys():
 		var ks := str(k)
 		if not d.has(ks) and not ["version", "id", "name", "created_at", "updated_at", "data"].has(ks):
 			d[ks] = src[k]
 	return d
+
+
+## Normalise la liste des loadouts : 5 entrées complètes, rôles valides,
+## équipement/plaques/perk bornés ; les entrées manquantes prennent les défauts.
+static func _normalize_loadouts(raw: Array) -> Array:
+	var defaults := default_loadouts()
+	var out: Array = []
+	for i in range(LOADOUT_SLOT_COUNT):
+		var base: Dictionary = (defaults[i] as Dictionary).duplicate(true)
+		if i < raw.size() and raw[i] is Dictionary:
+			var src: Dictionary = raw[i]
+			if src.has("name"):
+				var nm := str(src["name"]).strip_edges().left(20)
+				if nm != "":
+					base["name"] = nm
+			for role in ["primary", "secondary"]:
+				if src.has(role):
+					var rv: Variant = src[role]
+					if rv == null:
+						base[role] = null
+					elif rv is String and can_equip_loadout_role(str(rv), role):
+						base[role] = str(rv)
+			if src.has("lethal"):
+				var lv: Variant = src["lethal"]
+				if lv == null or str(lv) == "":
+					base["lethal"] = null
+				elif str(lv) == "he" or str(lv) == "mine":
+					base["lethal"] = str(lv)
+			if src.has("tactical"):
+				var tv: Variant = src["tactical"]
+				if tv == null or str(tv) == "":
+					base["tactical"] = null
+				elif str(tv) == "flash":
+					base["tactical"] = "flash"
+			if src.has("plates"):
+				var pv: Variant = src["plates"]
+				base["plates"] = clampi(int(pv) if (pv is int or pv is float) else 0, 0, 3)
+			if src.has("perk"):
+				var pk := str(src["perk"])
+				if has_perk(pk):
+					base["perk"] = pk
+		out.append(base)
+	return out
 
 
 static func _id_number(id: String) -> int:

@@ -1,5 +1,26 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.5 — 2026-12-31
+- Descriptions des armes traduites en anglais (desc_en dans weapons.json) ; GameData.localized_weapon_desc choisit FR/EN selon la langue, utilisée par l'armurerie du lobby et la boutique d'entraînement.
+
+## v0.8.4 — 2026-12-31
+- Descriptions des 41 armes réécrites en français : rôle, points forts/faibles et statistiques précises, sans mention de modèle 3D ni de ressemblance.
+
+## v0.8.3 — 2026-12-31
+- Armurerie : aperçu des armes avec les matériaux d'origine des GLB (comme le web, fini l'aspect orange) et filtrage anisotrope pour un rendu net.
+
+## v0.8.2 — 2026-12-31
+- Armurerie : aperçu des armes en vue de côté par défaut et rendu des vignettes/fiche en suréchantillonnage ×2 (images nettes, cadrage adapté au viewport).
+
+## v0.8.1 — 2026-12-31
+- Fiche arme : hauteur de l'aperçu 3D réduite pour tenir sans barre de défilement parasite (overflow 8 px supprimé).
+
+## v0.8.0 — 2026-12-31
+- Lobby façon web : opérateur 3D, loadout actif 2×2, opérations/mode/niveau, carte GAME MODE ; ARMES : pages distinctes (ensemble avec vignettes 3D, sélecteur grille 4 colonnes avec stats et description, fiche arme 3D interactive avec caractéristiques et description JSON).
+
+## v0.7.0 — 2026-12-31
+- Lobby : onglet ARMES & LOADOUTS fonctionnel (5 loadouts façon Warzone persistés dans ProfileStore, sélection armes/équipement/plaques/perk, déblocage par niveau, application au joueur au lancement) ; profil v2 avec migration.
+
 ## v0.6.2 — 2026-12-31
 - Lobby : chip joueur cliquable ouvrant un menu Profil (liste des profils, nouveau profil, QUIT GAME avec fondu) ; navigation croix/barre et B pour fermer.
 

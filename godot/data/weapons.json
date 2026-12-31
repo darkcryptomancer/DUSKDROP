@@ -213,7 +213,8 @@
         "recoil_yaw": 0.018,
         "shot_db": -0.9
       },
-      "desc": "Il s'agit d'un modèle 3D d'une AK-47 (ou AKM, sa version modernisée), le célèbre fusil d'assaut conçu par Mikhaïl Kalachnikov."
+      "desc": "Fusil d’assaut automatique réputé pour sa robustesse et sa puissance de feu. Ses balles infligent 36 dégâts, avec un chargeur de 30 cartes et une cadence de 600 coups/min pour une portée utile de 180 m ; sa mobilité de 91 % le réserve aux joueurs qui acceptent d’être un peu plus lents.",
+      "desc_en": "Automatic assault rifle renowned for its ruggedness and firepower. Rounds deal 36 damage, with a 30-round magazine and a 600 rpm rate of fire for an effective range of 180 m; its 91% mobility suits players who accept being a little slower."
     },
     {
       "id": "ar_m4a1",
@@ -230,7 +231,8 @@
         "move_speed_mult": 0.93,
         "shot_db": 1.4
       },
-      "desc": "Il s'agit d'un modèle 3D d'une M4A1 (ou carabine M4), une arme de la famille des fusils d'assaut AR-15 / M16."
+      "desc": "Fusil d’assaut polyvalent et équilibré, apprécié pour sa maniabilité et sa précision. Cadence rapide d’environ 680 coups/min, chargeur de 30 cartes, 33 dégâts par balle et portée de 170 m, avec un rechargement rapide de 2,1 s.",
+      "desc_en": "Versatile, balanced assault rifle prized for its handling and accuracy. Fast rate of fire of about 680 rpm, 30-round magazine, 33 damage per round and 170 m range, with a quick 2.1 s reload."
     },
     {
       "id": "ar_aks74u",
@@ -247,7 +249,8 @@
         "move_speed_mult": 0.96,
         "shot_db": -0.9
       },
-      "desc": "Il s'agit d'un modèle 3D d'une AKS-47 (ou plus précisément d'une AKMS / AKS-74 selon le calibre, mais le chargeur courbé évoque surtout une AKS-47 / AKM à crosse squelette)."
+      "desc": "Carabine d’assaut courte et vive : 30 dégâts par balle, cadence élevée de 750 coups/min, chargeur de 30 cartes et excellente mobilité de 96 %. Sa portée limitée à 130 m la destine au combat rapproché.",
+      "desc_en": "Short, lively assault carbine: 30 damage per round, high 750 rpm rate of fire, 30-round magazine and excellent 96% mobility. Its limited 130 m range makes it a close-quarters weapon."
     },
     {
       "id": "ar_g3a3",
@@ -267,7 +270,8 @@
         "recoil_pitch": 0.032,
         "shot_db": 1.3
       },
-      "desc": "Ce modèle 3D est basé sur la plateforme AK, mais en version pistolet-mitrailleur (chambrée en 9 mm) et sans crosse. Il ressemble principalement à une PP-19-01 Vityaz (en version compacte/sans crosse), ou à ses équivalents civils de type Draco 9S, KP-9 (Kalashnikov USA) ou Chiappa PAK-9."
+      "desc": "Carabine compacte au tir puissant : 41 dégâts par balle, chargeur de 20 cartes, cadence de 500 coups/min et portée de 200 m. Lourde à manier (mobilité 88 %), elle récompense les tirs précis à moyenne portée.",
+      "desc_en": "Compact carbine with heavy-hitting shots: 41 damage per round, 20-round magazine, 500 rpm rate of fire and 200 m range. Hard to handle (88% mobility), it rewards accurate mid-range shots."
     },
     {
       "id": "ar_fal",
@@ -287,7 +291,8 @@
         "recoil_pitch": 0.031,
         "shot_db": -0.2
       },
-      "desc": "Il s'agit d'une version entièrement noire (en polymère ou synthétique) de la famille des AK, généralement appelée AK-74M (si elle est chambrée en 5,45×39 mm) ou AK-103 (en raison de son chargeur très courbé typique du calibre 7,62×39 mm). On peut aussi la désigner simplement comme une AK-47 / AKM tactique ou moderne."
+      "desc": "Fusil d’assaut lourd et puissant : 42 dégâts par balle, chargeur de 20 cartes, cadence de 545 coups/min et portée de 195 m. Sa mobilité de 89 % et son rechargement de 2,3 s pénalisent les déplacements, mais chaque balle compte.",
+      "desc_en": "Heavy, powerful assault rifle: 42 damage per round, 20-round magazine, 545 rpm rate of fire and 195 m range. Its 89% mobility and 2.3 s reload penalize movement, but every round counts."
     },
     {
       "id": "ar_m16a1",
@@ -305,7 +310,8 @@
         "range": 185.0,
         "shot_db": 1.8
       },
-      "desc": "Il s'agit toujours d'une AK-47 / AKM, mais en version sans crosse (souvent appelée AK Pistol ou Draco dans la culture populaire et les jeux vidéo)."
+      "desc": "Carabine automatique compacte de type AK raccourci : 35 dégâts par balle, chargeur de 20 cartes, cadence de 600 coups/min et portée de 185 m. Plus maniable (92 %) qu’un fusil complet, elle garde une vraie puissance d’arrêt.",
+      "desc_en": "Compact automatic carbine in the style of a shortened AK: 35 damage per round, 20-round magazine, 600 rpm rate of fire and 185 m range. More nimble (92%) than a full rifle, it still delivers real stopping power."
     },
     {
       "id": "ar_m16a4",
@@ -321,7 +327,8 @@
         "range": 180.0,
         "shot_db": 2.8
       },
-      "desc": "Il s'agit toujours d'une M4A1, mais en version tactique / modernisée, souvent appelée M4A1 SOPMOD ou M4A1 RIS (Rail Interface System)."
+      "desc": "Version tactique et modulaire du M4A1, pensée pour le combat moderne : 34 dégâts par balle, chargeur de 30 cartes, cadence d’environ 650 coups/min, portée de 180 m et bonne mobilité de 92 %.",
+      "desc_en": "Tactical, modular evolution of the M4A1 built for modern combat: 34 damage per round, 30-round magazine, about 650 rpm rate of fire, 180 m range and good 92% mobility."
     },
     {
       "id": "ar_mk18",
@@ -338,7 +345,8 @@
         "move_speed_mult": 0.95,
         "shot_db": 2.1
       },
-      "desc": "Il s'agit d'une version ultra-compacte de la M4 / AR-15, généralement appelée M4 Stubby, AR-15 SBR (Short-Barreled Rifle) ou M4 CQB (bien qu'elle n'ait carrément plus de garde-main)."
+      "desc": "Carabine courte dédiée au combat rapproché : cadence de 705 coups/min, chargeur de 30 cartes, 31 dégâts par balle et rechargement rapide de 1,9 s. Sa portée de 140 m et sa maniabilité de 95 % en font une arme idéale pour les intérieurs.",
+      "desc_en": "Short carbine built for close-quarters combat: 705 rpm rate of fire, 30-round magazine, 31 damage per round and a quick 1.9 s reload. Its 140 m range and 95% handling make it ideal indoors."
     },
     {
       "id": "ar_xm177",
@@ -355,7 +363,8 @@
         "move_speed_mult": 0.96,
         "shot_db": 0.6
       },
-      "desc": "Il s'agit d'une version sans crosse et à chargeur court de la M4 / AR-15, ce qu'on appelle généralement un AR-15 Pistol (pistolet AR-15) ou une M4 Patriot (un clin d'œil célèbre au jeu vidéo Metal Gear Solid pour une M4 compacte sans crosse)."
+      "desc": "Carabine ultra-compacte au tir très rapide : 30 dégâts par balle, cadence de 730 coups/min, chargeur de 30 cartes et mobilité de 96 %. Sa portée de 135 m la cantonne aux combats rapprochés.",
+      "desc_en": "Ultra-compact carbine with a very fast rate of fire: 30 damage per round, 730 rpm, 30-round magazine and 96% mobility. Its 135 m range restricts it to close engagements."
     },
     {
       "id": "bp_aug_a1",
@@ -370,7 +379,8 @@
         "range": 170.0,
         "shot_db": 1.5
       },
-      "desc": "Il s'agit d'un modèle 3D d'une arme de type bullpup (le mécanisme et le chargeur sont situés derrière la poignée pistolet et la détente), fortement inspirée d'un fusil à pompe bullpup ou d'une carabine tactique bullpup, notamment le Kel-Tec KSG (ou UTS-15) avec un chargeur droit de pistolet-mitrailleur/carabine ajouté à l'arrière (comme sur le M17S ou le Steyr AUG 9mm)."
+      "desc": "Fusil bullpup compact dont le chargeur et le mécanisme sont placés derrière la gâchette, ce qui réduit la longueur sans sacrifier la stabilité. 33 dégâts par balle, chargeur de 30 cartes, cadence d’environ 665 coups/min et portée de 170 m.",
+      "desc_en": "Compact bullpup rifle whose magazine and action sit behind the trigger, keeping it short without sacrificing stability. 33 damage per round, 30-round magazine, about 665 rpm rate of fire and 170 m range."
     },
     {
       "id": "bp_aug_a3",
@@ -386,7 +396,8 @@
         "range": 175.0,
         "shot_db": 0.5
       },
-      "desc": "Il s'agit exactement du même modèle de base que le précédent (une carabine/pistolet-mitrailleur de type bullpup inspirée du Kel-Tec KSG ou d'une plateforme bullpup 9mm), mais en version compacte / raccourcie (CQB / SBR)."
+      "desc": "Fusil bullpup orienté combat rapproché : 34 dégâts par balle, chargeur de 30 cartes, cadence d’environ 680 coups/min et portée de 175 m. Sa conception compacte préserve la maniabilité (93 %) et la précision en mouvement.",
+      "desc_en": "Bullpup rifle geared toward close-quarters combat: 34 damage per round, 30-round magazine, about 680 rpm rate of fire and 175 m range. Its compact layout keeps handling (93%) and accuracy on the move."
     },
     {
       "id": "bp_tavor",
@@ -403,7 +414,8 @@
         "move_speed_mult": 0.94,
         "shot_db": 1.2
       },
-      "desc": "Il s'agit d'une nouvelle variante du même modèle bullpup que les deux précédents (toujours avec la crosse raccourcie, le corps rectangulaire et le long rail Picatinny supérieur), mais modifiée pour ressembler à un fusil d'assaut bullpup de type AK / 7,62×39 mm (comme un OTs-14 Groza ou un Norinco Type 86S)."
+      "desc": "Fusil bullpup robuste conçu pour allier compacité et puissance de feu : 32 dégâts par balle, chargeur de 30 cartes, cadence de 700 coups/min et portée de 165 m. Très équilibré, avec 94 % de mobilité.",
+      "desc_en": "Rugged bullpup rifle built to combine compactness and firepower: 32 damage per round, 30-round magazine, 700 rpm rate of fire and 165 m range. Very balanced, with 94% mobility."
     },
     {
       "id": "uzi",
@@ -420,7 +432,8 @@
         "move_speed_mult": 1.0,
         "shot_db": -1.1
       },
-      "desc": "Il s'agit d'un modèle 3D d'un pistolet-mitrailleur compact (SMG) ou d'un pistolet de défense personnelle (PDW) moderne, sans crosse."
+      "desc": "Pistolet-mitrailleur ultra-rapide à 1090 coups/min : 18 dégâts par balle, chargeur de 30 cartes et réserve de 120 munitions. Sa portée de 70 m et sa mobilité de 100 % en font une arme de harcèlement à courte distance.",
+      "desc_en": "Ultra-fast submachine gun at 1090 rpm: 18 damage per round, 30-round magazine and 120 rounds in reserve. Its 70 m range and 100% mobility make it a close-range skirmishing weapon."
     },
     {
       "id": "smg_mp9",
@@ -437,7 +450,8 @@
         "move_speed_mult": 1.0,
         "shot_db": 0.5
       },
-      "desc": "Il s'agit d'une version tactique à crosse rétractable du même pistolet-mitrailleur compact (SMG / PDW) que les deux précédents, toujours fortement inspiré de modèles comme le B&T APC9, le HK MP7 ou le HK UMP / MP5 (pour la configuration crosse/poignée)."
+      "desc": "Pistolet-mitrailleur compact de type PDW : cadence de 920 coups/min, 20 dégâts par balle, chargeur de 30 cartes et mobilité maximale. Efficace jusqu’à 85 m pour les assauts rapides.",
+      "desc_en": "Compact PDW-style submachine gun: 920 rpm rate of fire, 20 damage per round, 30-round magazine and maximum mobility. Effective out to 85 m for fast assaults."
     },
     {
       "id": "smg_mat49",
@@ -456,7 +470,8 @@
         "move_speed_mult": 0.97,
         "shot_db": -0.5
       },
-      "desc": "Il s'agit d'une variante ultra-compacte à chargeur courbe du même pistolet-mitrailleur (SMG / PDW) que les trois précédents, se rapprochant cette fois d'un HK MP5K, d'un CZ Scorpion EVO 3 (version courte) ou d'un SIG MPX K sans crosse."
+      "desc": "Version compacte du MP5, taillée pour les affrontements rapprochés : 24 dégâts par balle, cadence d’environ 705 coups/min, chargeur de 30 cartes et portée de 100 m. Excellente précision à courte distance.",
+      "desc_en": "Compact version of the MP5, made for close-quarters fights: 24 damage per round, about 705 rpm rate of fire, 30-round magazine and 100 m range. Excellent accuracy at short distance."
     },
     {
       "id": "smg_ump45",
@@ -475,7 +490,8 @@
         "move_speed_mult": 0.95,
         "shot_db": -1.4
       },
-      "desc": "Il s'agit d'une version avec crosse (configurée en pistolet-mitrailleur classique) du même modèle que le précédent, toujours fortement inspiré du HK UMP45 / UMP9 ou du B&T APC9."
+      "desc": "Pistolet-mitrailleur robuste chambré dans un calibre lourd : 28 dégâts par balle, chargeur de 25 cartes, cadence de 600 coups/min et portée de 105 m. Sa cadence posée privilégie le contrôle et la précision.",
+      "desc_en": "Rugged submachine gun chambered in a heavy caliber: 28 damage per round, 25-round magazine, 600 rpm rate of fire and 105 m range. Its measured rate of fire favors control and precision."
     },
     {
       "id": "mp5",
@@ -491,7 +507,8 @@
         "range": 95.0,
         "shot_db": 0.0
       },
-      "desc": "Il s'agit d'une version allongée / carabine tactique du même pistolet-mitrailleur (SMG) que les précédents, très proche dans sa silhouette du HK UMP45 / UMP9, du B&T APC9 PRO ou du Grand Power Stribog à garde-main long."
+      "desc": "Pistolet-mitrailleur moderne et maniable : 22 dégâts par balle, chargeur de 30 cartes, cadence de 750 coups/min et portée de 95 m. Rechargement rapide et très bonne mobilité de 98 %.",
+      "desc_en": "Modern, nimble submachine gun: 22 damage per round, 30-round magazine, 750 rpm rate of fire and 95 m range. Quick reload and very good 98% mobility."
     },
     {
       "id": "shotgun",
@@ -505,7 +522,8 @@
         "range": 45.0,
         "shot_db": 0.1
       },
-      "desc": "Il s'agit d'un hybride entre les deux fusils à pompe précédents (toujours inspiré du Winchester Model 1897, du Remington 870 ou du Mossberg 500)."
+      "desc": "Fusil à pompe à répétition de calibre 12 : chaque tir projette 8 plombes pour 15 dégâts par plombe, avec 6 cartouches en charge et 24 en réserve. Dévastateur jusqu’à 45 m, mais lent à réarmer (2,8 s).",
+      "desc_en": "12-gauge pump-action shotgun: each shot fires 8 pellets for 15 damage per pellet, with 6 shells loaded and 24 in reserve. Devastating out to 45 m, but slow to reload (2.8 s)."
     },
     {
       "id": "sg_870",
@@ -523,7 +541,8 @@
         "range": 46.0,
         "shot_db": 1.2
       },
-      "desc": "Il s'agit d'une version classique / bois du même modèle de fusil à pompe (calibre 12) que le précédent, toujours inspiré du Winchester Model 1897, du Remington 870 ou du Mossberg 500."
+      "desc": "Fusil à pompe classique et fiable : 8 plombes à 16 dégâts, 5 cartouches en charge, réserve de 20 et portée de 46 m. Sa cadence mesurée impose de viser juste au corps à corps.",
+      "desc_en": "Classic, reliable pump-action shotgun: 8 pellets at 16 damage, 5 shells loaded, 20 in reserve and 46 m range. Its measured rate of fire demands accurate shots at close range."
     },
     {
       "id": "sg_1897",
@@ -541,7 +560,8 @@
         "range": 42.0,
         "shot_db": 0.4
       },
-      "desc": "Il s'agit d'un modèle 3D d'un fusil à pompe classique (calibre 12), fortement inspiré de modèles emblématiques comme le Remington 870, le Mossberg 500 ou le Winchester Model 1897 (pour le chien apparent à l'arrière)."
+      "desc": "Fusil à pompe historique à répétition : 8 plombes à 14 dégâts, chargeur de 5 cartouches et cadence de 86 coups/min, la plus rapide de la catégorie, pour une portée de 42 m. Idéal dans les espaces serrés.",
+      "desc_en": "Historic repeating pump shotgun: 8 pellets at 14 damage, 5-shell magazine and an 86 rpm rate of fire, the fastest in its class, for 42 m range. Ideal in tight spaces."
     },
     {
       "id": "sg_ithaca",
@@ -559,7 +579,8 @@
         "range": 50.0,
         "shot_db": 0.2
       },
-      "desc": "Il s'agit d'un modèle 3D d'un fusil de chasse à canon unique (monocoup / à brisure), fortement inspiré de modèles classiques comme le H&R Topper, le Stevens Model 94 ou le Baïkal IZH-18."
+      "desc": "Fusil à un coup de calibre 12 : une seule cartouche chargée, 8 plombes à 15 dégâts et 24 cartouches en réserve. Sa portée de 50 m et son rechargement de 2,6 s en font une arme de dernier recours précise.",
+      "desc_en": "Single-shot 12-gauge shotgun: only one shell loaded, 8 pellets at 15 damage and 24 shells in reserve. Its 50 m range and 2.6 s reload make it a precise weapon of last resort."
     },
     {
       "id": "sg_sawedoff",
@@ -578,7 +599,8 @@
         "move_speed_mult": 1.0,
         "shot_db": 0.3
       },
-      "desc": "Il s'agit d'un modèle 3D d'un fusil à canon scié (à double canon / juxtaposé, aussi appelé sawed-off shotgun ou lupara)."
+      "desc": "Fusil à canon scié très compact : 8 plombes à 18 dégâts, 2 cartouches seulement et mobilité de 100 %. Dévastateur à bout portant (28 m), mais presque inutile au-delà.",
+      "desc_en": "Very compact sawed-off shotgun: 8 pellets at 18 damage, only 2 shells and 100% mobility. Devastating at point-blank range (28 m), but nearly useless beyond it."
     },
     {
       "id": "sg_shortstock",
@@ -596,7 +618,8 @@
         "range": 44.0,
         "shot_db": 0.1
       },
-      "desc": "Il s'agit d'un modèle 3D d'un fusil à pompe compact / à canon scié (aussi appelé Cruiser, Breacher ou Shockwave), fortement inspiré de modèles courts comme le Mossberg 590 Shockwave ou le Remington 870 Tac-14."
+      "desc": "Fusil à pompe compact sans crosse, pensé pour le combat en espace réduit : 8 plombes à 15 dégâts, 5 cartouches, portée de 44 m. Maniabilité correcte et bonne cadence pour un fusil à pompe.",
+      "desc_en": "Compact stockless pump shotgun designed for tight-space combat: 8 pellets at 15 damage, 5 shells, 44 m range. Decent handling and a good rate of fire for a pump gun."
     },
     {
       "id": "awp",
@@ -611,7 +634,8 @@
         "ads_fov": 22.0,
         "shot_db": 1.1
       },
-      "desc": "Il s'agit d'un modèle 3D d'un fusil de précision à verrou très célèbre, fortement inspiré de l'Accuracy International AWM / AWP (également connu sous le nom de L96A1 ou AW)."
+      "desc": "Fusil de précision à verrou emblématique : 112 dégâts par balle, lunette dédiée, chargeur de 5 cartouches et portée de 420 m. Sa cadence très lente (44 coups/min) et sa mobilité de 84 % exigent de choisir sa position.",
+      "desc_en": "Iconic bolt-action sniper rifle: 112 damage per round, dedicated scope, 5-round magazine and 420 m range. Its very slow 44 rpm rate of fire and 84% mobility require choosing your position carefully."
     },
     {
       "id": "sn_700",
@@ -628,7 +652,8 @@
         "move_speed_mult": 0.86,
         "shot_db": 0.1
       },
-      "desc": "Il s'agit d'un modèle 3D d'un fusil de précision à verrou (ou carabine de chasse), fortement inspiré de modèles classiques comme le Remington 700, le M24 ou le M40."
+      "desc": "Fusil de précision à verrou fiable et précis : 105 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 380 m. Une arme équilibrée pour les tirs posés à longue distance.",
+      "desc_en": "Reliable, accurate bolt-action sniper rifle: 105 damage per round, scope, 5-round magazine and 380 m range. A balanced weapon for composed long-range shots."
     },
     {
       "id": "sn_awm",
@@ -645,7 +670,8 @@
         "move_speed_mult": 0.82,
         "shot_db": 0.5
       },
-      "desc": "Il s'agit d'une version équipée / complétée du même fusil de précision à verrou sur châssis tactique que le précédent (toujours inspiré d'un Remington 700 ou d'un Savage sur châssis modulaire)."
+      "desc": "Fusil de précision lourd de gros calibre : 120 dégâts par balle, lunette, portée de 450 m et chargeur de 5 cartouches. Très puissant, au prix d’une mobilité de 82 % et d’une cadence de 41 coups/min.",
+      "desc_en": "Heavy large-caliber sniper rifle: 120 damage per round, scope, 450 m range and 5-round magazine. Very powerful, at the cost of 82% mobility and a 41 rpm rate of fire."
     },
     {
       "id": "sn_m24",
@@ -661,7 +687,8 @@
         "move_speed_mult": 0.85,
         "shot_db": 1.2
       },
-      "desc": "Il s'agit d'une version tactique / modernisée du même fusil de précision à verrou que le précédent (toujours inspiré du Remington 700, du M24 ou du M40A3/A5)."
+      "desc": "Fusil de précision tactique à verrou : 108 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 400 m. Bon compromis entre puissance et précision pour le tir à longue distance.",
+      "desc_en": "Tactical bolt-action sniper rifle: 108 damage per round, scope, 5-round magazine and 400 m range. A good compromise between power and accuracy for long-range shooting."
     },
     {
       "id": "sn_svd",
@@ -681,7 +708,8 @@
         "ads_fov": 26.0,
         "shot_db": 1.9
       },
-      "desc": "Il s'agit d'une version classique / en bois du premier fusil de précision à verrou (ou carabine de chasse) vu un peu plus haut, toujours inspiré du Remington 700 ou du M24 / M40."
+      "desc": "Fusil de précision léger à verrou : 86 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 350 m. Sa mobilité de 88 % en fait une arme plus mobile que les gros calibres.",
+      "desc_en": "Lightweight bolt-action sniper rifle: 86 damage per round, scope, 5-round magazine and 350 m range. Its 88% mobility makes it more mobile than the heavy calibers."
     },
     {
       "id": "sn_m82",
@@ -700,7 +728,8 @@
         "move_speed_mult": 0.8,
         "shot_db": 1.4
       },
-      "desc": "Il s'agit d'un modèle 3D d'un fusil de précision à verrou sur châssis tactique (ou carabine de précision modulaire), inspiré de plateformes modernes comme un Remington 700 ou un Savage monté dans un châssis tubulaire, ou encore d'armes de type McMillan TAC-50 / M2010 ESR en version très simplifiée."
+      "desc": "Fusil de précision lourd de nouvelle génération : 135 dégâts par balle — le tir le plus puissant du jeu —, lunette, chargeur de 10 cartouches et portée de 480 m. Très lent (38 coups/min) et peu mobile (80 %).",
+      "desc_en": "Next-generation heavy sniper rifle: 135 damage per round — the hardest-hitting shot in the game —, scope, 10-round magazine and 480 m range. Very slow (38 rpm) and low mobility (80%)."
     },
     {
       "id": "glock",
@@ -718,7 +747,8 @@
         "range": 110.0,
         "shot_db": -0.2
       },
-      "desc": "Il s'agit exactement du même modèle 3D que le précédent : un pistolet semi-automatique inspiré du Makarov PM, du Colt M1911 ou du Walther PPK."
+      "desc": "Pistolet semi-automatique compact et fiable : 23 dégâts par balle, chargeur de 17 cartes, cadence d’environ 414 coups/min et rechargement rapide de 1,7 s. Idéal en arme de secours.",
+      "desc_en": "Compact, reliable semi-automatic pistol: 23 damage per round, 17-round magazine, about 414 rpm rate of fire and a quick 1.7 s reload. Ideal as a backup weapon."
     },
     {
       "id": "pistol_g18",
@@ -743,7 +773,8 @@
         "ads_fov": 54.0,
         "shot_db": 0.2
       },
-      "desc": "Il s'agit d'un modèle 3D d'un pistolet semi-automatique compact entièrement noir, toujours basé sur la même carcasse que les modèles précédents de style Makarov PM / Walther PPK / P22, mais avec des détails plus modernes et tactiques."
+      "desc": "Pistolet automatique capable de tirer en rafale : 18 dégâts par balle à 1090 coups/min, chargeur de 17 cartes. Redoutable à courte distance, mais difficile à contrôler et limité à 90 m.",
+      "desc_en": "Automatic pistol capable of burst fire: 18 damage per round at 1090 rpm, 17-round magazine. Deadly at close range, but hard to control and limited to 90 m."
     },
     {
       "id": "usp",
@@ -758,7 +789,8 @@
         "range": 120.0,
         "shot_db": -1.8
       },
-      "desc": "Il s'agit d'un modèle 3D d'un pistolet semi-automatique classique, fortement inspiré du Makarov PM, du Colt M1911 (dans une version très simplifiée et compacte) ou du Walther PPK."
+      "desc": "Pistolet de service compact et précis : 28 dégâts par balle, chargeur de 12 cartes, portée de 120 m et excellente maniabilité. Un secours fiable pour les tirs ajustés.",
+      "desc_en": "Compact, accurate service pistol: 28 damage per round, 12-round magazine, 120 m range and excellent handling. A dependable sidearm for precise shots."
     },
     {
       "id": "pistol_g19",
@@ -776,7 +808,8 @@
         "range": 105.0,
         "shot_db": 1.2
       },
-      "desc": "Il s'agit d'un modèle 3D d'un pistolet semi-automatique compact entièrement noir, toujours basé sur la même carcasse que les modèles précédents de style Makarov PM / Walther PPK / P22, mais avec des détails plus modernes et tactiques."
+      "desc": "Pistolet léger et vif : 22 dégâts par balle, cadence d’environ 430 coups/min, chargeur de 15 cartes et rechargement rapide de 1,6 s. Facile à dégainer et maniable dans les espaces réduits.",
+      "desc_en": "Light, lively pistol: 22 damage per round, about 430 rpm rate of fire, 15-round magazine and a quick 1.6 s reload. Easy to draw and handy in tight spaces."
     },
     {
       "id": "pistol_m1911",
@@ -794,7 +827,8 @@
         "range": 125.0,
         "shot_db": 0.2
       },
-      "desc": "Il s'agit d'une version tactique / modernisée du même modèle de pistolet semi-automatique que les deux précédents (toujours basé sur un style Makarov / M1911 avec des plaquettes de crosse marron foncé)."
+      "desc": "Pistolet semi-automatique de gros calibre réputé pour sa puissance d’arrêt : 34 dégâts par balle, chargeur de 7 cartes, portée de 125 m. Sa cadence lente (273 coups/min) demande de la précision.",
+      "desc_en": "Large-caliber semi-automatic pistol known for its stopping power: 34 damage per round, 7-round magazine, 125 m range. Its slow 273 rpm rate of fire demands accuracy."
     },
     {
       "id": "pistol_p226",
@@ -811,7 +845,8 @@
         "range": 115.0,
         "shot_db": 0.3
       },
-      "desc": "Il s'agit d'un modèle 3D d'un pistolet semi-automatique moderne en polymère, entièrement noir, qui s'inspire de modèles très courants comme le Sig Sauer P226, le Beretta M9A3, le Glock (pour la carcasse/le rail) ou le HK USP."
+      "desc": "Pistolet de service équilibré : 27 dégâts par balle, chargeur de 15 cartes, cadence de 333 coups/min et portée de 115 m. Fiable et confortable à moyenne portée.",
+      "desc_en": "Balanced service pistol: 27 damage per round, 15-round magazine, 333 rpm rate of fire and 115 m range. Reliable and comfortable at medium range."
     },
     {
       "id": "deagle",
@@ -836,7 +871,8 @@
         "ads_fov": 50.0,
         "shot_db": 0.3
       },
-      "desc": "Il s'agit d'un modèle 3D d'un pistolet semi-automatique lourd à canon long, fortement inspiré du Desert Eagle (en version tactique / modernisée) ou d'un Auto Mag."
+      "desc": "Pistolet lourd de calibre .50 : 54 dégâts par balle, chargeur de 7 cartes et portée de 140 m. Chaque tir est dévastateur, mais la cadence de 176 coups/min et le recul exigent un tir posé.",
+      "desc_en": "Heavy .50-caliber pistol: 54 damage per round, 7-round magazine and 140 m range. Every shot is devastating, but the 176 rpm rate of fire and recoil demand careful aim."
     },
     {
       "id": "rev_python",
@@ -849,7 +885,8 @@
         "damage": 48.0,
         "shot_db": -0.1
       },
-      "desc": "Il s'agit d'un modèle 3D d'un revolver classique (de type .357 Magnum ou .44 Magnum), fortement inspiré de modèles emblématiques comme le Smith & Wesson Model 29 ou le Colt Python."
+      "desc": "Revolver .357 Magnum précis et puissant : 48 dégâts par balle, barillet de 6 cartouches, portée de 130 m. Sa cadence de 158 coups/min récompense la visée.",
+      "desc_en": "Accurate, powerful .357 Magnum revolver: 48 damage per round, 6-round cylinder, 130 m range. Its 158 rpm rate of fire rewards aim."
     },
     {
       "id": "rev_anaconda",
@@ -865,7 +902,8 @@
         "range": 135.0,
         "shot_db": -0.8
       },
-      "desc": "Il s'agit d'une version tactique / modernisée du même revolver (.357 / .44 Magnum) que le précédent (toujours inspiré du Colt Python ou du Smith & Wesson Model 586/686, ou rappelant des modèles de chasse/tactiques comme le Taurus Raging Bull)."
+      "desc": "Revolver lourd de gros calibre : 52 dégâts par balle, 6 cartouches, portée de 135 m. Très puissant à moyenne portée, mais lent à armer (150 coups/min).",
+      "desc_en": "Heavy large-caliber revolver: 52 damage per round, 6 rounds, 135 m range. Very powerful at medium range, but slow to cock (150 rpm)."
     },
     {
       "id": "rev_m629",
@@ -880,7 +918,8 @@
         "range": 132.0,
         "shot_db": 1.4
       },
-      "desc": "Il s'agit d'une version légèrement modernisée / plus robuste du même modèle de revolver (.357 / .44 Magnum) que le précédent, toujours inspiré du Colt Python ou du Smith & Wesson Model 586/686."
+      "desc": "Revolver robuste de type .44 Magnum : 50 dégâts par balle, barillet de 6 cartouches, portée de 132 m. Bon compromis entre puissance, précision et maniabilité.",
+      "desc_en": "Rugged .44 Magnum-style revolver: 50 damage per round, 6-round cylinder, 132 m range. A good balance of power, accuracy and handling."
     },
     {
       "id": "rev_detective",
@@ -898,7 +937,8 @@
         "move_speed_mult": 1.0,
         "shot_db": -1.4
       },
-      "desc": "Il s'agit d'un modèle 3D d'un revolver à canon court, couramment appelé revolver snubnose (comme le Smith & Wesson Model 36, le Colt Detective Special ou un .38 Special compact)."
+      "desc": "Petit revolver à canon court, léger et rapide à dégainer : 40 dégâts par balle, 6 cartouches, mobilité maximale (100 %) et rechargement de 1,8 s. Une arme de dissuasion discrète, efficace jusqu’à 100 m.",
+      "desc_en": "Small short-barrel revolver, light and quick to draw: 40 damage per round, 6 rounds, maximum 100% mobility and a 1.8 s reload. A discreet deterrent, effective out to 100 m."
     },
     {
       "id": "rev_peacemaker",
@@ -914,7 +954,8 @@
         "range": 140.0,
         "shot_db": 0.5
       },
-      "desc": "Il s'agit d'un modèle 3D d'un revolver à canon long et fin, entièrement noir, qui s'inspire de revolvers de style classique ou militaire comme le Nagant M1895, le Smith & Wesson Model 10 (ou Model 19 à canon fin) ou un revolver de western / police ancienne."
+      "desc": "Revolver classique à simple action et canon long : 50 dégâts par balle, 6 cartouches, portée de 140 m. Sa cadence très posée (133 coups/min) privilégie la précision.",
+      "desc_en": "Classic long-barrel single-action revolver: 50 damage per round, 6 rounds, 140 m range. Its very deliberate 133 rpm rate of fire favors precision."
     }
   ]
 }
