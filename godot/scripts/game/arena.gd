@@ -67,6 +67,12 @@ var _tactical_cooldown := 0.0
 var _grenade_last_explosion := Vector3.ZERO
 var _grenade_explosion_count := 0
 var _grenade_detonation_count := 0
+var _fx_flash_tex: ImageTexture
+var _fx_flash_quad: QuadMesh
+var _fx_puff_tex: ImageTexture
+var _fx_puff_quad: QuadMesh
+var _fx_particle_mesh: SphereMesh
+var _fx_fire_mesh: SphereMesh
 
 
 func _ready() -> void:
@@ -95,6 +101,7 @@ func _ready() -> void:
 	builder.breakable_destroyed.connect(_on_breakable_destroyed)
 	builder.door_opened.connect(_on_door_opened)
 	_setup_glass_fx()
+	_setup_equipment_fx()
 	_setup_hit_fx()
 	_setup_shop()
 	# Ciel vivant : nuages qui dérivent + volées d'oiseaux au loin
@@ -1765,70 +1772,108 @@ func _apply_blast_damage(pos: Vector3, radius: float, break_glass: bool = true) 
 				builder.break_glass(gi, gc, Vector3.FORWARD)
 
 
-func _spawn_explosion_fx(pos: Vector3, radius: float = 5.5, id: String = "") -> void:
-	var root := Node3D.new()
-	root.name = "GrenadeExplosion"
-	root.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(root)
-	root.global_position = pos
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = Color(1.0, 0.62, 0.22, 0.85)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.5, 0.16)
-	mat.emission_energy_multiplier = 2.0
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
-	mesh.material = mat
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mi)
-	mi.scale = Vector3(0.2, 0.2, 0.2)
-	var light := OmniLight3D.new()
-	light.light_color = Color("#ffb066")
-	light.light_energy = 5.5
-	light.omni_range = maxf(11.0, radius * 2.0)
-	light.shadow_enabled = false
-	root.add_child(light)
-	# Éclats/étincelles
-	var parts := CPUParticles3D.new()
-	parts.amount = 20
-	parts.one_shot = true
-	parts.explosiveness = 1.0
-	parts.lifetime = 0.55
-	parts.direction = Vector3.UP
-	parts.spread = 180.0
-	parts.initial_velocity_min = 2.0
-	parts.initial_velocity_max = 6.5
-	parts.gravity = Vector3(0.0, -7.0, 0.0)
-	parts.scale_amount_min = 0.5
-	parts.scale_amount_max = 1.0
-	var sm := SphereMesh.new()
-	sm.radius = 0.025
-	sm.height = 0.05
-	sm.radial_segments = 6
-	sm.rings = 3
+## Ressources d'effets d'explosifs partagées (évite les allocations et
+## l'overdraw massif des grosses sphères transparentes à chaque explosion).
+func _setup_equipment_fx() -> void:
+	_fx_flash_tex = ViewmodelExtras.make_flash_texture(true)
+	_fx_flash_quad = QuadMesh.new()
+	_fx_flash_quad.size = Vector2(1.0, 1.0)
+	_fx_puff_tex = _make_smoke_texture()
+	_fx_puff_quad = QuadMesh.new()
+	_fx_puff_quad.size = Vector2(1.0, 1.0)
 	var pmat := StandardMaterial3D.new()
 	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pmat.emission_enabled = true
 	pmat.emission = Color(1.0, 0.55, 0.2)
 	pmat.emission_energy_multiplier = 2.0
 	pmat.albedo_color = Color(1.0, 0.6, 0.25)
-	sm.material = pmat
-	parts.mesh = sm
+	_fx_particle_mesh = SphereMesh.new()
+	_fx_particle_mesh.radius = 0.025
+	_fx_particle_mesh.height = 0.05
+	_fx_particle_mesh.radial_segments = 6
+	_fx_particle_mesh.rings = 3
+	_fx_particle_mesh.material = pmat
+	var fmat := StandardMaterial3D.new()
+	fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	fmat.albedo_color = Color(1.0, 0.55, 0.15, 0.85)
+	fmat.emission_enabled = true
+	fmat.emission = Color(1.0, 0.45, 0.1)
+	fmat.emission_energy_multiplier = 1.8
+	_fx_fire_mesh = SphereMesh.new()
+	_fx_fire_mesh.radius = 0.11
+	_fx_fire_mesh.height = 0.22
+	_fx_fire_mesh.radial_segments = 8
+	_fx_fire_mesh.rings = 4
+	_fx_fire_mesh.material = fmat
+
+
+func _make_smoke_texture() -> ImageTexture:
+	const S := 64
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	for y in range(S):
+		for x in range(S):
+			var dx := (float(x) + 0.5 - float(S) * 0.5) / (float(S) * 0.5)
+			var dy := (float(y) + 0.5 - float(S) * 0.5) / (float(S) * 0.5)
+			var r := sqrt(dx * dx + dy * dy)
+			var a := clampf(1.0 - r, 0.0, 1.0)
+			a = a * a * (3.0 - 2.0 * a) * 0.75
+			a *= 0.82 + 0.18 * sin(float(x) * 12.9898 + float(y) * 78.233)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, clampf(a, 0.0, 1.0)))
+	return ImageTexture.create_from_image(img)
+
+
+func _spawn_explosion_fx(pos: Vector3, radius: float = 5.5, id: String = "") -> void:
+	var root := Node3D.new()
+	root.name = "GrenadeExplosion"
+	root.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(root)
+	root.global_position = pos
+	# Flash en quad billboard (1 seul draw call, pas de grosse sphère additive).
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_texture = _fx_flash_tex
+	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.95)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.mesh = _fx_flash_quad
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	mi.scale = Vector3.ONE * 0.4
+	var light := OmniLight3D.new()
+	light.light_color = Color("#ffb066")
+	light.light_energy = 4.8
+	light.omni_range = maxf(10.0, radius * 1.7)
+	light.shadow_enabled = false
+	root.add_child(light)
+	# Étincelles allégées (12 au lieu de 20) avec maillage partagé.
+	var parts := CPUParticles3D.new()
+	parts.amount = 12
+	parts.one_shot = true
+	parts.explosiveness = 1.0
+	parts.lifetime = 0.45
+	parts.direction = Vector3.UP
+	parts.spread = 180.0
+	parts.initial_velocity_min = 2.0
+	parts.initial_velocity_max = 6.0
+	parts.gravity = Vector3(0.0, -7.0, 0.0)
+	parts.scale_amount_min = 0.5
+	parts.scale_amount_max = 1.0
+	parts.mesh = _fx_particle_mesh
 	parts.emitting = true
 	root.add_child(parts)
-	var final_scale := maxf(3.0, radius * 1.65)
+	var final_scale := maxf(2.6, radius * 1.35)
 	var tw := root.create_tween()
-	tw.tween_property(mi, "scale", Vector3(final_scale, final_scale, final_scale), 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(mat, "albedo_color", Color(1.0, 0.35, 0.1, 0.0), 0.38)
-	tw.parallel().tween_property(light, "light_energy", 0.0, 0.42)
+	tw.tween_property(mi, "scale", Vector3.ONE * final_scale, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mat, "albedo_color", Color(1.0, 0.8, 0.5, 0.0), 0.32)
+	tw.parallel().tween_property(light, "light_energy", 0.0, 0.38)
 	tw.chain().tween_callback(root.queue_free)
 
 
@@ -1856,28 +1901,28 @@ func _spawn_flash_fx(pos: Vector3, radius: float) -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_texture = _fx_puff_tex
 	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.95)
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
-	mesh.material = mat
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
+	mi.mesh = _fx_flash_quad
+	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
-	mi.scale = Vector3(0.3, 0.3, 0.3)
+	mi.scale = Vector3.ONE * 0.4
 	var light := OmniLight3D.new()
 	light.light_color = Color("#ffffff")
-	light.light_energy = 9.0
-	light.omni_range = maxf(9.0, radius * 1.8)
+	light.light_energy = 8.0
+	light.omni_range = maxf(9.0, radius * 1.7)
 	light.shadow_enabled = false
 	root.add_child(light)
 	var tw := root.create_tween()
-	tw.tween_property(mi, "scale", Vector3.ONE * (radius * 0.9), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(mat, "albedo_color", Color(1.0, 1.0, 1.0, 0.0), 0.28)
-	tw.parallel().tween_property(light, "light_energy", 0.0, 0.32)
+	tw.tween_property(mi, "scale", Vector3.ONE * maxf(2.6, radius * 1.3), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mat, "albedo_color", Color(1.0, 1.0, 1.0, 0.0), 0.26)
+	tw.parallel().tween_property(light, "light_energy", 0.0, 0.3)
 	tw.chain().tween_callback(root.queue_free)
 
 
@@ -1893,34 +1938,35 @@ func _spawn_smoke_fx(pos: Vector3, radius: float, duration: float) -> void:
 	root.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(root)
 	root.global_position = pos + Vector3.UP * (0.9 + radius * 0.12)
+	# Un seul système de 20 quads doux (au lieu de 54 grosses sphères opaques
+	# en surimpression) : gros gain de fill-rate.
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.82, 0.84, 0.86, 0.42)
-	var puff := SphereMesh.new()
-	puff.radius = 0.55
-	puff.height = 1.1
-	puff.radial_segments = 12
-	puff.rings = 6
-	puff.material = mat
-	for k in range(3):
-		var parts := CPUParticles3D.new()
-		parts.amount = 18
-		parts.lifetime = 5.5
-		parts.explosiveness = 0.12
-		parts.randomness = 0.7
-		parts.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		parts.emission_sphere_radius = radius * 0.45
-		parts.direction = Vector3.UP
-		parts.spread = 180.0
-		parts.initial_velocity_min = 0.15
-		parts.initial_velocity_max = 0.8
-		parts.gravity = Vector3(0.0, 0.25, 0.0)
-		parts.scale_amount_min = 1.4 + k * 0.5
-		parts.scale_amount_max = 2.8 + k * 0.7
-		parts.mesh = puff
-		parts.emitting = true
-		root.add_child(parts)
+	mat.albedo_texture = _fx_puff_tex
+	mat.albedo_color = Color(0.80, 0.82, 0.84, 0.62)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var parts := CPUParticles3D.new()
+	parts.amount = 20
+	parts.lifetime = 6.0
+	parts.explosiveness = 0.18
+	parts.randomness = 0.7
+	parts.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	parts.emission_sphere_radius = radius * 0.55
+	parts.direction = Vector3.UP
+	parts.spread = 180.0
+	parts.initial_velocity_min = 0.15
+	parts.initial_velocity_max = 0.7
+	parts.gravity = Vector3(0.0, 0.22, 0.0)
+	parts.scale_amount_min = 2.2
+	parts.scale_amount_max = 3.6
+	parts.mesh = _fx_puff_quad
+	parts.material_override = mat
+	parts.emitting = true
+	root.add_child(parts)
 	var tw := root.create_tween()
 	tw.tween_interval(duration)
 	tw.tween_callback(func() -> void:
@@ -1929,7 +1975,7 @@ func _spawn_smoke_fx(pos: Vector3, radius: float, duration: float) -> void:
 		for c in root.get_children():
 			if c is CPUParticles3D:
 				(c as CPUParticles3D).emitting = false)
-	tw.tween_interval(5.5)
+	tw.tween_interval(6.0)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(root):
 			root.queue_free())
@@ -1941,22 +1987,8 @@ func _start_fire_zone(pos: Vector3, radius: float, duration: float) -> void:
 	root.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(root)
 	root.global_position = pos + Vector3.UP * 0.15
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = Color(1.0, 0.55, 0.15, 0.85)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.45, 0.1)
-	mat.emission_energy_multiplier = 1.8
-	var flame := SphereMesh.new()
-	flame.radius = 0.11
-	flame.height = 0.22
-	flame.radial_segments = 8
-	flame.rings = 4
-	flame.material = mat
 	var parts := CPUParticles3D.new()
-	parts.amount = 36
+	parts.amount = 24
 	parts.lifetime = 0.9
 	parts.explosiveness = 0.65
 	parts.randomness = 0.8
@@ -1969,12 +2001,12 @@ func _start_fire_zone(pos: Vector3, radius: float, duration: float) -> void:
 	parts.gravity = Vector3(0.0, 1.6, 0.0)
 	parts.scale_amount_min = 1.0
 	parts.scale_amount_max = 2.6
-	parts.mesh = flame
+	parts.mesh = _fx_fire_mesh
 	parts.emitting = true
 	root.add_child(parts)
 	var light := OmniLight3D.new()
 	light.light_color = Color("#ff8a33")
-	light.light_energy = 2.6
+	light.light_energy = 2.4
 	light.omni_range = maxf(4.0, radius * 1.8)
 	light.shadow_enabled = false
 	root.add_child(light)

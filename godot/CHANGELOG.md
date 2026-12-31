@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.57 — 2026-12-31
+- Explosifs : tailles en jeu augmentées (~+25 %) ; effets d'explosion/fumée/fire allégés (quads billboard, particules et ressources partagées) pour supprimer les chutes de framerate.
+
 ## v0.8.56 — 2026-12-31
 - Suppression de la bombe nucléaire (nuke) : retirée du registre des explosifs, des strings, du modèle GLB et des effets.
 
