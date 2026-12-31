@@ -43,13 +43,13 @@ static func silenced_sound_for(w: Dictionary) -> String:
 
 
 # ---------------------------------------------------------------------------
-# Terrain d'entraînement Operation Sand II (Sable II) : générateur compact de
-# js/world/map/arenas.js (ARENA_CONFIGS.sable) — base FPS avant la grande carte
-# Battle Royale (1 000–1 200 m, item 46).
+# Terrain d'entraînement Sable II (Operation Sand II en anglais) : générateur
+# compact de js/world/map/arenas.js (ARENA_CONFIGS.sable) — base FPS avant la
+# grande carte Battle Royale (1 000–1 200 m, item 46).
 # ---------------------------------------------------------------------------
 const SABLE_ARENA := {
 	"id": "sable",
-	"name": "Operation Sand II — Terrain d'entraînement",
+	"name": "Sable II — Terrain d'entraînement",
 	"size": 96.0,
 	"ring_width": 6.0,
 	"seed": 11,

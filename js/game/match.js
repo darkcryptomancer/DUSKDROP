@@ -589,7 +589,13 @@ DuskdropGame.prototype._startRound = function () {
       this._startDrop(playerSpawn);
       // Zone de gaz qui se referme pendant la partie
       this._startGasZone();
-      this.announcer.say('Opération Sable II, éliminez tous les hostiles de la zone.', { interrupt: true });
+      const mapOperationLines = {
+        sable: 'Opération Sable II, éliminez tous les hostiles de la zone.',
+        neige: 'Opération Alpes de Givre, éliminez tous les hostiles de la zone.',
+        metropole: 'Opération Métropole, éliminez tous les hostiles de la zone.',
+        atoll: 'Opération Atoll Perdu, éliminez tous les hostiles de la zone.',
+      };
+      this.announcer.say(mapOperationLines[this.mapId] || mapOperationLines.sable, { interrupt: true });
 
       // En Duo, les membres d'un même binôme sont largués côte à côte.
       const squadSpawns = isDuo ? new Map([[this.player.squadId ?? 0, playerSpawn]]) : null;

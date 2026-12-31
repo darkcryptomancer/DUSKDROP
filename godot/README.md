@@ -3,7 +3,7 @@
 Projet Godot **autonome** dans `godot/`, portage fidèle du jeu web Three.js situé à la racine du dépôt.
 État actuel : **terrain d'entraînement Sable (base FPS jouable) + M4A1 + support manette**.
 Cap du portage : **Battle Royale solo (60 bots) & Duo (25 binômes, coéquipier bot)** ; le **terrain
-d'entraînement Operation Sand II (Sable II) 96 × 96 m reste conservé** comme terrain de jeu/test principal du projet ; les modes 4v4
+d'entraînement Sable II (Operation Sand II en anglais) 96 × 96 m reste conservé** comme terrain de jeu/test principal du projet ; les modes 4v4
 sont abandonnés.
 Seul le portage Godot évolue désormais : le jeu web reste la référence (gameplay, assets) et les points de
 `ZZZZ-TODO` encore ouverts seront traités via Godot. La suite est planifiée dans [`PLAN_MIGRATION.md`](PLAN_MIGRATION.md).
@@ -225,7 +225,7 @@ godot/
 ├── PLAN_MIGRATION.md          # plan ordonné complet (phases 0 à 7)
 ├── default_bus_layout.tres    # bus audio : Master, Music, SFX, UI, Voice, Ambient
 ├── data/                      # données JSON (source de vérité, voir data/README.md)
-│   ├── audio.json             # registre des 166 sons (chemins, bus, catégorie, boucle)
+│   ├── audio.json             # registre des 178 sons (chemins, bus, catégorie, boucle)
 │   ├── weapons.json           # 7 bases + 41 armes + loadout + sons silencieux
 │   ├── gameplay.json          # GAME (BR/Duo), DROP_CONFIG, ZONE_CONFIG, vie/FOV
 │   └── README.md              # schémas, conventions, rappel export *.json

@@ -113,7 +113,7 @@ func _build_ui() -> void:
 	card.add_child(thumb)
 
 	var cap := Label.new()
-	cap.text = "OPERATION SAND II — TERRAIN D'ENTRAÎNEMENT"
+	cap.text = "SABLE II — TERRAIN D'ENTRAÎNEMENT"
 	cap.add_theme_font_size_override("font_size", 14)
 	cap.add_theme_color_override("font_color", COL_ACCENT)
 	cap.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))

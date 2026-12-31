@@ -154,7 +154,7 @@ jamais de suppression définitive sans validation. Définir les bus audio Godot
 **Fait (31/12/2026) :** `military_training_ground_ambient.wav` → `.ogg` (30 s, boucle via
 `audio.json`), WAV supprimé ; 97 SFX déplacés dans `assets/sfx/{weapons,impacts,movement,
 characters,objects,ambience,ui}/` (noms ASCII, ids `snake_case`), `VOICES/{FR,EN}/` conservé ;
-`data/audio.json` (166 entrées : chemins, bus, catégorie, boucle) ; bus dans
+`data/audio.json` (178 entrées : chemins, bus, catégorie, boucle) ; bus dans
 `default_bus_layout.tres` et affectés via `GameData.apply_bus()` (joueur, arène, menu) ;
 plus aucun `.wav`/`.mp3` sous `res://assets` (vérifié par `test_audio_registry.gd`).
 
@@ -235,10 +235,10 @@ sample dédié (6 fusils à pompe → `shotgun_pump.ogg` à 0,32 s, 6 snipers �
 à 0,55 s) l'utilisent une seule fois ; les objets (portes, caisses, C4, changement
 d'arme, ramassage) ont leur son ; rechargement revolver classé avec `reload_pistol`.
 C'est le portage de l'audit web (item 34 de `ZZZZ-TODO`) côté Godot.
-**État (31/12/2026) :** `tests/test_audio_registry.gd` en place et vert (166 sons déclarés,
+**État (31/12/2026) :** `tests/test_audio_registry.gd` en place et vert (178 sons déclarés,
 aucun orphelin, aucun `.wav`/`.mp3`, 41 armes auditées tir + rechargement + silencieux +
 modèle, 6 pompes → `shotgun_pump`, 6 snipers → `bolt_cock`, objets/impacts/déplacements
-présents, 66 voix). Reste : sons dédiés « changement d'arme », « ramassage » et C4 à créer
+présents, 78 voix dont les annonces FR/EN des 4 cartes). Reste : sons dédiés « changement d'arme », « ramassage » et C4 à créer
 et brancher quand ces systèmes arrivent (items 5, 25).
 
 ---

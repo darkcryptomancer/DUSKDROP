@@ -7,7 +7,7 @@ Source de vérité des données **tabulaires** du portage Godot (item 1 de
 | Fichier | Contenu | Statut |
 | :--- | :--- | :--- |
 | `weapons.json` | 7 bases de famille + 41 armes du catalogue + loadout de départ + correspondance silencieux | ✅ |
-| `audio.json` | registre de tous les sons (166 entrées : 41 armes, objets, impacts, déplacements, 66 voix FR/EN, 3 musiques, ambiances, UI) | ✅ |
+| `audio.json` | registre de tous les sons (178 entrées : 41 armes, objets, impacts, déplacements, 78 voix FR/EN, 3 musiques, ambiances, UI) | ✅ |
 | `gameplay.json` | `game` (BR solo 30 bots / Duo 15 binômes), `drop`, `zone`, vie et FOV joueur | ✅ |
 | `attachments.json`, `skins.json`, `loot.json`, `maps.json` | à créer quand les systèmes correspondants arrivent (phase 3/6) | ⏳ |
 

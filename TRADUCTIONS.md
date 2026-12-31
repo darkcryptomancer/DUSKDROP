@@ -24,7 +24,10 @@ Les textes entre accolades (`{kills}`, `{n}`…) sont des variables remplacées 
 | Gaz toxique. Dégâts accrus. | Toxic gas. Increased damage. |
 | Votre coéquipier est dans le gaz. | Your teammate is in the gas. |
 | Santé critique. | Critical health. |
-| Opération Sable II, éliminez tous les hostiles de la zone. | Operation Sable II, eliminate all hostiles in the zone. |
+| Opération Sable II, éliminez tous les hostiles de la zone. | Operation Sand II, eliminate all hostiles in the zone. |
+| Opération Alpes de Givre, éliminez tous les hostiles de la zone. | Operation Frost Alps, eliminate all hostiles in the zone. |
+| Opération Métropole, éliminez tous les hostiles de la zone. | Operation Metropolis, eliminate all hostiles in the zone. |
+| Opération Atoll Perdu, éliminez tous les hostiles de la zone. | Operation Lost Atoll, eliminate all hostiles in the zone. |
 | Nouvelle manche. Phase d'achat. | New round. Buy phase. |
 | Match à mort. Éliminez l'équipe adverse. | Team deathmatch. Eliminate the enemy team. |
 | Capturez le drapeau adverse. | Capture the enemy flag. |
@@ -146,7 +149,10 @@ Les textes entre accolades (`{kills}`, `{n}`…) sont des variables remplacées 
 | Achetez pendant la phase de préparation, dans votre spawn | Buy during the preparation phase, at your spawn |
 | Repliez-vous dans le cercle sûr | Move into the safe circle |
 | Largage imminent. | Drop imminent. |
-| Bienvenue à Sable II. | Welcome to Sable II. |
+| Bienvenue à Sable II. | Welcome to Operation Sand II. |
+| Bienvenue aux Alpes de Givre. | Welcome to Frost Alps. |
+| Bienvenue à Métropole. | Welcome to Metropolis. |
+| Bienvenue à l'Atoll Perdu. | Welcome to Lost Atoll. |
 
 ## Gabarits avec variables (13)
 

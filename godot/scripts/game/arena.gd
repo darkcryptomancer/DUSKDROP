@@ -63,7 +63,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	_setup_environment()
 	if progressive:
-		loader.call("set_progress", 0.12, "Chargement d'Operation Sand II…")
+		loader.call("set_progress", 0.12, "Chargement de Sable II…")
 		await get_tree().process_frame
 
 	builder = _create_builder()
@@ -989,7 +989,7 @@ func _setup_pause_menu() -> void:
 	box.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Terrain d'entraînement — Operation Sand II"
+	sub.text = "Terrain d'entraînement — Sable II"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 16)
 	sub.add_theme_color_override("font_color", COL_ACCENT)

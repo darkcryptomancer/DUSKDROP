@@ -248,7 +248,7 @@ func _build_ui() -> void:
 	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	thumb_row.add_child(thumb)
 	var tip := _label(
-		"Terrain d'entraînement — Operation Sand II · 96 × 96 m\n" +
+		"Terrain d'entraînement — Sable II · 96 × 96 m\n" +
 		"Cibles, vitres cassables, échelles, boutiques,\n" +
 		"bras et viseur point rouge M4A1.\n" +
 		"Manette prise en charge.",

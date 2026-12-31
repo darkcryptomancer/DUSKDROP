@@ -113,8 +113,8 @@ func _ready() -> void:
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(head)
 
-	_title = _make_label("OPERATION SAND II", 13, COL_TITLE, _font_bold)
-	_title.custom_minimum_size = Vector2(170.0, 0.0)
+	_title = _make_label("SABLE II", 13, COL_TITLE, _font_bold)
+	_title.custom_minimum_size = Vector2(140.0, 0.0)
 	head.add_child(_title)
 
 	_zone_info = _make_label("", 12, COL_ZONE, _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
