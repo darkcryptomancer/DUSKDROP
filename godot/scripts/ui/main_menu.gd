@@ -131,11 +131,14 @@ var _loadout_card_change_buttons: Dictionary = {}
 var _loadout_view_back_btn: Button
 var _loadout_view_change_btn: Button
 var _loadout_editor_first_ctrl: Control
+var _loadout_picker_default_focus: Control
+var _loadout_picker_close_btn: Button
+var _loadout_view_tab_buttons: Dictionary = {}
 ## Aperçu 3D (SubViewport) de l'arme dans la fiche.
 var _preview_viewport: SubViewport
 var _preview_root: Node3D
 var _preview_camera: Camera3D
-var _preview_yaw := PI * 0.5
+var _preview_yaw := PI
 var _preview_pitch := 0.0
 var _preview_zoom := 1.0
 var _preview_base_dist := 0.65
@@ -1156,6 +1159,7 @@ func _build_body() -> void:
 	_sub_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_sub_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_sub_scroll.follow_focus = true
+	_sub_scroll.resized.connect(_update_sub_scroll_mode)
 	sub_vb.add_child(_sub_scroll)
 	_sub_content = VBoxContainer.new()
 	_sub_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1751,6 +1755,33 @@ func _build_sub_tab(tab_id: String) -> void:
 		var line := _label(tr(desc_key), 10, COL_MUTED, _font_regular)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vb.add_child(line)
+	_schedule_sub_scroll_update()
+
+
+## Masque la barre de défilement quand le contenu tient ou ne dépasse que de
+## quelques pixels (évite un ascenseur parasite qui ne bouge que de 3-4 px).
+func _update_sub_scroll_mode() -> void:
+	if _sub_scroll == null or _sub_content == null:
+		return
+	var view_h := _sub_scroll.size.y
+	if view_h <= 1.0:
+		return
+	var overflow := _sub_content.get_combined_minimum_size().y - view_h
+	if overflow <= 24.0:
+		if _sub_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+			_sub_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			_sub_scroll.scroll_vertical = 0
+	else:
+		if _sub_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
+			_sub_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+
+
+func _schedule_sub_scroll_update() -> void:
+	_update_sub_scroll_mode.call_deferred()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_inside_tree() and _sub_scroll != null:
+		_update_sub_scroll_mode()
 
 
 # ===========================================================================
@@ -1783,8 +1814,11 @@ func _loadout_active_slot_control() -> Control:
 
 ## Contrôle focalisé par défaut dans l'onglet ARMES selon la page affichée.
 func _loadout_default_focus_control() -> Control:
-	if _loadout_edit_slot != "" and not _loadout_option_list.is_empty():
-		return _loadout_option_list[0] as Control
+	if _loadout_edit_slot != "":
+		if _loadout_picker_default_focus != null and is_instance_valid(_loadout_picker_default_focus):
+			return _loadout_picker_default_focus
+		if not _loadout_option_list.is_empty():
+			return _loadout_option_list[0] as Control
 	if _loadout_view_weapon != "" and _loadout_view_back_btn != null:
 		return _loadout_view_back_btn as Control
 	return _loadout_active_slot_control()
@@ -1942,11 +1976,11 @@ func _loadout_option_button(slot_key: String, value_key: String, name_text: Stri
 	var has_thumb := not thumb_weapon.is_empty()
 	var btn := Button.new()
 	btn.name = "LoadoutOpt_%s_%s" % [slot_key, value_key if value_key != "" else "none"]
+	btn.set_meta("value_key", value_key)
 	btn.focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
 	btn.disabled = disabled
 	btn.custom_minimum_size = Vector2(0.0, 150.0 if has_thumb else (62.0 if desc_text != "" else 42.0))
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.tooltip_text = sub_text if desc_text == "" else (desc_text + "\n" + sub_text)
 	btn.add_theme_stylebox_override("normal",
 		_sb(Color(1.0, 0.54, 0.16, 0.12) if active else Color(1.0, 1.0, 1.0, 0.04),
 			COL_ACCENT if active else Color(1.0, 1.0, 1.0, 0.10), 2 if active else 1, 6, 0.0, 0.0))
@@ -2005,6 +2039,9 @@ func _build_loadout_tab() -> void:
 	_loadout_editor_first_ctrl = null
 	_loadout_view_back_btn = null
 	_loadout_view_change_btn = null
+	_loadout_picker_default_focus = null
+	_loadout_picker_close_btn = null
+	_loadout_view_tab_buttons.clear()
 	_preview_viewport = null
 	_preview_root = null
 	_preview_camera = null
@@ -2053,7 +2090,8 @@ func _build_loadout_tab() -> void:
 ## (vignette 3D de l'arme ou valeur, sous-titre, finition, pied VOIR EN 3D / MODIFIER).
 func _loadout_overview_card(card_key: String, label_key: String, value_text: String, sub_text: String,
 		footer_key: String, weapon: Dictionary = {}, desc_text: String = "") -> PanelContainer:
-	var panel := _panel(Color(1.0, 1.0, 1.0, 0.04), Color(1.0, 1.0, 1.0, 0.10), 1, 7, 8.0, 6.0)
+	var panel := _panel(Color(10.0 / 255.0, 7.0 / 255.0, 5.0 / 255.0, 0.93),
+		Color(1.0, 0.54, 0.16, 0.28), 1, 7, 8.0, 6.0)
 	panel.name = "LoadoutCardPanel_" + card_key
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.custom_minimum_size = Vector2(136.0, 188.0)
@@ -2087,7 +2125,6 @@ func _loadout_overview_card(card_key: String, label_key: String, value_text: Str
 	body.add_theme_stylebox_override("pressed",
 		_sb(Color(1.0, 0.54, 0.16, 0.14), COL_ACCENT, 1, 5, 0.0, 0.0))
 	body.add_theme_stylebox_override("focus", _focus_glow_sb(Color(1.0, 0.54, 0.16, 0.10), 5, 0.0, 0.0))
-	body.tooltip_text = sub_text if desc_text == "" else (desc_text + "\n" + sub_text)
 	body.pressed.connect(_on_loadout_card_pressed.bind(card_key))
 	vb.add_child(body)
 	var bvb := VBoxContainer.new()
@@ -2182,8 +2219,8 @@ func _build_loadout_overview(editor: VBoxContainer, lo: Dictionary, weapons: Dic
 
 ## Page 2 : sélecteur d'emplacement (page dédiée : grille de cartes avec vignettes 3D).
 func _build_loadout_picker_page(editor: VBoxContainer, lo: Dictionary, weapons: Dictionary, edit: String) -> void:
-	var page := _panel(Color(12.0 / 255.0, 9.0 / 255.0, 6.0 / 255.0, 0.78),
-		Color(1.0, 0.54, 0.16, 0.45), 1, 7, 11.0, 9.0)
+	var page := _panel(Color(10.0 / 255.0, 7.0 / 255.0, 5.0 / 255.0, 0.93),
+		Color(1.0, 0.54, 0.16, 0.42), 1, 7, 11.0, 9.0)
 	page.name = "LoadoutPickerPage"
 	editor.add_child(page)
 	var pvb := VBoxContainer.new()
@@ -2199,6 +2236,7 @@ func _build_loadout_picker_page(editor: VBoxContainer, lo: Dictionary, weapons: 
 	var close_btn := _button(tr("LOADOUT_PICKER_CLOSE"), _on_loadout_picker_close, Vector2(102.0, 26.0), 8)
 	close_btn.name = "LoadoutPickerClose"
 	head.add_child(close_btn)
+	_loadout_picker_close_btn = close_btn
 	var grid := GridContainer.new()
 	grid.name = "LoadoutOptions"
 	grid.columns = 4
@@ -2207,8 +2245,10 @@ func _build_loadout_picker_page(editor: VBoxContainer, lo: Dictionary, weapons: 
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pvb.add_child(grid)
 
+	var cur_key := ""
 	if edit == "primary" or edit == "secondary":
 		var cur := ProfileStore.loadout_weapon(lo, edit)
+		cur_key = cur
 		grid.add_child(_loadout_option_button(edit, "", tr("LOADOUT_WEAPON_NONE"),
 			tr("LOADOUT_PRIMARY_EMPTY") if edit == "primary" else tr("LOADOUT_SECONDARY_DEFAULT"),
 			cur == "", false))
@@ -2229,6 +2269,7 @@ func _build_loadout_picker_page(editor: VBoxContainer, lo: Dictionary, weapons: 
 	elif edit == "lethal":
 		var lv: Variant = lo.get("lethal", null)
 		var cur_l := str(lv) if lv is String else ""
+		cur_key = cur_l
 		for o_v in [["", "LOADOUT_NONE", "LOADOUT_LETHAL_NONE_DESC"],
 				["he", "LOADOUT_LETHAL_HE", "LOADOUT_LETHAL_HE_DESC"],
 				["mine", "LOADOUT_LETHAL_MINE", "LOADOUT_LETHAL_MINE_DESC"]]:
@@ -2238,6 +2279,7 @@ func _build_loadout_picker_page(editor: VBoxContainer, lo: Dictionary, weapons: 
 	elif edit == "tactical":
 		var tv: Variant = lo.get("tactical", null)
 		var cur_t := str(tv) if tv is String else ""
+		cur_key = cur_t
 		for o_v in [["", "LOADOUT_NONE", "LOADOUT_TACTICAL_NONE_DESC"],
 				["flash", "LOADOUT_TACTICAL_FLASH", "LOADOUT_TACTICAL_FLASH_DESC"]]:
 			var o: Array = o_v
@@ -2245,11 +2287,13 @@ func _build_loadout_picker_page(editor: VBoxContainer, lo: Dictionary, weapons: 
 			grid.add_child(_loadout_option_button(edit, val, tr(str(o[1])), tr(str(o[2])), cur_t == val, false))
 	elif edit == "plates":
 		var cur_p := int(clampi(int(lo.get("plates", 0)), 0, 3))
+		cur_key = str(cur_p)
 		for n in range(4):
 			grid.add_child(_loadout_option_button(edit, str(n), str(n), tr("LOADOUT_PLATES_DESC"),
 				cur_p == n, false))
 	elif edit == "perk":
 		var cur_pk := str(lo.get("perk", "none"))
+		cur_key = cur_pk
 		for p_v in ProfileStore.PERKS:
 			var p: Dictionary = p_v
 			var pid := str(p.get("id", "none"))
@@ -2257,9 +2301,97 @@ func _build_loadout_picker_page(editor: VBoxContainer, lo: Dictionary, weapons: 
 			var sub_text := tr(str(p.get("desc", ""))) if unlocked else tr("LOADOUT_LOCK_LEVEL") % int(p.get("unlock_level", 1))
 			grid.add_child(_loadout_option_button(edit, pid, tr(str(p.get("label", pid))), sub_text,
 				cur_pk == pid, not unlocked))
+	# Focus manette par défaut : option actuellement équipée (ou première activable).
 	_loadout_editor_first_ctrl = close_btn as Control
-	if not _loadout_option_list.is_empty():
-		_loadout_editor_first_ctrl = _loadout_option_list[0] as Control
+	_loadout_picker_default_focus = null
+	for b_v in _loadout_option_list:
+		var b := b_v as Button
+		if b == null or b.disabled:
+			continue
+		if _loadout_picker_default_focus == null:
+			_loadout_picker_default_focus = b as Control
+		if str(b.get_meta("value_key", "")) == cur_key:
+			_loadout_picker_default_focus = b as Control
+			break
+	if _loadout_picker_default_focus != null:
+		_loadout_editor_first_ctrl = _loadout_picker_default_focus
+	_wire_loadout_picker_focus(close_btn, 4)
+
+
+## Navigation manette explicite dans la grille du sélecteur : saute les armes
+## verrouillées, borde la grille vers le loadout (gauche), l'onglet ARMES (haut)
+## et FERMER (droite/bas).
+func _wire_loadout_picker_focus(close_btn: Button, cols: int) -> void:
+	var cells: Array = []
+	for i in range(_loadout_option_list.size()):
+		var ob := _loadout_option_list[i] as Button
+		if ob == null or ob.disabled:
+			continue
+		cells.append({"btn": ob, "col": i % cols, "row": i / cols})
+	if cells.is_empty():
+		return
+	var top_ctrl := cells[0]["btn"] as Control
+	var nav_btn := _nav_buttons.get("loadout") as Button
+	for c_v in cells:
+		var c: Dictionary = c_v
+		var b := c["btn"] as Control
+		var col := int(c["col"])
+		var row := int(c["row"])
+		var left_b: Control = b
+		var right_b: Control = b
+		for d_v in cells:
+			var d: Dictionary = d_v
+			if int(d["row"]) != row:
+				continue
+			if int(d["col"]) < col:
+				left_b = d["btn"] as Control
+			elif int(d["col"]) > col and right_b == b:
+				right_b = d["btn"] as Control
+		var up_b: Control = close_btn as Control
+		if nav_btn != null:
+			up_b = close_btn as Control
+		var down_b: Control = close_btn as Control
+		var up_row := -1
+		var down_row := 999999
+		for d_v in cells:
+			var d: Dictionary = d_v
+			var dr := int(d["row"])
+			if dr < row and dr > up_row:
+				up_row = dr
+			if dr > row and dr < down_row:
+				down_row = dr
+		if up_row >= 0:
+			up_b = _closest_in_row(cells, up_row, col)
+		if down_row != 999999:
+			down_b = _closest_in_row(cells, down_row, col)
+		if col == 0:
+			left_b = _loadout_active_slot_control()
+		if right_b == b:
+			right_b = close_btn as Control
+		b.focus_neighbor_left = b.get_path_to(left_b)
+		b.focus_neighbor_right = b.get_path_to(right_b)
+		b.focus_neighbor_top = b.get_path_to(up_b)
+		b.focus_neighbor_bottom = b.get_path_to(down_b)
+	# FERMER : Gauche/Bas → première option, Haut → onglet ARMES, Droite → loadout
+	close_btn.focus_neighbor_left = close_btn.get_path_to(top_ctrl)
+	close_btn.focus_neighbor_bottom = close_btn.get_path_to(top_ctrl)
+	if nav_btn != null:
+		close_btn.focus_neighbor_top = close_btn.get_path_to(nav_btn)
+	close_btn.focus_neighbor_right = close_btn.get_path_to(_loadout_active_slot_control())
+
+
+func _closest_in_row(cells: Array, row: int, col: int) -> Control:
+	var best: Control = null
+	var best_d := 999999
+	for c_v in cells:
+		var c: Dictionary = c_v
+		if int(c["row"]) != row:
+			continue
+		var d := absi(int(c["col"]) - col)
+		if d < best_d:
+			best_d = d
+			best = c["btn"] as Control
+	return best
 
 
 ## Page 3 : fiche arme façon Warzone (aperçu 3D interactif, caractéristiques,
@@ -2315,7 +2447,7 @@ func _build_loadout_weapon_page(editor: VBoxContainer, lo: Dictionary, weapons: 
 	var stage := _panel(Color(8.0 / 255.0, 6.0 / 255.0, 4.0 / 255.0, 0.72), Color(1.0, 0.54, 0.16, 0.35), 1, 7, 0.0, 0.0)
 	stage.name = "LoadoutWeaponStage"
 	left.add_child(stage)
-	stage.add_child(_build_weapon_preview(w, 214.0, true, false))
+	stage.add_child(_build_weapon_preview(w, 196.0, true, false))
 	left.add_child(_label(tr("LOADOUT_VIEW_3D_HINT"), 8, COL_MUTED, _font_regular, HORIZONTAL_ALIGNMENT_CENTER))
 	var style_row := HBoxContainer.new()
 	left.add_child(style_row)
@@ -2376,10 +2508,26 @@ func _build_loadout_weapon_page(editor: VBoxContainer, lo: Dictionary, weapons: 
 		t_btn.add_theme_stylebox_override("focus", _focus_glow_sb(Color(1.0, 0.54, 0.16, 0.14), 5, 0.0, 0.0))
 		t_btn.pressed.connect(_on_loadout_view_tab_pressed.bind(t_id))
 		tabs.add_child(t_btn)
+		_loadout_view_tab_buttons[t_id] = t_btn
 	var tab_msg := _label(tr("LOADOUT_COMPONENTS_SOON") if _loadout_view_tab == "attachments" else tr("LOADOUT_CAMOS_SOON"),
 		9, COL_MUTED, _font_regular)
 	tab_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pvb.add_child(tab_msg)
+	# Onglets COMPOSANTS / CAMOS : Gauche/Droite entre les deux, Haut vers les
+	# actions, Bas vers RETOUR AU LOBBY.
+	var tab_ids := ["attachments", "camos"]
+	for ti in range(tab_ids.size()):
+		var tb := _loadout_view_tab_buttons.get(tab_ids[ti]) as Control
+		if tb == null:
+			continue
+		var prev_tb := _loadout_view_tab_buttons.get(tab_ids[(ti - 1 + tab_ids.size()) % tab_ids.size()]) as Control
+		var next_tb := _loadout_view_tab_buttons.get(tab_ids[(ti + 1) % tab_ids.size()]) as Control
+		tb.focus_neighbor_left = tb.get_path_to(prev_tb)
+		tb.focus_neighbor_right = tb.get_path_to(next_tb)
+		var act_btn: Control = _loadout_view_change_btn if ti == 1 else _loadout_view_back_btn
+		if act_btn != null:
+			tb.focus_neighbor_top = tb.get_path_to(act_btn)
+		tb.focus_neighbor_bottom = tb.get_path_to(_sub_back)
 	_loadout_editor_first_ctrl = _loadout_view_back_btn as Control
 
 
@@ -2489,14 +2637,14 @@ func _build_weapon_preview(weapon: Dictionary, height: float = 250.0, interactiv
 	_fit_preview_camera(cam, vp)
 	var pivot := Node3D.new()
 	pivot.name = "PreviewPivot"
-	# Vue de côté par défaut (profil net, sans angle vers l'avant).
-	pivot.rotation = Vector3(0.0, PI * 0.5, 0.0)
+	# Vue de profil par défaut : canon vers la gauche (comme le rendu web).
+	pivot.rotation = Vector3(0.0, PI, 0.0)
 	vp.add_child(pivot)
 	_attach_weapon_model(pivot, weapon)
 	view.resized.connect(_on_preview_view_resized.bind(view, vp, cam, interactive, once))
 	if interactive:
 		_preview_zoom = 1.0
-		_preview_yaw = PI * 0.5
+		_preview_yaw = PI
 		_preview_pitch = 0.0
 		_preview_base_dist = _fit_preview_camera(cam, vp)
 		_preview_viewport = vp
@@ -2532,6 +2680,24 @@ func _on_preview_view_resized(view: TextureRect, vp: SubViewport, cam: Camera3D,
 			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+## Longueur relative d'affichage d'une arme (unité = longueur d'un fusil).
+func _weapon_preview_length(weapon: Dictionary) -> float:
+	if str(weapon.get("family", "")) == "revolver":
+		return 0.48
+	match str(weapon.get("category", "rifle")):
+		"pistol":
+			return 0.44
+		"smg":
+			return 0.66
+		"shotgun":
+			return 0.92
+		"sniper":
+			return 1.06
+		"melee":
+			return 0.55
+	return 1.0
+
+
 func _attach_weapon_model(pivot: Node3D, weapon: Dictionary) -> void:
 	var model_path := str(weapon.get("model", ""))
 	if model_path == "" or not ResourceLoader.exists(model_path):
@@ -2549,7 +2715,9 @@ func _attach_weapon_model(pivot: Node3D, weapon: Dictionary) -> void:
 		return
 	var holder := Node3D.new()
 	holder.name = "WeaponHolder"
-	holder.scale = Vector3.ONE / max_dim
+	# Taille harmonisée par catégorie : un pistolet reste plus petit qu'un fusil.
+	var sc := _weapon_preview_length(weapon) / max_dim
+	holder.scale = Vector3(sc, sc, sc)
 	var centered := Node3D.new()
 	centered.position = -raw.get_center()
 	centered.add_child(gun)
@@ -2619,7 +2787,7 @@ func _on_preview_gui_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed and mb.double_click:
-				_preview_yaw = PI * 0.5
+				_preview_yaw = PI
 				_preview_pitch = 0.0
 				_preview_zoom = 1.0
 				_apply_preview_transform()
@@ -2705,7 +2873,7 @@ func _on_loadout_view_tab_pressed(tab_id: String) -> void:
 	_loadout_view_tab = tab_id
 	_build_sub_tab("loadout")
 	if not _mouse_mode:
-		_grab_loadout_focus.call_deferred("view_back", "")
+		_grab_loadout_focus.call_deferred("view_tab", tab_id)
 
 
 func _on_loadout_picker_close() -> void:
@@ -2794,17 +2962,18 @@ func _wire_loadout_focus() -> void:
 			ctrl.focus_neighbor_top = ctrl.get_path_to(_loadout_active_slot_control())
 			ctrl.focus_neighbor_bottom = ctrl.get_path_to(_sub_back)
 	if _loadout_view_weapon != "" and _loadout_view_back_btn != null and _loadout_view_change_btn != null:
-		_loadout_view_back_btn.focus_neighbor_left = _loadout_view_back_btn.get_path_to(_loadout_view_back_btn)
+		var back_slot := _loadout_active_slot_control()
+		_loadout_view_back_btn.focus_neighbor_left = _loadout_view_back_btn.get_path_to(back_slot)
 		_loadout_view_back_btn.focus_neighbor_right = _loadout_view_back_btn.get_path_to(_loadout_view_change_btn)
 		_loadout_view_change_btn.focus_neighbor_left = _loadout_view_change_btn.get_path_to(_loadout_view_back_btn)
-		var back_slot := _loadout_active_slot_control()
-		if back_slot != null:
-			_loadout_view_change_btn.focus_neighbor_right = _loadout_view_change_btn.get_path_to(back_slot)
+		_loadout_view_change_btn.focus_neighbor_right = _loadout_view_change_btn.get_path_to(back_slot)
 		if nav_btn != null:
 			_loadout_view_back_btn.focus_neighbor_top = _loadout_view_back_btn.get_path_to(nav_btn)
 			_loadout_view_change_btn.focus_neighbor_top = _loadout_view_change_btn.get_path_to(nav_btn)
-		_loadout_view_back_btn.focus_neighbor_bottom = _loadout_view_back_btn.get_path_to(_sub_back)
-		_loadout_view_change_btn.focus_neighbor_bottom = _loadout_view_change_btn.get_path_to(_sub_back)
+		var first_tab := _loadout_view_tab_buttons.get("attachments") as Control
+		var below_ctrl: Control = first_tab if first_tab != null else _sub_back
+		_loadout_view_back_btn.focus_neighbor_bottom = _loadout_view_back_btn.get_path_to(below_ctrl)
+		_loadout_view_change_btn.focus_neighbor_bottom = _loadout_view_change_btn.get_path_to(below_ctrl)
 	if _sub_back != null:
 		var top_ctrl: Control = _loadout_editor_first_ctrl
 		if top_ctrl == null:
@@ -2828,12 +2997,16 @@ func _grab_loadout_focus(kind: String, key: String) -> void:
 	elif kind == "option":
 		if key != "" and _loadout_option_buttons.has(key):
 			ctrl = _loadout_option_buttons[key] as Control
+		elif _loadout_picker_default_focus != null and is_instance_valid(_loadout_picker_default_focus):
+			ctrl = _loadout_picker_default_focus
 		elif not _loadout_option_list.is_empty():
 			ctrl = _loadout_option_list[0] as Control
 	elif kind == "view_back":
 		ctrl = _loadout_view_back_btn as Control
 	elif kind == "view_change":
 		ctrl = _loadout_view_change_btn as Control
+	elif kind == "view_tab":
+		ctrl = _loadout_view_tab_buttons.get(key) as Control
 	if ctrl == null and kind == "option" and _loadout_edit_slot != "":
 		ctrl = _loadout_editor_first_ctrl
 	if ctrl == null and not _loadout_slot_buttons.is_empty():

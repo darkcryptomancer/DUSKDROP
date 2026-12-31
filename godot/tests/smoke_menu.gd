@@ -416,6 +416,18 @@ func _run() -> void:
 	_check(loadout_down_ok and loadout_right_ok and weapon_page_ok,
 		"navigation manette ARMES : barre→loadout→carte→fiche arme 3D incorrecte (down=%s right=%s weapon=%s)" % [str(loadout_down_ok), str(loadout_right_ok), str(weapon_page_ok)])
 	_check(menu._loadout_card_buttons.is_empty(), "fiche arme : les cartes du loadout ne doivent pas rester affichées")
+	# Fiche arme manette : Bas → onglet COMPOSANTS, Droite → CAMOS, A bascule, Haut → CHANGER D'ARME
+	await _press_button(JOY_BUTTON_DPAD_DOWN)
+	var tab_down_ok: bool = root.gui_get_focus_owner() == menu._loadout_view_tab_buttons.get("attachments")
+	await _press_button(JOY_BUTTON_DPAD_RIGHT)
+	await _press_button(JOY_BUTTON_A)
+	for i in range(2):
+		await process_frame
+	var tab_camos_ok: bool = menu._loadout_view_tab == "camos" and root.gui_get_focus_owner() == menu._loadout_view_tab_buttons.get("camos")
+	await _press_button(JOY_BUTTON_DPAD_UP)
+	var tab_up_ok: bool = root.gui_get_focus_owner() == menu._loadout_view_change_btn
+	_check(tab_down_ok and tab_camos_ok and tab_up_ok,
+		"navigation manette fiche arme : actions→onglets→CAMOS→Haut incorrecte (down=%s tab=%s up=%s)" % [str(tab_down_ok), str(tab_camos_ok), str(tab_up_ok)])
 	await _press_button(JOY_BUTTON_B)
 	for i in range(2):
 		await process_frame
@@ -434,6 +446,16 @@ func _run() -> void:
 	_check(menu._loadout_edit_slot == "primary" and menu._loadout_view_weapon == ""
 		and menu._loadout_card_buttons.is_empty() and not menu._loadout_option_buttons.is_empty(),
 		"sélecteur d'arme : page dédiée attendue sans cartes loadout")
+	# Sélecteur manette : focus initial sur l'arme équipée, Bas saute les verrous, Haut → FERMER
+	_check(root.gui_get_focus_owner() == menu._loadout_option_buttons.get("ak47"),
+		"sélecteur manette : focus initial attendu sur l'arme actuellement équipée")
+	await _press_button(JOY_BUTTON_DPAD_DOWN)
+	var pdown := root.gui_get_focus_owner()
+	var picker_down_ok: bool = pdown != null and pdown != menu._loadout_option_buttons.get("ak47") and pdown != menu._loadout_picker_close_btn
+	await _press_button(JOY_BUTTON_DPAD_UP)
+	await _press_button(JOY_BUTTON_DPAD_UP)
+	var picker_close_ok: bool = root.gui_get_focus_owner() == menu._loadout_picker_close_btn
+	_check(picker_down_ok and picker_close_ok, "sélecteur manette : navigation Bas/Haut/FERMER incorrecte")
 	_check(menu._loadout_option_buttons.has("ar_m4a1")
 		and (menu._loadout_option_buttons["ar_m4a1"] as Button).disabled,
 		"arme verrouillée (M4A1, niveau 2) devrait être désactivée au niveau 1")

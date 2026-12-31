@@ -272,12 +272,6 @@ func _make_weapon_button(w: Dictionary) -> Button:
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.add_theme_font_override("font", _font_semi)
 	btn.add_theme_font_size_override("font_size", 13)
-	btn.tooltip_text = "%s\n%s" % [
-		GameData.localized_weapon_desc(w), tr("SHOP_TOOLTIP_LINE") % [
-			float(w["fire_rate"]), float(w["reload_time"]),
-			int(round(float(w["range"]))), str(w.get("weapon_class", "")),
-		],
-	]
 	# Contenu deux lignes : nom + classe / stats (enfants non interactifs)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -363,12 +357,6 @@ func _refresh_buttons() -> void:
 			sub_lbl.text = tr("SHOP_STATS_SUB") % [
 				str(w.get("weapon_class", "")), int(round(float(w["damage"]))),
 				int(w["mag_size"]), int(w["reserve_ammo"]),
-			]
-			btn.tooltip_text = "%s\n%s" % [
-				GameData.localized_weapon_desc(w), tr("SHOP_TOOLTIP_LINE") % [
-					float(w["fire_rate"]), float(w["reload_time"]),
-					int(round(float(w["range"]))), str(w.get("weapon_class", "")),
-				],
 			]
 		if equipped:
 			var sb_bg := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.26 if active else 0.16)

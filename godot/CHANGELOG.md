@@ -1,5 +1,23 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.11 — 2026-12-31
+- ARMES : navigation manette améliorée (focus initial sur l'option équipée, grille du sélecteur câblée en sautant les armes verrouillées, onglets COMPOSANTS/CAMOS accessibles, fermeture par B/FERMER).
+
+## v0.8.10 — 2026-12-31
+- Suppression des info-bulles restantes de la boutique d'entraînement (texte au survol qui apparaissait et disparaissait).
+
+## v0.8.9 — 2026-12-31
+- ARMES : suppression des info-bulles au survol des cartes/options (texte parasite qui apparaissait puis disparaissait au clic).
+
+## v0.8.8 — 2026-12-31
+- Armurerie : tailles harmonisées par catégorie dans les aperçus 3D (pistolets/revolvers ~0.45, PM ~0.66, fusils 1.0, snipers 1.06).
+
+## v0.8.7 — 2026-12-31
+- ARMES : suppression de l'ascenseur parasite (marge de tolérance de 24 px avant d'activer le scroll) et fiche arme légèrement compactée.
+
+## v0.8.6 — 2026-12-31
+- Armurerie : vue de profil corrigée (canon vers la gauche, plus de vue de dos) et cartes d'armes/panneaux du sélecteur plus opaques pour la lisibilité sur le fond du lobby.
+
 ## v0.8.5 — 2026-12-31
 - Descriptions des armes traduites en anglais (desc_en dans weapons.json) ; GameData.localized_weapon_desc choisit FR/EN selon la langue, utilisée par l'armurerie du lobby et la boutique d'entraînement.
 
