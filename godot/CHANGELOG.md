@@ -1,5 +1,14 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.38 — 2026-12-31
+- Voitures détaillées à l'échelle réelle 1:1 (sans normalisation de hauteur) pour une taille crédible face au joueur et aux bâtiments.
+
+## v0.8.37 — 2026-12-31
+- Arène : voitures Kenney basse définition remplacées par les voitures détaillées du Cars Pack (taxi, SUV, berlines, cop, sport) ; suppression de assets/models/props/car.
+
+## v0.8.36 — 2026-12-31
+- Viewmodel : position et échelle x/y de l'arme compensées selon la FOV choisie (tan(fov/2)/tan(36°), profondeur inchangée) pour garder la même place/taille à l'écran qu'à 72°.
+
 ## v0.8.35 — 2026-12-31
 - Correction du scroll des menus dans l'arène : SCROLL_MODE_SHOW_NEVER au lieu de DISABLED pour masquer un petit débordement (le panneau Paramètres ne grandit plus à 1260 px dans le menu pause et redevient défilable).
 

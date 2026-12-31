@@ -1356,7 +1356,10 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	Input.action_press("aim")
 	for i in range(40):
 		await get_tree().physics_frame
-	var ads_dist := player.gun_root.position.distance_to(player._ads_root)
+	# Le viewmodel est compensé en FOV (x/y mis à l'échelle) : comparer à la pose ADS compensée.
+	var vm_comp := player._viewmodel_fov_comp()
+	var ads_expected := Vector3(player._ads_root.x * vm_comp, player._ads_root.y * vm_comp, player._ads_root.z)
+	var ads_dist := player.gun_root.position.distance_to(ads_expected)
 	var sight_cam: Vector3 = player.camera.global_transform.affine_inverse() \
 		* (player.gun_root.global_transform * player._sight_local)
 	var ads_fov := player.camera.fov

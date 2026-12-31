@@ -27,12 +27,13 @@ const PROP_PATHS := {
 	"palm": "props/palm.glb",
 	"palm_tall": "props/palm_tall.glb",
 	"tree": "props/tree.glb",
-	"car_taxi": "props/car/car_taxi.glb",
-	"car_suv": "props/car/car_suv.glb",
-	"car_sedan": "props/car/car_sedan.glb",
-	"car_police": "props/car/car_police.glb",
-	"car_van": "props/car/car_van.glb",
-	"car_truck": "props/car/car_truck.glb",
+	# Voitures détaillées (Cars Pack CC0, assets/models/env/vehicles/cars/)
+	"car_taxi": "env/vehicles/cars/taxi.glb",
+	"car_suv": "env/vehicles/cars/suv.glb",
+	"car_sedan": "env/vehicles/cars/normal_car1.glb",
+	"car_police": "env/vehicles/cars/cop.glb",
+	"car_van": "env/vehicles/cars/normal_car2.glb",
+	"car_truck": "env/vehicles/cars/sports_car.glb",
 	"supply_crate": "props/supply_crate.glb",
 	"storage_chest": "props/storage_chest.glb",
 	"shop_service": "props/shop_service.glb",
@@ -2062,9 +2063,10 @@ func _add_tree(x: float, z: float, key: String = "palm", target_h: float = 4.4, 
 
 
 func _add_model_car(key: String, x: float, z: float, along_x: bool = false, base_y: float = 0.0) -> void:
-	var target_h := 2.55 if key == "car_truck" else 1.55
+	# Taille réelle du modèle GLB (voitures détaillées modélisées en mètres) :
+	# target_h = 0 => aucune normalisation, échelle 1:1 crédible face au joueur.
 	var rot := PI * 0.5 if along_x else 0.0
-	var info := _spawn_prop(key, x, base_y, z, target_h, rot)
+	var info := _spawn_prop(key, x, base_y, z, 0.0, rot)
 	if info.is_empty():
 		return
 	var sz: Vector3 = info["size"]
@@ -2099,7 +2101,8 @@ func _spawn_prop(model_key: String, x: float, base_y: float, z: float,
 	if raw.size.y <= 0.0001:
 		inst.queue_free()
 		return {}
-	var s := target_h / raw.size.y
+	# target_h <= 0 : conserve l'échelle native du modèle (voitures en mètres).
+	var s := 1.0 if target_h <= 0.0 else target_h / raw.size.y
 	var center := raw.get_center()
 	# Normalisation : centre X/Z au pivot, base à y = 0, hauteur = target_h.
 	# (On enveloppe dans un Node3D pour ne pas écraser le transform racine du GLB.)

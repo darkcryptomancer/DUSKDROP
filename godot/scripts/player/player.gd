@@ -13,6 +13,9 @@ signal weapon_changed(id: String, slot_name: String)
 # Viewmodel — placements exacts du web (WeaponViewModel.js / WeaponModels.js) :
 # root animé (hanche → ADS) + maquette M4A1 placée au preset « rifle ».
 const GUN_VIEW_LENGTH := 0.86
+## FOV de référence du viewmodel : l'arme garde sa place/taille écran d'origine
+## quelle que soit la FOV choisie dans les Paramètres.
+const VIEWMODEL_BASE_FOV := 72.0
 const GUN_ROOT_HIP := Vector3(0.18, -0.15, -0.30)
 const GUN_ROOT_ADS := Vector3(0.02, -0.115, -0.32)
 const GUN_PRESET_POS := Vector3(0.14, -0.15, -0.34)
@@ -398,7 +401,9 @@ func _build_viewmodel() -> void:
 
 	gun_root = Node3D.new()
 	gun_root.name = "GunRoot"
-	gun_root.position = GUN_ROOT_HIP
+	var fov_comp := _viewmodel_fov_comp()
+	gun_root.position = Vector3(GUN_ROOT_HIP.x * fov_comp, GUN_ROOT_HIP.y * fov_comp, GUN_ROOT_HIP.z)
+	gun_root.scale = Vector3(fov_comp, fov_comp, 1.0)
 	gun_root.rotation_order = EULER_ORDER_XYZ
 	camera.add_child(gun_root)
 
@@ -2156,6 +2161,12 @@ func _ease(x: float) -> float:
 	return x * x * (3.0 - 2.0 * x)
 
 
+## Facteur de compensation de la FOV utilisateur pour le viewmodel.
+func _viewmodel_fov_comp() -> float:
+	var f := clampf(UserSettings.fov, 30.0, 150.0)
+	return tan(deg_to_rad(f * 0.5)) / tan(deg_to_rad(VIEWMODEL_BASE_FOV * 0.5))
+
+
 func _update_viewmodel(dt: float) -> void:
 	if gun_root == null:
 		return
@@ -2252,7 +2263,12 @@ func _update_viewmodel(dt: float) -> void:
 			cos(st * 1.21) * 0.012 * sh,
 			sin(st * 1.63 + 1.0) * 0.026 * sh
 		)
-	gun_root.position = pos
+	# Compensation FOV : mise à l'échelle x/y (et position x/y) du viewmodel pour
+	# qu'il occupe exactement la même place et la même taille à l'écran qu'à 72°,
+	# pendant que le monde et la visée ADS utilisent la FOV choisie.
+	var comp := _viewmodel_fov_comp()
+	gun_root.scale = Vector3(comp, comp, 1.0)
+	gun_root.position = Vector3(pos.x * comp, pos.y * comp, pos.z)
 	gun_root.rotation = rot
 	# Arme à lunette : le viewmodel s'efface quand la lunette HUD prend le relais
 	if bool(weapon.get("has_scope", false)) and ads and _aim_t > 0.55:

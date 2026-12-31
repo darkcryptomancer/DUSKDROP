@@ -647,6 +647,14 @@ func _run() -> void:
 	for i in range(45):
 		await physics_frame
 	_check(_approx(player.camera.fov, 80.0, 0.6), "Player : FOV non mise à jour en direct (%.2f)" % player.camera.fov)
+	# Compensation FOV du viewmodel : échelle x/y = tan(fov/2)/tan(36°), z inchangé
+	var comp_80 := tan(deg_to_rad(40.0)) / tan(deg_to_rad(36.0))
+	_check(_approx(player.gun_root.scale.x, comp_80, 0.02)
+		and _approx(player.gun_root.scale.y, comp_80, 0.02)
+		and _approx(player.gun_root.scale.z, 1.0, 1e-4),
+		"Player : viewmodel non compensé pour la FOV (scale=%.3f attendu %.3f)" % [player.gun_root.scale.x, comp_80])
+	_check(_approx(player.gun_root.position.x, player.GUN_ROOT_HIP.x * comp_80, 0.03),
+		"Player : position x du viewmodel non ajustée à la FOV")
 	UserSettings.set_setting("display", "fov", 72.0)
 	_silence_audio(player)
 	player.queue_free()
