@@ -2171,8 +2171,8 @@ func _update_sub_scroll_mode() -> void:
 		return
 	var overflow := _sub_content.get_combined_minimum_size().y - view_h
 	if overflow <= 32.0:
-		if _sub_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
-			_sub_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		if _sub_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_SHOW_NEVER:
+			_sub_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 			_sub_scroll.scroll_vertical = 0
 	else:
 		if _sub_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:

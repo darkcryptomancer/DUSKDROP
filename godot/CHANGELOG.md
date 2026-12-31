@@ -1,5 +1,11 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.35 — 2026-12-31
+- Correction du scroll des menus dans l'arène : SCROLL_MODE_SHOW_NEVER au lieu de DISABLED pour masquer un petit débordement (le panneau Paramètres ne grandit plus à 1260 px dans le menu pause et redevient défilable).
+
+## v0.8.34 — 2026-12-31
+- Suppression des objets toon inutilisés du projet Godot (assets/models/props/toon, 34 gltf + textures/imports).
+
 ## v0.8.33 — 2026-12-31
 - ARMES : alignement vertical des 6 cartes du loadout (en-tête à hauteur fixe 20 px, zone vignette de 68 px réservée même sans modèle).
 

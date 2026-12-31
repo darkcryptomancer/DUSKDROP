@@ -342,8 +342,10 @@ func _update_page_scroll_mode() -> void:
 		return
 	var overflow := _box.get_combined_minimum_size().y - view_h
 	if overflow <= 24.0:
-		if _page_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
-			_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		# Barre masquée mais scroll conservé (DISABLED ferait grandir le panneau
+		# à la taille du contenu dans le menu pause de l'arène).
+		if _page_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_SHOW_NEVER:
+			_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 			_page_scroll.scroll_vertical = 0
 	else:
 		if _page_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
