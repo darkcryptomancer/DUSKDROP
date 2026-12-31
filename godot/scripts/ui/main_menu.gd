@@ -2510,6 +2510,7 @@ func _loadout_overview_card(card_key: String, label_key: String, value_text: Str
 	panel.add_child(vb)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 4)
+	head.custom_minimum_size = Vector2(0.0, 20.0)
 	vb.add_child(head)
 	var lbl := _label(tr(label_key), 7, COL_MUTED, _font_bold)
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2556,8 +2557,9 @@ func _loadout_overview_card(card_key: String, label_key: String, value_text: Str
 		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bvb.add_child(thumb)
 	else:
+		# Même hauteur réservée que les vignettes 3D pour aligner toutes les valeurs.
 		var spacer := Control.new()
-		spacer.custom_minimum_size = Vector2(0.0, 24.0)
+		spacer.custom_minimum_size = Vector2(0.0, 68.0)
 		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bvb.add_child(spacer)
 	var val_lbl := _label(value_text, 12, Color("#fff8f2"), _font_black)

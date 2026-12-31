@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.33 — 2026-12-31
+- ARMES : alignement vertical des 6 cartes du loadout (en-tête à hauteur fixe 20 px, zone vignette de 68 px réservée même sans modèle).
+
 ## v0.8.32 — 2026-12-31
 - ARMES : grenade GLB intégrée (aperçu 3D dans la carte ÉQUIPEMENT LÉTAL, vignette dans le sélecteur HE Grenade, modèle posé sur la table du lobby quand l'équipement létal est HE).
 
