@@ -152,6 +152,12 @@ var _tab_trigger_dir := 0
 # --- Lobby (onglet LOBBY) : opérateur 3D, modes, niveau ----------------------
 var _lobby_op_pivot: Node3D
 var _lobby_op_time := 0.0
+var _lobby_op_viewport: SubViewport
+var _lobby_op_skeleton: Skeleton3D
+var _lobby_op_anim: AnimationPlayer
+var _lobby_op_weapon_nodes: Array = []
+var _lobby_op_scene_root: Node3D
+var _lobby_op_locker_root: Node3D
 var _mode_buttons: Dictionary = {}
 var _selected_mode := "br"
 var _mode_desc_label: Label
@@ -189,6 +195,7 @@ func _ready() -> void:
 	if _training_button != null:
 		_training_button.grab_focus.call_deferred()
 	set_process(true)
+	process_priority = 10
 
 
 func _exit_tree() -> void:
@@ -330,27 +337,31 @@ func _build_music() -> void:
 
 
 ## Aperçu 3D de l'opérateur dans le lobby (façon web : modèle soldat + disque orange).
-func _build_lobby_operator_preview() -> SubViewportContainer:
-	var cont := SubViewportContainer.new()
-	cont.name = "OperatorPreview"
-	cont.stretch = true
-	cont.custom_minimum_size = Vector2(430.0, 420.0)
-	cont.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cont.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _build_lobby_operator_preview() -> TextureRect:
+	var view := TextureRect.new()
+	view.name = "OperatorPreview"
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	view.stretch_mode = TextureRect.STRETCH_SCALE
+	view.custom_minimum_size = Vector2(560.0, 420.0)
+	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var vp := SubViewport.new()
 	vp.name = "OperatorViewport"
 	vp.own_world_3d = true
 	vp.transparent_bg = true
 	vp.msaa_3d = Viewport.MSAA_2X
-	vp.size = Vector2i(430, 420)
+	vp.size = Vector2i(1120, 840)
 	vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	cont.add_child(vp)
+	view.add_child(vp)
+	view.texture = vp.get_texture()
+	_lobby_op_viewport = vp
+	view.resized.connect(_on_lobby_operator_resized.bind(view, vp))
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#ffeedd")
-	env.ambient_light_energy = 0.9
+	env.ambient_light_energy = 0.95
 	var we := WorldEnvironment.new()
 	we.environment = env
 	vp.add_child(we)
@@ -362,13 +373,13 @@ func _build_lobby_operator_preview() -> SubViewportContainer:
 	vp.add_child(key)
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-12.0, -150.0, 0.0)
-	rim.light_energy = 2.2
+	rim.light_energy = 1.25
 	rim.light_color = COL_ACCENT
 	rim.shadow_enabled = false
 	vp.add_child(rim)
 	var rim2 := DirectionalLight3D.new()
 	rim2.rotation_degrees = Vector3(-22.0, 140.0, 0.0)
-	rim2.light_energy = 1.0
+	rim2.light_energy = 0.65
 	rim2.light_color = Color("#ffc48a")
 	rim2.shadow_enabled = false
 	vp.add_child(rim2)
@@ -376,12 +387,17 @@ func _build_lobby_operator_preview() -> SubViewportContainer:
 	cam.fov = 30.0
 	cam.near = 0.05
 	cam.far = 30.0
-	cam.position = Vector3(0.0, 0.1, 4.6)
-	cam.rotation = Vector3(-atan2(0.1, 4.6), 0.0, 0.0)
+	cam.position = Vector3(0.0, 0.12, 5.05)
+	cam.rotation = Vector3(-atan2(0.12, 5.05), 0.0, 0.0)
 	vp.add_child(cam)
+	var scene_root := Node3D.new()
+	scene_root.name = "OperatorSceneRoot"
+	vp.add_child(scene_root)
+	_lobby_op_scene_root = scene_root
 	var pivot := Node3D.new()
 	pivot.name = "OperatorPivot"
-	vp.add_child(pivot)
+	pivot.position = Vector3(-0.55, 0.0, 0.0)
+	scene_root.add_child(pivot)
 	_lobby_op_pivot = pivot
 	# Disque orange au sol (comme le lobby web)
 	var disc_mesh := CylinderMesh.new()
@@ -397,9 +413,9 @@ func _build_lobby_operator_preview() -> SubViewportContainer:
 	var disc := MeshInstance3D.new()
 	disc.name = "OperatorDisc"
 	disc.mesh = disc_mesh
-	disc.position = Vector3(0.0, -1.06, 0.0)
+	disc.position = Vector3(-0.55, -1.06, 0.0)
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	vp.add_child(disc)
+	scene_root.add_child(disc)
 	# Modèle opérateur (soldat, référence web OPERATOR_ITEMS[0])
 	var model_path := "res://assets/models/characters/Soldier_Male.gltf"
 	if ResourceLoader.exists(model_path):
@@ -418,9 +434,278 @@ func _build_lobby_operator_preview() -> SubViewportContainer:
 					holder.add_child(centered)
 					pivot.add_child(holder)
 					_preview_no_shadow(op)
+					_apply_operator_palette(op)
+					_setup_lobby_operator(op)
 				else:
 					op.queue_free()
-	return cont
+	_refresh_lobby_operator_weapons()
+	return view
+
+
+func _on_lobby_operator_resized(view: TextureRect, vp: SubViewport) -> void:
+	var sz := Vector2i(maxi(2, int(view.size.x * 2.0)), maxi(2, int(view.size.y * 2.0)))
+	if vp.size != sz and sz.x > 2 and sz.y > 2:
+		vp.size = sz
+
+
+## Palette de l'opérateur : peau, tenue camo verte, gilet noir, casque vert
+## (matériaux d'origine du GLTF sont trop sombres).
+func _apply_operator_palette(root_node: Node) -> void:
+	var palette := {
+		"Skin": Color("#c98e6b"),
+		"Main": Color("#4c6a34"),
+		"Black": Color("#1a1c1d"),
+		"DarkGreen": Color("#2d4322"),
+		"Face": Color("#0d0d0f"),
+		"Helmet": Color("#3d5928"),
+	}
+	var stack: Array = [root_node]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for c in node.get_children():
+			stack.append(c)
+		if not (node is MeshInstance3D):
+			continue
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for si in range(mi.mesh.get_surface_count()):
+			var src := mi.get_active_material(si) as StandardMaterial3D
+			var nm := src.resource_name if src != null else ""
+			if not palette.has(nm):
+				# Repli : reconnaître via la couleur sombre/verte d'origine
+				if src != null:
+					var c0 := src.albedo_color
+					if c0.r > 0.7 and c0.g > 0.7:
+						nm = "Face"
+					elif c0.g > c0.r * 1.25 and c0.g > c0.b * 1.2:
+						nm = "Main"
+			if not palette.has(nm):
+				continue
+			var mat := StandardMaterial3D.new()
+			mat.resource_name = "Operator_" + nm
+			mat.albedo_color = palette[nm]
+			mat.roughness = 0.55 if nm == "Face" else 0.82
+			mat.metallic = 0.0
+			mi.set_surface_override_material(si, mat)
+
+
+func _find_node_by_class(root_node: Node, cls: String) -> Node:
+	if root_node.is_class(cls):
+		return root_node
+	for c in root_node.get_children():
+		var found := _find_node_by_class(c, cls)
+		if found != null:
+			return found
+	return null
+
+
+## Lance l'animation Idle du soldat et prépare l'attache des armes du loadout.
+func _setup_lobby_operator(op: Node3D) -> void:
+	var anim := _find_node_by_class(op, "AnimationPlayer") as AnimationPlayer
+	_lobby_op_anim = anim
+	if anim != null:
+		var list := anim.get_animation_list()
+		var pick := ""
+		for an in list:
+			if str(an) == "Idle":
+				pick = "Idle"
+				break
+		if pick == "" and not list.is_empty():
+			pick = str(list[0])
+		if pick != "":
+			var a := anim.get_animation(pick)
+			if a != null:
+				a.loop_mode = Animation.LOOP_LINEAR
+			anim.play(pick)
+	_lobby_op_skeleton = _find_node_by_class(op, "Skeleton3D") as Skeleton3D
+
+
+## (Ré)construit le casier du loadout posé à côté de l'opérateur : arme
+## principale en haut, arme secondaire au milieu, équipement en bas.
+func _refresh_lobby_operator_weapons() -> void:
+	if _lobby_op_scene_root == null or not is_instance_valid(_lobby_op_scene_root):
+		return
+	if _lobby_op_locker_root != null and is_instance_valid(_lobby_op_locker_root):
+		_lobby_op_locker_root.queue_free()
+	_lobby_op_locker_root = null
+	var lo := ProfileStore.get_active_loadout()
+	var weapons: Dictionary = GameSettings.weapons()
+	var locker := _build_loadout_locker(lo, weapons)
+	_lobby_op_scene_root.add_child(locker)
+	_lobby_op_locker_root = locker
+
+
+func _locker_mat(color: Color, roughness: float, metallic: float, glow: bool = false) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	m.metallic = metallic
+	if glow:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = 0.55
+	return m
+
+
+func _add_locker_box(parent: Node3D, pos: Vector3, size: Vector3, mat: StandardMaterial3D) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+func _add_locker_cyl(parent: Node3D, pos: Vector3, radius: float, height: float,
+		mat: StandardMaterial3D, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.rotation = rot
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+func _build_loadout_locker(lo: Dictionary, weapons: Dictionary) -> Node3D:
+	var locker := Node3D.new()
+	locker.name = "LoadoutLocker"
+	# À droite de l'opérateur (personnage à x = -0.55), posé sur le sol.
+	locker.position = Vector3(0.74, -1.04, -0.04)
+	var m_body := _locker_mat(Color("#202428"), 0.62, 0.5)
+	var m_door := _locker_mat(Color("#1b1f22"), 0.86, 0.08)
+	var m_edge := _locker_mat(Color("#343a40"), 0.5, 0.6)
+	var m_panel := _locker_mat(Color("#17191c"), 0.78, 0.25)
+	var m_inner := _locker_mat(Color("#0e1012"), 0.92, 0.08)
+	var m_orange := _locker_mat(COL_ACCENT, 0.45, 0.35, true)
+
+	# Pieds + socle
+	for fx in [-0.34, 0.34]:
+		_add_locker_box(locker, Vector3(fx, 0.03, 0.16), Vector3(0.07, 0.06, 0.07), m_panel)
+		_add_locker_box(locker, Vector3(fx, 0.03, -0.18), Vector3(0.07, 0.06, 0.07), m_panel)
+	_add_locker_box(locker, Vector3(0.0, 0.075, 0.0), Vector3(0.82, 0.07, 0.50), m_body)
+	# Carcasse : fond, côtés, montants, chapeau
+	_add_locker_box(locker, Vector3(0.0, 1.0, -0.24), Vector3(0.76, 1.90, 0.045), m_inner)
+	_add_locker_box(locker, Vector3(-0.39, 1.0, 0.0), Vector3(0.045, 1.90, 0.48), m_body)
+	_add_locker_box(locker, Vector3(0.39, 1.0, 0.0), Vector3(0.045, 1.90, 0.48), m_body)
+	_add_locker_box(locker, Vector3(-0.39, 1.0, 0.235), Vector3(0.05, 1.90, 0.045), m_edge)
+	_add_locker_box(locker, Vector3(0.39, 1.0, 0.235), Vector3(0.05, 1.90, 0.045), m_edge)
+	_add_locker_box(locker, Vector3(0.0, 1.95, 0.0), Vector3(0.86, 0.075, 0.54), m_edge)
+	_add_locker_box(locker, Vector3(0.0, 1.905, -0.06), Vector3(0.78, 0.02, 0.44), m_panel)
+
+	# Découpe lumineuse fine en haut du fond (LED discrète)
+	_add_locker_box(locker, Vector3(0.0, 1.83, -0.212), Vector3(0.66, 0.012, 0.012), m_orange)
+	# Plaque de fond (panneau brossé) derrière l'arme
+	_add_locker_box(locker, Vector3(0.0, 1.45, -0.214), Vector3(0.62, 0.46, 0.008), m_panel)
+	# Étagères avec rebord
+	_add_locker_box(locker, Vector3(0.0, 1.19, 0.005), Vector3(0.76, 0.028, 0.44), m_edge)
+	_add_locker_box(locker, Vector3(0.0, 0.885, 0.005), Vector3(0.76, 0.028, 0.44), m_edge)
+
+	# --- Porte entrouverte (charnière côté droit), métal sombre + liseré orange ---
+	var door := Node3D.new()
+	door.name = "LockerDoor"
+	door.position = Vector3(0.40, 0.0, 0.25)
+	door.rotation.y = deg_to_rad(82.0)
+	locker.add_child(door)
+	_add_locker_box(door, Vector3(-0.38, 1.0, 0.0), Vector3(0.76, 1.90, 0.045), m_door)
+	# Panneau creusé intérieur + cadre
+	_add_locker_box(door, Vector3(-0.38, 1.0, 0.027), Vector3(0.60, 1.72, 0.012), m_panel)
+	_add_locker_box(door, Vector3(-0.38, 1.88, 0.04), Vector3(0.64, 0.022, 0.02), m_edge)
+	_add_locker_box(door, Vector3(-0.38, 0.12, 0.04), Vector3(0.64, 0.022, 0.02), m_edge)
+	# Aérations en haut (fentes) + fente lumineuse orange discrète
+	for vi in range(4):
+		_add_locker_box(door, Vector3(-0.38, 1.70 - vi * 0.06, 0.04), Vector3(0.30, 0.02, 0.014), m_inner)
+	_add_locker_box(door, Vector3(-0.38, 1.40, 0.04), Vector3(0.46, 0.012, 0.014), m_orange)
+	# Poignée métal + liseré latéral orange fin
+	_add_locker_box(door, Vector3(-0.07, 1.02, 0.055), Vector3(0.028, 0.24, 0.03), m_edge)
+	_add_locker_box(door, Vector3(-0.07, 1.14, 0.055), Vector3(0.028, 0.035, 0.034), m_orange)
+	_add_locker_box(door, Vector3(-0.355, 1.0, 0.045), Vector3(0.012, 1.62, 0.014), m_orange)
+	# Charnières
+	for hy in [0.35, 1.65]:
+		_add_locker_cyl(door, Vector3(-0.005, hy, 0.0), 0.022, 0.10, m_edge)
+
+	# --- Contenu du loadout ------------------------------------------------
+	var p_id := ProfileStore.loadout_weapon(lo, "primary")
+	if p_id != "" and weapons.has(p_id):
+		var w: Dictionary = weapons[p_id]
+		var gun := _make_operator_weapon(w, 0.62, true)
+		if gun != null:
+			gun.position = Vector3(0.0, 1.47, 0.06)
+			gun.rotation.y = deg_to_rad(-14.0)
+			locker.add_child(gun)
+			# Crochets muraux maintenant l'arme (au-dessus du fusil)
+			_add_locker_box(locker, Vector3(-0.22, 1.60, -0.17), Vector3(0.025, 0.10, 0.09), m_edge)
+			_add_locker_box(locker, Vector3(0.18, 1.60, -0.17), Vector3(0.025, 0.10, 0.09), m_edge)
+			_add_locker_box(locker, Vector3(-0.22, 1.64, -0.125), Vector3(0.028, 0.022, 0.018), m_orange)
+			_add_locker_box(locker, Vector3(0.18, 1.64, -0.125), Vector3(0.028, 0.022, 0.018), m_orange)
+	else:
+		_add_locker_box(locker, Vector3(0.0, 1.55, -0.20), Vector3(0.50, 0.03, 0.02), m_panel)
+
+	var s_id := ProfileStore.loadout_weapon(lo, "secondary")
+	if s_id != "" and weapons.has(s_id):
+		var ws: Dictionary = weapons[s_id]
+		var side := _make_operator_weapon(ws, 0.30, true)
+		if side != null:
+			side.position = Vector3(0.0, 1.00, 0.07)
+			side.rotation.y = deg_to_rad(-14.0)
+			locker.add_child(side)
+			# Petit présentoir incliné sous le pistolet
+			var stand := _add_locker_box(locker, Vector3(0.0, 0.925, 0.04), Vector3(0.22, 0.018, 0.10), m_panel)
+			stand.rotation.x = deg_to_rad(0.0)
+			_add_locker_box(locker, Vector3(0.0, 0.916, 0.085), Vector3(0.22, 0.012, 0.014), m_orange)
+
+	# Lumière d'appoint chaude, discrète (ne teinte plus toute la porte)
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0.0, 1.62, -0.02)
+	lamp.light_color = Color("#ffd2a6")
+	lamp.light_energy = 0.42
+	lamp.omni_range = 1.2
+	lamp.shadow_enabled = false
+	locker.add_child(lamp)
+	return locker
+
+
+func _make_operator_weapon(weapon: Dictionary, target_len: float, barrel_left: bool = true) -> Node3D:
+	var model_path := str(weapon.get("model", ""))
+	if model_path == "" or not ResourceLoader.exists(model_path):
+		return null
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return null
+	var gun := packed.instantiate() as Node3D
+	if gun == null:
+		return null
+	var raw := _node_aabb(gun)
+	var max_dim := maxf(raw.size.x, maxf(raw.size.y, raw.size.z))
+	if max_dim <= 0.0001:
+		gun.queue_free()
+		return null
+	var wrapper := Node3D.new()
+	wrapper.name = "OperatorWeapon"
+	var orient := Node3D.new()
+	# Canon vers la gauche (profil) ou vers la droite.
+	orient.rotation.y = PI if barrel_left else 0.0
+	var sc := target_len / max_dim
+	var holder := Node3D.new()
+	holder.scale = Vector3(sc, sc, sc)
+	var centered := Node3D.new()
+	centered.position = -raw.get_center()
+	centered.add_child(gun)
+	holder.add_child(centered)
+	orient.add_child(holder)
+	wrapper.add_child(orient)
+	_set_preview_materials(gun)
+	_preview_no_shadow(gun)
+	return wrapper
 
 
 ## Applique le style sélectionné / non sélectionné aux boutons de mode du lobby.
@@ -473,7 +758,27 @@ func _refresh_lobby_level() -> void:
 func _process(dt: float) -> void:
 	if _lobby_op_pivot != null and is_instance_valid(_lobby_op_pivot) and _play_root != null and _play_root.visible:
 		_lobby_op_time += dt
-		_lobby_op_pivot.rotation.y = sin(_lobby_op_time * 0.7) * 0.16
+		_lobby_op_pivot.rotation.y = sin(_lobby_op_time * 0.6) * 0.07
+	# Fiche arme : stick droit de la manette pour pivoter l'aperçu 3D.
+	if _active_tab == "loadout" and _loadout_view_weapon != "" and _preview_root != null and is_instance_valid(_preview_root):
+		var rx := 0.0
+		var ry := 0.0
+		for dev_v in Input.get_connected_joypads():
+			var dev := int(dev_v)
+			var ax := Input.get_joy_axis(dev, JOY_AXIS_RIGHT_X)
+			var ay := Input.get_joy_axis(dev, JOY_AXIS_RIGHT_Y)
+			if absf(ax) > absf(rx):
+				rx = ax
+			if absf(ay) > absf(ry):
+				ry = ay
+		if absf(rx) < 0.18:
+			rx = 0.0
+		if absf(ry) < 0.18:
+			ry = 0.0
+		if rx != 0.0 or ry != 0.0:
+			_preview_yaw += rx * dt * 1.9
+			_preview_pitch = clampf(_preview_pitch + ry * dt * 1.9, -1.2, 1.2)
+			_apply_preview_transform()
 	_rotation_left -= dt
 	if _rotation_left <= 0.0:
 		_rotation_left += ROTATION_PERIOD
@@ -1855,6 +2160,7 @@ func _refresh_lobby_loadout() -> void:
 	if perk_lbl != null:
 		var pdef := ProfileStore.perk_def(str(lo.get("perk", "none")))
 		perk_lbl.text = tr(str(pdef.get("label", "PERK_NONE")))
+	_refresh_lobby_operator_weapons()
 
 
 func _loadout_weapon_name(lo: Dictionary, role: String, weapons: Dictionary, fallback: String) -> String:

@@ -1,5 +1,29 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.20 — 2026-12-31
+- Casier du lobby : retrait de tout l'équipement sous le pistolet (plaques, létal, tactique, perk, étagère et tapis) — à revoir plus tard.
+
+## v0.8.19 — 2026-12-31
+- Casier du lobby plus sobre : porte métal sombre entrouverte, accents orange fins, étagères avec rebords, armes sur crochets/présentoir, équipement posé et éclairage adouci.
+
+## v0.8.18 — 2026-12-31
+- Lobby : opérateur de face en Idle (sans arme en main) + casier de loadout 3D à côté (arme principale en haut, secondaire au milieu, plaques/létal/tactique/perk en bas, porte ouverte, bandeau et lumière orange).
+
+## v0.8.17 — 2026-12-31
+- Lobby : arme principale tenue agrandie (0.95 → 1.15) et main gauche avancée sur le garde-main.
+
+## v0.8.16 — 2026-12-31
+- Lobby : opérateur tenant l'arme principale à deux mains (IK), sniper en bandoulière, pistolet à la ceinture ; visage d'origine avec sourcils/yeux noirs uniquement.
+
+## v0.8.15 — 2026-12-31
+- Opérateur du lobby : visage corrigé (yeux blancs d'origine masqués, peau + sourcils/yeux noirs + bouche neutre visibles) et armes repositionnées (fusil en bandoulière dans le dos, pistolet en holster à la hanche).
+
+## v0.8.14 — 2026-12-31
+- Opérateur du lobby : visage avec peau, sourcils et yeux noirs et bouche neutre (trait horizontal), attaché à l'os Head pour suivre l'animation Idle.
+
+## v0.8.13 — 2026-12-31
+- Lobby : opérateur 3D net (suréchantillonnage ×2), palette peau/tenue camo verte, animation Idle et armes du loadout en main/hanche ; fiche arme : rotation de l'aperçu 3D au stick droit manette.
+
 ## v0.8.12 — 2026-12-31
 - ARMES : boutons CHANGER des cartes principale/secondaire accessibles à la manette (Haut depuis la carte, Gauche/Droite entre les CHANGER, A ouvre le sélecteur, B revient).
 
