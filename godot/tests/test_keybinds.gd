@@ -11,7 +11,7 @@ const TEST_PATH := "user://test_keybinds.cfg"
 const REQUIRED_ACTIONS := [
 	"move_forward", "move_back", "move_left", "move_right", "sprint",
 	"tactical_sprint", "tactical_walk", "crouch", "crouch_pad", "jump",
-	"shoot", "aim", "reload", "interact", "throw_grenade", "weapon_1", "weapon_2",
+	"shoot", "aim", "reload", "interact", "throw_grenade", "throw_tactical", "weapon_1", "weapon_2",
 	"weapon_next", "weapon_prev", "scoreboard", "tactical_map", "pause",
 ]
 
@@ -152,7 +152,7 @@ func _run() -> void:
 			actions_ok = false
 		seen_actions[act] = true
 		seen_labels[lbl] = true
-	_check(actions_ok, "définitions d'actions remappables incohérentes (22 actions attendues, clés uniques)")
+	_check(actions_ok, "définitions d'actions remappables incohérentes (23 actions attendues, clés uniques)")
 	_check(KeybindSettings.action_def("inconnu").is_empty(), "action_def(inconnu) devrait être vide")
 	_check(KeybindSettings.binding_text("jump").contains(OS.get_keycode_string(KEY_SPACE))
 		and KeybindSettings.binding_text("jump").contains("A"),
@@ -173,6 +173,9 @@ func _run() -> void:
 	_check(_has_pad_button("throw_grenade", JOY_BUTTON_RIGHT_SHOULDER)
 		and _has_key("throw_grenade", KEY_G),
 		"défauts throw_grenade (G + RB) absents")
+	_check(_has_pad_button("throw_tactical", JOY_BUTTON_DPAD_LEFT)
+		and _has_key("throw_tactical", KEY_H),
+		"défauts throw_tactical (H + Croix gauche) absents")
 	_check(_has_pad_button("weapon_next", JOY_BUTTON_DPAD_DOWN)
 		and _has_pad_button("weapon_prev", JOY_BUTTON_LEFT_SHOULDER),
 		"défauts weapon_next/prev (Croix bas/LB) absents")
@@ -247,8 +250,8 @@ func _run() -> void:
 		"remap souris interact (clic molette, F retiré, Y conservé) incorrect")
 	_check(KeybindSettings.binding_text("interact").contains(_tr("BIND_MOUSE_MIDDLE")),
 		"binding_text(interact) sans clic molette : '%s'" % KeybindSettings.binding_text("interact"))
-	res = KeybindSettings.try_bind("reload", "pad", _pad_btn(JOY_BUTTON_DPAD_LEFT))
-	_check(bool(res.get("ok", false)) and _has_pad_button("reload", JOY_BUTTON_DPAD_LEFT)
+	res = KeybindSettings.try_bind("reload", "pad", _pad_btn(JOY_BUTTON_GUIDE))
+	_check(bool(res.get("ok", false)) and _has_pad_button("reload", JOY_BUTTON_GUIDE)
 		and not _has_pad_button("reload", JOY_BUTTON_X) and _has_key("reload", KEY_R),
 		"remap bouton manette reload (Croix gauche, X retiré, R conservé) incorrect")
 	res = KeybindSettings.try_bind("aim", "pad", _pad_axis(JOY_AXIS_RIGHT_X, 0.7))
@@ -265,7 +268,7 @@ func _run() -> void:
 	# 6) Persistance [keybinds] + réapplication au boot après register_inputs()
 	KeybindSettings.reset_defaults()
 	KeybindSettings.try_bind("jump", "kb", _key(KEY_T))
-	KeybindSettings.try_bind("reload", "pad", _pad_btn(JOY_BUTTON_DPAD_LEFT))
+	KeybindSettings.try_bind("reload", "pad", _pad_btn(JOY_BUTTON_GUIDE))
 	KeybindSettings.try_bind("interact", "kb", _mouse(MOUSE_BUTTON_MIDDLE))
 	KeybindSettings.try_bind("aim", "pad", _pad_axis(JOY_AXIS_RIGHT_X, 1.0))
 	KeybindSettings.try_bind("shoot", "pad", _pad_btn(JOY_BUTTON_MISC1))
@@ -292,8 +295,8 @@ func _run() -> void:
 		"surcharges non rechargées depuis settings.cfg")
 	_check(_has_key("jump", KEY_T) and not _has_key("jump", KEY_SPACE) and _has_pad_button("jump", JOY_BUTTON_A),
 		"boot : jump T + A attendu")
-	_check(_has_pad_button("reload", JOY_BUTTON_DPAD_LEFT) and not _has_pad_button("reload", JOY_BUTTON_X)
-		and _has_key("reload", KEY_R), "boot : reload Croix gauche + R attendu")
+	_check(_has_pad_button("reload", JOY_BUTTON_GUIDE) and not _has_pad_button("reload", JOY_BUTTON_X)
+		and _has_key("reload", KEY_R), "boot : reload bouton pad + R attendu")
 	_check(_has_mouse("interact", MOUSE_BUTTON_MIDDLE) and not _has_key("interact", KEY_F)
 		and _has_pad_button("interact", JOY_BUTTON_Y), "boot : interact clic molette + Y attendu")
 	_check(_has_pad_axis("aim", JOY_AXIS_RIGHT_X, true) and _has_mouse("aim", MOUSE_BUTTON_RIGHT),
@@ -453,7 +456,7 @@ func _run() -> void:
 
 func _finish() -> void:
 	if _fails.is_empty():
-		print("[TEST KEYBINDS] OK - KeybindSettings (22 actions, clavier/souris/manette, conflits, persistance cfg, boot, reset, ui_* fixes) et SettingsPanel (onglet TOUCHES, capture) validés")
+		print("[TEST KEYBINDS] OK - KeybindSettings (23 actions, clavier/souris/manette, conflits, persistance cfg, boot, reset, ui_* fixes) et SettingsPanel (onglet TOUCHES, capture) validés")
 		quit(0)
 	else:
 		for f in _fails:

@@ -194,6 +194,12 @@ var _grenade_name: Label
 var _grenade_key: Label
 var _grenade_count: Label
 var _grenade_was_ready := true
+var _tactical_panel: PanelContainer
+var _tactical_icon: Label
+var _tactical_name: Label
+var _tactical_key: Label
+var _tactical_count: Label
+var _tactical_was_ready := true
 var _sb_head_labels: Array = []
 
 var _hp_label: Label
@@ -288,6 +294,7 @@ func _ready() -> void:
 	_build_bottom(root)
 	_build_stamina(root)
 	_build_grenade_hud(root)
+	_build_tactical_hud(root)
 	_build_hints(root)
 	_build_center(root)
 	_build_scoreboard(root)
@@ -814,6 +821,54 @@ func _build_grenade_hud(root: Control) -> void:
 	row.add_child(_grenade_count)
 
 
+## Badge équipement tactique (au-dessus du badge létal).
+func _build_tactical_hud(root: Control) -> void:
+	_tactical_panel = _panel(PANEL_BG, COL_BORDER, 1, 6, 10.0, 6.0)
+	_tactical_panel.name = "TacticalPanel"
+	root.add_child(_tactical_panel)
+	_tactical_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT, false)
+	_tactical_panel.offset_left = -178.0
+	_tactical_panel.offset_top = -180.0
+	_tactical_panel.offset_right = -18.0
+	_tactical_panel.offset_bottom = -138.0
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tactical_panel.add_child(row)
+	_tactical_icon = _label("☀", 18, Color("#7fd4ff"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_tactical_icon.custom_minimum_size = Vector2(22.0, 0.0)
+	row.add_child(_tactical_icon)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 0)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(vb)
+	_tactical_name = _label(tr("LOADOUT_TACTICAL_FLASH"), 9, Color("#e5edf4"), _font_bold)
+	_tactical_name.clip_text = true
+	vb.add_child(_tactical_name)
+	_tactical_key = _label(str(KeybindSettings.binding_text("throw_tactical")), 8, Color("#9fb0c1"), _font_semibold)
+	_tactical_key.clip_text = true
+	vb.add_child(_tactical_key)
+	_tactical_count = _label("∞", 20, Color("#bfe9ff"), _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
+	_tactical_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_tactical_count)
+
+
+## Met à jour les noms / icônes / touches des deux badges d'équipement.
+func set_equipment_ids(lethal_id: String, tactical_id: String) -> void:
+	var ld := ExplosivesData.def(lethal_id)
+	if _grenade_panel != null and not ld.is_empty():
+		_grenade_icon.text = str(ld.get("icon", "◉"))
+		_grenade_name.text = tr(str(ld.get("label_key", "HUD_GRENADE_NAME")))
+		_grenade_key.text = str(KeybindSettings.binding_text("throw_grenade"))
+	var td := ExplosivesData.def(tactical_id)
+	if _tactical_panel != null and not td.is_empty():
+		_tactical_icon.text = str(td.get("icon", "☀"))
+		_tactical_name.text = tr(str(td.get("label_key", "LOADOUT_TACTICAL_FLASH")))
+		_tactical_key.text = str(KeybindSettings.binding_text("throw_tactical"))
+
+
 ## État de la grenade : prête (couleur pleine) ou en recharge (grisée).
 func set_grenade_state(cooldown: float) -> void:
 	if _grenade_panel == null:
@@ -825,6 +880,19 @@ func set_grenade_state(cooldown: float) -> void:
 	_grenade_icon.add_theme_color_override("font_color", Color("#ff8a2a") if ready else Color("#66727e"))
 	_grenade_name.add_theme_color_override("font_color", Color("#e5edf4") if ready else Color("#7f8c9b"))
 	_grenade_count.modulate.a = 1.0 if ready else 0.4
+
+
+## État de l'équipement tactique : prêt (couleur pleine) ou en recharge (grisé).
+func set_tactical_state(cooldown: float) -> void:
+	if _tactical_panel == null:
+		return
+	var ready := cooldown <= 0.001
+	if ready == _tactical_was_ready:
+		return
+	_tactical_was_ready = ready
+	_tactical_icon.add_theme_color_override("font_color", Color("#7fd4ff") if ready else Color("#66727e"))
+	_tactical_name.add_theme_color_override("font_color", Color("#e5edf4") if ready else Color("#7f8c9b"))
+	_tactical_count.modulate.a = 1.0 if ready else 0.4
 
 
 func _build_hints(root: Control) -> void:
@@ -1659,6 +1727,8 @@ func retranslate() -> void:
 		_pad_badge_label.text = tr("HUD_GAMEPAD")
 	if _stamina_label != null:
 		_stamina_label.text = tr("HUD_TACTICAL_SPRINT")
+	if player != null and is_instance_valid(player):
+		set_equipment_ids(player.lethal_id, player.tactical_id)
 	if _downed_title_label != null:
 		_downed_title_label.text = tr("HUD_DOWNED")
 	if _downed_timer_label != null:

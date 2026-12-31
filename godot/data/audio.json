@@ -2,6 +2,13 @@
   "schema": 1,
   "buses": ["Master", "Music", "SFX", "UI", "Voice", "Ambient"],
   "sounds": {
+    "explosive_fall": { "path": "res://assets/sfx/weapons/explosive_fall.ogg", "bus": "SFX", "category": "weapons", "loop": false },
+    "reload_m4a1_m16": { "path": "res://assets/sfx/weapons/reload_m4a1_m16.ogg", "bus": "SFX", "category": "weapons", "loop": false },
+    "reload_mp5": { "path": "res://assets/sfx/weapons/reload_mp5.ogg", "bus": "SFX", "category": "weapons", "loop": false },
+    "9mm_shot": { "path": "res://assets/sfx/weapons/9mm_shot.ogg", "bus": "SFX", "category": "weapons", "loop": false },
+    "9mm_reload": { "path": "res://assets/sfx/weapons/9mm_reload.ogg", "bus": "SFX", "category": "weapons", "loop": false },
+    "pump_shotgun_reload": { "path": "res://assets/sfx/weapons/pump_shotgun_reload.ogg", "bus": "SFX", "category": "weapons", "loop": false },
+    "revolver_reload": { "path": "res://assets/sfx/weapons/revolver_reload.ogg", "bus": "SFX", "category": "weapons", "loop": false },
     "airplane_prop": { "path": "res://assets/sfx/ambience/airplane_prop.ogg", "bus": "Ambient", "category": "ambience", "loop": true },
     "ak_47_shot": { "path": "res://assets/sfx/weapons/ak_47_shot.ogg", "bus": "SFX", "category": "weapons", "loop": false },
     "aks_74u_shot": { "path": "res://assets/sfx/weapons/aks_74u_shot.ogg", "bus": "SFX", "category": "weapons", "loop": false },

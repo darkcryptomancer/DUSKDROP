@@ -40,6 +40,10 @@ var active_slot := "primary"
 var ammo_state: Dictionary = {}
 var infinite_ammo := true
 var silencer := false
+# Équipements létal / tactique actifs (ids d'ExplosivesData, choisis dans la
+# boutique d'entraînement ou le loadout du lobby).
+var lethal_id := "he"
+var tactical_id := "flash"
 
 # --- État joueur -----------------------------------------------------------
 var yaw := 0.0
@@ -86,6 +90,13 @@ var mag := 30
 var reserve := 90
 var fire_cooldown := 0.0
 var reload_timer := 0.0
+var _shell_reload_active := false
+var _shell_reload_total := 0
+var _shell_reload_done := 0
+var _shell_reload_elapsed := 0.0
+var _shell_reload_interval := 0.0
+## Cartouches insérées depuis le début du rechargement courant (shotgun).
+var reload_shells_inserted := 0
 var ads := false
 var _aim_t := 0.0
 var _fire_bloom := 0.0   # spreadExtra (radians, 0..0.04) comme le web
@@ -276,6 +287,12 @@ func _equip_id(id: String) -> bool:
 	mag = int(st.get("mag", int(w["mag_size"])))
 	reserve = int(st.get("reserve", int(w["reserve_ammo"])))
 	reload_timer = 0.0
+	_shell_reload_active = false
+	_shell_reload_total = 0
+	_shell_reload_done = 0
+	_shell_reload_elapsed = 0.0
+	_shell_reload_interval = 0.0
+	reload_shells_inserted = 0
 	fire_cooldown = 0.25
 	_aim_t = 0.0
 	ads = false
@@ -1772,7 +1789,17 @@ func _update_weapon(dt: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - dt)
 	if reload_timer > 0.0:
 		reload_timer = maxf(0.0, reload_timer - dt)
-		if reload_timer <= 0.0:
+		if _shell_reload_active:
+			_shell_reload_elapsed += dt
+			_fill_shotgun_shells()
+			if reload_timer <= 0.0:
+				while _shell_reload_done < _shell_reload_total:
+					if not _insert_shotgun_shell():
+						break
+				_shell_reload_active = false
+				reload_changed.emit(false)
+				ammo_changed.emit(mag, reserve)
+		elif reload_timer <= 0.0:
 			var need: int = int(weapon["mag_size"]) - mag
 			if infinite_ammo:
 				# Munitions infinies : chargeur rechargé, réserve intacte
@@ -1797,12 +1824,62 @@ func _update_weapon(dt: float) -> void:
 				start_reload()
 
 
+func _is_shotgun_weapon() -> bool:
+	return str(weapon.get("family", "")) == "shotgun" or str(weapon.get("category", "")) == "shotgun"
+
+
+## Insère une cartouche de shotgun (mag +1, réserve -1 sauf munitions infinies)
+## et joue le son de rechargement une fois par cartouche.
+func _insert_shotgun_shell() -> bool:
+	if _shell_reload_done >= _shell_reload_total or mag >= int(weapon["mag_size"]):
+		return false
+	if reserve <= 0 and not infinite_ammo:
+		return false
+	mag += 1
+	if not infinite_ammo:
+		reserve -= 1
+	_shell_reload_done += 1
+	reload_shells_inserted = _shell_reload_done
+	ammo_changed.emit(mag, reserve)
+	if reload_sfx.stream != null:
+		reload_sfx.stop()
+		reload_sfx.play()
+	return true
+
+
+func _fill_shotgun_shells() -> void:
+	while _shell_reload_done < _shell_reload_total:
+		var next_time := float(_shell_reload_done) * _shell_reload_interval
+		if _shell_reload_elapsed < next_time:
+			break
+		if not _insert_shotgun_shell():
+			break
+
+
 func start_reload() -> void:
 	if reload_timer > 0.0 or mag >= int(weapon["mag_size"]) or (reserve <= 0 and not infinite_ammo):
 		return
 	reload_timer = float(weapon["reload_time"])
 	ads = false
 	reload_changed.emit(true)
+	_shell_reload_active = false
+	_shell_reload_total = 0
+	_shell_reload_done = 0
+	_shell_reload_elapsed = 0.0
+	_shell_reload_interval = 0.0
+	reload_shells_inserted = 0
+	if _is_shotgun_weapon():
+		var missing: int = int(weapon["mag_size"]) - mag
+		var need: int = missing if infinite_ammo else mini(missing, reserve)
+		if need <= 0:
+			reload_timer = 0.0
+			reload_changed.emit(false)
+			return
+		_shell_reload_active = true
+		_shell_reload_total = need
+		_shell_reload_interval = float(weapon["reload_time"]) / float(need)
+		_insert_shotgun_shell()
+		return
 	if reload_sfx.stream != null:
 		reload_sfx.play()
 

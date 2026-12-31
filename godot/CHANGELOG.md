@@ -1,5 +1,29 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.52 — 2026-12-31
+- Revolvers : son de rechargement dédié revolver_reload.ogg (les 5 revolvers), le tir reste 9mm_shot.ogg.
+
+## v0.8.51 — 2026-12-31
+- MP9 (9 mm) : utilise 9mm_shot + 9mm_reload ; shotguns : rechargement cartouche par cartouche avec pump_shotgun_reload joué une fois par cartouche insérée.
+
+## v0.8.50 — 2026-12-31
+- Sons 9 mm (tir + rechargement pour les 12 pistolets/revolvers) et rechargement pompe (6 shotguns) intégrés.
+
+## v0.8.49 — 2026-12-31
+- GameData : prise en compte de la surcharge reload_audio propre à l'arme (MP5, MP5K, M4A1, M16) ; audit audio renforcé.
+
+## v0.8.48 — 2026-12-31
+- MP5K : utilise aussi les nouveaux sons MP5 (mp5_shot.ogg + reload_mp5.ogg) en plus de l'APC9 Pro (id mp5).
+
+## v0.8.47 — 2026-12-31
+- MP5 : son de tir mp5-shot.ogg (mp5_shot.ogg) et son de rechargement mp5-reloading.ogg (reload_mp5.ogg) dédiés.
+
+## v0.8.46 — 2026-12-31
+- MP5 : son de rechargement mp5-reloading.ogg (reload_mp5.ogg) dédié.
+
+## v0.8.45 — 2026-12-31
+- Explosifs du pack Guns & Explosives : 9 létaux (HE, frag, M24, Molotov, bombe nucléaire, mine AT, Claymore, C4, bombe artisanale) et 3 tactiques (flashbang, fumigène, lance-fusée) avec modèles GLB texturés, effets dédiés, badges HUD et sélection boutique/loadout ; son de chute explosive_fall, nouveau son AK-47 et rechargement M4A1/M16.
+
 ## v0.8.44 — 2026-12-31
 - Fenêtres cassées : nouveau son broken-glass.mp3 converti en Ogg Vorbis (window_glass_broken.ogg) joué à la casse des vitres.
 

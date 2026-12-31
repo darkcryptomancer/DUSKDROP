@@ -32,6 +32,7 @@ const ACTIONS := [
 	{"action": "reload", "label": "BIND_RELOAD", "kb": true, "pad": true},
 	{"action": "interact", "label": "BIND_INTERACT", "kb": true, "pad": true},
 	{"action": "throw_grenade", "label": "BIND_THROW_GRENADE", "kb": true, "pad": true},
+	{"action": "throw_tactical", "label": "BIND_THROW_TACTICAL", "kb": true, "pad": true},
 	{"action": "weapon_1", "label": "BIND_WEAPON_1", "kb": true, "pad": true},
 	{"action": "weapon_2", "label": "BIND_WEAPON_2", "kb": true, "pad": true},
 	{"action": "weapon_next", "label": "BIND_WEAPON_NEXT", "kb": false, "pad": true},

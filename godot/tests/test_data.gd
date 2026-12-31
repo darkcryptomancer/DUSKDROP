@@ -138,12 +138,27 @@ func _run() -> void:
 		_check(int(awp.get("mag_size", 0)) == 5, "awp : chargeur attendu 5")
 		_check(str(GameSettings.silenced_sound_for(awp)).ends_with("sniper_silenced.ogg"), "awp : silencieux sniper attendu")
 	if ws.has("glock"):
-		_check(str(ws["glock"].get("shot_sound", "")).ends_with("weapons/glock_17.ogg"), "glock : son attendu glock_17.ogg")
+		_check(str(ws["glock"].get("shot_sound", "")).ends_with("9mm_shot.ogg"), "glock : son attendu 9mm_shot.ogg")
+	if ws.has("uzi"):
+		_check(str(ws["uzi"].get("shot_sound", "")).ends_with("9mm_shot.ogg"), "MP9 : son attendu 9mm_shot.ogg")
+		_check(str(ws["uzi"].get("reload_sound", "")).ends_with("9mm_reload.ogg"), "MP9 : rechargement attendu 9mm_reload.ogg")
 	for wid in ws:
 		var w2: Dictionary = ws[wid]
 		if str(w2.get("family", "")) == "revolver":
-			_check(str(w2.get("reload_sound", "")).ends_with("reload_pistol.ogg"),
-				"weapons '%s' : revolver rechargement classé reload_pistol attendu" % str(wid))
+			_check(str(w2.get("reload_sound", "")).ends_with("revolver_reload.ogg"),
+				"weapons '%s' : revolver rechargement revolver_reload attendu" % str(wid))
+		if str(w2.get("family", "")) == "shotgun":
+			_check(str(w2.get("reload_sound", "")).ends_with("pump_shotgun_reload.ogg"),
+				"weapons '%s' : fusil à pompe rechargement pump_shotgun_reload attendu" % str(wid))
+		if str(w2.get("family", "")) == "pistol" or str(w2.get("family", "")) == "revolver":
+			_check(str(w2.get("shot_sound", "")).ends_with("9mm_shot.ogg"),
+				"weapons '%s' : tir 9mm_shot attendu" % str(wid))
+			if str(w2.get("family", "")) == "revolver":
+				_check(str(w2.get("reload_sound", "")).ends_with("revolver_reload.ogg"),
+					"weapons '%s' : rechargement revolver_reload attendu" % str(wid))
+			else:
+				_check(str(w2.get("reload_sound", "")).ends_with("9mm_reload.ogg"),
+					"weapons '%s' : rechargement 9mm_reload attendu" % str(wid))
 
 	# Descriptions localisées FR/EN selon la langue active
 	TranslationServer.set_locale("fr")

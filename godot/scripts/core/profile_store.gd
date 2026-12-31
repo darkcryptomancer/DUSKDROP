@@ -439,14 +439,14 @@ static func update_loadout(slot_index: int, patch: Dictionary) -> Dictionary:
 		var lv: Variant = patch["lethal"]
 		if lv == null or str(lv) == "":
 			lo["lethal"] = null
-		elif str(lv) == "he" or str(lv) == "mine":
+		elif ExplosivesData.is_valid_lethal(str(lv)):
 			lo["lethal"] = str(lv)
 	if patch.has("tactical"):
 		var tv: Variant = patch["tactical"]
 		if tv == null or str(tv) == "":
 			lo["tactical"] = null
-		elif str(tv) == "flash":
-			lo["tactical"] = "flash"
+		elif ExplosivesData.is_valid_tactical(str(tv)):
+			lo["tactical"] = str(tv)
 	if patch.has("plates"):
 		var pv: Variant = patch["plates"]
 		lo["plates"] = clampi(int(pv) if (pv is int or pv is float) else 0, 0, 3)
@@ -620,14 +620,14 @@ static func _normalize_loadouts(raw: Array) -> Array:
 				var lv: Variant = src["lethal"]
 				if lv == null or str(lv) == "":
 					base["lethal"] = null
-				elif str(lv) == "he" or str(lv) == "mine":
+				elif ExplosivesData.is_valid_lethal(str(lv)):
 					base["lethal"] = str(lv)
 			if src.has("tactical"):
 				var tv: Variant = src["tactical"]
 				if tv == null or str(tv) == "":
 					base["tactical"] = null
-				elif str(tv) == "flash":
-					base["tactical"] = "flash"
+				elif ExplosivesData.is_valid_tactical(str(tv)):
+					base["tactical"] = str(tv)
 			if src.has("plates"):
 				var pv: Variant = src["plates"]
 				base["plates"] = clampi(int(pv) if (pv is int or pv is float) else 0, 0, 3)

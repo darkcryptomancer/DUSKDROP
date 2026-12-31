@@ -223,6 +223,14 @@ static func _load_weapons() -> void:
 		if stats_v is Dictionary:
 			for k in (stats_v as Dictionary):
 				w[k] = (stats_v as Dictionary)[k]
+		# Surcharge éventuelle du son de rechargement propre à l'arme.
+		var override_reload := str(entry.get("reload_audio", ""))
+		if override_reload != "":
+			reload_audio = override_reload
+			w["reload_audio"] = reload_audio
+			if not _audio_entries.has(reload_audio):
+				push_error("GameData: arme '%s' -> son de rechargement '%s' introuvable" % [wid, reload_audio])
+			w["reload_sound"] = audio_path(reload_audio)
 		w["id"] = wid
 		w["name"] = str(entry.get("name", wid))
 		w["family"] = base_id

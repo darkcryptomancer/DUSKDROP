@@ -12,9 +12,6 @@ const CHEST_SFX_ID := "open_military_chest"
 const METAL_HIT_SFX_ID := "bullet_loud_metal_impact"
 const COL_ACCENT := Color("#e6b87f")
 const DEBRIS_POOL_SIZE := 120
-const GRENADE_MODEL := "res://assets/models/props/grenade.glb"
-const GRENADE_FUSE := 2.1
-const GRENADE_RADIUS := 5.5
 
 var builder: ArenaBuilder
 var using_baked_scene := false
@@ -60,10 +57,16 @@ var _settings_panel: SettingsPanel
 var _settings_open := false
 var _pause_fade_tween: Tween
 var _grenades: Array = []
+var _placed: Array = []
+var _fire_zones: Array = []
+var _flares: Array = []
+var _lethal_id := "he"
+var _tactical_id := "flash"
 var _grenade_cooldown := 0.0
-var _grenade_audit: Array = []
+var _tactical_cooldown := 0.0
 var _grenade_last_explosion := Vector3.ZERO
 var _grenade_explosion_count := 0
+var _grenade_detonation_count := 0
 
 
 func _ready() -> void:
@@ -107,6 +110,7 @@ func _ready() -> void:
 		loader.call("set_progress", 0.62, tr("LOAD_HUD"))
 		await get_tree().process_frame
 	_setup_hud(arena_meta)
+	_sync_equipment_hud()
 	if progressive:
 		loader.call("set_progress", 0.72, tr("LOAD_SFX"))
 		await get_tree().process_frame
@@ -235,6 +239,27 @@ func _spawn_player(arena_meta: Dictionary) -> void:
 	player.loadout_override = ProfileStore.get_active_loadout()
 	add_child(player)
 	player.setup_arena(spawn_pos, spawn_yaw, arena_meta["sites"])
+	_init_equipment_from_loadout()
+
+
+func _init_equipment_from_loadout() -> void:
+	_lethal_id = "he"
+	_tactical_id = "flash"
+	var lo := ProfileStore.get_active_loadout()
+	var lv: Variant = lo.get("lethal", null)
+	if lv is String and ExplosivesData.is_valid_lethal(str(lv)):
+		_lethal_id = str(lv)
+	var tv: Variant = lo.get("tactical", null)
+	if tv is String and ExplosivesData.is_valid_tactical(str(tv)):
+		_tactical_id = str(tv)
+	if player != null:
+		player.lethal_id = _lethal_id
+		player.tactical_id = _tactical_id
+
+
+func _sync_equipment_hud() -> void:
+	if hud != null:
+		hud.set_equipment_ids(_lethal_id, _tactical_id)
 
 
 func _setup_hud(arena_meta: Dictionary) -> void:
@@ -566,6 +591,8 @@ func _setup_shop() -> void:
 	shop.name = "TrainingShop"
 	add_child(shop)
 	shop.weapon_selected.connect(_on_shop_weapon_selected)
+	shop.lethal_selected.connect(_on_shop_lethal_selected)
+	shop.tactical_selected.connect(_on_shop_tactical_selected)
 	shop.infinite_toggled.connect(_on_shop_infinite_toggled)
 	shop.silencer_toggled.connect(_on_shop_silencer_toggled)
 	shop.closed.connect(_close_shop)
@@ -657,6 +684,30 @@ func _close_shop() -> void:
 func _on_shop_weapon_selected(id: String) -> void:
 	if player != null:
 		player.select_loadout_weapon(id)
+	if shop != null:
+		shop.refresh()
+
+
+func _on_shop_lethal_selected(id: String) -> void:
+	if not ExplosivesData.is_valid_lethal(id):
+		return
+	_lethal_id = id
+	_grenade_cooldown = 0.0
+	if player != null:
+		player.lethal_id = id
+	_sync_equipment_hud()
+	if shop != null:
+		shop.refresh()
+
+
+func _on_shop_tactical_selected(id: String) -> void:
+	if not ExplosivesData.is_valid_tactical(id):
+		return
+	_tactical_id = id
+	_tactical_cooldown = 0.0
+	if player != null:
+		player.tactical_id = id
+	_sync_equipment_hud()
 	if shop != null:
 		shop.refresh()
 
@@ -1102,9 +1153,13 @@ func _physics_process(dt: float) -> void:
 	builder.update_doors(player.global_position, dt)
 	_update_shop_prompt()
 	_grenade_cooldown = maxf(0.0, _grenade_cooldown - dt)
+	_tactical_cooldown = maxf(0.0, _tactical_cooldown - dt)
 	if hud != null:
 		hud.set_grenade_state(_grenade_cooldown)
+		hud.set_tactical_state(_tactical_cooldown)
 	_update_grenades(dt)
+	_update_placed(dt)
+	_update_transients(dt)
 
 
 func _input(event: InputEvent) -> void:
@@ -1121,6 +1176,12 @@ func _input(event: InputEvent) -> void:
 			and player != null and player.alive and _grenade_cooldown <= 0.0 \
 			and not hud.is_tacmap_open():
 		_throw_grenade()
+		get_viewport().set_input_as_handled()
+		return
+	if not event.is_echo() and event.is_action_pressed("throw_tactical") \
+			and player != null and player.alive and _tactical_cooldown <= 0.0 \
+			and not hud.is_tacmap_open():
+		_use_tactical()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("tactical_map") and not event.is_echo():
@@ -1292,6 +1353,21 @@ func _finish_smoke(code: int) -> void:
 		if gb != null and is_instance_valid(gb):
 			gb.queue_free()
 	_grenades.clear()
+	for p in _placed:
+		var pn := (p as Dictionary).get("node") as Node
+		if pn != null and is_instance_valid(pn):
+			pn.queue_free()
+	_placed.clear()
+	for f in _fire_zones:
+		var fn := (f as Dictionary).get("node") as Node
+		if fn != null and is_instance_valid(fn):
+			fn.queue_free()
+	_fire_zones.clear()
+	for fl in _flares:
+		var fln := (fl as Dictionary).get("node") as Node
+		if fln != null and is_instance_valid(fln):
+			fln.queue_free()
+	_flares.clear()
 	_free_smoke_audio_and_fx(self)
 	await get_tree().create_timer(0.55).timeout
 	get_tree().quit(code)
@@ -1308,8 +1384,12 @@ func _free_smoke_audio_and_fx(node: Node) -> void:
 		var ap3 := node as AudioStreamPlayer3D
 		ap3.stop()
 		ap3.stream = null
-	if str(node.name).begins_with("GrenadeExplosion") and node != self:
-		node.queue_free()
+	if node != self:
+		var nm := str(node.name)
+		if nm.begins_with("GrenadeExplosion") or nm.begins_with("GrenadeSmoke") \
+				or nm.begins_with("GrenadeFire") or nm.begins_with("GrenadeFlare") \
+				or nm.begins_with("GrenadeFlash"):
+			node.queue_free()
 
 
 # ===========================================================================
@@ -1318,7 +1398,38 @@ func _free_smoke_audio_and_fx(node: Node) -> void:
 func _throw_grenade() -> void:
 	if player == null or not is_instance_valid(player) or not player.alive or player.camera == null:
 		return
-	_grenade_cooldown = 0.85
+	var def := ExplosivesData.def(_lethal_id)
+	if def.is_empty():
+		return
+	_grenade_cooldown = float(def.get("cooldown", 0.85))
+	if str(def.get("kind", "throw")).begins_with("place_"):
+		_place_equipment(_lethal_id)
+		return
+	if str(def.get("kind", "throw")) == "flare":
+		_fire_flare()
+		return
+	_throw_throwable(_lethal_id)
+
+
+func _use_tactical() -> void:
+	if player == null or not is_instance_valid(player) or not player.alive or player.camera == null:
+		return
+	var def := ExplosivesData.def(_tactical_id)
+	if def.is_empty():
+		return
+	_tactical_cooldown = float(def.get("cooldown", 1.5))
+	if str(def.get("kind", "")) == "flare":
+		_fire_flare()
+		return
+	_throw_throwable(_tactical_id)
+
+
+func _throw_throwable(id: String) -> void:
+	if player == null or not is_instance_valid(player) or player.camera == null:
+		return
+	var def := ExplosivesData.def(id)
+	if def.is_empty():
+		return
 	var cam_xf := player.camera.global_transform
 	var fwd := -cam_xf.basis.z
 	var pos := cam_xf.origin + fwd * 0.55 + cam_xf.basis.x * 0.17 - cam_xf.basis.y * 0.14
@@ -1329,6 +1440,8 @@ func _throw_grenade() -> void:
 	body.collision_layer = 0
 	body.collision_mask = 1
 	body.continuous_cd = true
+	body.contact_monitor = true
+	body.max_contacts_reported = 4
 	body.linear_damp = 0.05
 	body.angular_damp = 0.6
 	body.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -1341,33 +1454,104 @@ func _throw_grenade() -> void:
 	shape.radius = 0.075
 	cs.shape = shape
 	body.add_child(cs)
-	var mesh := _make_grenade_mesh()
+	var mesh := _make_equipment_mesh(id)
 	if mesh != null:
 		body.add_child(mesh)
 	add_child(body)
 	body.global_position = pos
 	body.linear_velocity = fwd * 13.0 + Vector3.UP * 3.1 + Vector3(player.velocity.x, 0.0, player.velocity.z) * 0.35
 	body.angular_velocity = Vector3(randf_range(-6.0, 6.0), randf_range(-4.0, 4.0), randf_range(-6.0, 6.0))
-	_grenade_audit = [
-		"throw", body.global_position, Time.get_ticks_msec()
-	]
-	_grenades.append({"body": body, "fuse": GRENADE_FUSE})
+	body.body_entered.connect(_on_grenade_body_entered.bind(body))
+	_grenades.append({
+		"body": body,
+		"fuse": float(def.get("fuse", 2.1)),
+		"id": id,
+	})
 	_play_sfx_2d("grenade_throw", 0.0)
 
 
-func _make_grenade_mesh() -> Node3D:
-	if not ResourceLoader.exists(GRENADE_MODEL):
+## Son de chute au sol pour les grenades lancées (une fois par lancer, avant explosion).
+func _on_grenade_body_entered(_other: Node, body: RigidBody3D) -> void:
+	if body == null or not is_instance_valid(body) or body.has_meta("fall_played"):
+		return
+	if body.linear_velocity.length() < 0.8:
+		return
+	var pos := body.global_position
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.05, pos - Vector3.UP * 0.4)
+	q.collision_mask = 1
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return
+	var normal: Vector3 = hit.get("normal", Vector3.ZERO)
+	if normal.y < 0.45:
+		return
+	body.set_meta("fall_played", true)
+	_play_sfx_3d("explosive_fall", pos, -1.0)
+
+
+func _ground_point(from: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(from, from - Vector3.UP * 3.0)
+	q.collision_mask = 1
+	var hit := space.intersect_ray(q)
+	if not hit.is_empty():
+		var hit_pos: Vector3 = hit.get("position", from)
+		return hit_pos
+	var fallback_y := player.global_position.y if player != null else 0.0
+	return Vector3(from.x, fallback_y, from.z)
+
+
+## Pose au sol un explosif (mine, claymore, C4, bombe artisanale).
+func _place_equipment(id: String) -> void:
+	var def := ExplosivesData.def(id)
+	if def.is_empty() or player == null or player.camera == null:
+		return
+	var cam_xf := player.camera.global_transform
+	var fwd := -cam_xf.basis.z
+	fwd.y = 0.0
+	if fwd.length_squared() < 0.001:
+		fwd = Vector3.FORWARD
+	fwd = fwd.normalized()
+	var base := player.global_position + fwd * 1.45
+	var pos := _ground_point(base + Vector3.UP * 0.5)
+	var node := _make_equipment_mesh(id)
+	if node == null:
+		return
+	node.name = "PlacedExplosive"
+	add_child(node)
+	node.global_position = pos + Vector3.UP * float(def.get("rest_y", 0.04))
+	var yaw := atan2(-fwd.x, -fwd.z)
+	if id == "pipe_bomb":
+		node.rotation = Vector3(PI * 0.5, yaw, 0.0)
+	else:
+		node.rotation = Vector3(0.0, yaw, 0.0)
+	_placed.append({
+		"id": id,
+		"node": node,
+		"kind": str(def.get("kind", "place_timed")),
+		"arm": float(def.get("arm", 0.8)),
+		"fuse": float(def.get("fuse", 2.5)),
+		"trigger_radius": float(def.get("trigger_radius", 1.5)),
+	})
+
+
+func _make_equipment_mesh(id: String) -> Node3D:
+	var model_path := ExplosivesData.model_path(id)
+	if model_path == "" or not ResourceLoader.exists(model_path):
 		return null
-	var packed := load(GRENADE_MODEL) as PackedScene
+	var packed := load(model_path) as PackedScene
 	if packed == null:
 		return null
 	var inst := packed.instantiate() as Node3D
 	if inst == null:
 		return null
 	var raw := _prop_aabb(inst)
-	var sc := 0.17 / maxf(raw.size.y, 0.001)
+	var max_dim := maxf(raw.size.x, maxf(raw.size.y, raw.size.z))
+	var target := float(ExplosivesData.def(id).get("size", 0.17))
+	var sc := target / maxf(max_dim, 0.001)
 	var holder := Node3D.new()
-	holder.name = "GrenadeMesh"
+	holder.name = "EquipmentMesh"
 	holder.scale = Vector3(sc, sc, sc)
 	var centered := Node3D.new()
 	centered.position = -raw.get_center()
@@ -1411,7 +1595,7 @@ func _play_sfx_2d(id: String, vol_db: float = 0.0) -> void:
 	p.play()
 
 
-func _play_sfx_3d(id: String, pos: Vector3, vol_db: float = 0.0) -> void:
+func _play_sfx_3d(id: String, pos: Vector3, vol_db: float = 0.0, pitch: float = 1.0) -> void:
 	var stream := GameData.load_audio(id)
 	if stream == null:
 		return
@@ -1419,6 +1603,7 @@ func _play_sfx_3d(id: String, pos: Vector3, vol_db: float = 0.0) -> void:
 	p.stream = stream
 	p.bus = "SFX"
 	p.volume_db = vol_db
+	p.pitch_scale = pitch
 	p.unit_size = 10.0
 	p.max_distance = 48.0
 	add_child(p)
@@ -1440,67 +1625,161 @@ func _update_grenades(dt: float) -> void:
 		g["fuse"] = float(g["fuse"]) - dt
 		if float(g["fuse"]) <= 0.0:
 			var pos := body.global_position
+			var id := str(g.get("id", "he"))
 			_grenades.remove_at(i)
 			body.queue_free()
-			_explode_grenade(pos)
+			_detonate_equipment(id, pos)
 			continue
 		i += 1
 
 
-func _explode_grenade(pos: Vector3) -> void:
+func _update_placed(dt: float) -> void:
+	var i := 0
+	while i < _placed.size():
+		var p: Dictionary = _placed[i]
+		var node := p.get("node") as Node3D
+		if node == null or not is_instance_valid(node):
+			_placed.remove_at(i)
+			continue
+		var arm := maxf(0.0, float(p.get("arm", 0.0)) - dt)
+		p["arm"] = arm
+		var detonate := false
+		if str(p.get("kind", "")) == "place_timed":
+			p["fuse"] = float(p.get("fuse", 0.0)) - dt
+			if float(p["fuse"]) <= 0.0:
+				detonate = true
+		elif arm <= 0.0:
+			var trig_r := float(p.get("trigger_radius", 1.5))
+			var pp := node.global_position
+			if player != null and is_instance_valid(player) and player.global_position.distance_to(pp) <= trig_r:
+				detonate = true
+			elif builder != null:
+				for t in builder.targets:
+					if not bool(t.get("down", false)) and (t.get("center", Vector3.ZERO) as Vector3).distance_to(pp) <= trig_r:
+						detonate = true
+						break
+		if detonate:
+			var id := str(p.get("id", "he"))
+			var pos := node.global_position
+			_placed.remove_at(i)
+			node.queue_free()
+			_detonate_equipment(id, pos)
+			continue
+		i += 1
+
+
+func _update_transients(dt: float) -> void:
+	var i := 0
+	while i < _fire_zones.size():
+		var f: Dictionary = _fire_zones[i]
+		var node := f.get("node") as Node3D
+		if node == null or not is_instance_valid(node):
+			_fire_zones.remove_at(i)
+			continue
+		f["time"] = float(f.get("time", 0.0)) - dt
+		f["tick"] = float(f.get("tick", 0.0)) - dt
+		if float(f["time"]) <= 0.0:
+			_fire_zones.remove_at(i)
+			node.queue_free()
+			continue
+		if float(f["tick"]) <= 0.0:
+			f["tick"] = 0.45
+			_apply_blast_damage(f.get("pos", Vector3.ZERO), float(f.get("radius", 3.0)), false)
+		i += 1
+	var j := 0
+	while j < _flares.size():
+		var fl: Dictionary = _flares[j]
+		var fn := fl.get("node") as Node3D
+		if fn == null or not is_instance_valid(fn):
+			_flares.remove_at(j)
+			continue
+		fl["life"] = float(fl.get("life", 0.0)) - dt
+		if float(fl["life"]) <= 0.0:
+			_flares.remove_at(j)
+			fn.queue_free()
+			continue
+		var vel: Vector3 = fl.get("vel", Vector3.FORWARD * 26.0)
+		vel.y -= 2.5 * dt
+		vel = vel.normalized() * float(fl.get("speed", 26.0))
+		fl["vel"] = vel
+		fn.global_position += vel * dt
+		j += 1
+
+
+func _detonate_equipment(id: String, pos: Vector3) -> void:
+	_grenade_detonation_count += 1
+	var def := ExplosivesData.def(id)
+	var kind := str(def.get("kind", "throw"))
+	if kind == "flash":
+		_explode_flash(pos, float(def.get("radius", 8.0)))
+	elif kind == "smoke":
+		_explode_smoke(pos, float(def.get("radius", 4.5)), float(def.get("smoke_duration", 8.0)))
+	elif id == "molotov":
+		_explode_grenade(pos, float(def.get("radius", 2.9)), id)
+		_start_fire_zone(pos, float(def.get("fire_radius", 3.4)), float(def.get("fire_duration", 6.0)))
+	else:
+		_explode_grenade(pos, float(def.get("radius", 5.5)), id)
+
+
+func _explode_grenade(pos: Vector3, radius: float = 5.5, id: String = "") -> void:
 	_grenade_last_explosion = pos
 	_grenade_explosion_count += 1
-	_spawn_explosion_fx(pos)
-	_play_sfx_3d("explosion", pos)
+	_spawn_explosion_fx(pos, radius, id)
+	_play_sfx_3d("explosion", pos, 2.0 if id == "nuclear" else 0.0)
 	if player != null and is_instance_valid(player):
 		var dp := player.global_position.distance_to(pos)
-		if dp < 12.0 and player.camera != null:
-			player._vm_shake = maxf(player._vm_shake, 1.4 * (1.0 - dp / 12.0))
+		var shake_r := maxf(12.0, radius * 2.2)
+		if dp < shake_r and player.camera != null:
+			var base_shake := 3.2 if id == "nuclear" else 1.4
+			player._vm_shake = maxf(player._vm_shake, base_shake * (1.0 - dp / shake_r))
+	_apply_blast_damage(pos, radius, true)
+
+
+func _apply_blast_damage(pos: Vector3, radius: float, break_glass: bool = true) -> void:
 	if builder == null:
 		return
-	# Cibles d'entraînement dans le rayon de souffle
 	for ti in range(builder.targets.size()):
 		var t: Dictionary = builder.targets[ti]
 		if bool(t.get("down", false)):
 			continue
 		var tc: Vector3 = t.get("center", Vector3.ZERO)
-		if tc.distance_to(pos) <= GRENADE_RADIUS:
+		if tc.distance_to(pos) <= radius:
 			var dir := tc - pos
 			if dir.length_squared() < 0.001:
 				dir = Vector3.UP
 			builder.hit_target(ti, tc, dir.normalized(), 120.0)
-	# Caisses et barils destructibles
 	for bi in range(builder.breakables.size()):
 		var b: Dictionary = builder.breakables[bi]
 		if bool(b.get("down", false)):
 			continue
 		var bc: Vector3 = b.get("center", Vector3.ZERO)
-		if bc.distance_to(pos) <= GRENADE_RADIUS:
+		if bc.distance_to(pos) <= radius:
 			builder.break_breakable(bi, bc, Vector3.UP)
-	# Vitres cassables
-	for gi in range(builder.glass_panes.size()):
-		var pane: Dictionary = builder.glass_panes[gi]
-		if bool(pane.get("broken", false)):
-			continue
-		var gc: Vector3 = pane.get("center", Vector3.ZERO)
-		if gc.distance_to(pos) <= GRENADE_RADIUS * 0.85:
-			builder.break_glass(gi, gc, Vector3.FORWARD)
+	if break_glass:
+		for gi in range(builder.glass_panes.size()):
+			var pane: Dictionary = builder.glass_panes[gi]
+			if bool(pane.get("broken", false)):
+				continue
+			var gc: Vector3 = pane.get("center", Vector3.ZERO)
+			if gc.distance_to(pos) <= radius * 0.85:
+				builder.break_glass(gi, gc, Vector3.FORWARD)
 
 
-func _spawn_explosion_fx(pos: Vector3) -> void:
+func _spawn_explosion_fx(pos: Vector3, radius: float = 5.5, id: String = "") -> void:
 	var root := Node3D.new()
 	root.name = "GrenadeExplosion"
 	root.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(root)
 	root.global_position = pos
+	var is_nuke := id == "nuclear"
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = Color(1.0, 0.62, 0.22, 0.85)
+	mat.albedo_color = Color(1.0, 0.95, 0.8, 0.92) if is_nuke else Color(1.0, 0.62, 0.22, 0.85)
 	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.5, 0.16)
-	mat.emission_energy_multiplier = 2.0
+	mat.emission = Color(1.0, 0.9, 0.7) if is_nuke else Color(1.0, 0.5, 0.16)
+	mat.emission_energy_multiplier = 2.6 if is_nuke else 2.0
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.5
 	mesh.height = 1.0
@@ -1513,21 +1792,21 @@ func _spawn_explosion_fx(pos: Vector3) -> void:
 	root.add_child(mi)
 	mi.scale = Vector3(0.2, 0.2, 0.2)
 	var light := OmniLight3D.new()
-	light.light_color = Color("#ffb066")
-	light.light_energy = 5.5
-	light.omni_range = 11.0
+	light.light_color = Color("#fff1d6") if is_nuke else Color("#ffb066")
+	light.light_energy = 9.0 if is_nuke else 5.5
+	light.omni_range = maxf(11.0, radius * 2.0)
 	light.shadow_enabled = false
 	root.add_child(light)
 	# Éclats/étincelles
 	var parts := CPUParticles3D.new()
-	parts.amount = 20
+	parts.amount = 42 if is_nuke else 20
 	parts.one_shot = true
 	parts.explosiveness = 1.0
-	parts.lifetime = 0.55
+	parts.lifetime = 0.65 if is_nuke else 0.55
 	parts.direction = Vector3.UP
 	parts.spread = 180.0
 	parts.initial_velocity_min = 2.0
-	parts.initial_velocity_max = 6.5
+	parts.initial_velocity_max = 9.0 if is_nuke else 6.5
 	parts.gravity = Vector3(0.0, -7.0, 0.0)
 	parts.scale_amount_min = 0.5
 	parts.scale_amount_max = 1.0
@@ -1539,18 +1818,215 @@ func _spawn_explosion_fx(pos: Vector3) -> void:
 	var pmat := StandardMaterial3D.new()
 	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pmat.emission_enabled = true
-	pmat.emission = Color(1.0, 0.55, 0.2)
+	pmat.emission = Color(1.0, 0.9, 0.75) if is_nuke else Color(1.0, 0.55, 0.2)
 	pmat.emission_energy_multiplier = 2.0
-	pmat.albedo_color = Color(1.0, 0.6, 0.25)
+	pmat.albedo_color = Color(1.0, 0.92, 0.8) if is_nuke else Color(1.0, 0.6, 0.25)
 	sm.material = pmat
 	parts.mesh = sm
 	parts.emitting = true
 	root.add_child(parts)
+	var final_scale := maxf(3.0, radius * 1.65)
 	var tw := root.create_tween()
-	tw.tween_property(mi, "scale", Vector3(9.0, 9.0, 9.0), 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(mat, "albedo_color", Color(1.0, 0.35, 0.1, 0.0), 0.38)
+	tw.tween_property(mi, "scale", Vector3(final_scale, final_scale, final_scale), 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mat, "albedo_color", Color(1.0, 0.35, 0.1, 0.0) if not is_nuke else Color(1.0, 0.95, 0.8, 0.0), 0.38)
 	tw.parallel().tween_property(light, "light_energy", 0.0, 0.42)
 	tw.chain().tween_callback(root.queue_free)
+
+
+func _explode_flash(pos: Vector3, radius: float) -> void:
+	_grenade_last_explosion = pos
+	_spawn_flash_fx(pos, radius)
+	_play_sfx_3d("flashbang", pos)
+	if player != null and is_instance_valid(player):
+		var dp := player.global_position.distance_to(pos)
+		if dp <= radius:
+			var strength := clampf(1.0 - dp / (radius * 1.1), 0.25, 1.0)
+			if hud != null:
+				hud.flash_screen(strength)
+			if player.camera != null:
+				player._vm_shake = maxf(player._vm_shake, 1.2 * strength)
+
+
+func _spawn_flash_fx(pos: Vector3, radius: float) -> void:
+	var root := Node3D.new()
+	root.name = "GrenadeFlash"
+	root.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(root)
+	root.global_position = pos
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.95)
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 16
+	mesh.rings = 8
+	mesh.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	mi.scale = Vector3(0.3, 0.3, 0.3)
+	var light := OmniLight3D.new()
+	light.light_color = Color("#ffffff")
+	light.light_energy = 9.0
+	light.omni_range = maxf(9.0, radius * 1.8)
+	light.shadow_enabled = false
+	root.add_child(light)
+	var tw := root.create_tween()
+	tw.tween_property(mi, "scale", Vector3.ONE * (radius * 0.9), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mat, "albedo_color", Color(1.0, 1.0, 1.0, 0.0), 0.28)
+	tw.parallel().tween_property(light, "light_energy", 0.0, 0.32)
+	tw.chain().tween_callback(root.queue_free)
+
+
+func _explode_smoke(pos: Vector3, radius: float, duration: float) -> void:
+	_grenade_last_explosion = pos
+	_play_sfx_3d("explosion", pos, -12.0, 1.8)
+	_spawn_smoke_fx(pos, radius, duration)
+
+
+func _spawn_smoke_fx(pos: Vector3, radius: float, duration: float) -> void:
+	var root := Node3D.new()
+	root.name = "GrenadeSmoke"
+	root.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(root)
+	root.global_position = pos + Vector3.UP * (0.9 + radius * 0.12)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.82, 0.84, 0.86, 0.42)
+	var puff := SphereMesh.new()
+	puff.radius = 0.55
+	puff.height = 1.1
+	puff.radial_segments = 12
+	puff.rings = 6
+	puff.material = mat
+	for k in range(3):
+		var parts := CPUParticles3D.new()
+		parts.amount = 18
+		parts.lifetime = 5.5
+		parts.explosiveness = 0.12
+		parts.randomness = 0.7
+		parts.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		parts.emission_sphere_radius = radius * 0.45
+		parts.direction = Vector3.UP
+		parts.spread = 180.0
+		parts.initial_velocity_min = 0.15
+		parts.initial_velocity_max = 0.8
+		parts.gravity = Vector3(0.0, 0.25, 0.0)
+		parts.scale_amount_min = 1.4 + k * 0.5
+		parts.scale_amount_max = 2.8 + k * 0.7
+		parts.mesh = puff
+		parts.emitting = true
+		root.add_child(parts)
+	var tw := root.create_tween()
+	tw.tween_interval(duration)
+	tw.tween_callback(func() -> void:
+		if not is_instance_valid(root):
+			return
+		for c in root.get_children():
+			if c is CPUParticles3D:
+				(c as CPUParticles3D).emitting = false)
+	tw.tween_interval(5.5)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(root):
+			root.queue_free())
+
+
+func _start_fire_zone(pos: Vector3, radius: float, duration: float) -> void:
+	var root := Node3D.new()
+	root.name = "GrenadeFire"
+	root.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(root)
+	root.global_position = pos + Vector3.UP * 0.15
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(1.0, 0.55, 0.15, 0.85)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.45, 0.1)
+	mat.emission_energy_multiplier = 1.8
+	var flame := SphereMesh.new()
+	flame.radius = 0.11
+	flame.height = 0.22
+	flame.radial_segments = 8
+	flame.rings = 4
+	flame.material = mat
+	var parts := CPUParticles3D.new()
+	parts.amount = 36
+	parts.lifetime = 0.9
+	parts.explosiveness = 0.65
+	parts.randomness = 0.8
+	parts.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	parts.emission_sphere_radius = radius * 0.85
+	parts.direction = Vector3.UP
+	parts.spread = 18.0
+	parts.initial_velocity_min = 0.8
+	parts.initial_velocity_max = 2.2
+	parts.gravity = Vector3(0.0, 1.6, 0.0)
+	parts.scale_amount_min = 1.0
+	parts.scale_amount_max = 2.6
+	parts.mesh = flame
+	parts.emitting = true
+	root.add_child(parts)
+	var light := OmniLight3D.new()
+	light.light_color = Color("#ff8a33")
+	light.light_energy = 2.6
+	light.omni_range = maxf(4.0, radius * 1.8)
+	light.shadow_enabled = false
+	root.add_child(light)
+	_fire_zones.append({
+		"node": root,
+		"pos": pos,
+		"radius": radius,
+		"time": duration,
+		"tick": 0.15,
+	})
+
+
+func _fire_flare() -> void:
+	if player == null or not is_instance_valid(player) or player.camera == null:
+		return
+	var cam_xf := player.camera.global_transform
+	var fwd := -cam_xf.basis.z
+	var root := Node3D.new()
+	root.name = "GrenadeFlare"
+	root.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(root)
+	root.global_position = cam_xf.origin + fwd * 0.9 + cam_xf.basis.x * 0.15 - cam_xf.basis.y * 0.12
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.35, 0.2)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.3, 0.15)
+	mat.emission_energy_multiplier = 4.0
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.07
+	sm.height = 0.14
+	sm.radial_segments = 8
+	sm.rings = 4
+	sm.material = mat
+	mi.mesh = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	var light := OmniLight3D.new()
+	light.light_color = Color("#ff5a36")
+	light.light_energy = 5.0
+	light.omni_range = 14.0
+	light.shadow_enabled = false
+	root.add_child(light)
+	_flares.append({
+		"node": root,
+		"vel": fwd * 26.0 + Vector3.UP * 4.5,
+		"speed": 26.0,
+		"life": 8.0,
+	})
+	_play_sfx_2d("rocket_launch", -2.0)
 
 
 func _run_smoke_test(arena_meta: Dictionary) -> void:
@@ -1577,6 +2053,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		"weapon_1": JOY_BUTTON_DPAD_UP,
 		"weapon_2": JOY_BUTTON_DPAD_RIGHT,
 		"throw_grenade": JOY_BUTTON_RIGHT_SHOULDER,
+		"throw_tactical": JOY_BUTTON_DPAD_LEFT,
 		"weapon_next": JOY_BUTTON_DPAD_DOWN,
 		"weapon_prev": JOY_BUTTON_LEFT_SHOULDER,
 		"pause": JOY_BUTTON_START,
@@ -2425,6 +2902,12 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	var g_thrown := false
 	var g_exploded := false
 	var g_target := false
+	_lethal_id = "he"
+	_tactical_id = "flash"
+	if player != null:
+		player.lethal_id = _lethal_id
+		player.tactical_id = _tactical_id
+	_sync_equipment_hud()
 	if builder.targets.size() > 1:
 		_throw_grenade()
 		g_thrown = _grenades.size() == 1 and _grenades[0].get("body") != null
@@ -2435,7 +2918,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		g_exploded = _grenades.is_empty() and _grenade_explosion_count >= 1
 		var gt: Dictionary = builder.targets[1]
 		var gtc: Vector3 = gt["center"]
-		_explode_grenade(gtc)
+		_explode_grenade(gtc, 5.5, "he")
 		for i in range(4):
 			await get_tree().physics_frame
 		g_target = bool(gt.get("down", false))
@@ -2444,6 +2927,65 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		str(g_thrown), str(g_exploded), str(g_target), _grenade_explosion_count])
 	if not grenade_ok:
 		fails.append("grenade HE : lancer/explosion/effet sur cible incorrects")
+
+	# 13) Explosifs RAR : 12 modeles + grenade tactique flash + pose C4
+	var models_ok := 0
+	for eid_v in ExplosivesData.all_ids():
+		var eid := str(eid_v)
+		if ExplosivesData.def(eid).is_empty() or not ResourceLoader.exists(ExplosivesData.model_path(eid)):
+			continue
+		var em := _make_equipment_mesh(eid)
+		if em == null:
+			continue
+		em.free()
+		models_ok += 1
+	var tac_count_before := _grenade_detonation_count
+	var tac_ok := false
+	_on_shop_tactical_selected("flash")
+	_use_tactical()
+	var tac_thrown := _grenades.size() == 1 and str(_grenades[0].get("id", "")) == "flash"
+	if tac_thrown:
+		_grenades[0]["fuse"] = 0.02
+		for i in range(10):
+			await get_tree().physics_frame
+	tac_ok = tac_thrown and _grenades.is_empty() and _grenade_detonation_count > tac_count_before
+	var place_ok := false
+	_on_shop_lethal_selected("c4")
+	_grenade_cooldown = 0.0
+	_throw_grenade()
+	if _placed.size() == 1 and str(_placed[0].get("id", "")) == "c4":
+		_placed[0]["fuse"] = 0.02
+		for i in range(10):
+			await get_tree().physics_frame
+		place_ok = _placed.is_empty()
+	print("[SMOKE] Explosifs : modeles=%d/%d tactique=%s pose=%s (detonations=%d)" % [
+		models_ok, ExplosivesData.all_ids().size(), str(tac_ok), str(place_ok), _grenade_detonation_count])
+	if models_ok != ExplosivesData.all_ids().size() or not tac_ok or not place_ok:
+		fails.append("explosifs RAR : modeles/tactique/pose incorrects")
+
+	# 14) Shotgun : rechargement cartouche par cartouche + un son par cartouche
+	var shell_ok := false
+	player.select_loadout_weapon("shotgun")
+	player.set_infinite_ammo(true)
+	player.reload_timer = 0.0
+	player.mag = 0
+	player.reserve = 0
+	player.start_reload()
+	var shell_started := player.reload_timer > 0.0 and player.reload_shells_inserted == 1 \
+		and player.reload_sfx.stream != null \
+		and player.reload_sfx.stream.resource_path.ends_with("pump_shotgun_reload.ogg")
+	for i in range(38):
+		await get_tree().physics_frame
+	var shell_mid := player.reload_shells_inserted >= 2 and player.mag == player.reload_shells_inserted \
+		and player.reload_timer > 0.0
+	for i in range(180):
+		await get_tree().physics_frame
+	shell_ok = shell_started and shell_mid and player.reload_timer <= 0.0 \
+		and player.mag == int(player.weapon["mag_size"])
+	print("[SMOKE] Shotgun : rechargement par cartouches=%s (inserees=%d, mag=%d/%d)" % [
+		str(shell_ok), player.reload_shells_inserted, player.mag, int(player.weapon["mag_size"])])
+	if not shell_ok:
+		fails.append("shotgun : rechargement cartouche par cartouche / son par cartouche incorrects")
 
 	if fails.is_empty():
 		print("[SMOKE] OK")

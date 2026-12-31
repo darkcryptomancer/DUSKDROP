@@ -5,6 +5,8 @@ extends CanvasLayer
 ## pour les essayer immédiatement, et d'activer les munitions infinies.
 
 signal weapon_selected(id: String)
+signal lethal_selected(id: String)
+signal tactical_selected(id: String)
 signal infinite_toggled(enabled: bool)
 signal silencer_toggled(enabled: bool)
 signal closed()
@@ -23,6 +25,8 @@ var _card: PanelContainer
 var _primary_grid: GridContainer
 var _secondary_list: VBoxContainer
 var _weapon_buttons: Dictionary = {}
+var _equip_buttons: Dictionary = {}
+var _equip_label: Label
 var _slot_labels: Dictionary = {}
 var _infinite_btn: Button
 var _silencer_btn: Button
@@ -235,6 +239,22 @@ func _build_ui() -> void:
 		else:
 			_secondary_list.add_child(btn)
 
+	# Équipements explosifs (pack Guns & Explosives) : clic pour essayer en jeu.
+	var eq_box := VBoxContainer.new()
+	eq_box.name = "EquipmentSection"
+	eq_box.add_theme_constant_override("separation", 4)
+	box.add_child(eq_box)
+	_equip_label = _label(tr("SHOP_EQUIPMENT"), 12, COL_GOLD, _font_bold)
+	eq_box.add_child(_equip_label)
+	for slot_rows in [["lethal", ExplosivesData.LETHAL_IDS], ["tactical", ExplosivesData.TACTICAL_IDS]]:
+		var srow := HBoxContainer.new()
+		srow.add_theme_constant_override("separation", 6)
+		srow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		eq_box.add_child(srow)
+		for eid_v in (slot_rows[1] as Array):
+			var eid := str(eid_v)
+			srow.add_child(_make_equipment_button(str(slot_rows[0]), eid))
+
 	# Pied : aides + fermer
 	var sep2 := ColorRect.new()
 	sep2.color = COL_BORDER
@@ -309,6 +329,53 @@ func _make_weapon_button(w: Dictionary) -> Button:
 	return btn
 
 
+func _make_equipment_button(slot: String, id: String) -> Button:
+	var btn := Button.new()
+	btn.name = "Equip_%s_%s" % [slot, id]
+	btn.text = tr(ExplosivesData.short_key(id))
+	btn.focus_mode = Control.FOCUS_ALL
+	btn.custom_minimum_size = Vector2(0.0, 30.0)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.add_theme_font_override("font", _font_bold)
+	btn.add_theme_font_size_override("font_size", 11)
+	btn.add_theme_color_override("font_color", COL_TEXT)
+	btn.add_theme_color_override("font_hover_color", COL_TEXT)
+	btn.add_theme_color_override("font_focus_color", COL_TEXT)
+	btn.add_theme_color_override("font_pressed_color", COL_TEXT)
+	btn.add_theme_stylebox_override("normal", _style(Color(1.0, 1.0, 1.0, 0.05), COL_BORDER, 1, 5, 8, 4))
+	btn.add_theme_stylebox_override("hover", _style(Color(1.0, 1.0, 1.0, 0.11), COL_GOLD, 1, 5, 8, 4))
+	btn.add_theme_stylebox_override("focus", _style(Color(1.0, 1.0, 1.0, 0.10), COL_GOLD, 2, 5, 8, 4))
+	btn.add_theme_stylebox_override("pressed", _style(Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.25), COL_GOLD, 1, 5, 8, 4))
+	btn.pressed.connect(_on_equipment_pressed.bind(slot, id))
+	_equip_buttons[id] = btn
+	return btn
+
+
+func _on_equipment_pressed(slot: String, id: String) -> void:
+	if slot == "tactical":
+		tactical_selected.emit(id)
+	else:
+		lethal_selected.emit(id)
+
+
+func _refresh_equipment_buttons() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	for eid_v in _equip_buttons:
+		var eid := str(eid_v)
+		var btn: Button = _equip_buttons[eid]
+		var d := ExplosivesData.def(eid)
+		var active := (str(d.get("slot", "lethal")) == "tactical" and player.tactical_id == eid) \
+			or (str(d.get("slot", "lethal")) == "lethal" and player.lethal_id == eid)
+		if active:
+			btn.add_theme_stylebox_override("normal",
+				_style(Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.26), COL_GOLD, 2, 5, 8, 4))
+			btn.add_theme_color_override("font_color", Color.WHITE)
+		else:
+			btn.add_theme_stylebox_override("normal", _style(Color(1.0, 1.0, 1.0, 0.05), COL_BORDER, 1, 5, 8, 4))
+			btn.add_theme_color_override("font_color", COL_TEXT)
+
+
 func _on_weapon_pressed(id: String) -> void:
 	weapon_selected.emit(id)
 
@@ -378,9 +445,10 @@ func _refresh_buttons() -> void:
 		lbl.text = "%s   ·   %s" % [prefix, wname.to_upper()]
 	if _subtitle != null and player != null:
 		_subtitle.text = tr("SHOP_CURRENT_LOADOUT") % [
-			str(ws.get(str(player.slots.get("primary", "")), {}).get("name", "—")),
-			str(ws.get(str(player.slots.get("secondary", "")), {}).get("name", "—")),
+			str(ws.get(str(player.slots.get("primary", "")), {}).get("name", "-")),
+			str(ws.get(str(player.slots.get("secondary", "")), {}).get("name", "-")),
 		]
+	_refresh_equipment_buttons()
 
 
 ## Réapplique les libellés traduits (changement de langue en pause).
@@ -391,6 +459,11 @@ func retranslate() -> void:
 		_hint_label.text = tr("SHOP_HINT")
 	if _close_btn != null:
 		_close_btn.text = tr("SHOP_CLOSE")
+	if _equip_label != null:
+		_equip_label.text = tr("SHOP_EQUIPMENT")
+	for eid_v in _equip_buttons:
+		var ebtn: Button = _equip_buttons[eid_v]
+		ebtn.text = tr(ExplosivesData.short_key(str(eid_v)))
 	if _subtitle != null and player == null:
 		_subtitle.text = tr("SHOP_SUBTITLE")
 	_refresh_silencer()

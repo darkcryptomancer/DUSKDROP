@@ -12,7 +12,6 @@ extends Control
 const BG_PATH := "res://assets/images/lobby_background.webp"
 const COVER_PATH := "res://assets/images/cover.webp"
 const TRAINING_THUMB_PATH := "res://assets/images/duskdrop_training_ground_background.webp"
-const GRENADE_MODEL_PATH := "res://assets/models/props/grenade.glb"
 const LOADING_SCENE := "res://scenes/loading.tscn"
 const ROTATION_PERIOD := 300.0
 const MAP_ORDER := ["sable", "alpes", "metropole", "atoll"]
@@ -718,14 +717,15 @@ func _build_loadout_table(lo: Dictionary, weapons: Dictionary) -> Node3D:
 	if s_id != "" and weapons.has(s_id):
 		var ws: Dictionary = weapons[s_id]
 		_place_weapon_flat(table, ws, 0.30, Vector3(0.55, 0.828, 0.10), -18.0)
-	# Grenade HE (GLB) posée sur le plateau si l'équipement létal est sélectionné.
+	# Équipement létal sélectionné (GLB) posé sur le plateau.
 	var lethal_pick: Variant = lo.get("lethal", null)
-	if lethal_pick is String and str(lethal_pick) == "he":
-		var gren := _make_operator_weapon(_grenade_preview_data(), 0.22, true)
-		if gren != null:
-			gren.position = Vector3(0.50, 0.9225, -0.19)
-			gren.rotation.y = deg_to_rad(28.0)
-			table.add_child(gren)
+	var lethal_id := str(lethal_pick) if lethal_pick is String else ""
+	if ExplosivesData.is_valid_lethal(lethal_id):
+		var equip := _make_operator_weapon(_equipment_preview_data(lethal_id), 0.22, true)
+		if equip != null:
+			equip.position = Vector3(0.50, 0.9225, -0.19)
+			equip.rotation.y = deg_to_rad(28.0)
+			table.add_child(equip)
 
 	# Lumière douce au-dessus du plateau
 	var lamp := OmniLight3D.new()
@@ -2241,13 +2241,12 @@ func _refresh_lobby_loadout() -> void:
 	var parts: Array = []
 	var lv: Variant = lo.get("lethal", null)
 	var lid := str(lv) if lv is String else ""
-	if lid == "he":
-		parts.append(tr("LOADOUT_LETHAL_HE_SHORT"))
-	elif lid == "mine":
-		parts.append(tr("LOADOUT_LETHAL_MINE_SHORT"))
+	if ExplosivesData.is_valid_lethal(lid):
+		parts.append(tr(ExplosivesData.short_key(lid)))
 	var tv: Variant = lo.get("tactical", null)
-	if tv is String and str(tv) == "flash":
-		parts.append(tr("LOADOUT_TACTICAL_FLASH_SHORT"))
+	var tid := str(tv) if tv is String else ""
+	if ExplosivesData.is_valid_tactical(tid):
+		parts.append(tr(ExplosivesData.short_key(tid)))
 	var plates := int(clampi(int(lo.get("plates", 0)), 0, 3))
 	if plates > 0:
 		parts.append(tr("LOBBY_PLATES_SHORT") % plates)
@@ -2288,27 +2287,19 @@ func _weapon_category_key(w: Dictionary) -> String:
 
 
 func _lethal_label_key(id: String) -> String:
-	if id == "he":
-		return "LOADOUT_LETHAL_HE"
-	if id == "mine":
-		return "LOADOUT_LETHAL_MINE"
-	return "LOADOUT_NONE"
+	return ExplosivesData.label_key(id) if ExplosivesData.is_valid_lethal(id) else "LOADOUT_NONE"
 
 
 func _lethal_desc_key(id: String) -> String:
-	if id == "he":
-		return "LOADOUT_LETHAL_HE_DESC"
-	if id == "mine":
-		return "LOADOUT_LETHAL_MINE_DESC"
-	return "LOADOUT_LETHAL_NONE_DESC"
+	return ExplosivesData.desc_key(id) if ExplosivesData.is_valid_lethal(id) else "LOADOUT_LETHAL_NONE_DESC"
 
 
 func _tactical_label_key(id: String) -> String:
-	return "LOADOUT_TACTICAL_FLASH" if id == "flash" else "LOADOUT_NONE"
+	return ExplosivesData.label_key(id) if ExplosivesData.is_valid_tactical(id) else "LOADOUT_NONE"
 
 
 func _tactical_desc_key(id: String) -> String:
-	return "LOADOUT_TACTICAL_FLASH_DESC" if id == "flash" else "LOADOUT_TACTICAL_NONE_DESC"
+	return ExplosivesData.desc_key(id) if ExplosivesData.is_valid_tactical(id) else "LOADOUT_TACTICAL_NONE_DESC"
 
 
 func _weapon_rpm(w: Dictionary) -> int:
@@ -2492,9 +2483,12 @@ func _build_loadout_tab() -> void:
 
 ## Carte de la page d'ensemble : en-tête (libellé + CHANGER), bouton corps
 ## (vignette 3D de l'arme ou valeur, sous-titre, finition, pied VOIR EN 3D / MODIFIER).
-## Petite fiche pseudo-arme pour afficher le GLB de grenade dans les aperçus.
-func _grenade_preview_data() -> Dictionary:
-	return {"id": "he_grenade", "model": GRENADE_MODEL_PATH, "category": "pistol", "family": "grenade"}
+## Petite fiche pseudo-arme pour afficher le GLB d'un équipement dans les aperçus.
+func _equipment_preview_data(id: String) -> Dictionary:
+	var mp := ExplosivesData.model_path(id)
+	if mp == "":
+		return {}
+	return {"id": "equip_" + id, "model": mp, "category": "pistol", "family": "grenade"}
 
 
 func _loadout_overview_card(card_key: String, label_key: String, value_text: String, sub_text: String,
@@ -2617,11 +2611,12 @@ func _build_loadout_overview(editor: VBoxContainer, lo: Dictionary, weapons: Dic
 	var lethal_id := str(lethal_v) if lethal_v is String else ""
 	row.add_child(_loadout_overview_card("lethal", "LOADOUT_SLOT_LETHAL", tr(_lethal_label_key(lethal_id)),
 		tr(_lethal_desc_key(lethal_id)), "LOADOUT_EDIT_SHORT", {}, "",
-		_grenade_preview_data() if lethal_id == "he" else {}))
+		_equipment_preview_data(lethal_id) if ExplosivesData.is_valid_lethal(lethal_id) else {}))
 	var tact_v: Variant = lo.get("tactical", null)
 	var tact_id := str(tact_v) if tact_v is String else ""
 	row.add_child(_loadout_overview_card("tactical", "LOADOUT_SLOT_TACTICAL", tr(_tactical_label_key(tact_id)),
-		tr(_tactical_desc_key(tact_id)), "LOADOUT_EDIT_SHORT"))
+		tr(_tactical_desc_key(tact_id)), "LOADOUT_EDIT_SHORT", {}, "",
+		_equipment_preview_data(tact_id) if ExplosivesData.is_valid_tactical(tact_id) else {}))
 	var plates := int(clampi(int(lo.get("plates", 0)), 0, 3))
 	row.add_child(_loadout_overview_card("plates", "LOADOUT_SLOT_PLATES",
 		tr("LOADOUT_PLATES_VALUE") % plates, tr("LOADOUT_PLATES_DESC"), "LOADOUT_EDIT_SHORT"))
@@ -2684,22 +2679,22 @@ func _build_loadout_picker_page(editor: VBoxContainer, lo: Dictionary, weapons: 
 		var lv: Variant = lo.get("lethal", null)
 		var cur_l := str(lv) if lv is String else ""
 		cur_key = cur_l
-		for o_v in [["", "LOADOUT_NONE", "LOADOUT_LETHAL_NONE_DESC"],
-				["he", "LOADOUT_LETHAL_HE", "LOADOUT_LETHAL_HE_DESC"],
-				["mine", "LOADOUT_LETHAL_MINE", "LOADOUT_LETHAL_MINE_DESC"]]:
-			var o: Array = o_v
-			var val := str(o[0])
-			var gthumb: Dictionary = _grenade_preview_data() if val == "he" else {}
-			grid.add_child(_loadout_option_button(edit, val, tr(str(o[1])), tr(str(o[2])), cur_l == val, false, "", gthumb))
+		for val_v in [""] + ExplosivesData.LETHAL_IDS:
+			var val := str(val_v)
+			var lkey := "LOADOUT_NONE" if val == "" else ExplosivesData.label_key(val)
+			var dkey := "LOADOUT_LETHAL_NONE_DESC" if val == "" else ExplosivesData.desc_key(val)
+			var gthumb: Dictionary = _equipment_preview_data(val) if val != "" else {}
+			grid.add_child(_loadout_option_button(edit, val, tr(lkey), tr(dkey), cur_l == val, false, "", gthumb))
 	elif edit == "tactical":
 		var tv: Variant = lo.get("tactical", null)
 		var cur_t := str(tv) if tv is String else ""
 		cur_key = cur_t
-		for o_v in [["", "LOADOUT_NONE", "LOADOUT_TACTICAL_NONE_DESC"],
-				["flash", "LOADOUT_TACTICAL_FLASH", "LOADOUT_TACTICAL_FLASH_DESC"]]:
-			var o: Array = o_v
-			var val := str(o[0])
-			grid.add_child(_loadout_option_button(edit, val, tr(str(o[1])), tr(str(o[2])), cur_t == val, false))
+		for val_v in [""] + ExplosivesData.TACTICAL_IDS:
+			var val := str(val_v)
+			var lkey := "LOADOUT_NONE" if val == "" else ExplosivesData.label_key(val)
+			var dkey := "LOADOUT_TACTICAL_NONE_DESC" if val == "" else ExplosivesData.desc_key(val)
+			var tthumb: Dictionary = _equipment_preview_data(val) if val != "" else {}
+			grid.add_child(_loadout_option_button(edit, val, tr(lkey), tr(dkey), cur_t == val, false, "", tthumb))
 	elif edit == "plates":
 		var cur_p := int(clampi(int(lo.get("plates", 0)), 0, 3))
 		cur_key = str(cur_p)
