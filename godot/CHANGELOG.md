@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.44 — 2026-12-31
+- Fenêtres cassées : nouveau son broken-glass.mp3 converti en Ogg Vorbis (window_glass_broken.ogg) joué à la casse des vitres.
+
 ## v0.8.43 — 2026-12-31
 - Arène : fenêtres élargies en hauteur (allège 0,6 → 0,45 m, linteau 2,6 → 3,4 m) pour sauter au travers sans se cogner ; carte Sable rebakée.
 
