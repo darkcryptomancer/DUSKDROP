@@ -186,8 +186,14 @@ var _spd_title_label: Label
 var _hint_descs: Array = []
 var _hint_desc_keys: Array = [
 	"HINT_MOVE", "HINT_SPRINT", "HINT_TAC", "HINT_WALK", "HINT_AIM_SHOOT",
-	"HINT_RELOAD", "HINT_CROUCH", "HINT_SCORES", "HINT_PAUSE",
+	"HINT_GRENADE", "HINT_RELOAD", "HINT_CROUCH", "HINT_SCORES", "HINT_PAUSE",
 ]
+var _grenade_panel: PanelContainer
+var _grenade_icon: Label
+var _grenade_name: Label
+var _grenade_key: Label
+var _grenade_count: Label
+var _grenade_was_ready := true
 var _sb_head_labels: Array = []
 
 var _hp_label: Label
@@ -281,6 +287,7 @@ func _ready() -> void:
 	_build_top(root)
 	_build_bottom(root)
 	_build_stamina(root)
+	_build_grenade_hud(root)
 	_build_hints(root)
 	_build_center(root)
 	_build_scoreboard(root)
@@ -773,6 +780,53 @@ func _build_stamina(root: Control) -> void:
 	_stamina_bar.add_child(_stamina_fill)
 
 
+## Badge grenade (au-dessus du panneau munitions) : icône, nom, touche, réserve.
+func _build_grenade_hud(root: Control) -> void:
+	_grenade_panel = _panel(PANEL_BG, COL_BORDER, 1, 6, 10.0, 6.0)
+	_grenade_panel.name = "GrenadePanel"
+	root.add_child(_grenade_panel)
+	_grenade_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT, false)
+	_grenade_panel.offset_left = -178.0
+	_grenade_panel.offset_top = -136.0
+	_grenade_panel.offset_right = -18.0
+	_grenade_panel.offset_bottom = -94.0
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_grenade_panel.add_child(row)
+	_grenade_icon = _label("◉", 18, Color("#ff8a2a"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_grenade_icon.custom_minimum_size = Vector2(22.0, 0.0)
+	row.add_child(_grenade_icon)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 0)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(vb)
+	_grenade_name = _label(tr("HUD_GRENADE_NAME"), 9, Color("#e5edf4"), _font_bold)
+	_grenade_name.clip_text = true
+	vb.add_child(_grenade_name)
+	_grenade_key = _label(str(KeybindSettings.binding_text("throw_grenade")), 8, Color("#9fb0c1"), _font_semibold)
+	_grenade_key.clip_text = true
+	vb.add_child(_grenade_key)
+	_grenade_count = _label("∞", 20, Color("#ffd0a1"), _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
+	_grenade_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_grenade_count)
+
+
+## État de la grenade : prête (couleur pleine) ou en recharge (grisée).
+func set_grenade_state(cooldown: float) -> void:
+	if _grenade_panel == null:
+		return
+	var ready := cooldown <= 0.001
+	if ready == _grenade_was_ready:
+		return
+	_grenade_was_ready = ready
+	_grenade_icon.add_theme_color_override("font_color", Color("#ff8a2a") if ready else Color("#66727e"))
+	_grenade_name.add_theme_color_override("font_color", Color("#e5edf4") if ready else Color("#7f8c9b"))
+	_grenade_count.modulate.a = 1.0 if ready else 0.4
+
+
 func _build_hints(root: Control) -> void:
 	var wrap := CenterContainer.new()
 	wrap.name = "Hints"
@@ -790,7 +844,7 @@ func _build_hints(root: Control) -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(row)
 
-	var hint_keys := ["ZQSD/WASD", "Shift", "2×Shift", "Alt", tr("HINT_KEY_MOUSE"), "R", "C", "Tab", tr("HINT_KEY_ESC")]
+	var hint_keys := ["ZQSD/WASD", "Shift", "2×Shift", "Alt", tr("HINT_KEY_MOUSE"), "G", "R", "C", "Tab", tr("HINT_KEY_ESC")]
 	for i in range(_hint_desc_keys.size()):
 		var pair := HBoxContainer.new()
 		pair.add_theme_constant_override("separation", 4)

@@ -484,8 +484,10 @@ func _win_op(at: float, width: float = 2.0) -> Dictionary:
 	return {
 		"at": at,
 		"width": maxf(2.0, width),
-		"bottom": 0.6,
-		"top": 2.6,
+		# Fenêtres plus hautes : allège abaissée et linteau relevé pour sauter
+		# au travers sans se cogner (murs de 4,0 m minimum).
+		"bottom": 0.45,
+		"top": 3.4,
 	}
 
 

@@ -11,7 +11,7 @@ const TEST_PATH := "user://test_keybinds.cfg"
 const REQUIRED_ACTIONS := [
 	"move_forward", "move_back", "move_left", "move_right", "sprint",
 	"tactical_sprint", "tactical_walk", "crouch", "crouch_pad", "jump",
-	"shoot", "aim", "reload", "interact", "weapon_1", "weapon_2",
+	"shoot", "aim", "reload", "interact", "throw_grenade", "weapon_1", "weapon_2",
 	"weapon_next", "weapon_prev", "scoreboard", "tactical_map", "pause",
 ]
 
@@ -152,7 +152,7 @@ func _run() -> void:
 			actions_ok = false
 		seen_actions[act] = true
 		seen_labels[lbl] = true
-	_check(actions_ok, "définitions d'actions remappables incohérentes (21 actions attendues, clés uniques)")
+	_check(actions_ok, "définitions d'actions remappables incohérentes (22 actions attendues, clés uniques)")
 	_check(KeybindSettings.action_def("inconnu").is_empty(), "action_def(inconnu) devrait être vide")
 	_check(KeybindSettings.binding_text("jump").contains(OS.get_keycode_string(KEY_SPACE))
 		and KeybindSettings.binding_text("jump").contains("A"),
@@ -170,9 +170,12 @@ func _run() -> void:
 		"défauts shoot (clic gauche + RT) absents")
 	_check(_has_key("tactical_map", KEY_M) and _has_pad_button("tactical_map", JOY_BUTTON_RIGHT_STICK),
 		"défauts tactical_map (M + R3) absents")
-	_check(_has_pad_button("weapon_next", JOY_BUTTON_RIGHT_SHOULDER)
+	_check(_has_pad_button("throw_grenade", JOY_BUTTON_RIGHT_SHOULDER)
+		and _has_key("throw_grenade", KEY_G),
+		"défauts throw_grenade (G + RB) absents")
+	_check(_has_pad_button("weapon_next", JOY_BUTTON_DPAD_DOWN)
 		and _has_pad_button("weapon_prev", JOY_BUTTON_LEFT_SHOULDER),
-		"défauts weapon_next/prev (RB/LB) absents")
+		"défauts weapon_next/prev (Croix bas/LB) absents")
 	_check(_has_key("pause", KEY_ESCAPE) and _has_pad_button("pause", JOY_BUTTON_START),
 		"défauts pause (Échap + Start) absents")
 	var ui_actions := ["ui_accept", "ui_cancel", "ui_up", "ui_down", "ui_left", "ui_right"]
@@ -265,7 +268,7 @@ func _run() -> void:
 	KeybindSettings.try_bind("reload", "pad", _pad_btn(JOY_BUTTON_DPAD_LEFT))
 	KeybindSettings.try_bind("interact", "kb", _mouse(MOUSE_BUTTON_MIDDLE))
 	KeybindSettings.try_bind("aim", "pad", _pad_axis(JOY_AXIS_RIGHT_X, 1.0))
-	KeybindSettings.try_bind("shoot", "pad", _pad_btn(JOY_BUTTON_DPAD_DOWN))
+	KeybindSettings.try_bind("shoot", "pad", _pad_btn(JOY_BUTTON_MISC1))
 	var save_err := UserSettings.save_settings()
 	_check(save_err == OK, "save_settings (keybinds) a échoué (%d)" % save_err)
 	var cfg := ConfigFile.new()
@@ -295,8 +298,8 @@ func _run() -> void:
 		and _has_pad_button("interact", JOY_BUTTON_Y), "boot : interact clic molette + Y attendu")
 	_check(_has_pad_axis("aim", JOY_AXIS_RIGHT_X, true) and _has_mouse("aim", MOUSE_BUTTON_RIGHT),
 		"boot : aim RS → + clic droit attendu")
-	_check(_has_pad_button("shoot", JOY_BUTTON_DPAD_DOWN) and _has_mouse("shoot", MOUSE_BUTTON_LEFT),
-		"boot : shoot Croix bas + clic gauche attendu")
+	_check(_has_pad_button("shoot", JOY_BUTTON_MISC1) and _has_mouse("shoot", MOUSE_BUTTON_LEFT),
+		"boot : shoot bouton pad + clic gauche attendu")
 	_check(_has_key("move_forward", KEY_W) and _has_key("pause", KEY_ESCAPE)
 		and _has_pad_button("pause", JOY_BUTTON_START),
 		"boot : actions non surchargées non restaurées aux défauts")
@@ -409,19 +412,19 @@ func _run() -> void:
 	# Capture manette jump → Croix bas (T conservé)
 	(panel._bind_buttons["jump"] as Button).pressed.emit()
 	await process_frame
-	var joy_down := _pad_btn(JOY_BUTTON_DPAD_DOWN)
+	var joy_down := _pad_btn(JOY_BUTTON_MISC1)
 	Input.parse_input_event(joy_down)
 	for i in range(2):
 		await process_frame
-	var joy_down_up := _pad_btn(JOY_BUTTON_DPAD_DOWN)
+	var joy_down_up := _pad_btn(JOY_BUTTON_MISC1)
 	joy_down_up.pressed = false
 	Input.parse_input_event(joy_down_up)
 	for i in range(2):
 		await process_frame
-	_check(not panel._capturing and _has_pad_button("jump", JOY_BUTTON_DPAD_DOWN)
+	_check(not panel._capturing and _has_pad_button("jump", JOY_BUTTON_MISC1)
 		and not _has_pad_button("jump", JOY_BUTTON_A) and _has_key("jump", KEY_T)
-		and KeybindSettings.binding_text("jump").contains(_tr("BIND_PAD_DOWN")),
-		"SettingsPanel : capture manette jump (Croix bas, T conservé) incorrecte")
+		and KeybindSettings.binding_text("jump").contains(str(_tr("BIND_PAD_BUTTON")) % JOY_BUTTON_MISC1),
+		"SettingsPanel : capture manette jump (bouton pad, T conservé) incorrecte")
 	# RÉINITIALISER : touche + réglages + InputMap par défaut
 	panel._reset_button.pressed.emit()
 	await process_frame
@@ -450,7 +453,7 @@ func _run() -> void:
 
 func _finish() -> void:
 	if _fails.is_empty():
-		print("[TEST KEYBINDS] OK — KeybindSettings (21 actions, clavier/souris/manette, conflits, persistance cfg, boot, reset, ui_* fixes) et SettingsPanel (onglet TOUCHES, capture) validés")
+		print("[TEST KEYBINDS] OK - KeybindSettings (22 actions, clavier/souris/manette, conflits, persistance cfg, boot, reset, ui_* fixes) et SettingsPanel (onglet TOUCHES, capture) validés")
 		quit(0)
 	else:
 		for f in _fails:

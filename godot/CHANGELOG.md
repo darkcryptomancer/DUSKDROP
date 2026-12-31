@@ -1,5 +1,20 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.43 — 2026-12-31
+- Arène : fenêtres élargies en hauteur (allège 0,6 → 0,45 m, linteau 2,6 → 3,4 m) pour sauter au travers sans se cogner ; carte Sable rebakée.
+
+## v0.8.42 — 2026-12-31
+- Grenade : nouveau son de lancer swoosh-launch.mp3 converti en Ogg Vorbis (grenade_throw.ogg) pour tous les types de grenades.
+
+## v0.8.41 — 2026-12-31
+- Grenade : lancement manette sur RB (weapon_next déplacé sur Croix bas), badge grenade dans le HUD (icône, HE GRENADE, touches G/RB, réserve ∞, grisé pendant le cooldown) et aide [G] Grenade.
+
+## v0.8.40 — 2026-12-31
+- Grenade : lancer déclenché par événement (plus fiable que le polling physique) + indication [G] Grenade dans les aides HUD du terrain d'entraînement.
+
+## v0.8.39 — 2026-12-31
+- Terrain d'entraînement : grenade HE jouable (touche G / croix bas manette, action remappable throw_grenade) — lancer physique avec grenade.glb, mèche 2.1 s, explosion lumineuse/son, souffle qui renverse cibles, caisses/barils et vitres ; test smoke ajouté.
+
 ## v0.8.38 — 2026-12-31
 - Voitures détaillées à l'échelle réelle 1:1 (sans normalisation de hauteur) pour une taille crédible face au joueur et aux bâtiments.
 

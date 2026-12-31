@@ -100,6 +100,7 @@ const KEY_BINDINGS := {
 	"tactical_walk": [KEY_ALT],
 	"reload": [KEY_R],
 	"interact": [KEY_F],
+	"throw_grenade": [KEY_G],
 	"scoreboard": [KEY_TAB],
 	"tactical_map": [KEY_M],
 	"weapon_1": [KEY_1],
@@ -124,7 +125,8 @@ const PAD_BUTTON_BINDINGS := {
 	"tactical_map": [JOY_BUTTON_RIGHT_STICK],
 	"weapon_1": [JOY_BUTTON_DPAD_UP],
 	"weapon_2": [JOY_BUTTON_DPAD_RIGHT],
-	"weapon_next": [JOY_BUTTON_RIGHT_SHOULDER],
+	"throw_grenade": [JOY_BUTTON_RIGHT_SHOULDER],
+	"weapon_next": [JOY_BUTTON_DPAD_DOWN],
 	"weapon_prev": [JOY_BUTTON_LEFT_SHOULDER],
 	"pause": [JOY_BUTTON_START],
 }
