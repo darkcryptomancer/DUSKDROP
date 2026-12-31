@@ -12,7 +12,7 @@ import { preloadWeaponSkinTextures, setWeaponSkinKillCount } from '../entities/w
 import { $ } from '../ui/dom.js';
 import { TacticalMap } from '../world/map/index.js';
 
-export class StrikeArenaGame {
+export class DuskdropGame {
   constructor() {
     this.container = $('game-container');
     this.audio = new AudioEngine();
@@ -117,7 +117,7 @@ export class StrikeArenaGame {
 
   // Change de carte (menu principal) : reconstruit la scène avec le preset choisi.
   // En mode 4v4 (dm/ctf/tac), utilise l'arène compacte du thème ; sinon la grande carte.
-  StrikeArenaGame.prototype._setMap = function (mapId, options = {}) {
+  DuskdropGame.prototype._setMap = function (mapId, options = {}) {
     if (!this.textures || !this.models) return;
     const old = this.map;
     if (old) {
@@ -138,19 +138,19 @@ export class StrikeArenaGame {
   };
 
   // Helpers
-  StrikeArenaGame.prototype._isBRMode = function (mode = this.mode) {
+  DuskdropGame.prototype._isBRMode = function (mode = this.mode) {
     return mode === 'br' || mode === 'duo';
   };
 
   // Deux acteurs sont alliés s'ils partagent le même binôme (Duo) ou la même équipe (mode tactique legacy)
-  StrikeArenaGame.prototype._isAllyActor = function (a, b = this.player) {
+  DuskdropGame.prototype._isAllyActor = function (a, b = this.player) {
     if (!a || !b || a === b) return false;
     if (this.mode === 'duo') return a.squadId != null && a.squadId === b.squadId;
     if (this.mode === 'br') return false;
     return a.team === b.team;
   };
 
-  StrikeArenaGame.prototype.getEnemies = function (team, caller) {
+  DuskdropGame.prototype.getEnemies = function (team, caller) {
     if (this.phase === 'post') return [];
 
     // En Battle Royale (FFA ou Duo), on cible tous les acteurs vivants sauf soi-même
@@ -177,7 +177,7 @@ export class StrikeArenaGame {
     return this.allActors.filter((a) => a.team !== team && a.alive);
   };
 
-StrikeArenaGame.prototype._boot = async function () {
+DuskdropGame.prototype._boot = async function () {
     const bar = $('loading-bar-fill');
     const status = $('loading-status');
 
@@ -231,7 +231,7 @@ StrikeArenaGame.prototype._boot = async function () {
     requestAnimationFrame((t) => this._loop(t));
   };
 
-StrikeArenaGame.prototype._createPlayerState = function () {
+DuskdropGame.prototype._createPlayerState = function () {
     return {
       id: -1,
       name: 'Vous',
@@ -313,7 +313,7 @@ StrikeArenaGame.prototype._createPlayerState = function () {
     };
   };
 
-StrikeArenaGame.prototype._initRenderer = function () {
+DuskdropGame.prototype._initRenderer = function () {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1000);
     this.scene.add(this.camera);
@@ -377,20 +377,20 @@ StrikeArenaGame.prototype._initRenderer = function () {
     this.radarCtx = $('radar-canvas').getContext('2d');
   };
 
-StrikeArenaGame.prototype._requestLock = function () {
+DuskdropGame.prototype._requestLock = function () {
     if (this.renderer.domElement.requestPointerLock) {
       const res = this.renderer.domElement.requestPointerLock();
       if (res && typeof res.catch === 'function') res.catch(() => {});
     }
   };
 
-StrikeArenaGame.prototype._exitLock = function () {
+DuskdropGame.prototype._exitLock = function () {
     if (document.pointerLockElement && document.exitPointerLock) {
       document.exitPointerLock();
     }
   };
 
-StrikeArenaGame.prototype._loop = function (now) {
+DuskdropGame.prototype._loop = function (now) {
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
 
@@ -475,7 +475,7 @@ StrikeArenaGame.prototype._loop = function (now) {
 
   // Résolution adaptative : si le GPU peine, on réduit la résolution interne
   // du canvas (entre 0.55x et la résolution max) pour garder un framerate fluide.
-StrikeArenaGame.prototype._adaptResolution = function (dt) {
+DuskdropGame.prototype._adaptResolution = function (dt) {
     this._perfTime += dt;
     this._perfFrames++;
     if (this._perfTime < 2) return;

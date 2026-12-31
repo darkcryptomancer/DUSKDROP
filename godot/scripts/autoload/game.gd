@@ -7,6 +7,7 @@ const VERSION := "0.1.0-slice"
 
 
 func _ready() -> void:
+	UserSettings.load_settings()
 	GameSettings.register_inputs()
 
 

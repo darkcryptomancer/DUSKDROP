@@ -1,6 +1,6 @@
-// Moteur du jeu Strike Arena : Sable II
+// Moteur du jeu DUSKDROP : Sable II
 import '../ui/markup.js';
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import './menus.js';
 import './match.js';
 import './loot.js';
@@ -13,4 +13,4 @@ import './radar.js';
 import './tacmap.js';
 import './lobby.js';
 
-export { StrikeArenaGame };
+export { DuskdropGame };

@@ -50,7 +50,6 @@ var deaths := 0
 var alive := true
 var spawn_point := Vector3.ZERO
 var sites: Array = []
-var mouse_sensitivity := 1.0
 
 # --- Mouvement -------------------------------------------------------------
 var crouching := false
@@ -1101,7 +1100,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var ads_factor := 1.0
 		if ads:
 			ads_factor = maxf(0.4, camera.fov / GameSettings.VIEW_FOV)
-		var sens := MOUSE_SENS_BASE * mouse_sensitivity * ads_factor
+		var sens := mouse_look_scale(ads_factor)
 		yaw -= m.relative.x * sens
 		pitch -= m.relative.y * sens
 		pitch = clampf(pitch, -1.45, 1.45)
@@ -1143,7 +1142,7 @@ func _physics_process(dt: float) -> void:
 		pad_move = _radial_deadzone(
 			Input.get_joy_axis(joy_device, JOY_AXIS_LEFT_X),
 			Input.get_joy_axis(joy_device, JOY_AXIS_LEFT_Y),
-			GameSettings.GP_MOVE_DEADZONE,
+			UserSettings.pad_move_deadzone,
 			GameSettings.GP_MOVE_EXPONENT
 		)
 		var look := _read_pad_look(joy_device)
@@ -1151,7 +1150,7 @@ func _physics_process(dt: float) -> void:
 			var scope_mult := 1.0
 			if ads:
 				scope_mult = maxf(0.5, float(weapon["ads_fov"]) / GameSettings.VIEW_FOV)
-			var look_speed: float = GameSettings.GP_LOOK_SENS * scope_mult
+			var look_speed := pad_look_speed(scope_mult)
 			yaw -= look.x * look_speed * dt
 			pitch -= look.y * look_speed * 0.78 * dt
 			pitch = clampf(pitch, -1.42, 1.42)
@@ -1617,6 +1616,18 @@ func _get_joypad() -> int:
 	return _gp_device
 
 
+## Sensibilité de visée souris (radians par pixel de mouvement), réglable
+## dans les paramètres (UserSettings.mouse_sensitivity).
+func mouse_look_scale(ads_factor: float = 1.0) -> float:
+	return MOUSE_SENS_BASE * UserSettings.mouse_sensitivity * ads_factor
+
+
+## Vitesse de visée manette (rad/s), réglable dans les paramètres
+## (UserSettings.pad_look_sensitivity, multiplicateur de GP_LOOK_SENS).
+func pad_look_speed(scope_mult: float = 1.0) -> float:
+	return GameSettings.GP_LOOK_SENS * UserSettings.pad_look_sensitivity * scope_mult
+
+
 func _radial_deadzone(x: float, y: float, deadzone: float, exponent: float) -> Vector2:
 	var mag := sqrt(x * x + y * y)
 	if mag < deadzone:
@@ -1643,7 +1654,7 @@ func _read_pad_look(device: int) -> Vector2:
 	var look := _radial_deadzone(
 		rx - _gp_look_bias.x,
 		ry - _gp_look_bias.y,
-		GameSettings.GP_LOOK_DEADZONE,
+		UserSettings.pad_look_deadzone,
 		GameSettings.GP_LOOK_EXPONENT
 	)
 	if look.length() < 0.012:

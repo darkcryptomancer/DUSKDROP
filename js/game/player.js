@@ -1,12 +1,12 @@
 // Joueur : entrées, déplacement, armes et rafraîchissement
 import * as THREE from 'three';
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import { $ } from '../ui/dom.js';
 import { GAME_CONFIG, WEAPONS, AMMO_TYPES } from '../core/config.js';
 import { GP } from '../core/gamepad.js';
 import { WEAPON_VOICE_LINES } from '../entities/weapons/weapon-skins.js';
 
-StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
+DuskdropGame.prototype._respawnPlayer = function (spawnPos) {
     const p = this.player;
     p.alive = true;
     p.hp = 100;
@@ -91,7 +91,7 @@ StrikeArenaGame.prototype._respawnPlayer = function (spawnPos) {
     this.viewModel.setVisible(true);
   };
 
-StrikeArenaGame.prototype._startMantle = function (ledge, ladder = null) {
+DuskdropGame.prototype._startMantle = function (ledge, ladder = null) {
     const p = this.player;
     p.mantleTimer = 0.32;
     p.mantleDuration = 0.32;
@@ -105,7 +105,7 @@ StrikeArenaGame.prototype._startMantle = function (ledge, ladder = null) {
   };
 
 // Quitte volontairement l'échelle (saut vers l'extérieur avec Espace / A).
-StrikeArenaGame.prototype._detachFromLadder = function (jump = false) {
+DuskdropGame.prototype._detachFromLadder = function (jump = false) {
     const p = this.player;
     const l = p?.climbLadder;
     if (!l) return false;
@@ -125,7 +125,7 @@ StrikeArenaGame.prototype._detachFromLadder = function (jump = false) {
 
 // Plafonne la hauteur du joueur sous le linteau quand il saute à travers une
 // fenêtre : sans ça, la tête tape le mur au-dessus et le mouvement est ralenti.
-StrikeArenaGame.prototype._clampWindowHeight = function (p) {
+DuskdropGame.prototype._clampWindowHeight = function (p) {
     const panes = this.map?.glassPanes;
     if (!panes) return;
     const r = GAME_CONFIG.playerRadius + 0.2;
@@ -155,7 +155,7 @@ StrikeArenaGame.prototype._clampWindowHeight = function (p) {
 // Skin effectif d'une arme portée par le joueur : le skin récupéré avec une
 // arme prise à un bot / au sol (p.lootSkins) prime tant que l'arme est portée ;
 // sinon skin boutique du loadout actif ou camouflage XP de collection.
-StrikeArenaGame.prototype._skinForPlayerWeapon = function (weaponId, player = this.player) {
+DuskdropGame.prototype._skinForPlayerWeapon = function (weaponId, player = this.player) {
     if (!weaponId) return null;
     const picked = player?.lootSkins?.[weaponId];
     if (picked) return picked;
@@ -165,7 +165,7 @@ StrikeArenaGame.prototype._skinForPlayerWeapon = function (weaponId, player = th
 
 // Skin d'arme parlant : joue la réplique FR/EN adaptée à la langue en cours
 // (canal vocal dédié, sans couper l'annonceur de partie).
-StrikeArenaGame.prototype._playTalkingWeaponLine = function (event, weaponId = this.player?.activeId, opts = {}) {
+DuskdropGame.prototype._playTalkingWeaponLine = function (event, weaponId = this.player?.activeId, opts = {}) {
     const text = WEAPON_VOICE_LINES[event];
     if (!text || !weaponId || !this.player || this.screen !== 'playing') return false;
     const skin = this._skinForPlayerWeapon(weaponId) ?? null;
@@ -187,7 +187,7 @@ StrikeArenaGame.prototype._playTalkingWeaponLine = function (event, weaponId = t
     return true;
   };
 
-StrikeArenaGame.prototype._equipWeapon = function (id) {
+DuskdropGame.prototype._equipWeapon = function (id) {
     const prevId = this.player.activeId;
     if (id === 'he' && this.player.heCount <= 0) return;
     if (id === 'flash' && this.player.flashCount <= 0) return;
@@ -216,14 +216,14 @@ StrikeArenaGame.prototype._equipWeapon = function (id) {
     this._updateHUD();
   };
 
-StrikeArenaGame.prototype._cycleWeapon = function (dir) {
+DuskdropGame.prototype._cycleWeapon = function (dir) {
     const slots = this._getAvailableSlots();
     const idx = slots.indexOf(this.player.activeId);
     const next = (idx + dir + slots.length) % slots.length;
     this._equipWeapon(slots[next]);
   };
 
-StrikeArenaGame.prototype._getAvailableSlots = function () {
+DuskdropGame.prototype._getAvailableSlots = function () {
     const list = [];
     if (this.player.primaryId) list.push(this.player.primaryId);
     list.push(this.player.pistolId, 'knife');
@@ -233,7 +233,7 @@ StrikeArenaGame.prototype._getAvailableSlots = function () {
     return list;
   };
 
-StrikeArenaGame.prototype._onKeyDown = function (e) {
+DuskdropGame.prototype._onKeyDown = function (e) {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'AltLeft', 'AltRight'].includes(e.code)) {
       e.preventDefault();
     }
@@ -343,7 +343,7 @@ StrikeArenaGame.prototype._onKeyDown = function (e) {
   };
 
 // Interaction monde : boutique (buy station) ou caisse de loadout larguée
-StrikeArenaGame.prototype._tryWorldInteract = function () {
+DuskdropGame.prototype._tryWorldInteract = function () {
     const p = this.player;
     if (!p || !p.alive || this.screen !== 'playing' || p.dropState || p.downed) return false;
     for (const s of this.map?.buyStations || []) {
@@ -363,7 +363,7 @@ StrikeArenaGame.prototype._tryWorldInteract = function () {
 };
 
 // Glissade (slide) : déclenchée en s'accroupissant pendant un sprint
-StrikeArenaGame.prototype._tryStartSlide = function () {
+DuskdropGame.prototype._tryStartSlide = function () {
     const p = this.player;
     if (!p || !p.alive || p.dropState || p.downed || this.screen !== 'playing') return false;
     if (p.slideTimer > 0 || p.slideCooldown > 0 || !p.onGround || p.crouching) return false;
@@ -391,14 +391,14 @@ StrikeArenaGame.prototype._tryStartSlide = function () {
 
 // La manette prend le dessus sur la souris en jeu (le clavier reste actif),
 // mais la souris reste disponible dans les menus (pause, achat, caserne).
-StrikeArenaGame.prototype._mouseDisabled = function () {
+DuskdropGame.prototype._mouseDisabled = function () {
     // La souris reste utilisable tant que le stick droit de la manette n'est
     // pas réellement en train de bouger (évite qu'une manette simplement
     // branchée bloque la visée souris).
     return this.screen === 'playing' && !!(this.gamepad && this.gamepad.connected && this.gamepad.look.mag > 0.05);
   };
 
-StrikeArenaGame.prototype._onMouseMove = function (e) {
+DuskdropGame.prototype._onMouseMove = function (e) {
     if (this._mouseDisabled()) return;
     if (this.screen !== 'playing' || this.mapOpen || !this.pointerLocked || !this.player.alive) return;
     this.lastStartedWithGamepad = false;
@@ -411,7 +411,7 @@ StrikeArenaGame.prototype._onMouseMove = function (e) {
     this.viewModel.addSway(e.movementX, e.movementY);
   };
 
-StrikeArenaGame.prototype._onMouseDown = function (e) {
+DuskdropGame.prototype._onMouseDown = function (e) {
     if (this._mouseDisabled()) return;
     if (this.screen !== 'playing' || this.mapOpen || !this.player.alive) return;
     if (!this.pointerLocked) {
@@ -435,7 +435,7 @@ StrikeArenaGame.prototype._onMouseDown = function (e) {
     }
   };
 
-StrikeArenaGame.prototype._startPlate = function () {
+DuskdropGame.prototype._startPlate = function () {
   const p = this.player;
   if (!p.alive || p.dropState || p.downed || p.plateTimer > 0) return;
   if (p.plates <= 0 || p.armor >= 100) return;
@@ -444,7 +444,7 @@ StrikeArenaGame.prototype._startPlate = function () {
   this.audio.playPlateStart();
 };
 
-StrikeArenaGame.prototype._startReload = function () {
+DuskdropGame.prototype._startReload = function () {
     const w = WEAPONS[this.player.activeId];
     if (!w || w.magSize <= 0 || this.player.reloadTimer > 0 || this.player.downed) return;
     const st = this.player.ammo[w.id];
@@ -463,7 +463,7 @@ StrikeArenaGame.prototype._startReload = function () {
     this._playTalkingWeaponLine?.('reload', w.id);
   };
 
-StrikeArenaGame.prototype._tryStartTacticalSprint = function (source = 'key') {
+DuskdropGame.prototype._tryStartTacticalSprint = function (source = 'key') {
     const p = this.player;
     if (!p || !p.alive || this.screen !== 'playing' || this.phase === 'buy') return;
     const cfg = GAME_CONFIG;
@@ -480,7 +480,7 @@ StrikeArenaGame.prototype._tryStartTacticalSprint = function (source = 'key') {
     p.tacSprintSource = source;
   };
 
-StrikeArenaGame.prototype._updatePlayer = function (dt) {
+DuskdropGame.prototype._updatePlayer = function (dt) {
     const p = this.player;
     this._playerSpeed = 0;
     if (p.ladderCooldown > 0) p.ladderCooldown = Math.max(0, p.ladderCooldown - dt);

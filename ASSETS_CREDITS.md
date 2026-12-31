@@ -1,4 +1,4 @@
-# Crédits & Licences des Assets — Strike Arena (Sable II)
+# Crédits & Licences des Assets — DUSKDROP (LAST OPS PROTOCOL)
 
 Tous les assets graphiques, sonores, musicaux et moteurs utilisés dans ce projet sont **gratuits et libres de droit** (CC0 1.0 Domaine Public, CC-BY 3.0 avec attribution, ou licence MIT).
 

@@ -448,7 +448,7 @@ func _build_top(root: Control) -> void:
 	var zone_wrap := _panel(Color(0.0, 0.0, 0.0, 0.35), Color.TRANSPARENT, 0, 0, 4.0, 3.0)
 	zone_wrap.custom_minimum_size = Vector2(0.0, 21.0)
 	radar_box.add_child(zone_wrap)
-	_zone_label = _label("ARÈNE SABLE II", 11, Color("#e5d8b8"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_zone_label = _label("OPERATION SAND II", 11, Color("#e5d8b8"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	zone_wrap.add_child(_zone_label)
 
 	# --- Score mini (haut centre) -----------------------------------------
@@ -1075,7 +1075,7 @@ func _build_scoreboard(root: Control) -> void:
 	_sb_header_left = _label("BATTLE ROYALE — 1 SURVIVANT(S)", 15, COL_CT, _font_bold)
 	_sb_header_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_sb_header_left)
-	_sb_header_mid = _label("SABLE II • ENTRAÎNEMENT", 12, COL_MUTED, _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
+	_sb_header_mid = _label("OPERATION SAND II • ENTRAÎNEMENT", 12, COL_MUTED, _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	header.add_child(_sb_header_mid)
 	_sb_header_right = _label("0 — VOS ÉLIMINATIONS", 15, COL_T, _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
 	_sb_header_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1539,9 +1539,9 @@ func _refresh_scoreboard() -> void:
 	var alive_total := (1 if player.alive else 0) + (br_alive_bots if br_active else 0)
 	_sb_header_left.text = "BATTLE ROYALE — %d SURVIVANT(S)" % alive_total
 	if br_active:
-		_sb_header_mid.text = "SABLE II • DUOS" if br_mode == "duo" else "SABLE II • FREE-FOR-ALL"
+		_sb_header_mid.text = "OPERATION SAND II • DUOS" if br_mode == "duo" else "OPERATION SAND II • FREE-FOR-ALL"
 	else:
-		_sb_header_mid.text = "SABLE II • ENTRAÎNEMENT"
+		_sb_header_mid.text = "OPERATION SAND II • ENTRAÎNEMENT"
 	_sb_header_right.text = "%d — VOS ÉLIMINATIONS" % player.kills
 
 	var rows: Array = []
@@ -1688,7 +1688,7 @@ func _sync_values() -> void:
 				Color("#ffb199") if ex else Color("#9fb0a6"))
 
 	# Zone courante (Site A / Site B / arène) — écrite seulement si elle change
-	var zone_text := "ARÈNE SABLE II"
+	var zone_text := "OPERATION SAND II"
 	for s in sites:
 		var c: Vector3 = s["center"]
 		var r: float = float(s["radius"]) + 0.8

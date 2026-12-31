@@ -1,9 +1,9 @@
-# Strike Arena — Sable II · portage Godot 4.5.1
+# DUSKDROP — LAST OPS PROTOCOL · portage Godot 4.5.1
 
 Projet Godot **autonome** dans `godot/`, portage fidèle du jeu web Three.js situé à la racine du dépôt.
 État actuel : **terrain d'entraînement Sable (base FPS jouable) + M4A1 + support manette**.
-Cap du portage : **Battle Royale solo (30 bots) & Duo (15 binômes, coéquipier bot)** ; le **terrain
-d'entraînement Sable II 96 × 96 m reste conservé** comme terrain de jeu/test principal du projet ; les modes 4v4
+Cap du portage : **Battle Royale solo (60 bots) & Duo (25 binômes, coéquipier bot)** ; le **terrain
+d'entraînement Operation Sand II (Sable II) 96 × 96 m reste conservé** comme terrain de jeu/test principal du projet ; les modes 4v4
 sont abandonnés.
 Seul le portage Godot évolue désormais : le jeu web reste la référence (gameplay, assets) et les points de
 `ZZZZ-TODO` encore ouverts seront traités via Godot. La suite est planifiée dans [`PLAN_MIGRATION.md`](PLAN_MIGRATION.md).
@@ -44,6 +44,9 @@ Au premier lancement, si `godot/.godot/imported` est absent, le lanceur exécute
 # Audit du registre audio et des SFX (item 10) -> "[TEST AUDIO] OK", code 0
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_audio_registry.gd
 
+# Réglages utilisateur (sensibilité souris/manette, zones mortes, panneau pause) -> "[TEST SETTINGS] OK", code 0
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_settings.gd
+
 # Bake de la carte Sable II (génère res://maps/baked/sable_training.scn) -> "[BAKE] ...", code 0
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tools/bake_map.gd
 
@@ -58,6 +61,12 @@ Au premier lancement, si `godot/.godot/imported` est absent, le lanceur exécute
 
 Touches **physiques** : ZQSD (AZERTY) et WASD (QWERTY) fonctionnent sans réglage.
 Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS_*`), reprise de `js/core/gamepad.js`.
+
+En jeu, **Échap / Start → PARAMÈTRES** ouvre les réglages de contrôles : **sensibilité souris**
+(×0,20 à ×4,00), **sensibilité manette** (×0,30 à ×3,00), **zones mortes** des sticks droit
+(0,02–0,40) et gauche (0,02–0,40). Chaque modification est appliquée immédiatement et enregistrée
+dans `user://settings.cfg` (section `[controls]`), puis rechargée au démarrage par l'autoload `Game`.
+Le panneau (`SettingsPanel`) est réutilisable pour le futur écran Paramètres du menu principal.
 
 | Action | Clavier / souris | Manette |
 | :--- | :--- | :--- |
@@ -78,12 +87,17 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
 | Changer d'arme du loadout | 1 (principale) / 2 (secondaire) | R1/L1 (RB/LB) faire défiler · croix haut / droite sélection directe |
 | Boutique d'entraînement (près d'un comptoir) | F | Y |
 | Pause | Échap | Start |
-| Tous les menus (principal, pause) | Souris / Entrée / Échap | Croix ou stick gauche pour naviguer, A pour valider, B pour reprendre/fermer |
+| Paramètres (sensibilité souris/manette, zones mortes) | Pause → PARAMÈTRES ; souris pour les curseurs | Pause → PARAMÈTRES ; croix pour choisir, gauche/droite pour régler, A valider, B/Échap retour |
+| Tous les menus (principal, pause, paramètres) | Souris / Entrée / Échap | Croix ou stick gauche pour naviguer, A pour valider, B pour reprendre/fermer |
 
 ## Contenu de la tranche
 
 - **Menu principal** : fond `lobby_background.webp`, vignette carte Sable II, musique `menu_theme.ogg` en boucle,
   boutons *Jouer* (→ page de chargement puis terrain d'entraînement) et *Quitter*, navigation clavier/manette.
+- **Paramètres (contrôles)** (`scripts/ui/settings_panel.gd`, `scripts/core/user_settings.gd`) : accessibles depuis
+  la pause du terrain d'entraînement (bouton **PARAMÈTRES**), ils règlent la sensibilité souris, la sensibilité
+  manette et les zones mortes des sticks (curseurs `HSlider` + valeur, boutons *Réinitialiser* et *Retour*),
+  appliqués en direct au joueur (`Player.mouse_look_scale` / `pad_look_speed`) et persistés dans `user://settings.cfg`.
 - **Boutique d'entraînement** (`scripts/ui/shop_menu.gd`, `TrainingShop`) : s'ouvre avec F / Y près d'un des deux comptoirs
   (invite « [F] / [Y] — BOUTIQUE D'ENTRAÎNEMENT »). Listes défilantes (molette / focus manette) : **29 armes principales** (fusils d'assaut, bullpup,
   PM, fusils à pompe, snipers) et **12 secondaires** (pistolets + revolver, dont le **Glock 18 automatique**) ; sélection = équipement immédiat avec munitions pleines pour essayer ; bouton **MUNITIONS INFINIES**
@@ -106,7 +120,7 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
   **sons de tir normalisés** (OGG à crête −1 dBFS, RMS homogène par famille, `shot_db` par arme) + pompe (`shotgun_pump.ogg` à 0,32 s)
   et culasse sniper (`bolt_cock.ogg` à 0,55 s), rechargement rifle/pistolet.
 - **Page de chargement** (`scenes/loading.tscn`, `scripts/ui/loading_screen.gd`) : style `#match-loading` du web
-  (fond sombre + halo orange, carte centrale « PRÉPARATION DE LA PARTIE / SABLE II », barre de progression animée,
+  (fond sombre + halo orange, carte centrale « PRÉPARATION DE LA PARTIE / DUSKDROP », barre de progression animée,
   spinner, pourcentage, étapes réelles : environnement → arène → HUD → son → précompilation → prêt). L'arène se
   construit progressivement (`arena.gd` appelle `set_progress` entre chaque étape), puis la page s'efface en fondu
   quand la partie est réellement prête (plus de menu figé avec la musique).
@@ -221,6 +235,7 @@ godot/
 │   ├── smoke_loading.gd       # test headless page de chargement -> arène prête
 │   ├── test_data.gd           # test headless des JSON (lecture, types, doublons, cohérence) — C2/C3/C4
 │   ├── test_audio_registry.gd # audit du registre audio et des affectations SFX — C6 / item 10
+│   ├── test_settings.gd       # réglages utilisateur : bornes, settings.cfg, SettingsPanel, Player
 │   ├── test_bake.gd           # bake pré-cuit valide, parité générateur, pools recyclés — item 2
 │   └── capture_shots.gd       # captures 1280×720 (hanche, ADS, rechargement, tir, douille, scoreboard, HUD, cibles, menu)
 ├── maps/baked/
@@ -235,6 +250,7 @@ godot/
     ├── autoload/game.gd       # autoload « Game » : inputs clavier/souris/manette + libération des caches
     ├── core/game_data.gd      # GameData : lecture/validation/cache de data/*.json (armes, audio, gameplay)
     ├── core/game_settings.gd  # GameSettings : API données (JSON), terrain Sable + bindings clavier/souris/manette
+    ├── core/user_settings.gd  # UserSettings : réglages contrôles persistants (user://settings.cfg)
     ├── map/map_materials.gd   # MapMaterials : palette et matériaux texturés (materials.js)
     ├── map/arena_builder.gd   # ArenaBuilder : construction du terrain Sable + portes (arenas.js/structures.js/props.js)
     ├── player/player.gd       # Player : contrôleur FPS clavier/manette, M4A1, viewmodel, audio
@@ -248,6 +264,7 @@ godot/
         ├── hud.gd             # GameHud : HUD complet porté du web + scoreboard + FPS
         ├── radar.gd           # HudRadar : radar 2D (murs, sites, boutiques, zone, bots)
         ├── tacmap.gd          # HudTacMap : carte tactique plein écran (M / R3)
+        ├── settings_panel.gd  # SettingsPanel : panneau Paramètres (sensibilité souris/manette, zones mortes)
         └── crosshair.gd       # Crosshair
 ```
 
@@ -266,6 +283,15 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
   Menus : `ui_accept` (A), `ui_cancel` (B), `ui_up/down/left/right` (croix + stick gauche) liés sur `device = -1`.
   Convention pour tout nouveau menu (lobby, boutique, réglages…) : focaliser son premier bouton à l'ouverture,
   libérer le focus à la fermeture, et utiliser uniquement les actions `ui_*`. Test dédié : `tests/smoke_menu.gd`.
+- **Réglages utilisateur (contrôles)** : `UserSettings` (classe globale, `scripts/core/user_settings.gd`) porte
+  les valeurs courantes (`mouse_sensitivity`, `pad_look_sensitivity`, `pad_look_deadzone`, `pad_move_deadzone`),
+  leurs bornes/défauts/pas (`CONTROLS`) et la persistance `ConfigFile` dans `user://settings.cfg` (section
+  `[controls]`) ; l'autoload `Game` charge le fichier au démarrage. `Player` lit ces valeurs à chaque calcul de
+  visée (souris : `MOUSE_SENS_BASE × mouse_sensitivity × facteur ADS` ; manette : `GP_LOOK_SENS ×
+  pad_look_sensitivity × facteur zoom`, zones mortes des sticks). `SettingsPanel` (classe globale) expose les
+  curseurs, applique et enregistre à chaque changement, et émet `closed` au retour ; l'arène l'affiche dans le
+  menu pause (Échap / Start → PARAMÈTRES). Le futur écran Paramètres du menu principal (items 6/7) réutilisera
+  le même panneau. Test dédié : `tests/test_settings.gd`.
 - **Chemins** : toujours en `res://` ; les lanceurs pointent vers `godot/` depuis la racine.
 - **Données (item 1)** : `gameplay.json`, `weapons.json` et `audio.json` (dossier `data/`) sont la
   source de vérité ; `GameData` les charge et les met en cache, `GameSettings` expose toujours la même API

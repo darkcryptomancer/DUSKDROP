@@ -2,7 +2,7 @@
 // opérateurs, profil, passe de combat et défis.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import { $ } from '../ui/dom.js';
 import {
   WEAPONS, WEAPON_IDS, ATTACHMENTS, ATTACHMENT_SLOTS, ATTACHMENTS_BY_CATEGORY,
@@ -24,7 +24,7 @@ const MAIN_MENU_MARKUP = `
       <header class="wz-topbar">
         <div class="wz-brand">
           <span class="wz-brand-kicker">OPÉRATION TACTIQUE • SABLE II</span>
-          <span class="wz-brand-main">STRIKE ARENA</span>
+          <span class="wz-brand-main">DUSKDROP</span>
           <span class="wz-brand-sub">WARZONE — SAISON 01</span>
         </div>
         <nav id="wz-nav" class="wz-nav">
@@ -426,7 +426,7 @@ const MAP_INFO = {
   },
 };
 
-StrikeArenaGame.prototype._initLobby = function () {
+DuskdropGame.prototype._initLobby = function () {
   this._lobbyTab = 'play';
   this._shopFilter = 'all';
   this._loadoutEditSlot = null;
@@ -467,7 +467,7 @@ StrikeArenaGame.prototype._initLobby = function () {
 };
 
 // Rotation automatique des cartes toutes les 5 minutes + compte à rebours.
-StrikeArenaGame.prototype._startLobbyMapRotation = function () {
+DuskdropGame.prototype._startLobbyMapRotation = function () {
   if (this._lobbyMapTimer) clearInterval(this._lobbyMapTimer);
   this._updateMapRotationBanner();
   this._lobbyMapTimer = setInterval(() => {
@@ -486,7 +486,7 @@ StrikeArenaGame.prototype._startLobbyMapRotation = function () {
   }, 1000);
 };
 
-StrikeArenaGame.prototype._advanceLobbyMapRotation = function () {
+DuskdropGame.prototype._advanceLobbyMapRotation = function () {
   const idx = Number.isInteger(this._mapRotationIndex) ? this._mapRotationIndex : 0;
   this._mapRotationIndex = (idx + 1) % MAP_ROTATION_IDS.length;
   this.mapId = MAP_ROTATION_IDS[this._mapRotationIndex];
@@ -495,7 +495,7 @@ StrikeArenaGame.prototype._advanceLobbyMapRotation = function () {
   this._updateMapRotationBanner();
 };
 
-StrikeArenaGame.prototype._updateMapRotationBanner = function () {
+DuskdropGame.prototype._updateMapRotationBanner = function () {
   const key = MAP_INFO[this.mapId] ? this.mapId : 'sable';
   if (!this._mapRotationNextAt) this._mapRotationNextAt = Date.now() + MAP_ROTATION_INTERVAL_MS;
   const cur = $('wz-rotation-current-map');
@@ -510,7 +510,7 @@ StrikeArenaGame.prototype._updateMapRotationBanner = function () {
   }
 };
 
-StrikeArenaGame.prototype._selectMap = function (mapId) {
+DuskdropGame.prototype._selectMap = function (mapId) {
   const valid = MAP_ROTATION_IDS.includes(mapId) ? mapId : 'sable';
   this.mapId = valid;
   this._mapRotationIndex = MAP_ROTATION_IDS.indexOf(valid);
@@ -518,7 +518,7 @@ StrikeArenaGame.prototype._selectMap = function (mapId) {
   this._updateMapDesc();
 };
 
-StrikeArenaGame.prototype._updateMapDesc = function () {
+DuskdropGame.prototype._updateMapDesc = function () {
   const key = MAP_INFO[this.mapId] ? this.mapId : 'sable';
   const arena = !this._isBRMode();
   const info = MAP_INFO[key];
@@ -542,7 +542,7 @@ StrikeArenaGame.prototype._updateMapDesc = function () {
 
 // Changement de pseudo : petite modale accessible depuis la barre supérieure
 // (et le formulaire existant de l'onglet Profil).
-StrikeArenaGame.prototype._openRenameModal = function () {
+DuskdropGame.prototype._openRenameModal = function () {
   const modal = $('wz-rename-modal');
   const input = $('wz-rename-input');
   if (!modal || !input) return;
@@ -554,11 +554,11 @@ StrikeArenaGame.prototype._openRenameModal = function () {
   }, 0);
 };
 
-StrikeArenaGame.prototype._closeRenameModal = function () {
+DuskdropGame.prototype._closeRenameModal = function () {
   $('wz-rename-modal')?.classList.add('hidden');
 };
 
-StrikeArenaGame.prototype._applyProfileName = function (raw) {
+DuskdropGame.prototype._applyProfileName = function (raw) {
   const value = String(raw || '').trim().slice(0, 16);
   if (!value || !this.profile) return false;
   this.profile.data.name = value;
@@ -568,14 +568,14 @@ StrikeArenaGame.prototype._applyProfileName = function (raw) {
   return true;
 };
 
-StrikeArenaGame.prototype._saveRenameModal = function () {
+DuskdropGame.prototype._saveRenameModal = function () {
   const input = $('wz-rename-input');
   if (!this._applyProfileName(input?.value)) return;
   this._closeRenameModal();
 };
 
 // Sélecteur de langue (Paramètres + menu pause)
-StrikeArenaGame.prototype._bindLanguageUI = function () {
+DuskdropGame.prototype._bindLanguageUI = function () {
   const sync = () => {
     for (const b of document.querySelectorAll('[data-lang]')) {
       b.classList.toggle('active', b.dataset.lang === getLanguage());
@@ -601,7 +601,7 @@ StrikeArenaGame.prototype._bindLanguageUI = function () {
 
 // Profils : Invité (progression normale) / Administrateur (accès gratuit à
 // tout le panel de la boutique, protégé par code à chaque nouvelle session).
-StrikeArenaGame.prototype._bindProfileUI = function () {
+DuskdropGame.prototype._bindProfileUI = function () {
   const sync = () => {
     const prof = this.profile;
     const admin = prof.isAdmin();
@@ -655,7 +655,7 @@ StrikeArenaGame.prototype._bindProfileUI = function () {
   sync();
 };
 
-StrikeArenaGame.prototype._refreshLobbyHeader = function () {
+DuskdropGame.prototype._refreshLobbyHeader = function () {
   const prof = this.profile;
   if (!prof) return;
   const admin = prof.isAdmin();
@@ -688,7 +688,7 @@ StrikeArenaGame.prototype._refreshLobbyHeader = function () {
   }
 };
 
-StrikeArenaGame.prototype._showLobbyTab = function (tab) {
+DuskdropGame.prototype._showLobbyTab = function (tab) {
   if (this._shopDetailItem) this._closeShopDetail({ silent: true });
   const tabChanged = this._lobbyTab !== tab;
   if (tab !== 'loadout') {
@@ -724,7 +724,7 @@ StrikeArenaGame.prototype._showLobbyTab = function (tab) {
 // LOBBY (style Warzone) : opérateur 3D, défis du jour, quête, rotation carte,
 // loadout actif, mode/format d'équipe et START.
 // ---------------------------------------------------------------------------
-StrikeArenaGame.prototype._syncLobbyModeUI = function () {
+DuskdropGame.prototype._syncLobbyModeUI = function () {
   const titles = {
     br: ['BATTLE ROYALE', 'SOLO — DERNIER SURVIVANT'],
     duo: ['BATTLE ROYALE', 'DUO — DERNIER BINÔME'],
@@ -751,7 +751,7 @@ StrikeArenaGame.prototype._syncLobbyModeUI = function () {
   }
 };
 
-StrikeArenaGame.prototype._renderLobbyDaily = function () {
+DuskdropGame.prototype._renderLobbyDaily = function () {
   const prof = this.profile;
   const list = $('wz-lobby-daily-list');
   if (!list || !prof) return;
@@ -786,7 +786,7 @@ StrikeArenaGame.prototype._renderLobbyDaily = function () {
   }
 };
 
-StrikeArenaGame.prototype._renderChampionQuest = function () {
+DuskdropGame.prototype._renderChampionQuest = function () {
   const prof = this.profile;
   if (!prof) return;
   const claimed = prof.data.claimedChallenges || [];
@@ -802,7 +802,7 @@ StrikeArenaGame.prototype._renderChampionQuest = function () {
   if (fill) fill.style.width = `${Math.max(4, pct)}%`;
 };
 
-StrikeArenaGame.prototype._renderLobbyHero = function () {
+DuskdropGame.prototype._renderLobbyHero = function () {
   const prof = this.profile;
   if (!prof) return;
   const opId = prof.equippedOf?.('operator');
@@ -826,7 +826,7 @@ StrikeArenaGame.prototype._renderLobbyHero = function () {
   }
 };
 
-StrikeArenaGame.prototype._ensureLobbyHero = function (variant) {
+DuskdropGame.prototype._ensureLobbyHero = function (variant) {
   const canvas = $('wz-lobby-hero-3d');
   if (!canvas) return null;
   if (this._lobbyHero === null) return null;
@@ -878,7 +878,7 @@ StrikeArenaGame.prototype._ensureLobbyHero = function (variant) {
 // Boucle de rendu de l'aperçu 3D du lobby : limitée à ~30 i/s, uniquement
 // quand le menu et l'onglet LOBBY sont visibles (sinon la boucle s'arrête
 // complètement pour ne pas consommer de GPU pendant une partie).
-StrikeArenaGame.prototype._runLobbyHeroLoop = function () {
+DuskdropGame.prototype._runLobbyHeroLoop = function () {
   if (this._lobbyHeroRaf) return;
   const step = () => {
     const h = this._lobbyHero;
@@ -910,7 +910,7 @@ StrikeArenaGame.prototype._runLobbyHeroLoop = function () {
   this._lobbyHeroRaf = requestAnimationFrame(step);
 };
 
-StrikeArenaGame.prototype._setLobbyHeroModel = function (variant) {
+DuskdropGame.prototype._setLobbyHeroModel = function (variant) {
   const h = this._lobbyHero;
   if (!h) return;
   if (h.holder) {
@@ -957,7 +957,7 @@ StrikeArenaGame.prototype._setLobbyHeroModel = function (variant) {
   }
 };
 
-StrikeArenaGame.prototype._renderPlayTab = function () {
+DuskdropGame.prototype._renderPlayTab = function () {
   const prof = this.profile;
   const el = $('wz-loadout');
   if (!prof) return;
@@ -989,7 +989,7 @@ StrikeArenaGame.prototype._renderPlayTab = function () {
 
 // Onglet CUSTOMIZE : personnalisation de l'opérateur, de la carte de visite
 // et du réticule depuis les objets possédés.
-StrikeArenaGame.prototype._renderCustomizeTab = function () {
+DuskdropGame.prototype._renderCustomizeTab = function () {
   const prof = this.profile;
   const root = $('wz-customize-tab');
   if (!root || !prof) return;
@@ -1078,7 +1078,7 @@ const LOADOUT_SLOT_LABELS = {
   tactical: 'ÉQUIPEMENT TACTIQUE', plates: 'PLAQUES D’ARMURE', perk: 'PERK',
 };
 
-StrikeArenaGame.prototype._getLoadoutWeaponArt = function (weaponId) {
+DuskdropGame.prototype._getLoadoutWeaponArt = function (weaponId) {
   const prof = this.profile;
   const skin = prof?.weaponSkinFor?.(weaponId, { loadout: true }) || null;
   const key = `${weaponId}|${skin?.id || 'skin_standard'}`;
@@ -1089,7 +1089,7 @@ StrikeArenaGame.prototype._getLoadoutWeaponArt = function (weaponId) {
   return url;
 };
 
-StrikeArenaGame.prototype._renderLoadoutTab = function () {
+DuskdropGame.prototype._renderLoadoutTab = function () {
   const prof = this.profile;
   const root = $('wz-loadout-tab');
   if (!root || !prof) return;
@@ -1372,7 +1372,7 @@ StrikeArenaGame.prototype._renderLoadoutTab = function () {
 // Boutique
 // ---------------------------------------------------------------------------
 
-StrikeArenaGame.prototype._renderShop = function () {
+DuskdropGame.prototype._renderShop = function () {
   const filters = $('wz-shop-filters');
   const cats = [
     ['all', 'TOUT'], ['skin', 'SKINS D\'ARME'], ['reticle', 'RÉTICULES'], ['boost', 'BOOSTS'],
@@ -1394,7 +1394,7 @@ StrikeArenaGame.prototype._renderShop = function () {
   for (const item of list) grid.appendChild(this._makeItemCard(item));
 };
 
-StrikeArenaGame.prototype._equippedSlotFor = function (item) {
+DuskdropGame.prototype._equippedSlotFor = function (item) {
   const eq = this.profile.data.equipped;
   const slot = item.type === 'finish' ? 'finish'
     : item.type === 'card' ? 'card'
@@ -1411,7 +1411,7 @@ StrikeArenaGame.prototype._equippedSlotFor = function (item) {
 
 const SKIN_HEXES = ['#f2c9a0', '#e0ac69', '#c68642', '#9c6b3f', '#6f4a2f', '#f5d5b8'];
 
-StrikeArenaGame.prototype._operatorPalette = function (variant) {
+DuskdropGame.prototype._operatorPalette = function (variant) {
   const idx = OPERATOR_ITEMS.findIndex((o) => o.variant === variant);
   const pal = { skin: SKIN_HEXES[idx >= 0 ? idx % SKIN_HEXES.length : 0], hair: '#221a16', cloth: '#41524a', hat: '#ff8a2a' };
   const model = this.models?.[variant];
@@ -1426,7 +1426,7 @@ StrikeArenaGame.prototype._operatorPalette = function (variant) {
   return pal;
 };
 
-StrikeArenaGame.prototype._getItemArt = function (item) {
+DuskdropGame.prototype._getItemArt = function (item) {
   this._itemArtCache = this._itemArtCache || new Map();
   if (this._itemArtCache.has(item.id)) return this._itemArtCache.get(item.id);
   // Vraies maquettes 3D quand c'est possible, sinon dessin 2D de secours
@@ -1439,7 +1439,7 @@ StrikeArenaGame.prototype._getItemArt = function (item) {
   return url;
 };
 
-StrikeArenaGame.prototype._drawFallbackArt = function (item) {
+DuskdropGame.prototype._drawFallbackArt = function (item) {
   const canvas = document.createElement('canvas');
   canvas.width = 320;
   canvas.height = 180;
@@ -1454,7 +1454,7 @@ StrikeArenaGame.prototype._drawFallbackArt = function (item) {
   return canvas.toDataURL('image/png');
 };
 
-StrikeArenaGame.prototype._drawReticleArt = function (ctx, item) {
+DuskdropGame.prototype._drawReticleArt = function (ctx, item) {
   ctx.fillStyle = '#10161a';
   ctx.fillRect(0, 0, 320, 180);
   const g = ctx.createRadialGradient(160, 90, 4, 160, 90, 120);
@@ -1503,7 +1503,7 @@ StrikeArenaGame.prototype._drawReticleArt = function (ctx, item) {
   }
 };
 
-StrikeArenaGame.prototype._drawBoostArt = function (ctx, item) {
+DuskdropGame.prototype._drawBoostArt = function (ctx, item) {
   const bg = ctx.createLinearGradient(0, 0, 320, 180);
   bg.addColorStop(0, item.boost === 'xp2' ? '#1d2a3a' : '#2a1d2e');
   bg.addColorStop(1, '#0a0d0b');
@@ -1519,7 +1519,7 @@ StrikeArenaGame.prototype._drawBoostArt = function (ctx, item) {
   ctx.fillText(item.boost === 'xp2' ? 'BOOST D’EXPÉRIENCE' : 'SECONDE VIE', 160, 142);
 };
 
-StrikeArenaGame.prototype._drawMagArt = function (ctx, item) {
+DuskdropGame.prototype._drawMagArt = function (ctx, item) {
   ctx.fillStyle = '#141a16';
   ctx.fillRect(0, 0, 320, 180);
   ctx.fillStyle = '#ff8a2a';
@@ -1536,7 +1536,7 @@ StrikeArenaGame.prototype._drawMagArt = function (ctx, item) {
 // Rendu hors écran des maquettes 3D (vignettes de la caserne)
 // ---------------------------------------------------------------------------
 
-StrikeArenaGame.prototype._getThumbContext = function () {
+DuskdropGame.prototype._getThumbContext = function () {
   if (this._thumbCtx !== undefined) return this._thumbCtx;
   try {
     const canvas = document.createElement('canvas');
@@ -1567,7 +1567,7 @@ StrikeArenaGame.prototype._getThumbContext = function () {
   return this._thumbCtx;
 };
 
-StrikeArenaGame.prototype._renderModelThumb = function (object, opts = {}) {
+DuskdropGame.prototype._renderModelThumb = function (object, opts = {}) {
   const ctx = this._getThumbContext();
   if (!ctx || !object) return null;
   const { renderer, scene, camera, canvas } = ctx;
@@ -1601,7 +1601,7 @@ StrikeArenaGame.prototype._renderModelThumb = function (object, opts = {}) {
   return url;
 };
 
-StrikeArenaGame.prototype._getCharacterClips = function () {
+DuskdropGame.prototype._getCharacterClips = function () {
   if (this._charClipsCache) return this._charClipsCache;
   const entries = Object.entries(this.modelAnimations || {});
   // Les variantes du pack de personnages partagent leur propre squelette :
@@ -1644,7 +1644,7 @@ function filterClipForRoot(clip, root) {
   return new THREE.AnimationClip(clip.name, clip.duration, tracks);
 }
 
-StrikeArenaGame.prototype._renderCharacterThumb = function (variant) {
+DuskdropGame.prototype._renderCharacterThumb = function (variant) {
   const src = this.models?.[variant];
   if (!src) return null;
   try {
@@ -1668,13 +1668,13 @@ StrikeArenaGame.prototype._renderCharacterThumb = function (variant) {
   }
 };
 
-StrikeArenaGame.prototype._renderFinishThumb = function (item) {
+DuskdropGame.prototype._renderFinishThumb = function (item) {
   return this._renderWeaponThumb('ak47', item.color);
 };
 
 // Clone une arme de la vue FPS pour un aperçu (sans bras/mains simulés), avec
 // son skin appliqué sur les composants ciblés.
-StrikeArenaGame.prototype._makeWeaponPreviewClone = function (weaponId, skin) {
+DuskdropGame.prototype._makeWeaponPreviewClone = function (weaponId, skin) {
   const src = this.viewModel?.models?.[weaponId];
   if (!src) return null;
   try {
@@ -1699,7 +1699,7 @@ StrikeArenaGame.prototype._makeWeaponPreviewClone = function (weaponId, skin) {
 };
 
 // skinOrColor : objet skin ({ style, color, animated }) ou couleur hex simple.
-StrikeArenaGame.prototype._renderWeaponThumb = function (weaponId, skinOrColor = null) {
+DuskdropGame.prototype._renderWeaponThumb = function (weaponId, skinOrColor = null) {
   const skin = skinOrColor && typeof skinOrColor === 'object'
     ? skinOrColor
     : (skinOrColor != null ? { color: skinOrColor } : null);
@@ -1712,7 +1712,7 @@ StrikeArenaGame.prototype._renderWeaponThumb = function (weaponId, skinOrColor =
   }
 };
 
-StrikeArenaGame.prototype._drawOperatorArt = function (ctx, item) {
+DuskdropGame.prototype._drawOperatorArt = function (ctx, item) {
   const pal = this._operatorPalette(item.variant);
   // Fond
   const bg = ctx.createRadialGradient(160, 70, 8, 160, 90, 210);
@@ -1776,7 +1776,7 @@ StrikeArenaGame.prototype._drawOperatorArt = function (ctx, item) {
   ctx.fillRect(0, 150, 320, 30);
 };
 
-StrikeArenaGame.prototype._drawFinishArt = function (ctx, item) {
+DuskdropGame.prototype._drawFinishArt = function (ctx, item) {
   const color = item.color != null ? '#' + new THREE.Color(item.color).getHexString() : '#9aa3ab';
   const bg = ctx.createLinearGradient(0, 0, 320, 180);
   bg.addColorStop(0, '#1d2320');
@@ -1823,7 +1823,7 @@ StrikeArenaGame.prototype._drawFinishArt = function (ctx, item) {
   ctx.restore();
 };
 
-StrikeArenaGame.prototype._drawCardArt = function (ctx, item) {
+DuskdropGame.prototype._drawCardArt = function (ctx, item) {
   const bg = ctx.createLinearGradient(0, 0, 320, 180);
   const stops = (item.gradient || 'linear-gradient(135deg,#2c3438,#4a5a5f)').match(/#[0-9a-fA-F]{6}/g) || ['#2c3438', '#4a5a5f'];
   bg.addColorStop(0, stops[0]);
@@ -1853,7 +1853,7 @@ StrikeArenaGame.prototype._drawCardArt = function (ctx, item) {
   ctx.stroke();
 };
 
-StrikeArenaGame.prototype._makeItemCard = function (item) {
+DuskdropGame.prototype._makeItemCard = function (item) {
   const card = document.createElement('div');
   const isBoost = item.type === 'boost';
   // Les chargeurs améliorés sont des améliorations permanentes (pas d'équipement
@@ -1943,7 +1943,7 @@ StrikeArenaGame.prototype._makeItemCard = function (item) {
   return card;
 };
 
-StrikeArenaGame.prototype._afterCosmeticChange = function () {
+DuskdropGame.prototype._afterCosmeticChange = function () {
   this._applyEquippedCosmetics();
   this._showLobbyTab(this._lobbyTab);
 };
@@ -1953,11 +1953,11 @@ StrikeArenaGame.prototype._afterCosmeticChange = function () {
 // ---------------------------------------------------------------------------
 const SHOP_PREVIEW_WEAPONS = ['ak47', 'ar_m4a1', 'awp', 'mp5', 'usp'];
 
-StrikeArenaGame.prototype._shopItemRequirements = function (item) {
+DuskdropGame.prototype._shopItemRequirements = function (item) {
   return this.profile?.shopItemRequirementState?.(item) || [];
 };
 
-StrikeArenaGame.prototype._shopItemRequirementsCompact = function (item) {
+DuskdropGame.prototype._shopItemRequirementsCompact = function (item) {
   const unmet = this._shopItemRequirements(item).filter((r) => !r.ok);
   if (!unmet.length) return '';
   return unmet.map((r) => {
@@ -1967,7 +1967,7 @@ StrikeArenaGame.prototype._shopItemRequirementsCompact = function (item) {
   }).join(' / ');
 };
 
-StrikeArenaGame.prototype._openShopDetail = function (itemId) {
+DuskdropGame.prototype._openShopDetail = function (itemId) {
   const item = ITEM_BY_ID.get(itemId);
   if (!item || !this.profile) return;
   if (!this._shopDetailItem) {
@@ -1993,7 +1993,7 @@ StrikeArenaGame.prototype._openShopDetail = function (itemId) {
   if (content) content.scrollTop = 0;
 };
 
-StrikeArenaGame.prototype._closeShopDetail = function (opts = {}) {
+DuskdropGame.prototype._closeShopDetail = function (opts = {}) {
   const item = this._shopDetailItem;
   if (!item) return;
   this._shopDetailItem = null;
@@ -2018,14 +2018,14 @@ StrikeArenaGame.prototype._closeShopDetail = function (opts = {}) {
   }
 };
 
-StrikeArenaGame.prototype._refreshShopAfterDetailAction = function (applyCosmetics = true) {
+DuskdropGame.prototype._refreshShopAfterDetailAction = function (applyCosmetics = true) {
   if (applyCosmetics) this._applyEquippedCosmetics();
   this._refreshLobbyHeader();
   this._renderShop();
   this._renderShopDetail();
 };
 
-StrikeArenaGame.prototype._shopItemFacts = function (item, state = {}) {
+DuskdropGame.prototype._shopItemFacts = function (item, state = {}) {
   const facts = [];
   const reqs = state.reqs || [];
   if (item.type === 'skin') {
@@ -2088,7 +2088,7 @@ StrikeArenaGame.prototype._shopItemFacts = function (item, state = {}) {
   return facts;
 };
 
-StrikeArenaGame.prototype._renderShopDetail = function () {
+DuskdropGame.prototype._renderShopDetail = function () {
   const item = this._shopDetailItem;
   const prof = this.profile;
   if (!item || !prof) return;
@@ -2211,7 +2211,7 @@ StrikeArenaGame.prototype._renderShopDetail = function () {
   }
 };
 
-StrikeArenaGame.prototype._createWeaponViewer = function (canvas) {
+DuskdropGame.prototype._createWeaponViewer = function (canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -2283,7 +2283,7 @@ StrikeArenaGame.prototype._createWeaponViewer = function (canvas) {
   return viewer;
 };
 
-StrikeArenaGame.prototype._ensureShopViewer = function () {
+DuskdropGame.prototype._ensureShopViewer = function () {
   if (this._shopViewer) return this._shopViewer;
   const canvas = $('wz-shop-3d');
   if (!canvas) return null;
@@ -2299,7 +2299,7 @@ StrikeArenaGame.prototype._ensureShopViewer = function () {
   }
 };
 
-StrikeArenaGame.prototype._ensureLoadoutViewer = function () {
+DuskdropGame.prototype._ensureLoadoutViewer = function () {
   if (this._loadoutViewer) return this._loadoutViewer;
   try {
     const canvas = document.createElement('canvas');
@@ -2317,7 +2317,7 @@ StrikeArenaGame.prototype._ensureLoadoutViewer = function () {
   }
 };
 
-StrikeArenaGame.prototype._resizeWeaponViewer = function (v) {
+DuskdropGame.prototype._resizeWeaponViewer = function (v) {
   if (!v) return;
   const canvas = v.canvas;
   if (!canvas.isConnected) return;
@@ -2335,15 +2335,15 @@ StrikeArenaGame.prototype._resizeWeaponViewer = function (v) {
   }
 };
 
-StrikeArenaGame.prototype._resizeShopViewer = function () {
+DuskdropGame.prototype._resizeShopViewer = function () {
   this._resizeWeaponViewer(this._shopViewer);
 };
 
-StrikeArenaGame.prototype._resizeLoadoutViewer = function () {
+DuskdropGame.prototype._resizeLoadoutViewer = function () {
   this._resizeWeaponViewer(this._loadoutViewer);
 };
 
-StrikeArenaGame.prototype._setWeaponViewerModel = function (v, skin, weaponId, modelKey) {
+DuskdropGame.prototype._setWeaponViewerModel = function (v, skin, weaponId, modelKey) {
   if (!v) return false;
   if (v.model && v.modelKey === modelKey && v.weaponId === weaponId) return true;
   const clone = this._makeWeaponPreviewClone(weaponId, skin || { color: null });
@@ -2373,7 +2373,7 @@ StrikeArenaGame.prototype._setWeaponViewerModel = function (v, skin, weaponId, m
   }
 };
 
-StrikeArenaGame.prototype._setShopViewerModel = function (item, weaponId) {
+DuskdropGame.prototype._setShopViewerModel = function (item, weaponId) {
   const v = this._ensureShopViewer();
   if (!v) return false;
   if (v.item === item && v.weaponId === weaponId && v.model) return true;
@@ -2383,7 +2383,7 @@ StrikeArenaGame.prototype._setShopViewerModel = function (item, weaponId) {
   return ok;
 };
 
-StrikeArenaGame.prototype._setLoadoutViewerModel = function (weaponId, skin) {
+DuskdropGame.prototype._setLoadoutViewerModel = function (weaponId, skin) {
   const v = this._ensureLoadoutViewer();
   if (!v) return false;
   const skinKey = skin ? (skin.id || skin.style || skin.color || 'standard') : 'standard';
@@ -2393,7 +2393,7 @@ StrikeArenaGame.prototype._setLoadoutViewerModel = function (weaponId, skin) {
   return ok;
 };
 
-StrikeArenaGame.prototype._startWeaponViewerLoop = function (v, isActive) {
+DuskdropGame.prototype._startWeaponViewerLoop = function (v, isActive) {
   if (!v || v.raf) return;
   v.lastTime = performance.now();
   const tick = (now) => {
@@ -2414,19 +2414,19 @@ StrikeArenaGame.prototype._startWeaponViewerLoop = function (v, isActive) {
   v.raf = requestAnimationFrame(tick);
 };
 
-StrikeArenaGame.prototype._startShopViewerLoop = function () {
+DuskdropGame.prototype._startShopViewerLoop = function () {
   const v = this._shopViewer;
   if (!v) return;
   this._startWeaponViewerLoop(v, () => !!(this._shopDetailItem && v.item && this.screen === 'menu'));
 };
 
-StrikeArenaGame.prototype._startLoadoutViewerLoop = function () {
+DuskdropGame.prototype._startLoadoutViewerLoop = function () {
   const v = this._loadoutViewer;
   if (!v) return;
   this._startWeaponViewerLoop(v, () => !!(this._loadoutPimpWeapon && this._lobbyTab === 'loadout' && this.screen === 'menu' && v.item));
 };
 
-StrikeArenaGame.prototype._stopLoadoutViewer = function () {
+DuskdropGame.prototype._stopLoadoutViewer = function () {
   const v = this._loadoutViewer;
   if (!v) return;
   v.item = null;
@@ -2434,7 +2434,7 @@ StrikeArenaGame.prototype._stopLoadoutViewer = function () {
 };
 
 // Applique un style de réticule au HUD (croix de visée + lunette des snipers).
-StrikeArenaGame.prototype._applyReticleToHud = function (reticleId) {
+DuskdropGame.prototype._applyReticleToHud = function (reticleId) {
   const ret = ITEM_BY_ID.get(reticleId);
   const style = ret?.type === 'reticle' ? (ret.style || 'default') : 'default';
   const ch = document.getElementById('crosshair');
@@ -2446,14 +2446,14 @@ StrikeArenaGame.prototype._applyReticleToHud = function (reticleId) {
 
 // Réticule effectif pour une arme donnée (composant par arme, sinon réticule
 // global équipé en boutique).
-StrikeArenaGame.prototype._applyReticleForWeapon = function (weaponId) {
+DuskdropGame.prototype._applyReticleForWeapon = function (weaponId) {
   const id = this.profile?.weaponReticle?.(weaponId)
     || this.profile?.data?.equipped?.reticle
     || 'ret_default';
   return this._applyReticleToHud(id);
 };
 
-StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
+DuskdropGame.prototype._applyEquippedCosmetics = function () {
   setWeaponSkinKillCount(this.profile?.stats?.kills || 0);
   const eq = this.profile?.data?.equipped || {};
   // Réticule équipé (boutique) : attribut data-reticle sur le HUD
@@ -2477,13 +2477,13 @@ StrikeArenaGame.prototype._applyEquippedCosmetics = function () {
 // Loadout — vue arme façon Warzone : description, specs, aperçu 3D interactif
 // et deux onglets (COMPOSANTS : accessoires + réticule, CAMOS : skins & camos)
 // ---------------------------------------------------------------------------
-StrikeArenaGame.prototype._weaponCategoryOf = function (w) {
+DuskdropGame.prototype._weaponCategoryOf = function (w) {
   if (!w) return 'melee';
   if (w.id && String(w.id).startsWith('rev_')) return 'revolver';
   return (w.category === 'knife' || w.category === 'melee') ? 'melee' : (w.category || 'rifle');
 };
 
-StrikeArenaGame.prototype._getWeaponShopSkinArt = function (weaponId, skin) {
+DuskdropGame.prototype._getWeaponShopSkinArt = function (weaponId, skin) {
   this._weaponSkinArtCache ||= new Map();
   const key = `${weaponId}|${skin.id}`;
   if (this._weaponSkinArtCache.has(key)) return this._weaponSkinArtCache.get(key);
@@ -2492,7 +2492,7 @@ StrikeArenaGame.prototype._getWeaponShopSkinArt = function (weaponId, skin) {
   return url;
 };
 
-StrikeArenaGame.prototype._renderLoadoutWeaponView = function () {
+DuskdropGame.prototype._renderLoadoutWeaponView = function () {
   const prof = this.profile;
   const detailRoot = $('wz-loadout-pimp-detail');
   if (!prof || !detailRoot) return;
@@ -2775,7 +2775,7 @@ StrikeArenaGame.prototype._renderLoadoutWeaponView = function () {
 };
 
 // Monte / démonte un accessoire sur l'arme sélectionnée (un seul par emplacement)
-StrikeArenaGame.prototype._toggleAttachment = function (weaponId, attId, refreshCb = null) {
+DuskdropGame.prototype._toggleAttachment = function (weaponId, attId, refreshCb = null) {
   const prof = this.profile;
   const att = ATTACHMENTS[attId];
   if (!prof || !att) return;
@@ -2797,7 +2797,7 @@ StrikeArenaGame.prototype._toggleAttachment = function (weaponId, attId, refresh
 // Opérateurs
 // ---------------------------------------------------------------------------
 
-StrikeArenaGame.prototype._renderOperators = function () {
+DuskdropGame.prototype._renderOperators = function () {
   const grid = $('wz-operators');
   if (!grid) return;
   const filters = $('wz-operator-filters');
@@ -2824,7 +2824,7 @@ StrikeArenaGame.prototype._renderOperators = function () {
 // Profil
 // ---------------------------------------------------------------------------
 
-StrikeArenaGame.prototype._renderProfile = function () {
+DuskdropGame.prototype._renderProfile = function () {
   const prof = this.profile;
   const st = prof.stats;
   const kd = st.deaths > 0 ? (st.kills / st.deaths).toFixed(2) : st.kills.toFixed(2);
@@ -2875,7 +2875,7 @@ StrikeArenaGame.prototype._renderProfile = function () {
   });
 };
 
-StrikeArenaGame.prototype._statCard = function (label, value) {
+DuskdropGame.prototype._statCard = function (label, value) {
   return `<div class="wz-stat-card"><div class="k">${label}</div><div class="v">${value}</div></div>`;
 };
 
@@ -2883,7 +2883,7 @@ StrikeArenaGame.prototype._statCard = function (label, value) {
 // Passe de combat
 // ---------------------------------------------------------------------------
 
-StrikeArenaGame.prototype._renderPass = function () {
+DuskdropGame.prototype._renderPass = function () {
   const prof = this.profile;
   const track = $('wz-pass');
   track.innerHTML = '';
@@ -2913,7 +2913,7 @@ StrikeArenaGame.prototype._renderPass = function () {
 // Défis
 // ---------------------------------------------------------------------------
 
-StrikeArenaGame.prototype._renderChallenges = function () {
+DuskdropGame.prototype._renderChallenges = function () {
   const prof = this.profile;
   const list = $('wz-challenges');
   list.innerHTML = '';
@@ -2946,7 +2946,7 @@ StrikeArenaGame.prototype._renderChallenges = function () {
 // Stand de tir (mini-jeu canvas 2D)
 // ---------------------------------------------------------------------------
 
-StrikeArenaGame.prototype._openRange = function (weaponId = this._loadoutPimpWeapon || 'ak47') {
+DuskdropGame.prototype._openRange = function (weaponId = this._loadoutPimpWeapon || 'ak47') {
   const w = WEAPONS[weaponId];
   const canvas = $('wz-range-canvas');
   if (!w || !canvas) return;
@@ -2981,7 +2981,7 @@ StrikeArenaGame.prototype._openRange = function (weaponId = this._loadoutPimpWea
   this._updateRange();
 };
 
-StrikeArenaGame.prototype._spawnRangeTarget = function () {
+DuskdropGame.prototype._spawnRangeTarget = function () {
   const r = this._range;
   if (!r) return;
   const x = 150 + Math.random() * (r.canvas.width - 300);
@@ -2993,13 +2993,13 @@ StrikeArenaGame.prototype._spawnRangeTarget = function () {
   });
 };
 
-StrikeArenaGame.prototype._rangeReload = function () {
+DuskdropGame.prototype._rangeReload = function () {
   const r = this._range;
   if (!r || r.reload > 0 || r.ammo >= r.w.magSize) return;
   r.reload = Math.max(0.6, r.w.reloadTime || 1.4);
 };
 
-StrikeArenaGame.prototype._rangeShoot = function () {
+DuskdropGame.prototype._rangeShoot = function () {
   const r = this._range;
   if (!r || !r.active || r.finished) return;
   if (r.cooldown > 0 || r.reload > 0) return;
@@ -3041,7 +3041,7 @@ StrikeArenaGame.prototype._rangeShoot = function () {
   if (r.ammo <= 0) this._rangeReload();
 };
 
-StrikeArenaGame.prototype._updateRange = function () {
+DuskdropGame.prototype._updateRange = function () {
   const r = this._range;
   if (!r || !r.active) return;
   const now = performance.now();
@@ -3083,7 +3083,7 @@ StrikeArenaGame.prototype._updateRange = function () {
   requestAnimationFrame(() => this._updateRange());
 };
 
-StrikeArenaGame.prototype._drawRange = function () {
+DuskdropGame.prototype._drawRange = function () {
   const r = this._range;
   if (!r) return;
   const { ctx, canvas } = r;
@@ -3208,7 +3208,7 @@ StrikeArenaGame.prototype._drawRange = function () {
   }
 };
 
-StrikeArenaGame.prototype._closeRange = function () {
+DuskdropGame.prototype._closeRange = function () {
   if (this._range) this._range.active = false;
   this._range = null;
   const canvas = $('wz-range-canvas');

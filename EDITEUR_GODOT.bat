@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title STRIKE ARENA - Sable II (editeur Godot 4.5.1)
+title DUSKDROP - LAST OPS PROTOCOL (editeur Godot 4.5.1)
 set "GODOT=D:\Godot_v4.5.1-stable_win64.exe"
 if not exist "%GODOT%" (
     echo Godot 4.5.1 introuvable : %GODOT%

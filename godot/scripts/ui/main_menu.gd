@@ -68,8 +68,8 @@ func _build_ui() -> void:
 	box.offset_bottom = 0.0
 
 	box.add_child(_make_label("TACTICAL FPS  ·  PORTAGE GODOT 4.5", 16, COL_ACCENT))
-	box.add_child(_make_label("STRIKE ARENA", 78, COL_TEXT, 10))
-	box.add_child(_make_label("SABLE II", 42, COL_ACCENT, 8))
+	box.add_child(_make_label("DUSKDROP", 78, COL_TEXT, 10))
+	box.add_child(_make_label("LAST OPS PROTOCOL", 34, COL_ACCENT, 8))
 
 	var desc := _make_label(
 		"Terrain d'entraînement compact de 96 × 96 m : ruelles du souk, boutiques traversantes,\n" +
@@ -113,7 +113,7 @@ func _build_ui() -> void:
 	card.add_child(thumb)
 
 	var cap := Label.new()
-	cap.text = "TERRAIN D'ENTRAÎNEMENT — SABLE II"
+	cap.text = "OPERATION SAND II — TERRAIN D'ENTRAÎNEMENT"
 	cap.add_theme_font_size_override("font_size", 14)
 	cap.add_theme_color_override("font_color", COL_ACCENT)
 	cap.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))

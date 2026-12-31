@@ -1,6 +1,6 @@
 // Déroulement des manches, C4 et fin de partie
 import * as THREE from 'three';
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import { $ } from '../ui/dom.js';
 import {
   BOT_NAMES, BOT_PSEUDOS, GAME_CONFIG, WEAPONS, ATTACHMENTS, ATTACHMENTS_BY_CATEGORY,
@@ -13,7 +13,7 @@ import {
   xpForLevel, levelForXp, weaponXpForLevel, weaponLevelForXp,
 } from '../core/profile.js';
 
-StrikeArenaGame.prototype._takeProgressionSnapshot = function () {
+DuskdropGame.prototype._takeProgressionSnapshot = function () {
     const prof = this.profile;
     if (!prof) return null;
     const weaponXp = {};
@@ -178,7 +178,7 @@ function evaluateTimeline(timeline, elapsed) {
 // Lancement de partie avec phase de préchargement/précalcul (style Warzone) :
 // la carte est construite/bakée, les shaders compilés et les ombres préchauffées
 // derrière un écran de chargement avant de donner la main au joueur.
-StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
+DuskdropGame.prototype.startNewMatch = function (fromGamepad = false) {
     if (this._matchPreloading) return;
     this._matchPreloading = true;
     if (!fromGamepad) this._requestLock();
@@ -190,13 +190,13 @@ StrikeArenaGame.prototype.startNewMatch = function (fromGamepad = false) {
     });
 };
 
-StrikeArenaGame.prototype._nextFrame = function () {
+DuskdropGame.prototype._nextFrame = function () {
     return new Promise((resolve) => {
       requestAnimationFrame(() => setTimeout(resolve, 0));
     });
 };
 
-StrikeArenaGame.prototype._showMatchLoading = function () {
+DuskdropGame.prototype._showMatchLoading = function () {
     const el = $('match-loading');
     if (!el) return;
     const mapNames = { sable: 'SABLE II', neige: 'ALPES DE GIVRE', metropole: 'MÉTROPOLE', atoll: 'ATOLL PERDU' };
@@ -212,19 +212,19 @@ StrikeArenaGame.prototype._showMatchLoading = function () {
     el.classList.remove('hidden');
 };
 
-StrikeArenaGame.prototype._setMatchLoading = function (pct, text) {
+DuskdropGame.prototype._setMatchLoading = function (pct, text) {
     const fill = $('match-loading-fill');
     const status = $('match-loading-status');
     if (fill) fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
     if (status && text) status.textContent = text;
 };
 
-StrikeArenaGame.prototype._hideMatchLoading = function () {
+DuskdropGame.prototype._hideMatchLoading = function () {
     $('match-loading')?.classList.add('hidden');
 };
 
 // Préchauffe le rendu (shaders + shadow map) une fois la scène de jeu prête.
-StrikeArenaGame.prototype._warmupMatchRender = function () {
+DuskdropGame.prototype._warmupMatchRender = function () {
     if (!this.renderer) return;
     try {
       if (this.player?.pos) {
@@ -238,7 +238,7 @@ StrikeArenaGame.prototype._warmupMatchRender = function () {
     } catch { /* préchauffage optionnel */ }
 };
 
-StrikeArenaGame.prototype._runMatchPreload = async function (fromGamepad) {
+DuskdropGame.prototype._runMatchPreload = async function (fromGamepad) {
     const prevScreen = this.screen;
     this.screen = 'match-loading';
     this.lastStartedWithGamepad = fromGamepad;
@@ -278,7 +278,7 @@ StrikeArenaGame.prototype._runMatchPreload = async function (fromGamepad) {
     }
 };
 
-StrikeArenaGame.prototype._launchMatch = function (fromGamepad = false) {
+DuskdropGame.prototype._launchMatch = function (fromGamepad = false) {
     this._disposeMatchEndAnimations?.();
     this._disposeVictoryScene?.();
     this._pendingEndInfo = null;
@@ -449,13 +449,13 @@ StrikeArenaGame.prototype._launchMatch = function (fromGamepad = false) {
     this._startRound();
   };
 
-StrikeArenaGame.prototype._clearBots = function () {
+DuskdropGame.prototype._clearBots = function () {
     for (const b of this.bots) b.dispose();
     this.bots = [];
     this.spectateBot = null;
   };
 
-StrikeArenaGame.prototype._clearTempFX = function () {
+DuskdropGame.prototype._clearTempFX = function () {
     if (this._retroPacmanHud) {
       this._retroPacmanHud.canvas?.classList.add('hidden');
       if (this._retroPacmanHud.canvas) this._retroPacmanHud.canvas.style.opacity = '';
@@ -534,7 +534,7 @@ StrikeArenaGame.prototype._clearTempFX = function () {
     this._respawnQueue = [];
   };
 
-StrikeArenaGame.prototype._startRound = function () {
+DuskdropGame.prototype._startRound = function () {
     this._clearTempFX();
     this._clearLoot();
     this._spawnLootCrates();
@@ -733,7 +733,7 @@ StrikeArenaGame.prototype._startRound = function () {
 // ---------------------------------------------------------------------------
 // Capture de drapeau (4v4) : drapeaux CT / T, porteur, retour et captures
 // ---------------------------------------------------------------------------
-StrikeArenaGame.prototype._makeFlagMesh = function (color) {
+DuskdropGame.prototype._makeFlagMesh = function (color) {
   const g = new THREE.Group();
   const pole = new THREE.Mesh(
     new THREE.CylinderGeometry(0.05, 0.05, 3.2, 8),
@@ -758,7 +758,7 @@ StrikeArenaGame.prototype._makeFlagMesh = function (color) {
   return g;
 };
 
-StrikeArenaGame.prototype._clearCtfFlags = function () {
+DuskdropGame.prototype._clearCtfFlags = function () {
   if (!this.ctf) return;
   for (const f of [this.ctf.ct, this.ctf.t]) {
     if (f?.mesh) {
@@ -769,7 +769,7 @@ StrikeArenaGame.prototype._clearCtfFlags = function () {
   this.ctf = null;
 };
 
-StrikeArenaGame.prototype._setupCtf = function () {
+DuskdropGame.prototype._setupCtf = function () {
   this._clearCtfFlags();
   // Bases des drapeaux centrées sur les spawns CT / T de la carte courante
   // (Sable II ≈ (0,-79) / (0,81), mais aussi valable sur les 3 cartes custom).
@@ -794,12 +794,12 @@ StrikeArenaGame.prototype._setupCtf = function () {
   for (const a of this.allActors) a.carryingFlag = null;
 };
 
-StrikeArenaGame.prototype._flagOfTeam = function (team) {
+DuskdropGame.prototype._flagOfTeam = function (team) {
   if (!this.ctf) return null;
   return team === 'CT' ? this.ctf.ct : this.ctf.t;
 };
 
-StrikeArenaGame.prototype._pickupFlag = function (actor) {
+DuskdropGame.prototype._pickupFlag = function (actor) {
   if (!this.ctf || !actor || !actor.alive || actor.carryingFlag) return false;
   const enemyFlag = this._flagOfTeam(actor.team === 'CT' ? 'T' : 'CT');
   if (!enemyFlag || enemyFlag.carrier) return false;
@@ -816,7 +816,7 @@ StrikeArenaGame.prototype._pickupFlag = function (actor) {
   return true;
 };
 
-StrikeArenaGame.prototype._dropFlag = function (actor) {
+DuskdropGame.prototype._dropFlag = function (actor) {
   if (!this.ctf || !actor || !actor.carryingFlag) return;
   const flag = this._flagOfTeam(actor.carryingFlag);
   actor.carryingFlag = null;
@@ -826,7 +826,7 @@ StrikeArenaGame.prototype._dropFlag = function (actor) {
   flag.dropTimer = 8;
 };
 
-StrikeArenaGame.prototype._returnFlag = function (flag) {
+DuskdropGame.prototype._returnFlag = function (flag) {
   if (!flag) return;
   if (flag.carrier) flag.carrier.carryingFlag = null;
   flag.carrier = null;
@@ -834,7 +834,7 @@ StrikeArenaGame.prototype._returnFlag = function (flag) {
   flag.dropTimer = 0;
 };
 
-StrikeArenaGame.prototype._captureFlag = function (actor) {
+DuskdropGame.prototype._captureFlag = function (actor) {
   if (!this.ctf || !actor || !actor.carryingFlag) return false;
   const own = this._flagOfTeam(actor.team);
   if (!own) return false;
@@ -858,7 +858,7 @@ StrikeArenaGame.prototype._captureFlag = function (actor) {
   return true;
 };
 
-StrikeArenaGame.prototype._updateCtf = function (dt) {
+DuskdropGame.prototype._updateCtf = function (dt) {
   if (!this.ctf || this.mode !== 'ctf') return;
   for (const flag of [this.ctf.ct, this.ctf.t]) {
     if (flag.carrier) {
@@ -888,7 +888,7 @@ StrikeArenaGame.prototype._updateCtf = function (dt) {
 
 // Applique un loadout (façon Warzone) au joueur : armes + équipement + perk.
 // Utilisé au départ des modes 4v4 et à l'ouverture d'un largage de loadout.
-StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) {
+DuskdropGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) {
   const p = this.player;
   const prof = this.profile;
   if (!p || !loadout) return false;
@@ -994,7 +994,7 @@ StrikeArenaGame.prototype._applyLoadoutToPlayer = function (loadout, opts = {}) 
   return true;
 };
 
-StrikeArenaGame.prototype._plantBomb = function (actor, siteId) {
+DuskdropGame.prototype._plantBomb = function (actor, siteId) {
     if (this.bombState.planted) return;
     actor.hasBomb = false;
     if (actor?.isPlayer && this.matchStats) this.matchStats.plants++;
@@ -1012,7 +1012,7 @@ StrikeArenaGame.prototype._plantBomb = function (actor, siteId) {
     this.announcer.say('C4 amorcée.', { interrupt: true });
   };
 
-StrikeArenaGame.prototype._defuseBomb = function (actor) {
+DuskdropGame.prototype._defuseBomb = function (actor) {
     if (!this.bombState.planted || this.bombState.defused) return;
     if (actor?.isPlayer && this.matchStats) this.matchStats.defuses++;
     this.bombState.defused = true;
@@ -1022,7 +1022,7 @@ StrikeArenaGame.prototype._defuseBomb = function (actor) {
     this._endRound('CT', 'La bombe C4 a été désamorcée !');
   };
 
-StrikeArenaGame.prototype._checkRoundEnd = function () {
+DuskdropGame.prototype._checkRoundEnd = function () {
     if (this.phase === 'post') return;
     if (this.mode === 'dm' || this.mode === 'ctf') return;
 
@@ -1065,7 +1065,7 @@ StrikeArenaGame.prototype._checkRoundEnd = function () {
     }
   };
 
-StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
+DuskdropGame.prototype._finishBRMatch = function (won, aliveBots) {
     if (this.screen === 'end') return;
     this.killCamMode = false;
     this.killCamTimer = 0;
@@ -1113,7 +1113,7 @@ StrikeArenaGame.prototype._finishBRMatch = function (won, aliveBots) {
 // Animation de victoire (top 1) : le joueur (et son coéquipier en Duo) célèbrent
 // face caméra, avec musique, confettis et overlay TOP 1. L'écran de fin s'affiche
 // à la fin de l'animation.
-StrikeArenaGame.prototype._startVictoryScene = function () {
+DuskdropGame.prototype._startVictoryScene = function () {
     const p = this.player;
     this._disposeVictoryScene();
     this._disposeMatchEndAnimations?.();
@@ -1201,7 +1201,7 @@ StrikeArenaGame.prototype._startVictoryScene = function () {
     }
   };
 
-StrikeArenaGame.prototype._disposeVictoryScene = function () {
+DuskdropGame.prototype._disposeVictoryScene = function () {
     const vs = this.victoryScene;
     $('victory-overlay')?.classList.add('hidden');
     if (!vs) return;
@@ -1217,7 +1217,7 @@ StrikeArenaGame.prototype._disposeVictoryScene = function () {
     }
   };
 
-StrikeArenaGame.prototype._updateVictoryScene = function (dt) {
+DuskdropGame.prototype._updateVictoryScene = function (dt) {
     const vs = this.victoryScene;
     if (!vs) return;
     vs.elapsed += dt;
@@ -1315,7 +1315,7 @@ StrikeArenaGame.prototype._updateVictoryScene = function (dt) {
     }
   };
 
-StrikeArenaGame.prototype._computeMatchUnlocks = function (before, after) {
+DuskdropGame.prototype._computeMatchUnlocks = function (before, after) {
     const unlocks = [];
     if (!before || !after) return unlocks;
     const lvlBefore = before.level || 1;
@@ -1376,7 +1376,7 @@ StrikeArenaGame.prototype._computeMatchUnlocks = function (before, after) {
     return unlocks;
   };
 
-StrikeArenaGame.prototype._computeMatchWeapon = function (before, after) {
+DuskdropGame.prototype._computeMatchWeapon = function (before, after) {
     const kills = this.matchStats?.weaponKills || {};
     let weaponId = null;
     let best = 0;
@@ -1417,7 +1417,7 @@ StrikeArenaGame.prototype._computeMatchWeapon = function (before, after) {
 
 // Anime les barres d'XP horizontales (remplissage, spinner mobile, compteurs,
 // passage de niveau) et les compteurs de récompenses de l'écran de fin.
-StrikeArenaGame.prototype._startMatchEndAnimations = function (state) {
+DuskdropGame.prototype._startMatchEndAnimations = function (state) {
     this._disposeMatchEndAnimations();
     const root = $('match-end');
     if (!root) return;
@@ -1494,7 +1494,7 @@ StrikeArenaGame.prototype._startMatchEndAnimations = function (state) {
     this._matchEndAnimRaf = requestAnimationFrame(tick);
   };
 
-StrikeArenaGame.prototype._disposeMatchEndAnimations = function () {
+DuskdropGame.prototype._disposeMatchEndAnimations = function () {
     if (this._matchEndAnimRaf) {
       cancelAnimationFrame(this._matchEndAnimRaf);
       this._matchEndAnimRaf = 0;
@@ -1503,7 +1503,7 @@ StrikeArenaGame.prototype._disposeMatchEndAnimations = function () {
 
 // Écran de fin de mission dynamique façon Warzone : classement, top 1, stats
 // détaillées, récompenses (crédits / XP / boost), progression et déblocages.
-StrikeArenaGame.prototype._showMatchEnd = function (info) {
+DuskdropGame.prototype._showMatchEnd = function (info) {
     const {
       won, rank = 1, total = 1, isDuo = false,
       kicker = '', scoreText = '', resultText = '', modeLabel = '',
@@ -1682,7 +1682,7 @@ StrikeArenaGame.prototype._showMatchEnd = function (info) {
     this._startMatchEndAnimations({ pTimeline, wTimeline });
   };
 
-StrikeArenaGame.prototype._endRound = function (winner, reason) {
+DuskdropGame.prototype._endRound = function (winner, reason) {
     if (this.phase === 'post') return;
     this.phase = 'post';
     this.phaseTimer = GAME_CONFIG.postRoundTime;
@@ -1714,7 +1714,7 @@ StrikeArenaGame.prototype._endRound = function (winner, reason) {
     this._updateHUD();
   };
 
-StrikeArenaGame.prototype._finishMatch = function () {
+DuskdropGame.prototype._finishMatch = function () {
     this._exitLock();
     this.screen = 'end';
     const isDm = this.mode === 'dm';
@@ -1740,7 +1740,7 @@ StrikeArenaGame.prototype._finishMatch = function () {
     });
   };
 
-StrikeArenaGame.prototype._updateTimers = function (dt) {
+DuskdropGame.prototype._updateTimers = function (dt) {
     if (this.bannerTimer > 0) {
       this.bannerTimer -= dt;
       if (this.bannerTimer <= 0) $('round-banner').classList.add('hidden');

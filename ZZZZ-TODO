@@ -210,7 +210,7 @@
 #       l'écran titre) ; variables et couleurs jaunes des sections `.wz-*`
 #       remplacées dans `css/style.css`, styles du menu réécrits en fin de
 #       feuille ;
-#     - barre supérieure : marque STRIKE ARENA / WARZONE SAISON 01, navigation
+#     - barre supérieure : marque DUSKDROP / WARZONE SAISON 01, navigation
 #       horizontale LOBBY, WEAPONS, OPERATORS, CUSTOMIZE, BATTLE PASS, EVENT,
 #       STORE + icônes PROFIL/PARAMÈTRES, portefeuille, joueur/niveau/XP ;
 #     - LOBBY : opérateur équipé en 3D animé (canvas `#wz-lobby-hero-3d`,
@@ -231,7 +231,7 @@
 #       TEAM SIZE SOLOS (br) / DUOS (duo) / TRIOS & QUADS (verrouillés
 #       « BIENTÔT ») ;
 #     - performance menu (retour utilisateur « le jeu rame à mort ») :
-#       `StrikeArenaGame._loop` ne rend plus la scène 3D du jeu derrière le
+#       `DuskdropGame._loop` ne rend plus la scène 3D du jeu derrière le
 #       menu (`screen === 'menu'`), l'aperçu 3D du lobby est plafonné à ~30 i/s
 #       en pixelRatio 1 et sa boucle s'arrête hors menu/LOBBY
 #       (`_runLobbyHeroLoop`), suppression des `backdrop-filter`,

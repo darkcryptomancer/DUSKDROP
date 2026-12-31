@@ -1,4 +1,4 @@
-# Strike Arena — Sable II
+# DUSKDROP — LAST OPS PROTOCOL
 
 FPS tactique 3D inspiré de **Counter-Strike** réalisé avec **Three.js** et des **assets graphiques, sonores et musicaux 100 % gratuits et libres de droit** (voir [ASSETS_CREDITS.md](ASSETS_CREDITS.md)).
 

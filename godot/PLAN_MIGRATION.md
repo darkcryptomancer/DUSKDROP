@@ -1,4 +1,4 @@
-# Plan de migration Godot 4.5.1 — Strike Arena : Sable II
+# Plan de migration Godot 4.5.1 — DUSKDROP : LAST OPS PROTOCOL
 
 - **Source de vérité** : jeu web Three.js à la racine du dépôt (`js/`, `assets/`, 28 464 lignes JS / 60 fichiers / 118,7 Mo).
 - **Cible** : projet Godot 4.5.1 autonome dans `godot/`, rendu `gl_compatibility`.
@@ -199,7 +199,7 @@ Objectif : partie BR/Duo complète et terminable, boucle joueur de bout en bout.
 - **Zone de gaz** (`js/game/zone.js`, `ZONE_CONFIG`) : rayon initial 400 m, bornes ±235 m, 5 phases
   (attente 50/38/30/24/18 s, fermeture 32/28/24/18/14 s, rayons 200/120/60/24/6 m, dégâts 2/4/7/12/20 pv/s),
   affichage cercle/zone sûre et avertissements.
-- **Déroulement** (`js/game/match.js`, `js/game/StrikeArenaGame.js`) : 30 bots en solo, 15 binômes en Duo
+- **Déroulement** (`js/game/match.js`, `js/game/DuskdropGame.js`) : 30 bots en solo, 15 binômes en Duo
   (coéquipier bot : suit, ramasse, réanime, partage le largage de loadout), temps calme 30 s, largages aériens,
   caisses de loadout, réanimation Duo, kill cam 4 s, condition de victoire Top 1, écran de fin animé et scène de
   victoire (`Victory`, `menu_theme.ogg`, `Joyful_crowd_cheering.ogg`).
@@ -229,7 +229,7 @@ Objectif : partie BR/Duo complète et terminable, boucle joueur de bout en bout.
 
 - Installer les **templates d'export 4.5.1** correspondant exactement à l'éditeur (Gestionnaire de modèles ou TPZ).
 - Créer les préréglages d'export dans l'éditeur :
-  - *Windows Desktop* → `godot/build/windows/StrikeArenaSableII.exe` ;
+  - *Windows Desktop* → `godot/build/windows/Duskdrop.exe` ;
   - *Web* → `godot/build/web/index.html` (vérifier que `gl_compatibility` et l'export WebGL 2 passent ;
     si threads indisponibles chez l'hébergeur, désactiver les threads ; prévoir en-têtes COOP/COEP si nécessaire).
 - Script de build reproductible (`godot/build.ps1` ou `.bat`) appelant :
@@ -237,7 +237,7 @@ Objectif : partie BR/Duo complète et terminable, boucle joueur de bout en bout.
 - Tester l'exécutable Windows et la build Web dans un navigateur (clavier/souris, manette, musique, pause, perf).
 - Mettre à jour `README.md`, `PLAN_MIGRATION.md` et `0.PROJECT_MAP.md` (section Godot définitive).
 
-**Validation** : `godot/build/windows/StrikeArenaSableII.exe` se lance par double-clic ; la build Web se charge
+**Validation** : `godot/build/windows/Duskdrop.exe` se lance par double-clic ; la build Web se charge
 dans Chrome/Brave sans erreur console et une partie BR/Duo y est jouable ; `--smoke` reste vert.
 
 ---

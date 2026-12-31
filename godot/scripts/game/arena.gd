@@ -46,6 +46,10 @@ var _dmg_fx: Array = []
 var _dmg_cursor := 0
 var _is_paused := false
 var _resume_button: Button
+var _settings_button: Button
+var _pause_box: VBoxContainer
+var _settings_panel: SettingsPanel
+var _settings_open := false
 
 
 func _ready() -> void:
@@ -59,7 +63,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	_setup_environment()
 	if progressive:
-		loader.call("set_progress", 0.12, "Chargement de l'arène Sable II…")
+		loader.call("set_progress", 0.12, "Chargement d'Operation Sand II…")
 		await get_tree().process_frame
 
 	builder = _create_builder()
@@ -965,10 +969,15 @@ func _setup_pause_menu() -> void:
 	pause_layer.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+	var holder := VBoxContainer.new()
+	holder.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(holder)
+
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 16)
-	center.add_child(box)
+	holder.add_child(box)
+	_pause_box = box
 
 	var title := Label.new()
 	title.text = "PAUSE"
@@ -980,7 +989,7 @@ func _setup_pause_menu() -> void:
 	box.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Terrain d'entraînement — Arène Sable II"
+	sub.text = "Terrain d'entraînement — Operation Sand II"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 16)
 	sub.add_theme_color_override("font_color", COL_ACCENT)
@@ -992,8 +1001,16 @@ func _setup_pause_menu() -> void:
 
 	_resume_button = _make_menu_button("REPRENDRE", _resume)
 	box.add_child(_resume_button)
+	_settings_button = _make_menu_button("PARAMÈTRES", _open_settings)
+	box.add_child(_settings_button)
 	box.add_child(_make_menu_button("RETOUR AU MENU", _back_to_menu))
 	box.add_child(_make_menu_button("QUITTER", _quit_game))
+
+	_settings_panel = SettingsPanel.new()
+	_settings_panel.name = "SettingsPanel"
+	_settings_panel.visible = false
+	_settings_panel.closed.connect(_close_settings)
+	holder.add_child(_settings_panel)
 
 	var hint := Label.new()
 	hint.text = "Manette : croix/stick pour choisir · A valider · B ou Start reprendre"
@@ -1062,10 +1079,16 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and not event.is_echo():
-		_toggle_pause()
+		if _is_paused and _settings_open:
+			_close_settings()
+		else:
+			_toggle_pause()
 		get_viewport().set_input_as_handled()
 	elif _is_paused and event.is_action_pressed("ui_cancel"):
-		_resume()
+		if _settings_open:
+			_close_settings()
+		else:
+			_resume()
 		get_viewport().set_input_as_handled()
 
 
@@ -1080,6 +1103,11 @@ func _pause() -> void:
 	if _is_paused:
 		return
 	_is_paused = true
+	_settings_open = false
+	if _pause_box != null:
+		_pause_box.visible = true
+	if _settings_panel != null:
+		_settings_panel.visible = false
 	get_tree().paused = true
 	pause_layer.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1093,6 +1121,11 @@ func _resume() -> void:
 	if not _is_paused:
 		return
 	_is_paused = false
+	_settings_open = false
+	if _pause_box != null:
+		_pause_box.visible = true
+	if _settings_panel != null:
+		_settings_panel.visible = false
 	get_tree().paused = false
 	pause_layer.visible = false
 	get_viewport().gui_release_focus()
@@ -1102,8 +1135,27 @@ func _resume() -> void:
 		music.volume_db = -17.0
 
 
+func _open_settings() -> void:
+	if not _is_paused or _settings_panel == null:
+		return
+	_settings_open = true
+	_pause_box.visible = false
+	_settings_panel.open()
+
+
+func _close_settings() -> void:
+	if not _is_paused or not _settings_open:
+		return
+	_settings_open = false
+	_settings_panel.visible = false
+	_pause_box.visible = true
+	if _settings_button != null:
+		_settings_button.grab_focus.call_deferred()
+
+
 func _back_to_menu() -> void:
 	_is_paused = false
+	_settings_open = false
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
@@ -1130,6 +1182,14 @@ func _send_pad_axis(axis: int, value: float) -> void:
 	ev.axis = axis
 	ev.axis_value = value
 	Input.parse_input_event(ev)
+
+
+func _tap_pad_button(button: int) -> void:
+	_send_pad_button(button, true)
+	await get_tree().process_frame
+	_send_pad_button(button, false)
+	for i in range(2):
+		await get_tree().process_frame
 
 
 func _finish_smoke(code: int) -> void:
@@ -1700,6 +1760,48 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	print("[SMOKE] Manette pause : réouverture=%s, B reprend=%s" % [str(pause_reopened), str(resumed_by_b)])
 	if not pause_reopened or not resumed_by_b:
 		fails.append("reprise de la pause manette (B) incorrecte")
+
+	# 10b) Paramètres (pause → PARAMÈTRES) : sensibilité souris/manette, navigation manette
+	var saved_controls := {}
+	for def in UserSettings.CONTROLS:
+		saved_controls[str(def["key"])] = UserSettings.get_control(str(def["key"]))
+	UserSettings.set_control("mouse_sensitivity", 1.0)
+	UserSettings.set_control("pad_look_sensitivity", 1.0)
+	await _tap_pad_button(JOY_BUTTON_START)
+	var pause_for_settings := _is_paused
+	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	var settings_focused := get_viewport().gui_get_focus_owner() == _settings_button
+	await _tap_pad_button(JOY_BUTTON_A)
+	await get_tree().process_frame
+	var settings_open := _is_paused and _settings_open and _settings_panel.visible and not _pause_box.visible
+	var first_focus := get_viewport().gui_get_focus_owner() as HSlider
+	var sliders_ok := _settings_panel._sliders.size() == UserSettings.CONTROLS.size() \
+		and first_focus != null
+	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	var mouse_after := UserSettings.mouse_sensitivity
+	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
+	var second_focus := get_viewport().gui_get_focus_owner()
+	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	var pad_after := UserSettings.pad_look_sensitivity
+	await _tap_pad_button(JOY_BUTTON_B)
+	var back_to_pause := _is_paused and not _settings_open and _pause_box.visible \
+		and not _settings_panel.visible
+	await get_tree().process_frame
+	back_to_pause = back_to_pause and get_viewport().gui_get_focus_owner() == _settings_button
+	await _tap_pad_button(JOY_BUTTON_B)
+	var resumed_after_settings := not _is_paused
+	for key in saved_controls:
+		UserSettings.set_control(str(key), float(saved_controls[key]))
+	UserSettings.save_settings()
+	var settings_ok := pause_for_settings and settings_focused and settings_open and sliders_ok \
+		and second_focus is HSlider and absf(mouse_after - 1.05) < 0.001 \
+		and absf(pad_after - 1.10) < 0.001 and back_to_pause and resumed_after_settings
+	print("[SMOKE] Paramètres : pause=%s focus=%s ouvert=%s curseurs=%s souris→%.2f manette→%.2f retour=%s reprise=%s" % [
+		str(pause_for_settings), str(settings_focused), str(settings_open), str(sliders_ok),
+		mouse_after, pad_after, str(back_to_pause), str(resumed_after_settings)])
+	if not settings_ok:
+		fails.append("paramètres (sensibilité souris/manette, navigation manette) incorrects")
 
 	# 11) Échelle de l'arène : montée automatique + bascule sur le toit
 	var ladder_ok := false

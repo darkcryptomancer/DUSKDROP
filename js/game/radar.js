@@ -1,8 +1,8 @@
 // Radar 2D
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import { door } from '../world/map/openings.js';
 
-StrikeArenaGame.prototype._renderRadar = function () {
+DuskdropGame.prototype._renderRadar = function () {
     const ctx = this.radarCtx;
     const S = 168;
     const cx = S / 2;

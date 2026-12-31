@@ -187,12 +187,12 @@ func _build_ui() -> void:
 	# Kicker espacé (letter-spacing 0.32em simulé par des espaces)
 	box.add_child(_label("P R É P A R A T I O N   D E   L A   P A R T I E", 12, COL_ACCENT_LIGHT, font_bold))
 
-	var title := _label("SABLE II", 50, COL_TITLE, font_black)
+	var title := _label("DUSKDROP", 50, COL_TITLE, font_black)
 	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.55))
 	title.add_theme_constant_override("outline_size", 6)
 	box.add_child(title)
 
-	box.add_child(_label("TERRAIN D'ENTRAÎNEMENT  ·  BASE CAMP  ·  SHOOTING RANGE", 12, COL_MODE, font_bold))
+	box.add_child(_label("LAST OPS PROTOCOL  ·  TERRAIN D'ENTRAÎNEMENT  ·  BASE CAMP", 12, COL_MODE, font_bold))
 
 	var gap1 := Control.new()
 	gap1.custom_minimum_size = Vector2(0.0, 18.0)
@@ -248,7 +248,7 @@ func _build_ui() -> void:
 	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	thumb_row.add_child(thumb)
 	var tip := _label(
-		"Terrain d'entraînement Sable II — 96 × 96 m\n" +
+		"Terrain d'entraînement — Operation Sand II · 96 × 96 m\n" +
 		"Cibles, vitres cassables, échelles, boutiques,\n" +
 		"bras et viseur point rouge M4A1.\n" +
 		"Manette prise en charge.",

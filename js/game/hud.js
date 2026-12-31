@@ -1,15 +1,15 @@
 // HUD : compteurs, barre d’armes et tableau des scores
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import { $ } from '../ui/dom.js';
 import { WEAPONS, AMMO_TYPES } from '../core/config.js';
 
-StrikeArenaGame.prototype._setHudText = function (id, value) {
+DuskdropGame.prototype._setHudText = function (id, value) {
     const el = $(id);
     const s = String(value);
     if (el.textContent !== s) el.textContent = s;
   };
 
-StrikeArenaGame.prototype._updateHUD = function () {
+DuskdropGame.prototype._updateHUD = function () {
     const p = this.player;
     const isBR = this._isBRMode();
     const tEl = $('round-timer');
@@ -119,7 +119,7 @@ StrikeArenaGame.prototype._updateHUD = function () {
     }
   };
 
-StrikeArenaGame.prototype._renderScoreboard = function () {
+DuskdropGame.prototype._renderScoreboard = function () {
     const ctHead = document.querySelector('.score-header .sh-team.ct');
     const tHead = document.querySelector('.score-header .sh-team.t');
     const midHead = document.querySelector('.score-header .sh-mid');
@@ -161,7 +161,7 @@ StrikeArenaGame.prototype._renderScoreboard = function () {
 
 // Indicateur de direction des dégâts (demi-cercle + flèche, style Warzone) :
 // la source est mémorisée en monde et l'angle est recalculé avec la visée.
-StrikeArenaGame.prototype._showDamageDirection = function (sourcePos) {
+DuskdropGame.prototype._showDamageDirection = function (sourcePos) {
     if (!sourcePos) return;
     this.damageDirSource = sourcePos.clone();
     this.damageDirTimer = 1.15;
@@ -172,7 +172,7 @@ StrikeArenaGame.prototype._showDamageDirection = function (sourcePos) {
     }
   };
 
-StrikeArenaGame.prototype._updateDamageDirection = function (dt) {
+DuskdropGame.prototype._updateDamageDirection = function (dt) {
     if (!(this.damageDirTimer > 0)) return;
     this.damageDirTimer = Math.max(0, this.damageDirTimer - dt);
     const el = $('damage-dir');

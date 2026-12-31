@@ -1,12 +1,12 @@
 // Largage en parachute (style Warzone) : vol en avion, chute libre pilotée puis voile
 import * as THREE from 'three';
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import { $ } from '../ui/dom.js';
 import { DROP_CONFIG, GAME_CONFIG } from '../core/config.js';
 import { GP } from '../core/gamepad.js';
 
 // Voile de parachute visible à la première personne (attachée à la caméra)
-StrikeArenaGame.prototype._initCanopyVisual = function () {
+DuskdropGame.prototype._initCanopyVisual = function () {
   if (this.canopyMesh) return;
   const geo = new THREE.SphereGeometry(3.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
   const mat = new THREE.MeshStandardMaterial({
@@ -25,7 +25,7 @@ StrikeArenaGame.prototype._initCanopyVisual = function () {
 
 // Avion de largage : modèle GLB military-cargo-plane.glb (nez vers +Z local),
 // avec l'ancien avion low-poly conservé uniquement en secours si le GLB manque.
-StrikeArenaGame.prototype._ensurePlaneVisual = function () {
+DuskdropGame.prototype._ensurePlaneVisual = function () {
   if (this._planeMesh) return this._planeMesh;
   const g = new THREE.Group();
   const planeModelSrc = this.models?.military_cargo_plane;
@@ -149,7 +149,7 @@ StrikeArenaGame.prototype._ensurePlaneVisual = function () {
 };
 
 // Trajectoire rectiligne aléatoire traversant toute la carte
-StrikeArenaGame.prototype._createPlaneRide = function () {
+DuskdropGame.prototype._createPlaneRide = function () {
   const cfg = DROP_CONFIG;
   const b = this.map?.bounds;
   const mapHalf = b ? Math.min(b.maxX - b.minX, b.maxZ - b.minZ) * 0.5 : cfg.planeHalfSpan;
@@ -182,7 +182,7 @@ StrikeArenaGame.prototype._createPlaneRide = function () {
   };
 };
 
-StrikeArenaGame.prototype._clearPlaneRide = function () {
+DuskdropGame.prototype._clearPlaneRide = function () {
   this._planeRide = null;
   if (this._planeMesh) this._planeMesh.visible = false;
   if (this.audio) {
@@ -193,7 +193,7 @@ StrikeArenaGame.prototype._clearPlaneRide = function () {
 
 // Démarre un largage : le joueur monte dans l'avion qui traverse la carte.
 // Il saute quand il veut (Espace / A) ; arrivé au bout du trajet, saut forcé.
-StrikeArenaGame.prototype._startDrop = function (spawnPos) {
+DuskdropGame.prototype._startDrop = function (spawnPos) {
   const p = this.player;
   const cfg = DROP_CONFIG;
   this._initCanopyVisual();
@@ -238,7 +238,7 @@ StrikeArenaGame.prototype._startDrop = function (spawnPos) {
 };
 
 // Saut volontaire ou automatique (fin du trajet) : passage en chute libre
-StrikeArenaGame.prototype._jumpFromPlane = function (auto = false) {
+DuskdropGame.prototype._jumpFromPlane = function (auto = false) {
   const p = this.player;
   if (p.dropState !== 'plane') return;
   const cfg = DROP_CONFIG;
@@ -269,7 +269,7 @@ StrikeArenaGame.prototype._jumpFromPlane = function (auto = false) {
 };
 
 // Vol à bord de l'avion : caméra de poursuite, HUD et saut volontaire
-StrikeArenaGame.prototype._updatePlaneRide = function (dt) {
+DuskdropGame.prototype._updatePlaneRide = function (dt) {
   const p = this.player;
   const ride = this._planeRide;
   const cfg = DROP_CONFIG;
@@ -345,7 +345,7 @@ StrikeArenaGame.prototype._updatePlaneRide = function (dt) {
 // La hauteur mini évite d'ouvrir le parachute pour un simple saut au sol ou
 // sur le toit ; la surface est mesurée au centre du joueur pour pouvoir
 // sauter le long d'un mur de tour sans compter le toit voisin.
-StrikeArenaGame.prototype._tryDeployChute = function () {
+DuskdropGame.prototype._tryDeployChute = function () {
   const p = this.player;
   const cfg = DROP_CONFIG;
   if (!p || !p.alive || p.downed || p.dropState) return false;
@@ -397,7 +397,7 @@ StrikeArenaGame.prototype._tryDeployChute = function () {
   return true;
 };
 
-StrikeArenaGame.prototype._toggleParachute = function () {
+DuskdropGame.prototype._toggleParachute = function () {
   const p = this.player;
   if (!p.dropState) return;
   const cfg = DROP_CONFIG;
@@ -459,7 +459,7 @@ StrikeArenaGame.prototype._toggleParachute = function () {
 };
 
 // Texte d'aide du HUD pendant la chute libre / sous voile
-StrikeArenaGame.prototype._dropAirHint = function () {
+DuskdropGame.prototype._dropAirHint = function () {
   return this.player.dropState === 'canopy'
     ? 'ESPACE / A : larguer le parachute'
     : 'ESPACE / A : ouvrir le parachute';
@@ -467,7 +467,7 @@ StrikeArenaGame.prototype._dropAirHint = function () {
 
 // Physique du largage. Appelée à chaque frame depuis _updatePlayer tant que
 // le joueur est en l'air (avion, chute libre ou voile ouverte).
-StrikeArenaGame.prototype._updateDrop = function (dt) {
+DuskdropGame.prototype._updateDrop = function (dt) {
   const p = this.player;
   const cfg = DROP_CONFIG;
 
@@ -626,7 +626,7 @@ StrikeArenaGame.prototype._updateDrop = function (dt) {
   this._setHudText('drop-hint', this._dropAirHint());
 };
 
-StrikeArenaGame.prototype._landDrop = function (impact) {
+DuskdropGame.prototype._landDrop = function (impact) {
   const p = this.player;
   const wasCanopy = p.dropState === 'canopy';
 

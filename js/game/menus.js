@@ -1,5 +1,5 @@
 // Menus et interface de navigation (pause, achat, difficulté, mode)
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import { $ } from '../ui/dom.js';
 import { ASSETS_CREDITS } from '../core/assets.js';
 import { GP } from '../core/gamepad.js';
@@ -120,7 +120,7 @@ const MENUS_MARKUP = `
 `;
 document.body.insertAdjacentHTML('beforeend', MENUS_MARKUP);
 
-StrikeArenaGame.prototype._bindUI = function () {
+DuskdropGame.prototype._bindUI = function () {
     // Difficulté
     for (const btn of document.querySelectorAll('#diff-group .seg-btn')) {
       btn.addEventListener('click', () => this._setDifficulty(btn.dataset.diff));
@@ -236,7 +236,7 @@ StrikeArenaGame.prototype._bindUI = function () {
     this._initLobby();
   };
 
-StrikeArenaGame.prototype._renderCredits = function () {
+DuskdropGame.prototype._renderCredits = function () {
     const html = `
       <h4>Modèles 3D (Personnages &amp; Armes)</h4>
       <ul>${(ASSETS_CREDITS.models || []).map((x) => `<li><b>${x.name}</b> — ${x.source} <i>[${x.license}]</i></li>`).join('')}</ul>
@@ -252,7 +252,7 @@ StrikeArenaGame.prototype._renderCredits = function () {
     $('credits-content').innerHTML = html;
   };
 
-StrikeArenaGame.prototype._setDifficulty = function (diff) {
+DuskdropGame.prototype._setDifficulty = function (diff) {
     if (!['easy', 'normal', 'hard'].includes(diff)) return;
     this.difficulty = diff;
     document.querySelectorAll('#diff-group .seg-btn').forEach((b) => {
@@ -260,7 +260,7 @@ StrikeArenaGame.prototype._setDifficulty = function (diff) {
     });
   };
 
-StrikeArenaGame.prototype._selectMode = function (mode) {
+DuskdropGame.prototype._selectMode = function (mode) {
     const valid = ['br', 'duo', 'dm', 'ctf', 'tac'];
     this.mode = valid.includes(mode) ? mode : 'br';
     document.querySelectorAll('#mode-group .seg-btn').forEach((b) => {
@@ -280,7 +280,7 @@ StrikeArenaGame.prototype._selectMode = function (mode) {
     this._syncLobbyModeUI?.();
   };
 
-StrikeArenaGame.prototype._onGamepadStatus = function (connected, name) {
+DuskdropGame.prototype._onGamepadStatus = function (connected, name) {
     const badge = $('gp-status-badge');
     const hudBadge = $('gp-hud-badge');
     if (connected) {
@@ -295,7 +295,7 @@ StrikeArenaGame.prototype._onGamepadStatus = function (connected, name) {
     }
   };
 
-StrikeArenaGame.prototype._returnToMenu = function () {
+DuskdropGame.prototype._returnToMenu = function () {
     this._exitLock();
     this._disposeMatchEndAnimations?.();
     this._disposeVictoryScene?.();
@@ -335,7 +335,7 @@ StrikeArenaGame.prototype._returnToMenu = function () {
     if (this.profile) this._showLobbyTab(this._lobbyTab || 'play');
   };
 
-StrikeArenaGame.prototype._openPause = function () {
+DuskdropGame.prototype._openPause = function () {
     if (this.screen !== 'playing') return;
     this.screen = 'paused';
     // Horodatage : ignore l'éventuel keydown / appui manette résiduel qui a
@@ -350,7 +350,7 @@ StrikeArenaGame.prototype._openPause = function () {
     $('scope-overlay').classList.add('hidden');
   };
 
-StrikeArenaGame.prototype._resumePlay = function (fromGamepad = false) {
+DuskdropGame.prototype._resumePlay = function (fromGamepad = false) {
     $('pause-menu').classList.add('hidden');
     $('buy-menu').classList.add('hidden');
     this.screen = 'playing';
@@ -361,7 +361,7 @@ StrikeArenaGame.prototype._resumePlay = function (fromGamepad = false) {
     }
   };
 
-StrikeArenaGame.prototype._openBuyMenu = function (fromGamepad = false) {
+DuskdropGame.prototype._openBuyMenu = function (fromGamepad = false) {
     if (!this.player.alive || this.screen !== 'playing') return;
     if (this._isBRMode() || this.mode === 'dm' || this.mode === 'ctf') {
       this._showBanner('ACHAT INDISPONIBLE', 'Mode sans achat : équipement fourni au départ', 1.8);
@@ -386,7 +386,7 @@ StrikeArenaGame.prototype._openBuyMenu = function (fromGamepad = false) {
     $('crosshair').classList.add('hidden');
   };
 
-StrikeArenaGame.prototype._closeBuyMenu = function (fromGamepad = false) {
+DuskdropGame.prototype._closeBuyMenu = function (fromGamepad = false) {
     if (this.screen !== 'buy') return;
     $('buy-menu').classList.add('hidden');
     this.screen = 'playing';
@@ -394,14 +394,14 @@ StrikeArenaGame.prototype._closeBuyMenu = function (fromGamepad = false) {
     if (!fromGamepad) this._requestLock();
   };
 
-StrikeArenaGame.prototype._updateBuyFocus = function () {
+DuskdropGame.prototype._updateBuyFocus = function () {
     const items = Array.from(document.querySelectorAll('#buy-menu .buy-item'));
     if (!items.length) return;
     this.gpBuyIndex = Math.max(0, Math.min(items.length - 1, this.gpBuyIndex));
     items.forEach((el, idx) => el.classList.toggle('gp-focus', idx === this.gpBuyIndex));
   };
 
-StrikeArenaGame.prototype._renderBuyMenu = function () {
+DuskdropGame.prototype._renderBuyMenu = function () {
     $('buy-money').textContent = `$${this.player.money}`;
     const makeBtn = (title, price, desc, owned, canBuy, onClick) => {
       const btn = document.createElement('button');
@@ -503,7 +503,7 @@ StrikeArenaGame.prototype._renderBuyMenu = function () {
   };
 
 // Navigation manette générique dans une liste de boutons visibles
-StrikeArenaGame.prototype._gpFocusList = function (selector) {
+DuskdropGame.prototype._gpFocusList = function (selector) {
     return Array.from(document.querySelectorAll(selector)).filter((el) => {
       if (el.disabled || el.classList.contains('hidden')) return false;
       const r = el.getBoundingClientRect();
@@ -511,7 +511,7 @@ StrikeArenaGame.prototype._gpFocusList = function (selector) {
     });
 };
 
-StrikeArenaGame.prototype._gpFocusEl = function (el) {
+DuskdropGame.prototype._gpFocusEl = function (el) {
     document.querySelectorAll('.gp-focus').forEach((e) => e.classList.remove('gp-focus'));
     if (!el) return;
     el.classList.add('gp-focus');
@@ -520,7 +520,7 @@ StrikeArenaGame.prototype._gpFocusEl = function (el) {
 
 // Navigation spatiale (grille / colonnes) : déplace le focus vers l'élément
 // le plus proche dans la direction demandée, d'après la position à l'écran.
-StrikeArenaGame.prototype._gpSpatialMove = function (items, dir) {
+DuskdropGame.prototype._gpSpatialMove = function (items, dir) {
     if (!items.length) return;
     const focused = document.querySelector('.gp-focus');
     if (!focused || !items.includes(focused)) {
@@ -561,7 +561,7 @@ StrikeArenaGame.prototype._gpSpatialMove = function (items, dir) {
     if (best) this._gpFocusEl(best);
 };
 
-StrikeArenaGame.prototype._gpMoveFocus = function (items, dir) {
+DuskdropGame.prototype._gpMoveFocus = function (items, dir) {
     if (!items.length) return;
     // Nettoie le focus éventuel resté dans une autre zone (sidebar / contenu)
     document.querySelectorAll('.gp-focus').forEach((e) => {
@@ -574,7 +574,7 @@ StrikeArenaGame.prototype._gpMoveFocus = function (items, dir) {
     items[idx].scrollIntoView({ block: 'nearest' });
 };
 
-StrikeArenaGame.prototype._gpClickFocused = function (items) {
+DuskdropGame.prototype._gpClickFocused = function (items) {
     if (!items.length) return false;
     const el = items.find((e) => e.classList.contains('gp-focus'));
     if (!el || el.disabled) return false;
@@ -583,7 +583,7 @@ StrikeArenaGame.prototype._gpClickFocused = function (items) {
 };
 
 // Change la valeur d'un <select> au D-pad / stick (loadout, langue…)
-StrikeArenaGame.prototype._gpCycleSelect = function (sel, dir) {
+DuskdropGame.prototype._gpCycleSelect = function (sel, dir) {
     if (!sel || sel.tagName !== 'SELECT') return;
     const opts = Array.from(sel.options).filter((o) => !o.disabled);
     if (!opts.length) return;
@@ -597,7 +597,7 @@ StrikeArenaGame.prototype._gpCycleSelect = function (sel, dir) {
 // ---------------------------------------------------------------------------
 // Boutique en jeu (buy station) : achat du largage de loadout, plaques, ammo
 // ---------------------------------------------------------------------------
-StrikeArenaGame.prototype._openStationMenu = function (station) {
+DuskdropGame.prototype._openStationMenu = function (station) {
     if (this.screen !== 'playing' || !this.player.alive) return;
     this.activeStation = station;
     this.screen = 'station';
@@ -614,7 +614,7 @@ StrikeArenaGame.prototype._openStationMenu = function (station) {
     $('scope-overlay').classList.add('hidden');
   };
 
-StrikeArenaGame.prototype._closeStationMenu = function (fromGamepad = false, force = false) {
+DuskdropGame.prototype._closeStationMenu = function (fromGamepad = false, force = false) {
     if (this.screen !== 'station') return;
     // Dans le choix du loadout du largage, Échap / B revient d'abord à la boutique.
     if (!force && this._stationPickingLoadout) {
@@ -629,18 +629,18 @@ StrikeArenaGame.prototype._closeStationMenu = function (fromGamepad = false, for
     if (!fromGamepad) this._requestLock();
   };
 
-StrikeArenaGame.prototype._stationFocusSelector = function () {
+DuskdropGame.prototype._stationFocusSelector = function () {
     return this._stationPickingLoadout ? '#station-loadout-pick .buy-item' : '#station-list .buy-item';
   };
 
-StrikeArenaGame.prototype._updateStationFocus = function () {
+DuskdropGame.prototype._updateStationFocus = function () {
     const items = Array.from(document.querySelectorAll(this._stationFocusSelector()));
     if (!items.length) return;
     this.gpBuyIndex = Math.max(0, Math.min(items.length - 1, this.gpBuyIndex));
     items.forEach((el, idx) => el.classList.toggle('gp-focus', idx === this.gpBuyIndex));
   };
 
-StrikeArenaGame.prototype._renderStationMenu = function () {
+DuskdropGame.prototype._renderStationMenu = function () {
     const p = this.player;
     $('station-money').textContent = `$${p.money}`;
     const picking = !!this._stationPickingLoadout;
@@ -703,7 +703,7 @@ StrikeArenaGame.prototype._renderStationMenu = function () {
     if (this.gamepad.isRecentlyActive()) this._updateStationFocus();
   };
 
-StrikeArenaGame.prototype._loadoutKitSummary = function (lo) {
+DuskdropGame.prototype._loadoutKitSummary = function (lo) {
     const lethal = lo?.lethal === 'he' ? 'Grenade HE' : lo?.lethal === 'mine' ? 'Mine de proximité' : 'Aucun létal';
     const tactical = lo?.tactical === 'flash' ? 'Flashbang' : 'Aucun tactique';
     const count = Math.max(0, Math.min(3, lo?.plates || 0));
@@ -714,7 +714,7 @@ StrikeArenaGame.prototype._loadoutKitSummary = function (lo) {
 
 // Choix du loadout à larguer (comme dans Warzone) : liste des 5 loadouts,
 // un clic sur un loadout paie le largage et lance la fusée avec ce loadout.
-StrikeArenaGame.prototype._openStationLoadoutPick = function () {
+DuskdropGame.prototype._openStationLoadoutPick = function () {
     const p = this.player;
     if (this.screen !== 'station' || !p) return;
     if ((p.money || 0) < 2500) return;
@@ -723,7 +723,7 @@ StrikeArenaGame.prototype._openStationLoadoutPick = function () {
     this._renderStationMenu();
   };
 
-StrikeArenaGame.prototype._cancelStationLoadoutPick = function (fromGamepad = false) {
+DuskdropGame.prototype._cancelStationLoadoutPick = function (fromGamepad = false) {
     if (!this._stationPickingLoadout) return;
     this._stationPickingLoadout = false;
     this.gpBuyIndex = 0;
@@ -731,7 +731,7 @@ StrikeArenaGame.prototype._cancelStationLoadoutPick = function (fromGamepad = fa
     if (fromGamepad) this._updateStationFocus();
   };
 
-StrikeArenaGame.prototype._renderStationLoadoutPick = function () {
+DuskdropGame.prototype._renderStationLoadoutPick = function () {
     const p = this.player;
     const prof = this.profile;
     const canAfford = (p.money || 0) >= 2500;
@@ -770,7 +770,7 @@ StrikeArenaGame.prototype._renderStationLoadoutPick = function () {
     if (this.gamepad.isRecentlyActive()) this._updateStationFocus();
   };
 
-StrikeArenaGame.prototype._confirmStationLoadout = function (index) {
+DuskdropGame.prototype._confirmStationLoadout = function (index) {
     const p = this.player;
     const prof = this.profile;
     if (this.screen !== 'station' || !p || !prof) return;
@@ -784,7 +784,7 @@ StrikeArenaGame.prototype._confirmStationLoadout = function (index) {
     this._updateHUD();
   };
 
-StrikeArenaGame.prototype._buyStationItem = function (id) {
+DuskdropGame.prototype._buyStationItem = function (id) {
     const p = this.player;
     const money = p.money || 0;
     if (id === 'loadout') {
@@ -810,7 +810,7 @@ StrikeArenaGame.prototype._buyStationItem = function (id) {
     this._updateHUD();
   };
 
-StrikeArenaGame.prototype._handleGamepadMenus = function (dt) {
+DuskdropGame.prototype._handleGamepadMenus = function (dt) {
     if (!this.gamepad.connected) return;
     if (this.gpNavCooldown > 0) this.gpNavCooldown -= dt;
     const gp = this.gamepad;

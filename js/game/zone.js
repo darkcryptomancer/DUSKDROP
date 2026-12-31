@@ -1,7 +1,7 @@
 // Zone de gaz qui se referme (Battle Royale, style Warzone) : cercles
 // successifs, dégâts hors zone et affichage (mur de gaz, anneau, radar, HUD).
 import * as THREE from 'three';
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import { ZONE_CONFIG } from '../core/config.js';
 import { $ } from '../ui/dom.js';
 
@@ -42,7 +42,7 @@ function makeGasWallTexture() {
 }
 
 // Crée (une seule fois) les visuels de la zone.
-StrikeArenaGame.prototype._initGasMeshes = function () {
+DuskdropGame.prototype._initGasMeshes = function () {
   if (this.gasWall) return;
   const wallGeo = new THREE.CylinderGeometry(1, 1, 1, 72, 1, true);
   wallGeo.translate(0, 0.5, 0); // base à y = 0
@@ -96,7 +96,7 @@ StrikeArenaGame.prototype._initGasMeshes = function () {
   this.scene.add(this.gasRing);
 };
 
-StrikeArenaGame.prototype._hideGasZone = function () {
+DuskdropGame.prototype._hideGasZone = function () {
   this.zone = null;
   if (this.gasWall) this.gasWall.visible = false;
   if (this.gasGlow) this.gasGlow.visible = false;
@@ -109,7 +109,7 @@ StrikeArenaGame.prototype._hideGasZone = function () {
 };
 
 // Démarre la zone au lancement d'un round Battle Royale.
-StrikeArenaGame.prototype._startGasZone = function () {
+DuskdropGame.prototype._startGasZone = function () {
   this._initGasMeshes();
   const cfg = ZONE_CONFIG;
   this.zone = {
@@ -136,7 +136,7 @@ StrikeArenaGame.prototype._startGasZone = function () {
   this._updateGasVisuals();
 };
 
-StrikeArenaGame.prototype._clampZoneCenter = function (c, radius) {
+DuskdropGame.prototype._clampZoneCenter = function (c, radius) {
   // Utilise les limites de la carte courante (les cartes personnalisées sont
   // plus petites que Sable II).
   const b = this.map?.bounds || ZONE_CONFIG.bounds;
@@ -149,7 +149,7 @@ StrikeArenaGame.prototype._clampZoneCenter = function (c, radius) {
   c.z = clamp(c.z, b.minZ, b.maxZ);
 };
 
-StrikeArenaGame.prototype._updateGasVisuals = function (dt = 0) {
+DuskdropGame.prototype._updateGasVisuals = function (dt = 0) {
   const z = this.zone;
   if (!z || !this.gasWall) return;
   this._gasTime = (this._gasTime || 0) + dt;
@@ -184,7 +184,7 @@ StrikeArenaGame.prototype._updateGasVisuals = function (dt = 0) {
   }
 };
 
-StrikeArenaGame.prototype._applyGasDamage = function (amount) {
+DuskdropGame.prototype._applyGasDamage = function (amount) {
   const z = this.zone;
   const p = this.player;
   if (p.alive && Math.hypot(p.pos.x - z.center.x, p.pos.z - z.center.z) > z.radius) {
@@ -199,7 +199,7 @@ StrikeArenaGame.prototype._applyGasDamage = function (amount) {
   }
 };
 
-StrikeArenaGame.prototype._updateGas = function (dt) {
+DuskdropGame.prototype._updateGas = function (dt) {
   const z = this.zone;
   if (!z) return;
   const cfg = ZONE_CONFIG;

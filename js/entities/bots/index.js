@@ -1,4 +1,4 @@
-// Agents IA de Strike Arena : Sable II
+// Agents IA de DUSKDROP : Sable II
 import { BotAgent } from './BotAgent.js';
 import './BotModel.js';
 import './BotAI.js';

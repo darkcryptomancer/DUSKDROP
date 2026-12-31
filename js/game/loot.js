@@ -1,6 +1,6 @@
 // Caisses de butin et ramassage d’armes
 import * as THREE from 'three';
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import { WEAPONS, WEAPON_IDS, AMMO_TYPES, GAME_CONFIG } from '../core/config.js';
 import { addPart, mat } from '../entities/weapons/helpers.js';
 import { createSkinnedWeaponDisplay } from '../entities/weapons/weapon-skins.js';
@@ -9,7 +9,7 @@ import { createSkinnedWeaponDisplay } from '../entities/weapons/weapon-skins.js'
   // Butin : caisses d'armes (style Warzone) + armes lâchées par les ennemis
   // -------------------------------------------------------------------------
 
-StrikeArenaGame.prototype._getLootAssets = function () {
+DuskdropGame.prototype._getLootAssets = function () {
     if (this._lootAssets) return this._lootAssets;
     this._lootAssets = {
       crateBodyMat: new THREE.MeshStandardMaterial({ color: 0x4d5a3b, roughness: 0.7, metalness: 0.15 }),
@@ -27,7 +27,7 @@ StrikeArenaGame.prototype._getLootAssets = function () {
     return this._lootAssets;
   };
 
-StrikeArenaGame.prototype._spawnLootCrate = function (x, z, weaponId, baseY = 0) {
+DuskdropGame.prototype._spawnLootCrate = function (x, z, weaponId, baseY = 0) {
     const w = WEAPONS[weaponId];
     if (!w) return;
     const A = this._getLootAssets();
@@ -122,7 +122,7 @@ const LOOT_CRATE_SPOTS = {
   ],
 };
 
-StrikeArenaGame.prototype._spawnLootCrates = function () {
+DuskdropGame.prototype._spawnLootCrates = function () {
     // Arènes 4v4 compactes : loadout/achat fournis, pas de caisses ni butin au sol.
     if (this.map?.arena) return;
     const spots = LOOT_CRATE_SPOTS[this.mapId] || LOOT_CRATE_SPOTS.sable;
@@ -252,7 +252,7 @@ const FLOOR_LOOT_SPOTS = {
 
 // Un point de dépôt de butin est libre s'il n'est ni dans un mur/meuble au
 // niveau y, ni dans le vide (dalle/plancher absent sous les pieds).
-StrikeArenaGame.prototype._lootSpotClear = function (x, y, z, radius = 0.42) {
+DuskdropGame.prototype._lootSpotClear = function (x, y, z, radius = 0.42) {
     const map = this.map;
     if (!map) return true;
     for (const c of map.colliders) {
@@ -270,7 +270,7 @@ StrikeArenaGame.prototype._lootSpotClear = function (x, y, z, radius = 0.42) {
 
   // Décale légèrement un point de butin bloqué (mobilier, cloison) vers le
   // premier emplacement libre du même étage.
-  StrikeArenaGame.prototype._findFreeLootSpot = function (pos) {
+  DuskdropGame.prototype._findFreeLootSpot = function (pos) {
     const y = pos.y || 0;
     if (this._lootSpotClear(pos.x, y, pos.z)) return pos;
     const radii = [0.55, 0.9, 1.3, 1.8, 2.4, 3.2];
@@ -285,7 +285,7 @@ StrikeArenaGame.prototype._lootSpotClear = function (x, y, z, radius = 0.42) {
     return pos;
   };
 
-  StrikeArenaGame.prototype._spawnFloorLoot = function () {
+  DuskdropGame.prototype._spawnFloorLoot = function () {
     const interiorSpots = FLOOR_LOOT_SPOTS[this.mapId] || FLOOR_LOOT_SPOTS.sable;
     const weapons = [...WEAPON_IDS];
     for (let i = weapons.length - 1; i > 0; i--) {
@@ -311,7 +311,7 @@ StrikeArenaGame.prototype._lootSpotClear = function (x, y, z, radius = 0.42) {
 
 // Décale un point de dépôt pour garder une distance minimale avec le butin déjà
 // au sol (caisses, armes, munitions, plaques) : chaque item reste séparé et ciblable.
-StrikeArenaGame.prototype._spreadLootPos = function (pos, minDist = 1.7) {
+DuskdropGame.prototype._spreadLootPos = function (pos, minDist = 1.7) {
     const out = pos.clone();
     for (let iter = 0; iter < 10; iter++) {
       let moved = false;
@@ -344,7 +344,7 @@ StrikeArenaGame.prototype._spreadLootPos = function (pos, minDist = 1.7) {
     return out;
 };
 
-StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, pos, skin = null) {
+DuskdropGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, pos, skin = null) {
     const w = WEAPONS[weaponId];
     if (!w || (w.slot !== 1 && w.slot !== 2)) return null;
     if (!this.viewModel || !this.viewModel.models[weaponId]) return null;
@@ -415,7 +415,7 @@ StrikeArenaGame.prototype._spawnWeaponLoot = function (weaponId, mag, reserve, p
     return pickup;
   };
 
-StrikeArenaGame.prototype._spawnAmmoLoot = function (pos, ammoType = null) {
+DuskdropGame.prototype._spawnAmmoLoot = function (pos, ammoType = null) {
     const A = this._getLootAssets();
     const types = Object.keys(AMMO_TYPES);
     const type = ammoType && AMMO_TYPES[ammoType] ? ammoType : types[Math.floor(Math.random() * types.length)];
@@ -463,7 +463,7 @@ StrikeArenaGame.prototype._spawnAmmoLoot = function (pos, ammoType = null) {
   };
 
 // Plaques d'armure au sol (style Warzone)
-StrikeArenaGame.prototype._spawnPlateLoot = function (pos, count = 1) {
+DuskdropGame.prototype._spawnPlateLoot = function (pos, count = 1) {
   const A = this._getLootAssets();
   const pickup = { type: 'plate', count, opened: false, phase: Math.random() * 6 };
 
@@ -503,7 +503,7 @@ StrikeArenaGame.prototype._spawnPlateLoot = function (pos, count = 1) {
   return pickup;
 };
 
-StrikeArenaGame.prototype._clearLoot = function () {    for (const l of this.lootPickups) {
+DuskdropGame.prototype._clearLoot = function () {    for (const l of this.lootPickups) {
       if (l.mesh) this.scene.remove(l.mesh);
       if (l.ringMat) l.ringMat.dispose();
       if (l.bandMat) l.bandMat.dispose();
@@ -525,7 +525,7 @@ StrikeArenaGame.prototype._clearLoot = function () {    for (const l of this.loo
 
 // Cherche un point de largage dégagé autour de origin : sol plat, hors
 // colliders (bâtiments, toits, caisses, boutique) et à distance des boutiques.
-StrikeArenaGame.prototype._findDropSpot = function (origin) {
+DuskdropGame.prototype._findDropSpot = function (origin) {
   const map = this.map;
   const ox = origin?.x ?? this.player?.pos?.x ?? 0;
   const oz = origin?.z ?? this.player?.pos?.z ?? 0;
@@ -581,7 +581,7 @@ StrikeArenaGame.prototype._findDropSpot = function (origin) {
 
 // Fusée éclairante (style Warzone) : lancée depuis le joueur, monte dans le
 // ciel puis déclenche le largage sur un point dégagé.
-StrikeArenaGame.prototype._launchFlare = function (loadout = null, opts = {}) {
+DuskdropGame.prototype._launchFlare = function (loadout = null, opts = {}) {
   const p = this.player;
   const chosenLoadout = loadout ? JSON.parse(JSON.stringify(loadout)) : null;
   const origin = opts.origin ? opts.origin.clone() : (p?.pos ? p.pos.clone() : new THREE.Vector3());
@@ -627,7 +627,7 @@ StrikeArenaGame.prototype._launchFlare = function (loadout = null, opts = {}) {
   }
 };
 
-StrikeArenaGame.prototype._updateFlares = function (dt) {
+DuskdropGame.prototype._updateFlares = function (dt) {
   if (!this.flares || !this.flares.length) return;
   for (let i = this.flares.length - 1; i >= 0; i--) {
     const f = this.flares[i];
@@ -671,7 +671,7 @@ StrikeArenaGame.prototype._updateFlares = function (dt) {
   }
 };
 
-StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos, loadout = null, opts = {}) {
+DuskdropGame.prototype._spawnLoadoutDrop = function (pos, loadout = null, opts = {}) {
   const ground = pos.ground ?? 0;
   const botOwner = opts.botOwner || null;
   const shared = !!opts.shared;
@@ -738,7 +738,7 @@ StrikeArenaGame.prototype._spawnLoadoutDrop = function (pos, loadout = null, opt
   }
 };
 
-StrikeArenaGame.prototype._updateLoadoutDrops = function (dt) {
+DuskdropGame.prototype._updateLoadoutDrops = function (dt) {
   if (!this.loadoutDrops || !this.loadoutDrops.length) return;
   for (let i = this.loadoutDrops.length - 1; i >= 0; i--) {
     const d = this.loadoutDrops[i];
@@ -775,7 +775,7 @@ StrikeArenaGame.prototype._updateLoadoutDrops = function (dt) {
   }
 };
 
-StrikeArenaGame.prototype._removeLoadoutDrop = function (drop) {
+DuskdropGame.prototype._removeLoadoutDrop = function (drop) {
   if (!drop) return;
   const idx = this.loadoutDrops ? this.loadoutDrops.indexOf(drop) : -1;
   if (idx >= 0) this.loadoutDrops.splice(idx, 1);
@@ -786,7 +786,7 @@ StrikeArenaGame.prototype._removeLoadoutDrop = function (drop) {
   if (drop.botOwner && drop.botOwner.loadoutDrop === drop) drop.botOwner.loadoutDrop = null;
 };
 
-StrikeArenaGame.prototype._requestBotLoadoutDrop = function (bot, station) {
+DuskdropGame.prototype._requestBotLoadoutDrop = function (bot, station) {
   if (!this._isBRMode() || !bot || !bot.alive || bot.loadoutDrop || bot.loadoutDropPending) return false;
   // Les bots ennemis ne font apparaître ni fusée ni caisse de loadout au sol
   // (trop de caisses sur la carte) : leur loadout est appliqué silencieusement
@@ -795,7 +795,7 @@ StrikeArenaGame.prototype._requestBotLoadoutDrop = function (bot, station) {
   return this._grantBotLoadout(bot);
 };
 
-StrikeArenaGame.prototype._claimBotLoadoutDrop = function (bot, drop) {
+DuskdropGame.prototype._claimBotLoadoutDrop = function (bot, drop) {
   if (!bot || !bot.alive || !drop || !drop.landed || drop.botOwner !== bot) return false;
   if (drop.shared) {
     // Caisse partagée : le coéquipier récupère son loadout, la caisse reste
@@ -809,7 +809,7 @@ StrikeArenaGame.prototype._claimBotLoadoutDrop = function (bot, drop) {
   return this._grantBotLoadout(bot);
 };
 
-StrikeArenaGame.prototype._requestMateLoadoutDrop = function (bot) {
+DuskdropGame.prototype._requestMateLoadoutDrop = function (bot) {
   if (!this._isBRMode() || this.mode !== 'duo') return false;
   if (!bot || !bot.alive || bot.loadoutDrop || bot.loadoutDropPending) return false;
   const cost = GAME_CONFIG.loadoutDropCost || 2500;
@@ -828,7 +828,7 @@ StrikeArenaGame.prototype._requestMateLoadoutDrop = function (bot) {
   return true;
 };
 
-StrikeArenaGame.prototype._openLoadoutDrop = function (drop) {
+DuskdropGame.prototype._openLoadoutDrop = function (drop) {
   if (!drop || !drop.landed || (drop.botDrop && !drop.shared)) return false;
   // La caisse contient le loadout choisi au moment de demander le largage
   // (à défaut, le loadout actif du profil).
@@ -848,7 +848,7 @@ StrikeArenaGame.prototype._openLoadoutDrop = function (drop) {
   return true;
 };
 
-StrikeArenaGame.prototype._clearLoadoutDrops = function () {
+DuskdropGame.prototype._clearLoadoutDrops = function () {
   for (const d of this.loadoutDrops || []) {
     this.scene.remove(d.mesh);
     d.mesh.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
@@ -863,7 +863,7 @@ StrikeArenaGame.prototype._clearLoadoutDrops = function () {
   this.flares = [];
 };
 
-StrikeArenaGame.prototype._updateLoot = function (dt) {
+DuskdropGame.prototype._updateLoot = function (dt) {
     this._lootTime += dt;
     this._updateFlares(dt);
     this._updateLoadoutDrops(dt);
@@ -880,7 +880,7 @@ StrikeArenaGame.prototype._updateLoot = function (dt) {
     }
   };
 
-StrikeArenaGame.prototype._getTargetedLoot = function () {
+DuskdropGame.prototype._getTargetedLoot = function () {
     if (!this.lootHitMeshes.length) return null;
     const origin = this.camera.position;
     // Optimisation : ne lance le rayon que si un butin est à portée
@@ -905,7 +905,7 @@ StrikeArenaGame.prototype._getTargetedLoot = function () {
     return ref && !ref.opened ? ref : null;
   };
 
-StrikeArenaGame.prototype._tryLootInteraction = function () {
+DuskdropGame.prototype._tryLootInteraction = function () {
     const p = this.player;
     if (!p || !p.alive || this.screen !== 'playing') return false;
     const ref = this._getTargetedLoot();
@@ -914,7 +914,7 @@ StrikeArenaGame.prototype._tryLootInteraction = function () {
   };
 
 // Retire un butin de la scène et des listes de ramassage.
-StrikeArenaGame.prototype._consumeLootPickup = function (pickup) {
+DuskdropGame.prototype._consumeLootPickup = function (pickup) {
     if (!pickup || pickup.opened) return;
     pickup.opened = true;
     if (pickup.mesh) this.scene.remove(pickup.mesh);
@@ -927,7 +927,7 @@ StrikeArenaGame.prototype._consumeLootPickup = function (pickup) {
   };
 
 // Ouvre une caisse de butin (joueur ou bot) : libère l'arme et les munitions au sol.
-StrikeArenaGame.prototype._openLootCrate = function (pickup, fromPos) {
+DuskdropGame.prototype._openLootCrate = function (pickup, fromPos) {
   if (!pickup || pickup.opened || pickup.type !== 'crate') return false;
   pickup.opened = true;
   if (pickup.lid) {
@@ -964,7 +964,7 @@ StrikeArenaGame.prototype._openLootCrate = function (pickup, fromPos) {
   return true;
 };
 
-StrikeArenaGame.prototype._lootPickup = function (pickup) {
+DuskdropGame.prototype._lootPickup = function (pickup) {
     if (!pickup || pickup.opened) return false;
     const p = this.player;
 

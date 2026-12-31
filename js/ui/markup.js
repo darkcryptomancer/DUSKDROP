@@ -182,7 +182,7 @@ const SHELL_MARKUP = `
   <div id="loading-screen" class="overlay">
     <div class="loading-box">
       <div class="brand-kicker">OPÉRATION TACTIQUE • SABLE II</div>
-      <h1 class="brand-title">STRIKE ARENA</h1>
+      <h1 class="brand-title">DUSKDROP</h1>
       <div class="brand-sub">CARTE : SABLE II</div>
       <div class="loading-bar-bg">
         <div id="loading-bar-fill" class="loading-bar-fill"></div>
@@ -195,7 +195,7 @@ const SHELL_MARKUP = `
   <div id="splash-screen" class="overlay hidden">
     <div class="splash-card">
       <div class="brand-kicker">FPS TACTIQUE IMMERSIF</div>
-      <h1 class="brand-title">STRIKE ARENA</h1>
+      <h1 class="brand-title">DUSKDROP</h1>
       <div class="brand-sub">OPÉRATION : SABLE II</div>
       <p class="splash-creators">BY XYNTARO ARCADE © 2026</p>
       <div class="menu-actions">

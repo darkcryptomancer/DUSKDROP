@@ -2,11 +2,11 @@ class_name GameSettings
 extends RefCounted
 ## Données de gameplay (godot/data/gameplay.json, weapons.json, audio.json)
 ## chargées par GameData, + entrées, arène d'entraînement Sable et constantes manette.
-## Cible du portage : Battle Royale solo (30 bots) et Duo (15 binômes).
+## Cible du portage : Battle Royale solo (60 bots) et Duo (25 binômes).
 
 # ---------------------------------------------------------------------------
 # Données de gameplay — chargées depuis godot/data/gameplay.json (GameData)
-# Cible : Battle Royale solo (30 bots) et Duo (15 binômes). Les constantes
+# Cible : Battle Royale solo (60 bots) et Duo (25 binômes). Les constantes
 # 4v4 abandonnées (rounds, économie de manche, bombe, team_size) sont retirées.
 # ---------------------------------------------------------------------------
 static var GAME: Dictionary = GameData.gameplay().get("game", {})
@@ -15,7 +15,7 @@ static var ZONE_CONFIG: Dictionary = GameData.gameplay().get("zone", {})
 static var PLAYER_MAX_HEALTH: float = float(GameData.gameplay().get("player_max_health", 100.0))
 static var VIEW_FOV: float = float(GameData.gameplay().get("view_fov", 72.0))
 
-# Manette — constantes de visée / déplacement (js/core/gamepad.js, StrikeArenaGame.js)
+# Manette — constantes de visée / déplacement (js/core/gamepad.js, DuskdropGame.js)
 const GP_LOOK_SENS := 2.2
 const GP_LOOK_DEADZONE := 0.12
 const GP_LOOK_EXPONENT := 1.5
@@ -43,12 +43,13 @@ static func silenced_sound_for(w: Dictionary) -> String:
 
 
 # ---------------------------------------------------------------------------
-# Terrain d'entraînement Sable : générateur compact de js/world/map/arenas.js
-# (ARENA_CONFIGS.sable) — base FPS avant la grande carte Battle Royale 520 × 520 m.
+# Terrain d'entraînement Operation Sand II (Sable II) : générateur compact de
+# js/world/map/arenas.js (ARENA_CONFIGS.sable) — base FPS avant la grande carte
+# Battle Royale (1 000–1 200 m, item 46).
 # ---------------------------------------------------------------------------
 const SABLE_ARENA := {
 	"id": "sable",
-	"name": "Sable II — Terrain d'entraînement",
+	"name": "Operation Sand II — Terrain d'entraînement",
 	"size": 96.0,
 	"ring_width": 6.0,
 	"seed": 11,

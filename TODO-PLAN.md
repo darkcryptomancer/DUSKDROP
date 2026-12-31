@@ -1,4 +1,4 @@
-﻿# TODO — Plan de travail Godot (portage de Strike Arena — Sable II)
+# TODO — Plan de travail Godot (portage de DUSKDROP — LAST OPS PROTOCOL)
 
 Fichier reformulé le 31/12/2026 à partir de `ZZZZ-TODO`, pour le **portage Godot 4.5.1**
 (`godot/`). Il ne contient **que les items à faire**, triés par faisabilité, reformulés
@@ -186,6 +186,11 @@ textures ; persistance dans `user://settings.cfg` (`ConfigFile`). Hors menu / lo
 plafonner le rendu : `get_viewport().disable_3d = true` ou monde de jeu non monté quand
 un menu plein écran est affiché ; aperçu 3D du lobby dans un `SubViewport` limité à
 ~30 i/s et arrêté hors lobby. Rester dans les limites du renderer `gl_compatibility`.
+**État (31/12/2026) :** base de l'écran Paramètres en place dans la pause du terrain d'entraînement
+(`SettingsPanel` + `UserSettings`, `user://settings.cfg`) avec les **contrôles** : sensibilité
+souris, sensibilité manette, zones mortes des sticks droit/gauche (appliqués en direct au
+joueur, test `test_settings.gd` ; panneau réutilisable pour le menu principal). Restent les
+options de rendu (fenêtré/plein écran, échelle 3D, MSAA, anisotrope, ombres, textures).
 
 ## [ ] 7. Reconfiguration clavier / manette (Godot InputMap)
 **Godot (phase 6, base déjà posée).** Les entrées sont déjà enregistrées en code par

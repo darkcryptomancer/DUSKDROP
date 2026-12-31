@@ -3,14 +3,14 @@
 import { CHARACTER_MODEL_VARIANTS } from './assets.js';
 import { WEAPONS } from './config/weapons.js';
 
-export const STORAGE_KEY = 'strike_arena_profile_v1';
+export const STORAGE_KEY = 'duskdrop_profile_v1';
 // Profil administrateur séparé (accès gratuit à toute la boutique) — OUTIL DE
 // TEST UNIQUEMENT, à retirer de la version finale (avec le code d'accès et le
 // panneau Profils associé) ; les autres profils sont des invités. Le rôle admin
 // n'est actif que dans l'onglet courant (sessionStorage) et nécessite le code
 // d'accès à chaque nouvelle session.
-export const ADMIN_STORAGE_KEY = 'strike_arena_profile_admin_v1';
-export const ACTIVE_PROFILE_KEY = 'strike_arena_active_profile_v1';
+export const ADMIN_STORAGE_KEY = 'duskdrop_profile_admin_v1';
+export const ACTIVE_PROFILE_KEY = 'duskdrop_active_profile_v1';
 export const ADMIN_ACCESS_CODE = 'SABLE-ADMIN';
 export const ADMIN_LEVEL = 50;
 

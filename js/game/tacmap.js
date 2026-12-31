@@ -1,6 +1,6 @@
 // Carte tactique plein écran (M / R3) : vue complète de la carte, zone de gaz,
 // position du joueur et alliés.
-import { StrikeArenaGame } from './StrikeArenaGame.js';
+import { DuskdropGame } from './DuskdropGame.js';
 import { GP } from '../core/gamepad.js';
 import { $ } from '../ui/dom.js';
 
@@ -19,7 +19,7 @@ const TACMAP_MARKUP = `
 `;
 document.body.insertAdjacentHTML('beforeend', TACMAP_MARKUP);
 
-StrikeArenaGame.prototype._toggleTacMap = function (open) {
+DuskdropGame.prototype._toggleTacMap = function (open) {
   const want = typeof open === 'boolean' ? open : !this.mapOpen;
   if (want === this.mapOpen) return;
   if (want && this.screen !== 'playing') return;
@@ -30,14 +30,14 @@ StrikeArenaGame.prototype._toggleTacMap = function (open) {
   if (want) this._renderTacMap();
 };
 
-StrikeArenaGame.prototype._updateTacMapInput = function () {
+DuskdropGame.prototype._updateTacMapInput = function () {
   if (!this.gamepad.connected) return;
   if (this.gamepad.pressed(GP.R3) || this.gamepad.pressed(GP.B) || this.gamepad.pressed(GP.START)) {
     this._toggleTacMap(false);
   }
 };
 
-StrikeArenaGame.prototype._renderTacMap = function () {
+DuskdropGame.prototype._renderTacMap = function () {
   const info = $('map-zone-info');
   if (info) {
     const z = this.zone;
