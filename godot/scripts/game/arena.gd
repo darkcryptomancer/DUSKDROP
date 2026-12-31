@@ -3,13 +3,13 @@ extends Node3D
 ## la musique et le menu pause. Un mode « --smoke » (args utilisateur) exécute
 ## un test automatisé sans affichage : `godot --headless --path godot -- --smoke`.
 
-const ARENA_MUSIC := "res://assets/music/military_training_ground_ambient.wav"
-const GLASS_SFX_PATH := "res://assets/sfx/window_glass_broken.ogg"
-const TARGET_SFX_PATH := "res://assets/sfx/bullet_hit_on_body.ogg"
-const CRATE_SFX_PATH := "res://assets/sfx/open_crate.ogg"
-const DOOR_SFX_PATH := "res://assets/sfx/open_wood_door.ogg"
-const CHEST_SFX_PATH := "res://assets/sfx/open_military_chest.ogg"
-const METAL_HIT_SFX_PATH := "res://assets/sfx/bullet_loud_metal_impact.ogg"
+const ARENA_MUSIC_ID := "military_training_ground_ambient"
+const GLASS_SFX_ID := "window_glass_broken"
+const TARGET_SFX_ID := "bullet_hit_on_body"
+const CRATE_SFX_ID := "open_crate"
+const DOOR_SFX_ID := "open_wood_door"
+const CHEST_SFX_ID := "open_military_chest"
+const METAL_HIT_SFX_ID := "bullet_loud_metal_impact"
 const COL_ACCENT := Color("#e6b87f")
 const DEBRIS_POOL_SIZE := 120
 
@@ -204,9 +204,9 @@ func _setup_hud(arena_meta: Dictionary) -> void:
 func _setup_glass_fx() -> void:
 	glass_sfx = AudioStreamPlayer.new()
 	glass_sfx.name = "GlassSfx"
-	if ResourceLoader.exists(GLASS_SFX_PATH):
-		glass_sfx.stream = load(GLASS_SFX_PATH) as AudioStream
+	glass_sfx.stream = GameData.load_audio(GLASS_SFX_ID)
 	glass_sfx.volume_db = -2.0
+	GameData.apply_bus(glass_sfx, "SFX")
 	add_child(glass_sfx)
 	_glass_shard_mesh = BoxMesh.new()
 	_glass_shard_mesh.size = Vector3(0.1, 0.015, 0.14)
@@ -232,46 +232,46 @@ func _setup_glass_fx() -> void:
 
 	target_sfx = AudioStreamPlayer.new()
 	target_sfx.name = "TargetSfx"
-	if ResourceLoader.exists(TARGET_SFX_PATH):
-		target_sfx.stream = load(TARGET_SFX_PATH) as AudioStream
+	target_sfx.stream = GameData.load_audio(TARGET_SFX_ID)
 	target_sfx.volume_db = -2.0
+	GameData.apply_bus(target_sfx, "SFX")
 	add_child(target_sfx)
 
 	# Sons de destruction (caisse bois) + métal (barils) + porte automatique
 	crate_sfx = AudioStreamPlayer.new()
 	crate_sfx.name = "CrateSfx"
-	if ResourceLoader.exists(CRATE_SFX_PATH):
-		crate_sfx.stream = load(CRATE_SFX_PATH) as AudioStream
+	crate_sfx.stream = GameData.load_audio(CRATE_SFX_ID)
 	crate_sfx.max_polyphony = 3
 	crate_sfx.volume_db = -3.0
+	GameData.apply_bus(crate_sfx, "SFX")
 	add_child(crate_sfx)
 
 	metal_sfx = AudioStreamPlayer.new()
 	metal_sfx.name = "MetalSfx"
-	if ResourceLoader.exists(METAL_HIT_SFX_PATH):
-		metal_sfx.stream = load(METAL_HIT_SFX_PATH) as AudioStream
+	metal_sfx.stream = GameData.load_audio(METAL_HIT_SFX_ID)
 	metal_sfx.max_polyphony = 4
 	metal_sfx.volume_db = -3.0
+	GameData.apply_bus(metal_sfx, "SFX")
 	add_child(metal_sfx)
 
 	door_sfx = AudioStreamPlayer.new()
 	door_sfx.name = "DoorSfx"
-	if ResourceLoader.exists(DOOR_SFX_PATH):
-		# Vrai son de porte bois (open_wood_door.wav converti en OGG Vorbis)
-		door_sfx.stream = load(DOOR_SFX_PATH) as AudioStream
-	else:
+	# Vrai son de porte bois (open_wood_door), sinon repli synthétisé.
+	door_sfx.stream = GameData.load_audio(DOOR_SFX_ID)
+	if door_sfx.stream == null:
 		door_sfx.stream = _make_door_stream()
 	door_sfx.max_polyphony = 3
 	door_sfx.volume_db = -4.0
+	GameData.apply_bus(door_sfx, "SFX")
 	add_child(door_sfx)
 
-	# Ouverture / fermeture du coffre à loot (open_military_chest.ogg)
+	# Ouverture / fermeture du coffre à loot (open_military_chest)
 	chest_sfx = AudioStreamPlayer.new()
 	chest_sfx.name = "ChestSfx"
-	if ResourceLoader.exists(CHEST_SFX_PATH):
-		chest_sfx.stream = load(CHEST_SFX_PATH) as AudioStream
+	chest_sfx.stream = GameData.load_audio(CHEST_SFX_ID)
 	chest_sfx.max_polyphony = 2
 	chest_sfx.volume_db = -2.0
+	GameData.apply_bus(chest_sfx, "SFX")
 	add_child(chest_sfx)
 
 	# Pool de débris de destruction (caisses / barils / souk) : 120 morceaux
@@ -839,9 +839,9 @@ func _warmup_sounds() -> void:
 	# + sons mécaniques (pompe, culasse)
 	var temp_players: Array = []
 	var seen_paths := {}
-	var warm_paths: Array = ["res://assets/sfx/shotgun_pump.ogg", "res://assets/sfx/bolt_cock.ogg"]
-	for sp in GameSettings.SILENCED_SOUNDS.values():
-		warm_paths.append(str(sp))
+	var warm_paths: Array = [GameData.audio_path("shotgun_pump"), GameData.audio_path("bolt_cock")]
+	for sp in GameData.silenced_audio_paths():
+		warm_paths.append(sp)
 	for wid in GameSettings.weapons():
 		var w: Dictionary = GameSettings.weapons()[wid]
 		for key in ["shot_sound", "reload_sound"]:
@@ -858,6 +858,7 @@ func _warmup_sounds() -> void:
 		var tap := AudioStreamPlayer.new()
 		tap.stream = stream
 		tap.volume_db = -80.0
+		GameData.apply_bus(tap, "SFX")
 		add_child(tap)
 		tap.play()
 		temp_players.append(tap)
@@ -895,17 +896,9 @@ func _warmup_sounds() -> void:
 func _setup_music() -> void:
 	music = AudioStreamPlayer.new()
 	music.name = "ArenaMusic"
-	if ResourceLoader.exists(ARENA_MUSIC):
-		var stream := load(ARENA_MUSIC) as AudioStream
-		if stream is AudioStreamOggVorbis:
-			(stream as AudioStreamOggVorbis).loop = true
-		elif stream is AudioStreamWAV:
-			# Ambiance WAV (30 s) : boucle sans coupure sur toute la durée
-			var wav := stream as AudioStreamWAV
-			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			wav.loop_begin = 0
-			wav.loop_end = int(wav.get_length() * float(wav.mix_rate))
-		music.stream = stream
+	# Ambiance OGG (boucle activée via audio.json par GameData.load_audio).
+	music.stream = GameData.load_audio(ARENA_MUSIC_ID)
+	GameData.apply_bus(music, "Music")
 	music.volume_db = -17.0
 	add_child(music)
 	if music.stream != null:
@@ -1503,7 +1496,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	player.select_loadout_weapon("usp")
 	player.select_loadout_weapon("ar_m4a1")
 	var sil_off := not player.silencer and not player._silenced_active() \
-		and player.shoot_sfx.stream != null and player._shot_stream_path().ends_with("M4A1_shot.ogg")
+		and player.shoot_sfx.stream != null and player._shot_stream_path().ends_with("m4a1_shot.ogg")
 	var sil_ok := sil_rifle and sil_smg and sil_sniper and sil_pistol and sil_shotgun and sil_off
 	print("[SMOKE] Silencieux : assaut=%s pm=%s sniper=%s pistolet=%s pompe=%s retourNormal=%s" % [
 		str(sil_rifle), str(sil_smg), str(sil_sniper), str(sil_pistol), str(sil_shotgun), str(sil_off)])

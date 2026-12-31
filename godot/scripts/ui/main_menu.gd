@@ -4,7 +4,7 @@ extends Control
 
 const BG_PATH := "res://assets/images/lobby_background.webp"
 const THUMB_PATH := "res://assets/images/thumb_map_sable_2.webp"
-const MUSIC_PATH := "res://assets/music/menu_theme.ogg"
+const MUSIC_ID := "menu_theme"
 
 const COL_TEXT := Color("#f4f1e8")
 const COL_ACCENT := Color("#e6b87f")
@@ -168,13 +168,8 @@ func _make_button(text: String, callback: Callable, primary: bool) -> Button:
 func _build_music() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.name = "MenuMusic"
-	if ResourceLoader.exists(MUSIC_PATH):
-		var stream := load(MUSIC_PATH) as AudioStream
-		if stream is AudioStreamOggVorbis:
-			(stream as AudioStreamOggVorbis).loop = true
-		elif stream is AudioStreamMP3:
-			(stream as AudioStreamMP3).loop = true
-		_music.stream = stream
+	_music.stream = GameData.load_audio(MUSIC_ID)
+	GameData.apply_bus(_music, "Music")
 	_music.volume_db = -8.0
 	add_child(_music)
 	if _music.stream != null:

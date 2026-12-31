@@ -70,7 +70,7 @@ compte-rendus de tests) reste dans `ZZZZ-TODO` — voir l'annexe « Historique d
 
 # N0 — Fondations (à faire en premier)
 
-## [ ] 1. Unifier les données du jeu en JSON par catégorie
+## [~] 1. Unifier les données du jeu en JSON par catégorie
 **Godot (transverse, dès la phase 2).** Sortir les données aujourd'hui codées en dur en
 GDScript (`GameSettings.GAME`, `DROP_CONFIG`, `ZONE_CONFIG`, `TRAINING_CATALOG`,
 `SABLE_ARENA`, `KEY_BINDINGS` dans `godot/scripts/core/game_settings.gd`) vers des
@@ -82,6 +82,13 @@ de référence est déjà `godot/assets/sfx/VOICES/manifest.json`. Chemins de mo
 (`res://assets/models/weapons/*.glb`) et de sons (`res://assets/sfx/...ogg`) stockés
 dans les JSON. Chaque écran, la boutique, les tests et les bots ne dépendent plus des
 constantes GDScript.
+**État (31/12/2026) :** étape 1 faite — `godot/data/{weapons,audio,gameplay}.json` +
+`GameData` (`scripts/core/game_data.gd`, cache statique, schémas dans `data/README.md`) ;
+`GameSettings` garde son API (`GAME`, `DROP_CONFIG`, `ZONE_CONFIG`, `PLAYER_MAX_HEALTH`,
+`VIEW_FOV`, `weapons()`, `weapon_ids()`, `silenced_sound_for()`) ; `WEAPON_M4A1` (doublon)
+et constantes 4v4 de `GAME` supprimés ; appelants (joueur, arène, boutique, menu, warmup)
+migrés ; tests `test_data.gd` et `test_audio_registry.gd` verts. Reste : `attachments.json`,
+`skins.json`, `loot.json`, `maps.json`, `SABLE_ARENA`, `KEY_BINDINGS` (items 7 / phase 3).
 
 ## [ ] 2. Décider du bake (ou pas) en Godot, puis le rendre simple
 **Godot (phase 2/3).** `ArenaBuilder` construit la carte en code à chaque chargement et
@@ -96,7 +103,7 @@ scène/mesh fusionnés, colliders, `NavigationMesh`/graphe AStar et matériaux d
 Décider aussi quand rebaker (à chaque modif de carte) et comment invalider le cache.
 Décision à prendre avant d'investir dans les items 11, 12, 14, 36, 37 et 42.
 
-## [ ] 3. Migrer les sons : tout en OGG, rangés par sous-dossier
+## [x] 3. Migrer les sons : tout en OGG, rangés par sous-dossier
 **Godot (phase 2).** `godot/assets/` est déjà presque intégralement en `.ogg`
 (163 fichiers). Reste à convertir le dernier WAV, `godot/assets/music/military_training_ground_ambient.wav`
 → `.ogg` (boucle activée sur `AudioStreamOggVorbis.loop` ou boucle d'import, référence
@@ -108,6 +115,12 @@ mettre à jour le registre `audio.json` (item 1) et les chemins codés en dur
 `godot/` (archivage hors `res://`, car Godot importe tout ce qui est sous `res://`) —
 jamais de suppression définitive sans validation. Définir les bus audio Godot
 (`Master`, `Music`, `SFX`, `UI`, `Voice`, `Ambient`) dans un `default_bus_layout.tres`.
+**Fait (31/12/2026) :** `military_training_ground_ambient.wav` → `.ogg` (30 s, boucle via
+`audio.json`), WAV supprimé ; 97 SFX déplacés dans `assets/sfx/{weapons,impacts,movement,
+characters,objects,ambience,ui}/` (noms ASCII, ids `snake_case`), `VOICES/{FR,EN}/` conservé ;
+`data/audio.json` (166 entrées : chemins, bus, catégorie, boucle) ; bus dans
+`default_bus_layout.tres` et affectés via `GameData.apply_bus()` (joueur, arène, menu) ;
+plus aucun `.wav`/`.mp3` sous `res://assets` (vérifié par `test_audio_registry.gd`).
 
 ## [ ] 4. Images : tout en WebP + presets d'import Godot
 **Godot (phase 2).** Godot 4 lit nativement WebP, PNG et JPG. `godot/assets/` contient
@@ -172,7 +185,7 @@ coupure sous 0,03), `panning_strength` pour un panoramique stéréo marqué (±0
 (`AudioStreamPlayer` non spatialisé). Vérifier aussi que les joueurs/bots ne créent pas
 de son quand ils sont hors portée.
 
-## [ ] 10. Vérifier que tous les SFX sont bien affectés (audit Godot)
+## [~] 10. Vérifier que tous les SFX sont bien affectés (audit Godot)
 **Godot (phase 2/4).** Test headless `godot/tests/test_audio_registry.gd` : chaque clé de
 `godot/data/audio.json` pointe vers un fichier existant (`ResourceLoader.exists` et
 chargement en `AudioStream`), aucun doublon d'identifiant ; chaque arme de `weapons.json`
@@ -181,6 +194,11 @@ sample dédié (6 fusils à pompe → `shotgun_pump.ogg` à 0,32 s, 6 snipers �
 à 0,55 s) l'utilisent une seule fois ; les objets (portes, caisses, C4, changement
 d'arme, ramassage) ont leur son ; rechargement revolver classé avec `reload_pistol`.
 C'est le portage de l'audit web (item 34 de `ZZZZ-TODO`) côté Godot.
+**État (31/12/2026) :** `tests/test_audio_registry.gd` en place et vert (166 sons déclarés,
+aucun orphelin, aucun `.wav`/`.mp3`, 41 armes auditées tir + rechargement + silencieux +
+modèle, 6 pompes → `shotgun_pump`, 6 snipers → `bolt_cock`, objets/impacts/déplacements
+présents, 66 voix). Reste : sons dédiés « changement d'arme », « ramassage » et C4 à créer
+et brancher quand ces systèmes arrivent (items 5, 25).
 
 ---
 
@@ -452,6 +470,10 @@ au strict nécessaire, chargement threadé, pas d'allocations par frame dans `_p
   les sons fournis.
 - **Export Web Godot ?** — `PLAN_MIGRATION.md` (phase 7) prévoit Windows + Web ; décider
   si la build Web Godot est conservée (démo) ou si la cible est Windows uniquement.
+- **État (31/12/2026)** : WAV converti en OGG et supprimé (item 3) ; sons fournis conservés
+  pour l'instant (recherche de SFX libres reportée, ciblée sur les sons ratés) ; bake et
+  export Web encore à trancher (recommandation : bake pré-cuit par outil headless, validé
+  d'abord sur l'arène 96 × 96 ; Windows d'abord, export testé dès la fin de la phase 3).
 
 ## [ ] 44. À ne pas faire (ou à faire très tard)
 - Les profils admin et code d'accès (outil de test uniquement, à désactiver/exclure de

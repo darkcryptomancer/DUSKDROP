@@ -218,8 +218,8 @@ func _build_ui() -> void:
 
 	# Remplit les listes depuis le catalogue d'armes
 	var ws: Dictionary = GameSettings.weapons()
-	for entry in GameSettings.TRAINING_CATALOG:
-		var id := str(entry["id"])
+	for wid in GameData.weapon_ids():
+		var id := str(wid)
 		var w: Dictionary = ws.get(id, {})
 		if w.is_empty():
 			continue

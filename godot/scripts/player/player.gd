@@ -151,9 +151,9 @@ var _puff_cursor := 0
 
 func _ready() -> void:
 	cfg = GameSettings.GAME
-	slots = {"primary": "ar_m4a1", "secondary": "usp"}
+	slots = GameData.starting_loadout().duplicate()
 	active_slot = "primary"
-	weapon = GameSettings.weapons()["ar_m4a1"]
+	weapon = GameSettings.weapons()[str(slots[active_slot])]
 	_init_ammo_state()
 	add_to_group("player")
 	collision_layer = 1
@@ -863,45 +863,52 @@ func _build_audio() -> void:
 	shoot_sfx.stream = _load_stream(str(weapon.get("shot_sound", "")))
 	shoot_sfx.max_polyphony = 4
 	shoot_sfx.volume_db = -4.0
+	GameData.apply_bus(shoot_sfx, "SFX")
 	add_child(shoot_sfx)
 
 	reload_sfx = AudioStreamPlayer.new()
 	reload_sfx.name = "ReloadSfx"
 	reload_sfx.stream = _load_stream(str(weapon.get("reload_sound", "")))
 	reload_sfx.volume_db = -4.0
+	GameData.apply_bus(reload_sfx, "SFX")
 	add_child(reload_sfx)
 
 	step_sfx = AudioStreamPlayer.new()
 	step_sfx.name = "StepSfx"
 	step_sfx.volume_db = -10.0
+	GameData.apply_bus(step_sfx, "SFX")
 	add_child(step_sfx)
 
-	# Saut (player_jump.ogg, volume 0,7) et glissade (Fast_tactical_slide.ogg, 0,82)
+	# Saut (player_jump, volume 0,7) et glissade (fast_tactical_slide, 0,82)
 	jump_sfx = AudioStreamPlayer.new()
 	jump_sfx.name = "JumpSfx"
-	jump_sfx.stream = _load_stream("res://assets/sfx/player_jump.ogg")
+	jump_sfx.stream = _load_stream(GameData.audio_path("player_jump"))
 	jump_sfx.volume_db = -3.0
+	GameData.apply_bus(jump_sfx, "SFX")
 	add_child(jump_sfx)
 
 	slide_sfx = AudioStreamPlayer.new()
 	slide_sfx.name = "SlideSfx"
-	slide_sfx.stream = _load_stream("res://assets/sfx/Fast_tactical_slide.ogg")
+	slide_sfx.stream = _load_stream(GameData.audio_path("fast_tactical_slide"))
 	slide_sfx.volume_db = -1.7
+	GameData.apply_bus(slide_sfx, "SFX")
 	add_child(slide_sfx)
 
-	# Échelle métallique (up_to_metal_ladder.ogg, volume 0,82)
+	# Échelle métallique (up_to_metal_ladder, volume 0,82)
 	ladder_sfx = AudioStreamPlayer.new()
 	ladder_sfx.name = "LadderSfx"
-	ladder_sfx.stream = _load_stream("res://assets/sfx/up_to_metal_ladder.ogg")
+	ladder_sfx.stream = _load_stream(GameData.audio_path("up_to_metal_ladder"))
 	ladder_sfx.volume_db = -1.7
+	GameData.apply_bus(ladder_sfx, "SFX")
 	add_child(ladder_sfx)
 
-	# Impact de balle sur le métal (bullet_loud_metal_impact.ogg)
+	# Impact de balle sur le métal (bullet_loud_metal_impact)
 	impact_sfx = AudioStreamPlayer.new()
 	impact_sfx.name = "MetalImpactSfx"
-	impact_sfx.stream = _load_stream("res://assets/sfx/bullet_loud_metal_impact.ogg")
+	impact_sfx.stream = _load_stream(GameData.audio_path("bullet_loud_metal_impact"))
 	impact_sfx.max_polyphony = 4
 	impact_sfx.volume_db = -3.0
+	GameData.apply_bus(impact_sfx, "SFX")
 	add_child(impact_sfx)
 
 	# Effets mécaniques d'armes : pompe du fusil à pompe, culasse du sniper
@@ -909,9 +916,10 @@ func _build_audio() -> void:
 	mech_sfx.name = "MechSfx"
 	mech_sfx.max_polyphony = 2
 	mech_sfx.volume_db = -5.0
+	GameData.apply_bus(mech_sfx, "SFX")
 	add_child(mech_sfx)
-	_mech_streams["pump"] = _load_stream("res://assets/sfx/shotgun_pump.ogg")
-	_mech_streams["bolt"] = _load_stream("res://assets/sfx/bolt_cock.ogg")
+	_mech_streams["pump"] = _load_stream(GameData.audio_path("shotgun_pump"))
+	_mech_streams["bolt"] = _load_stream(GameData.audio_path("bolt_cock"))
 
 
 ## Vrai si l'arme courante possède une version silencieuse et que l'option
@@ -974,10 +982,10 @@ func _build_impact_assets() -> void:
 		})
 
 	for i in range(1, 4):
-		var sand := _load_stream("res://assets/sfx/step_sand_%d.ogg" % i)
+		var sand := _load_stream(GameData.audio_path("step_sand_%d" % i))
 		if sand != null:
 			_step_streams_sand.append(sand)
-		var stone := _load_stream("res://assets/sfx/step_stone_%d.ogg" % i)
+		var stone := _load_stream(GameData.audio_path("step_stone_%d" % i))
 		if stone != null:
 			_step_streams_stone.append(stone)
 

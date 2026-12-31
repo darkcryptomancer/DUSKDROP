@@ -38,6 +38,12 @@ Au premier lancement, si `godot/.godot/imported` est absent, le lanceur exécute
 # Test de fumée de la page de chargement -> "[SMOKE LOADING] OK", code 0
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/smoke_loading.gd
 
+# Données JSON (weapons/audio/gameplay + GameData) -> "[TEST DATA] OK", code 0
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_data.gd
+
+# Audit du registre audio et des SFX (item 10) -> "[TEST AUDIO] OK", code 0
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_audio_registry.gd
+
 # Menu principal sans affichage (20 images puis sortie)
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot --quit-after 20
 ```
@@ -163,7 +169,7 @@ Manette : mapping standard Xbox / PlayStation (Godot, `JOY_BUTTON_*` / `JOY_AXIS
   `set_bomb_state`, `set_bomb_planted`, `set_carry_c4`, `show_kill_confirm`, `show_banner`, `show_action_prompt`,
   `set_downed`, `set_drop_hud`) ; en entraînement ils restent masqués tant que la boucle BR ne les alimente pas.
 - **Pause** : Échap ou Start → Reprendre / Retour au menu / Quitter (ambiance d'entraînement en boucle
-  `military_training_ground_ambient.wav`).
+  `military_training_ground_ambient.ogg`).
 - **Environnement** : ciel procédural + **18 nuages procéduraux dérivants** et **3 volées de 6 oiseaux** en V
   (`scripts/game/sky_life.gd`, `SkyLife`), brume sableuse, soleil à ombres (4 cascades), contre-jour bleuté,
   lampes intérieures dans les blocs traversants et les sites (culling automatique au-delà de 24 m).
@@ -197,10 +203,18 @@ godot/
 ├── icon.png / icon.ico         # icône du jeu (fenêtre + exe Windows)
 ├── README.md                  # ce fichier
 ├── PLAN_MIGRATION.md          # plan ordonné complet (phases 0 à 7)
-├── assets/                    # copie des assets web (677 fichiers) + .import générés
+├── default_bus_layout.tres    # bus audio : Master, Music, SFX, UI, Voice, Ambient
+├── data/                      # données JSON (source de vérité, voir data/README.md)
+│   ├── audio.json             # registre des 166 sons (chemins, bus, catégorie, boucle)
+│   ├── weapons.json           # 7 bases + 41 armes + loadout + sons silencieux
+│   ├── gameplay.json          # GAME (BR/Duo), DROP_CONFIG, ZONE_CONFIG, vie/FOV
+│   └── README.md              # schémas, conventions, rappel export *.json
+├── assets/                    # assets du jeu (sfx rangés par catégorie, .ogg uniquement) + .import générés
 ├── tests/
 │   ├── smoke_menu.gd          # test headless navigation manette du menu principal
 │   ├── smoke_loading.gd       # test headless page de chargement -> arène prête
+│   ├── test_data.gd           # test headless des JSON (lecture, types, doublons, cohérence) — C2/C3/C4
+│   ├── test_audio_registry.gd # audit du registre audio et des affectations SFX — C6 / item 10
 │   └── capture_shots.gd       # captures 1280×720 (hanche, ADS, rechargement, tir, douille, scoreboard, HUD, cibles, menu)
 ├── scenes/
 │   ├── main_menu.tscn         # racine Control + script
@@ -208,7 +222,8 @@ godot/
 │   └── arena.tscn             # racine Node3D + script
 └── scripts/
     ├── autoload/game.gd       # autoload « Game » : inputs clavier/souris/manette + libération des caches
-    ├── core/game_settings.gd  # GameSettings : GAME/DROP/ZONE, M4A1, terrain + bindings clavier/souris/manette
+    ├── core/game_data.gd      # GameData : lecture/validation/cache de data/*.json (armes, audio, gameplay)
+    ├── core/game_settings.gd  # GameSettings : API données (JSON), terrain Sable + bindings clavier/souris/manette
     ├── map/map_materials.gd   # MapMaterials : palette et matériaux texturés (materials.js)
     ├── map/arena_builder.gd   # ArenaBuilder : construction du terrain Sable + portes (arenas.js/structures.js/props.js)
     ├── player/player.gd       # Player : contrôleur FPS clavier/manette, M4A1, viewmodel, audio
@@ -241,9 +256,12 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
   Convention pour tout nouveau menu (lobby, boutique, réglages…) : focaliser son premier bouton à l'ouverture,
   libérer le focus à la fermeture, et utiliser uniquement les actions `ui_*`. Test dédié : `tests/smoke_menu.gd`.
 - **Chemins** : toujours en `res://` ; les lanceurs pointent vers `godot/` depuis la racine.
-- **Format des constantes** : `GameSettings` recopie les valeurs de `js/core/config/gameplay.js`
-  (`GAME_CONFIG`, `DROP_CONFIG`, `ZONE_CONFIG`), `weapons.js` (M4A1) et `ARENA_CONFIGS.sable` de
-  `js/world/map/arenas.js`.
+- **Données (item 1)** : `gameplay.json`, `weapons.json` et `audio.json` (dossier `data/`) sont la
+  source de vérité ; `GameData` les charge et les met en cache, `GameSettings` expose toujours la même API
+  (`GAME`, `DROP_CONFIG`, `ZONE_CONFIG`, `weapons()`, `silenced_sound_for()`). Sons rangés par catégorie
+  sous `assets/sfx/` (`weapons/`, `impacts/`, `movement/`, `characters/`, `objects/`, `ambience/`, `ui/`,
+  `VOICES/{FR,EN}/`) et bus `Music`/`SFX`/`UI`/`Voice`/`Ambient` dans `default_bus_layout.tres`.
+  Les fichiers `data/*.json` devront être ajoutés aux filtres d'export non-ressources (voir `data/README.md`).
 
 ## Banque de modèles GLB CC0 — Innerscene
 
