@@ -8,6 +8,17 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+func _silence_audio(n: Node) -> void:
+	if n is AudioStreamPlayer:
+		(n as AudioStreamPlayer).stop()
+		(n as AudioStreamPlayer).stream = null
+	elif n is AudioStreamPlayer3D:
+		(n as AudioStreamPlayer3D).stop()
+		(n as AudioStreamPlayer3D).stream = null
+	for ch in n.get_children():
+		_silence_audio(ch)
+
+
 func _run() -> void:
 	GameSettings.register_inputs()
 	var loading := (load("res://scenes/loading.tscn") as PackedScene).instantiate()
@@ -25,17 +36,18 @@ func _run() -> void:
 				loader_freed = true
 				break
 	var arena := current_scene
-	print("[SMOKE LOADING] scène courante=%s · page libérée=%s" % [
-		str(arena.name) if arena != null else "null", str(loader_freed)])
-	var ok := saw_arena and loader_freed
+	var baked_ok := true
+	if arena != null and arena.name == "Arena" and ResourceLoader.exists(ArenaBuilder.BAKED_PATH):
+		baked_ok = bool(arena.get("using_baked_scene"))
+	print("[SMOKE LOADING] scène courante=%s · page libérée=%s · carte pré-cuite=%s" % [
+		str(arena.name) if arena != null else "null", str(loader_freed), str(baked_ok)])
+	var ok := saw_arena and loader_freed and baked_ok
 	if arena != null and arena.name == "Arena":
-		for child in arena.get_children():
-			if child is AudioStreamPlayer:
-				(child as AudioStreamPlayer).stop()
-				(child as AudioStreamPlayer).stream = null
+		_silence_audio(arena)
 		arena.queue_free()
 		for i in range(3):
 			await process_frame
+		await create_timer(0.25).timeout
 	if ok:
 		print("[SMOKE LOADING] OK")
 	else:

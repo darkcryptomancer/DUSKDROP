@@ -95,3 +95,5 @@ func _cleanup() -> void:
 		child.queue_free()
 	await process_frame
 	await process_frame
+	# Laisse au serveur audio le temps de libérer les lectures OGG arrêtées.
+	await create_timer(0.25).timeout

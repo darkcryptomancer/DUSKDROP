@@ -44,6 +44,12 @@ Au premier lancement, si `godot/.godot/imported` est absent, le lanceur exécute
 # Audit du registre audio et des SFX (item 10) -> "[TEST AUDIO] OK", code 0
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_audio_registry.gd
 
+# Bake de la carte Sable II (génère res://maps/baked/sable_training.scn) -> "[BAKE] ...", code 0
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tools/bake_map.gd
+
+# Test du bake + pools recyclés (item 2) -> "[TEST BAKE] OK", code 0
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_bake.gd
+
 # Menu principal sans affichage (20 images puis sortie)
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot --quit-after 20
 ```
@@ -215,7 +221,12 @@ godot/
 │   ├── smoke_loading.gd       # test headless page de chargement -> arène prête
 │   ├── test_data.gd           # test headless des JSON (lecture, types, doublons, cohérence) — C2/C3/C4
 │   ├── test_audio_registry.gd # audit du registre audio et des affectations SFX — C6 / item 10
+│   ├── test_bake.gd           # bake pré-cuit valide, parité générateur, pools recyclés — item 2
 │   └── capture_shots.gd       # captures 1280×720 (hanche, ADS, rechargement, tir, douille, scoreboard, HUD, cibles, menu)
+├── maps/baked/
+│   └── sable_training.scn     # arène Sable pré-cuite (générée par tools/bake_map.gd, livrée avec l'export)
+├── tools/
+│   └── bake_map.gd            # outil headless de pré-cuisson (générateur GDScript = source de vérité)
 ├── scenes/
 │   ├── main_menu.tscn         # racine Control + script
 │   ├── loading.tscn           # page de chargement (CanvasLayer + script)
@@ -262,6 +273,21 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
   sous `assets/sfx/` (`weapons/`, `impacts/`, `movement/`, `characters/`, `objects/`, `ambience/`, `ui/`,
   `VOICES/{FR,EN}/`) et bus `Music`/`SFX`/`UI`/`Voice`/`Ambient` dans `default_bus_layout.tres`.
   Les fichiers `data/*.json` devront être ajoutés aux filtres d'export non-ressources (voir `data/README.md`).
+- **Bake de carte (item 2)** : `ArenaBuilder` reste le générateur de référence ; `tools/bake_map.gd`
+  fige l'arène Sable dans `maps/baked/sable_training.scn` (scène + colliders + méta + chemins de nœuds
+  pour portes, vitres, cibles, destructibles, affiches, lampes et coffres). Le bake est invalidé par
+  `ArenaBuilder.compute_bake_source_hash()` (version + scripts générateur/matériaux/coffre/depuis
+  `SABLE_ARENA`) ; s'il est absent ou obsolète, l'arène est régénérée à la volée. `loading_screen.gd`
+  charge le `.scn` en thread (`ResourceLoader.load_threaded_request`) avec progression puis le passe à
+  `arena.gd` (`using_baked_scene`). Rebaker après toute modification du générateur ou des constantes
+  de carte. Les sous-scènes GLB restent des instances dans le `.scn` (pas d'aplatissement) pour éviter
+  de retenir leurs sous-ressources au chargement. Côté export, le `.scn` est une ressource Godot
+  incluse automatiquement (pas de filtre non-ressource requis).
+- **Recyclage (item 2/43)** : tous les effets par événement utilisent des pools pré-créés et des
+  matériaux/maillages partagés, sans allocation de nœud pendant le jeu — débris (120), éclats de verre
+  (16), poussière/étincelles d'impact (72), douilles (36), impacts muraux (64), trous de cibles
+  (1 par cible, maillage/matériau partagés), flash et chiffres de dégâts (6). `test_bake.gd` vérifie
+  que le nombre de nœuds reste stable après des centaines de tirs/casses/impacts.
 
 ## Banque de modèles GLB CC0 — Innerscene
 

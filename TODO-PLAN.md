@@ -90,7 +90,7 @@ et constantes 4v4 de `GAME` supprimés ; appelants (joueur, arène, boutique, me
 migrés ; tests `test_data.gd` et `test_audio_registry.gd` verts. Reste : `attachments.json`,
 `skins.json`, `loot.json`, `maps.json`, `SABLE_ARENA`, `KEY_BINDINGS` (items 7 / phase 3).
 
-## [ ] 2. Décider du bake (ou pas) en Godot, puis le rendre simple
+## [x] 2. Décider du bake (ou pas) en Godot, puis le rendre simple
 **Godot (phase 2/3).** `ArenaBuilder` construit la carte en code à chaque chargement et
 fusionne déjà les maillages statiques par matériau (`_merge_static_meshes`) derrière la
 page de chargement. Trancher entre : **(A)** génération à l'exécution comme aujourd'hui
@@ -102,6 +102,25 @@ scène/mesh fusionnés, colliders, `NavigationMesh`/graphe AStar et matériaux d
 `ResourceLoader.load_threaded_request` avec progression dans la page de chargement.
 Décider aussi quand rebaker (à chaque modif de carte) et comment invalider le cache.
 Décision à prendre avant d'investir dans les items 11, 12, 14, 36, 37 et 42.
+**Fait (31/12/2026) — option B retenue (pré-cuit par outil headless) :** le générateur
+GDScript reste la source de vérité ; `tools/bake_map.gd` construit l'arène Sable 96 × 96,
+fige `res://maps/baked/sable_training.scn` (1,16 Mo ; sous-scènes GLB conservées en
+instances pour éviter les fuites de sous-ressources) et sérialise les liaisons
+d'exécution (portes, vitres, cibles, destructibles, affiches, lampes, coffres, méta) en
+chemins de nœuds. Hash `BAKE_VERSION` + sources (`ArenaBuilder.compute_bake_source_hash`)
+vérifié au chargement ; en cas de bake absent/obsolète, repli automatique sur la
+génération à la volée. `loading_screen.gd` charge le bake en thread
+(`ResourceLoader.load_threaded_request`) avec progression, transmet la scène à
+`arena.gd` (`using_baked_scene`). Rebranchement complet de l'API (`build_sable`,
+surfaces de colliders via méta par forme, coffres `LootChest.rebind_tree`, matériaux de
+cible/affiches réutilisés depuis les nœuds). Recyclage étendu (zéro allocation par
+événement) : trous de cibles pré-créés, pools de 36 douilles / 64 impacts / 6 chiffres de
+dégâts en plus des débris (120), éclats (16), poussière (72) ; sorties propres sans
+fuite (flux OGG libérés + délai audio dans les tests). Test dédié :
+`godot/tests/test_bake.gd` (bake valide, parité générateur, pools recyclés sans nouveau
+nœud) ; `arena.tscn -- --smoke` passe sur la carte pré-cuite (`pré-cuite=true`) et
+`smoke_loading.gd` vérifie le chargement threadé. Export : le `.scn` est une ressource
+(incluse automatiquement) ; les `.json` restent soumis au filtre `*.json`.
 
 ## [x] 3. Migrer les sons : tout en OGG, rangés par sous-dossier
 **Godot (phase 2).** `godot/assets/` est déjà presque intégralement en `.ogg`
@@ -471,9 +490,11 @@ au strict nécessaire, chargement threadé, pas d'allocations par frame dans `_p
 - **Export Web Godot ?** — `PLAN_MIGRATION.md` (phase 7) prévoit Windows + Web ; décider
   si la build Web Godot est conservée (démo) ou si la cible est Windows uniquement.
 - **État (31/12/2026)** : WAV converti en OGG et supprimé (item 3) ; sons fournis conservés
-  pour l'instant (recherche de SFX libres reportée, ciblée sur les sons ratés) ; bake et
-  export Web encore à trancher (recommandation : bake pré-cuit par outil headless, validé
-  d'abord sur l'arène 96 × 96 ; Windows d'abord, export testé dès la fin de la phase 3).
+  pour l'instant (recherche de SFX libres reportée, ciblée sur les sons ratés) ; bake
+  tranché : pré-cuit par outil headless (option B, item 2), validé sur l'arène 96 × 96,
+  générateur GDScript conservé comme source de vérité, invalidation par hash des sources,
+  rechargement threadé ; recyclage généralisé des effets par événement (pools pré-créés) ;
+  export Web encore à trancher (Windows d'abord, export testé dès la fin de la phase 3).
 
 ## [ ] 44. À ne pas faire (ou à faire très tard)
 - Les profils admin et code d'accès (outil de test uniquement, à désactiver/exclure de
@@ -505,7 +526,7 @@ au strict nécessaire, chargement threadé, pas d'allocations par frame dans `_p
 
 | # | Check | Commentaire |
 |---|---|---|
-| M1 | Tests headless avant commit : `arena.tscn -- --smoke`, `tests/smoke_menu.gd`, `tests/smoke_loading.gd` + test de la zone modifiée | code de sortie 0 attendu, sinon arrêt du commit |
+| M1 | Tests headless avant commit : `arena.tscn -- --smoke`, `tests/smoke_menu.gd`, `tests/smoke_loading.gd`, `tests/test_bake.gd` + test de la zone modifiée | code de sortie 0 attendu, sinon arrêt du commit |
 | M2 | Godot : aucune erreur dans la console de sortie à l'ouverture de la scène/du jeu | `ERROR`/`SCRIPT ERROR`/`WARNING` de script à zéro |
 | M3 | Godot : le kill (Manga, Cyberpunk, Rétro Gaming, Élite Sniper) ne laisse ni nœud ni écran parasite | inspecter l'arbre de scène à distance après l'effet, `queue_free()` effectif |
 | M4 | Godot : l'animation de mort Manga ne bouge qu'une fois et ne boucle pas | `AnimatedSprite3D`/`SpriteFrames` ou `VideoStreamPlayer` en lecture unique, nœud libéré après |
@@ -528,3 +549,8 @@ au strict nécessaire, chargement threadé, pas d'allocations par frame dans `_p
   les Phases 2 à 7 et sont formulés pour Godot 4.5.1 ; le jeu web Three.js n'est plus
   développé et sert uniquement de référence. Les anciens checks navigateur du web
   (GIF kill, `index.html`, `serve.py`) sont remplacés par les checks M1–M6 ci-dessus.
+
+# Ajout par l'utilisateur
+- En mode souris + clavier mettre un pointeur de souris dans l'idée du jeu
+- Refonte plus premium du muzzle des armes
+- Agrandir considérablement toutes les cartes

@@ -117,6 +117,12 @@ d'export Windows, ajouter `*.json` (ou `data/*.json`) dans
 **Ressources → Filtres pour exporter les fichiers non-ressources**
 (`include_filter`). À tester dès le premier export (phase 7).
 
+La carte pré-cuite `res://maps/baked/sable_training.scn` est une ressource Godot :
+elle est incluse automatiquement dans l'export (aucun filtre non-ressource requis).
+Après modification du générateur ou de `SABLE_ARENA`, relancer
+`godot --headless --path godot -s res://tools/bake_map.gd` (sinon repli automatique
+sur la génération à l'exécution).
+
 ## Tests
 
 ```powershell

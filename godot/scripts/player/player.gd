@@ -19,6 +19,7 @@ const GUN_PRESET_POS := Vector3(0.14, -0.15, -0.34)
 const ADS_SIGHT_Z := -0.32
 const MOUSE_SENS_BASE := 0.0021
 const MAX_IMPACTS := 64
+const SHELL_POOL_SIZE := 36
 const WALL_BLOCK_DIST := 1.35
 const WALL_BLOCK_MIN := 0.72
 const WALL_BLOCK_POS := Vector3(0.15, -0.21, 0.03)
@@ -92,7 +93,8 @@ var _flash_max := 0.06
 var _flash_star_mat: StandardMaterial3D
 var _flash_core_mat: StandardMaterial3D
 var _eject_local := Vector3.ZERO
-var _shells: Array = []
+var _shells: Array = []          # pool de 36 douilles recyclées
+var _shell_cursor := 0
 var _shell_mesh: CylinderMesh
 var _shell_mat: StandardMaterial3D
 
@@ -141,7 +143,10 @@ var ladder_sfx: AudioStreamPlayer
 
 var _step_streams_sand: Array[AudioStream] = []
 var _step_streams_stone: Array[AudioStream] = []
-var _impacts: Array[MeshInstance3D] = []
+var _impacts: Array[MeshInstance3D] = []   # pool de 64 impacts recyclés
+var _impact_cursor := 0
+var _impact_count := 0
+var _impact_quad: QuadMesh
 var _impact_mat: StandardMaterial3D
 var _puff_pool: Array = []
 var _puff_mats: Array[StandardMaterial3D] = []
@@ -980,6 +985,36 @@ func _build_impact_assets() -> void:
 			"mesh": pmi, "active": false, "vel": Vector3.ZERO, "spin": Vector3.ZERO,
 			"life": 0.0, "max_life": 1.0, "scale": 1.0,
 		})
+
+	# Pools recyclés (zéro allocation au tir) : 36 douilles et 64 impacts.
+	_shells.clear()
+	_shell_cursor = 0
+	for i in range(SHELL_POOL_SIZE):
+		var shell := MeshInstance3D.new()
+		shell.name = "ShellCasing%d" % i
+		shell.mesh = _shell_mesh
+		shell.material_override = _shell_mat
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shell.visible = false
+		fx_parent.add_child(shell)
+		_shells.append({
+			"mesh": shell, "active": false, "vel": Vector3.ZERO,
+			"spin": Vector3.ZERO, "life": 0.0,
+		})
+	_impacts.clear()
+	_impact_cursor = 0
+	_impact_count = 0
+	_impact_quad = QuadMesh.new()
+	_impact_quad.size = Vector2(0.1, 0.1)
+	for i in range(MAX_IMPACTS):
+		var marker := MeshInstance3D.new()
+		marker.name = "BulletHole%d" % i
+		marker.mesh = _impact_quad
+		marker.material_override = _impact_mat
+		marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		marker.visible = false
+		fx_parent.add_child(marker)
+		_impacts.append(marker)
 
 	for i in range(1, 4):
 		var sand := _load_stream(GameData.audio_path("step_sand_%d" % i))
@@ -1890,14 +1925,12 @@ func _trace_bullet(origin: Vector3, dir: Vector3, max_range: float) -> void:
 		_spawn_impact(hit["position"], hit["normal"], surface)
 
 func _spawn_shell_casing() -> void:
-	if gun_root == null or _shell_mesh == null:
+	if gun_root == null or _shells.is_empty():
 		return
-	var parent := get_parent()
-	if parent == null:
-		parent = self
-	var shell := MeshInstance3D.new()
-	shell.mesh = _shell_mesh
-	shell.material_override = _shell_mat
+	# Recyclage : réutilise l'emplacement suivant du pool (aucune allocation).
+	var s: Dictionary = _shells[_shell_cursor]
+	_shell_cursor = (_shell_cursor + 1) % _shells.size()
+	var shell: MeshInstance3D = s["mesh"]
 	var cat := str(weapon.get("category", "rifle"))
 	var sbig := 1.0
 	if cat == "sniper":
@@ -1907,8 +1940,7 @@ func _spawn_shell_casing() -> void:
 	elif cat == "pistol":
 		sbig = 0.85
 	shell.scale = Vector3.ONE * sbig
-	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(shell)
+	shell.visible = true
 	shell.global_position = gun_root.global_transform * _eject_local
 	shell.rotation = Vector3(randf() * PI, randf() * PI, randf() * PI)
 	# Éjection vers la droite et le haut, dans le repère de la caméra
@@ -1916,29 +1948,31 @@ func _spawn_shell_casing() -> void:
 	var vel := cbasis.x * (1.5 + randf() * 1.2) \
 		+ cbasis.y * (1.0 + randf() * 0.8) \
 		+ cbasis.z * (0.25 + randf() * 0.35)
-	_shells.append({
-		"mesh": shell,
-		"vel": vel,
-		"spin": Vector3(randf_range(-13.0, 13.0), randf_range(-13.0, 13.0), randf_range(-13.0, 13.0)),
-		"life": 1.2 + randf() * 0.4,
-	})
-	while _shells.size() > 36:
-		var old: Dictionary = _shells.pop_front()
-		var om: MeshInstance3D = old["mesh"]
-		if is_instance_valid(om):
-			om.queue_free()
+	s["active"] = true
+	s["vel"] = vel
+	s["spin"] = Vector3(randf_range(-13.0, 13.0), randf_range(-13.0, 13.0), randf_range(-13.0, 13.0))
+	s["life"] = 1.2 + randf() * 0.4
+
+
+func has_active_shells() -> bool:
+	for s in _shells:
+		if bool(s.get("active", false)):
+			return true
+	return false
 
 
 func _update_shells(dt: float) -> void:
-	for i in range(_shells.size() - 1, -1, -1):
-		var s: Dictionary = _shells[i]
+	for s in _shells:
+		if not bool(s.get("active", false)):
+			continue
 		s["life"] = float(s["life"]) - dt
+		if float(s["life"]) <= 0.0:
+			s["active"] = false
+			(s["mesh"] as MeshInstance3D).visible = false
+			continue
 		var vel: Vector3 = s["vel"]
 		vel.y -= 12.0 * dt
 		var mesh: MeshInstance3D = s["mesh"]
-		if not is_instance_valid(mesh):
-			_shells.remove_at(i)
-			continue
 		var pos := mesh.global_position + vel * dt
 		if pos.y < 0.02:
 			pos.y = 0.02
@@ -1949,39 +1983,33 @@ func _update_shells(dt: float) -> void:
 		s["vel"] = vel
 		mesh.global_position = pos
 		mesh.rotation += (s["spin"] as Vector3) * dt
-		if float(s["life"]) <= 0.0:
-			mesh.queue_free()
-			_shells.remove_at(i)
+
+
+func has_impacts() -> bool:
+	return _impact_count > 0
 
 
 func _spawn_impact(pos: Vector3, normal: Vector3, surface: String = "concrete") -> void:
 	# Impact réaliste : trou irrégulier + éclat + fissures (texture procédurale),
 	# orienté sur la surface avec rotation aléatoire, + éclats de poussière
-	# (ou étincelles sur le métal avec son d'impact métallique).
+	# (ou étincelles sur le métal avec son d'impact métallique). Le maillage
+	# d'impact est recyclé depuis le pool (zéro allocation au tir).
 	if surface == "metal" and impact_sfx != null and impact_sfx.stream != null:
 		impact_sfx.pitch_scale = randf_range(0.94, 1.06)
 		impact_sfx.play()
-	var marker := MeshInstance3D.new()
-	marker.name = "BulletHole"
-	var quad := QuadMesh.new()
+	if _impacts.is_empty():
+		_spawn_impact_puff(pos, normal, surface)
+		return
+	var marker := _impacts[_impact_cursor]
+	_impact_cursor = (_impact_cursor + 1) % _impacts.size()
+	_impact_count += 1
 	var imp_size := randf_range(0.085, 0.12)
-	quad.size = Vector2(imp_size, imp_size)
-	marker.mesh = quad
-	marker.material_override = _impact_mat
-	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var up := Vector3.UP if absf(normal.y) < 0.95 else Vector3.RIGHT
 	var basis := Basis.looking_at(-normal, up)
 	basis = Basis(normal, randf() * TAU) * basis
-	var parent := get_parent()
-	if parent == null:
-		parent = self
-	parent.add_child(marker)
+	basis = basis.scaled(Vector3.ONE * (imp_size / 0.1))
 	marker.global_transform = Transform3D(basis, pos + normal * 0.012)
-	_impacts.append(marker)
-	while _impacts.size() > MAX_IMPACTS:
-		var old: MeshInstance3D = _impacts.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
+	marker.visible = true
 	_spawn_impact_puff(pos, normal, surface)
 
 

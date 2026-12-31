@@ -6,18 +6,41 @@ extends Node3D
 ## (ease in-out + léger dépassement amorti), déclenchées par interaction
 ## (F / Y) quand le joueur est à portée.
 
+@export var hinge := Vector3.ZERO
+@export var open_angle := 1.78  # radians (~102°)
+@export var duration := 0.5
+@export var trigger_radius := 2.4
+
 var lids: Array[Node3D] = []
-var hinge := Vector3.ZERO
-var open_angle := 1.78  # radians (~102°)
-var duration := 0.5
-var trigger_radius := 2.4
 var glow: OmniLight3D
 
 var _t := 0.0        # 0 = fermé, 1 = ouvert
 var _target := 0.0
 
 
+func _ready() -> void:
+	# Carte pré-cuite : les nœuds GLB sont déjà dans l'arbre, on rebranche
+	# simplement les couvercles et la lueur (hinge est restauré par export).
+	if lids.is_empty():
+		rebind_tree()
+
+
+## Retrouve les maillages « Chest lid* » et la lumière « LootGlow » dans le
+## sous-arbre (utilisé au chargement d'une scène pré-cuite).
+func rebind_tree() -> void:
+	lids.clear()
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if n is MeshInstance3D and str(n.name).begins_with("Chest lid"):
+			lids.append(n as Node3D)
+	glow = get_node_or_null("LootGlow") as OmniLight3D
+
+
 func setup(lid_nodes: Array, hinge_local: Vector3, angle_rad: float) -> void:
+	lids.clear()
 	for n in lid_nodes:
 		if n is Node3D:
 			lids.append(n as Node3D)

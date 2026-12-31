@@ -14,6 +14,7 @@ const COL_ACCENT := Color("#e6b87f")
 const DEBRIS_POOL_SIZE := 120
 
 var builder: ArenaBuilder
+var using_baked_scene := false
 var player: Player
 var hud: GameHud
 var pause_layer: CanvasLayer
@@ -58,11 +59,10 @@ func _ready() -> void:
 		await get_tree().process_frame
 	_setup_environment()
 	if progressive:
-		loader.call("set_progress", 0.12, "Construction de l'arène Sable II…")
+		loader.call("set_progress", 0.12, "Chargement de l'arène Sable II…")
 		await get_tree().process_frame
 
-	builder = ArenaBuilder.new()
-	builder.name = "Arena"
+	builder = _create_builder()
 	builder.add_to_group("arena_builder")
 	add_child(builder)
 	var arena_meta := builder.build_sable()
@@ -111,6 +111,28 @@ func _ready() -> void:
 
 	if OS.get_cmdline_user_args().has("--smoke"):
 		_run_smoke_test.call_deferred(arena_meta)
+
+
+## Récupère l'arène pré-cuite si elle existe et correspond aux sources, sinon
+## retombe sur la génération GDScript à la volée (source de vérité).
+func _create_builder() -> ArenaBuilder:
+	var packed: PackedScene = null
+	if has_meta("baked_scene"):
+		packed = get_meta("baked_scene") as PackedScene
+	if packed == null and ResourceLoader.exists(ArenaBuilder.BAKED_PATH):
+		packed = ResourceLoader.load(ArenaBuilder.BAKED_PATH) as PackedScene
+	if packed != null:
+		var inst := packed.instantiate() as ArenaBuilder
+		if inst != null:
+			if inst.is_baked_current():
+				using_baked_scene = true
+				inst.name = "Arena"
+				return inst
+			inst.free()
+	using_baked_scene = false
+	var generated := ArenaBuilder.new()
+	generated.name = "Arena"
+	return generated
 
 
 # ===========================================================================
@@ -451,6 +473,11 @@ func _setup_hit_fx() -> void:
 		lbl.visible = false
 		add_child(lbl)
 		_dmg_labels.append(lbl)
+		# Emplacement recyclé (aucune allocation/dictionnaire par coup).
+		_dmg_fx.append({
+			"label": lbl, "active": false, "life": 0.0, "max_life": 0.7,
+			"vel": Vector3.ZERO, "rise": 0.0,
+		})
 
 
 func _spawn_target_hit_fx(pos: Vector3, normal: Vector3, damage: float) -> void:
@@ -462,19 +489,27 @@ func _spawn_target_hit_fx(pos: Vector3, normal: Vector3, damage: float) -> void:
 	if player != null:
 		player._spawn_impact_puff(pos, normal, "metal")
 		player._spawn_impact_puff(pos, normal, "wood")
-	if damage > 0.5 and not _dmg_labels.is_empty():
-		var lbl := _dmg_labels[_dmg_cursor]
-		_dmg_cursor = (_dmg_cursor + 1) % _dmg_labels.size()
+	if damage > 0.5 and not _dmg_fx.is_empty():
+		var d: Dictionary = _dmg_fx[_dmg_cursor]
+		_dmg_cursor = (_dmg_cursor + 1) % _dmg_fx.size()
+		var lbl: Label3D = d["label"]
 		lbl.text = str(int(round(damage)))
 		lbl.modulate = Color("#ffe066")
 		lbl.global_position = pos + normal * 0.10 + Vector3(0.0, 0.12, 0.0)
 		lbl.scale = Vector3.ONE * 1.4
 		lbl.visible = true
-		_dmg_fx.append({
-			"label": lbl, "life": 0.7, "max_life": 0.7,
-			"vel": Vector3(randf_range(-0.35, 0.35), 1.25, randf_range(-0.35, 0.35)),
-			"rise": 0.0,
-		})
+		d["active"] = true
+		d["life"] = 0.7
+		d["max_life"] = 0.7
+		d["vel"] = Vector3(randf_range(-0.35, 0.35), 1.25, randf_range(-0.35, 0.35))
+		d["rise"] = 0.0
+
+
+func has_active_dmg_fx() -> bool:
+	for d in _dmg_fx:
+		if bool(d.get("active", false)):
+			return true
+	return false
 
 
 func _update_hit_fx(dt: float) -> void:
@@ -485,13 +520,14 @@ func _update_hit_fx(dt: float) -> void:
 		_hit_flash.scale += Vector3.ONE * dt * 3.4
 		if _hit_flash_life <= 0.0:
 			_hit_flash.visible = false
-	for i in range(_dmg_fx.size() - 1, -1, -1):
-		var d: Dictionary = _dmg_fx[i]
+	for d in _dmg_fx:
+		if not bool(d["active"]):
+			continue
 		d["life"] = float(d["life"]) - dt
 		var lbl: Label3D = d["label"]
 		if float(d["life"]) <= 0.0:
+			d["active"] = false
 			lbl.visible = false
-			_dmg_fx.remove_at(i)
 			continue
 		lbl.global_position += (d["vel"] as Vector3) * dt
 		var k := clampf(float(d["life"]) / float(d["max_life"]), 0.0, 1.0)
@@ -666,6 +702,13 @@ func _update_glass_shards(dt: float) -> void:
 		mesh.global_position = pos
 		mesh.rotation += (p["spin"] as Vector3) * dt
 		mesh.scale = Vector3.ONE * clampf(float(p["life"]) / 0.25, 0.0, 1.0)
+
+
+func has_active_glass_shards() -> bool:
+	for p in _glass_shards:
+		if bool(p.get("active", false)):
+			return true
+	return false
 
 
 func _process(dt: float) -> void:
@@ -1094,13 +1137,13 @@ func _finish_smoke(code: int) -> void:
 	if music != null:
 		music.stop()
 		music.stream = null
-	for sfx in [glass_sfx, target_sfx, crate_sfx, metal_sfx, door_sfx,
+	for sfx in [glass_sfx, target_sfx, crate_sfx, metal_sfx, door_sfx, chest_sfx,
 			player.jump_sfx, player.slide_sfx, player.ladder_sfx, player.step_sfx,
 			player.shoot_sfx, player.reload_sfx, player.impact_sfx, player.mech_sfx]:
 		if sfx != null:
 			sfx.stop()
 			sfx.stream = null
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.3).timeout
 	get_tree().quit(code)
 
 
@@ -1108,8 +1151,8 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	await get_tree().process_frame
 	var fails: Array[String] = []
 	var colliders: int = builder.collision_body.get_child_count()
-	print("[SMOKE] Arène : %s | colliders=%d | portes=%d | noeuds=%d" % [
-		str(arena_meta["name"]), colliders, builder.doors.size(), builder.get_child_count()])
+	print("[SMOKE] Arène : %s | pré-cuite=%s | colliders=%d | portes=%d | noeuds=%d" % [
+		str(arena_meta["name"]), str(using_baked_scene), colliders, builder.doors.size(), builder.get_child_count()])
 	# 11 blocs traversants (18 portes) + 2 salles de site (2 portes chacune) = 22
 	if builder.doors.size() != 22:
 		fails.append("nombre de portes inattendu : %d (attendu 22)" % builder.doors.size())
@@ -1218,9 +1261,9 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		fails.append("viewmodel d'arme absent")
 	if player.muzzle_flash == null or player.muzzle_flash.get_child_count() != 2:
 		fails.append("éclair de bouche incomplet (étoile + cœur)")
-	if player._shells.is_empty():
+	if not player.has_active_shells():
 		fails.append("aucune douille éjectée au tir")
-	if player._impacts.is_empty() or not player.has_active_puffs():
+	if not player.has_impacts() or not player.has_active_puffs():
 		fails.append("impacts de balle / poussière absents")
 
 	# 4) Rechargement complet
@@ -1331,7 +1374,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 					and int((col as Node).get_meta("glass_index")) == 0:
 				glass_ray_ok = true
 		glass_break_ok = builder.break_glass(0, gc, axis)
-		var shards_ok := _glass_shards.size() >= 16 and glass_sfx.stream != null
+		var shards_ok := _glass_shards.size() >= 16 and has_active_glass_shards() and glass_sfx.stream != null
 		# Contact : le joueur traverse une autre vitre → elle se brise
 		var p1: Dictionary = builder.glass_panes[1]
 		var c1: Vector3 = p1["center"]
@@ -1369,7 +1412,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 					and int((col2 as Node).get_meta("target_index")) == 0:
 				target_ray_ok = true
 		var first_hit: bool = builder.hit_target(0, tc, front, 33.0)
-		hit_fx_ok = _hit_flash_life > 0.0 and not _dmg_fx.is_empty()
+		hit_fx_ok = _hit_flash_life > 0.0 and has_active_dmg_fx()
 		for i in range(45):
 			await get_tree().physics_frame
 		var pv: Node3D = t0["pivot"]

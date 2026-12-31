@@ -296,11 +296,42 @@ func finish() -> void:
 	_finish_timer = 0.30
 
 
+## Charge la carte pré-cuite en tâche de fond (thread ResourceLoader) en
+## mettant à jour la barre de progression. Retourne null si absente/échec.
+func _load_baked_map() -> PackedScene:
+	var path := ArenaBuilder.BAKED_PATH
+	if not ResourceLoader.exists(path):
+		return null
+	if ResourceLoader.load_threaded_request(path) != OK:
+		return null
+	while true:
+		var prog: Array = []
+		var st := ResourceLoader.load_threaded_get_status(path, prog)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			var p := 0.0
+			if prog.size() > 0:
+				p = clampf(float(prog[0]), 0.0, 1.0)
+			set_progress(0.06 + 0.40 * p, "Chargement de la carte pré-cuite…")
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return null
+			continue
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			return ResourceLoader.load_threaded_get(path) as PackedScene
+		push_warning("LoadingScreen : échec du chargement threadé de %s" % path)
+		return null
+	return null
+
+
 func _start() -> void:
 	# Laisse la page s'afficher au moins deux images avant de charger l'arène
 	await get_tree().process_frame
 	await get_tree().process_frame
 	set_progress(0.04, "Chargement des ressources…")
+	var baked_packed := await _load_baked_map()
+	if not is_inside_tree():
+		return
+	set_progress(0.48, "Chargement de l'arène…")
 	var packed := load(ARENA_SCENE) as PackedScene
 	await get_tree().process_frame
 	if packed == null:
@@ -309,7 +340,9 @@ func _start() -> void:
 		return
 	var arena := packed.instantiate()
 	arena.set_meta("loader", self)
-	set_progress(0.06, "Préparation de l'arène…")
+	if baked_packed != null:
+		arena.set_meta("baked_scene", baked_packed)
+	set_progress(0.50, "Préparation de l'arène…")
 	await get_tree().process_frame
 	get_tree().root.add_child(arena)
 	get_tree().current_scene = arena

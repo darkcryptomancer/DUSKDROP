@@ -13,6 +13,15 @@ const WALL_TILE_DEFAULT := 4.2
 const DOOR_OPEN_SPEED := 5.5
 const DOOR_TRIGGER_DIST := 2.6
 
+const BAKED_PATH := "res://maps/baked/sable_training.scn"
+const BAKE_VERSION := 1
+const BAKE_HASH_FILES := [
+	"res://scripts/map/arena_builder.gd",
+	"res://scripts/map/map_materials.gd",
+	"res://scripts/game/loot_chest.gd",
+	"res://scripts/player/viewmodel_extras.gd",
+]
+
 const MODEL_BASE := "res://assets/models/"
 const PROP_PATHS := {
 	"palm": "props/palm.glb",
@@ -55,13 +64,58 @@ var loot_chests: Array = []
 var _target_mat: StandardMaterial3D
 var _poster_mats: Array[StandardMaterial3D] = []
 var _target_hole_mat: StandardMaterial3D
+var _target_hole_mesh: QuadMesh
 var meta: Dictionary = {}
+
+# --- Scène pré-cuite (remplie par tools/bake_map.gd, relue au chargement) ---
+@export var baked_source_hash := ""
+@export var baked_meta: Dictionary = {}
+@export var baked_doors: Array = []
+@export var baked_glass: Array = []
+@export var baked_targets: Array = []
+@export var baked_breakables: Array = []
+@export var baked_posters: Array = []
+@export var baked_lamp_lights: Array = []
+@export var baked_loot_chests: Array = []
+
+
+## Empreinte des sources qui déterminent la carte (invalidité du bake).
+static func compute_bake_source_hash() -> String:
+	var parts := PackedStringArray()
+	parts.append("v%d" % BAKE_VERSION)
+	for path in BAKE_HASH_FILES:
+		var txt := FileAccess.get_file_as_string(path)
+		if txt == "" and not FileAccess.file_exists(path):
+			txt = "missing:" + path
+		parts.append(txt)
+	parts.append(str(GameSettings.SABLE_ARENA))
+	return "v%d:%s" % [BAKE_VERSION, "\n".join(parts).sha256_text()]
+
+
+func has_baked_data() -> bool:
+	return baked_source_hash != "" and not baked_meta.is_empty()
+
+
+## Vrai si la scène pré-cuite correspond aux sources actuelles du générateur.
+## En build exporté les sources .gd ne sont pas lisibles : on se contente alors
+## du préfixe de version (le bake est refait à chaque export).
+func is_baked_current() -> bool:
+	if not has_baked_data():
+		return false
+	var prefix := "v%d:" % BAKE_VERSION
+	if not str(baked_source_hash).begins_with(prefix):
+		return false
+	if OS.has_feature("template"):
+		return true
+	return str(baked_source_hash) == compute_bake_source_hash()
 
 
 # ===========================================================================
 # Point d'entrée
 # ===========================================================================
 func build_sable() -> Dictionary:
+	if has_baked_data():
+		return _bind_baked()
 	var cfg: Dictionary = GameSettings.SABLE_ARENA
 	meta = {"id": cfg["id"], "name": cfg["name"], "spawns": {}, "sites": [], "bounds": {}}
 	radar_walls.clear()
@@ -162,6 +216,226 @@ func build_sable() -> Dictionary:
 	meta["ladders"] = ladders
 	meta["targets_count"] = targets.size()
 	meta["breakables_count"] = breakables.size()
+	return meta
+
+
+# ===========================================================================
+# Bake : export des données vers la scène pré-cuite + rebranchement au chargement
+# ===========================================================================
+func _path_of(node: Variant) -> String:
+	if node == null or not (node is Node) or not is_instance_valid(node):
+		return ""
+	var n := node as Node
+	if n == self:
+		return "."
+	if not is_ancestor_of(n):
+		return ""
+	return str(get_path_to(n))
+
+
+func _node_at(path: String) -> Node:
+	if path == "" or path == ".":
+		return null
+	return get_node_or_null(NodePath(path))
+
+
+## Remplit les propriétés @export sérialisées par PackedScene (outil bake_map.gd).
+## Les seules références conservées sont des chemins de nœuds ; les tableaux
+## d'exécution (doors, glass_panes, targets...) sont reconstruits au chargement.
+func make_bake_data() -> void:
+	baked_source_hash = compute_bake_source_hash()
+	baked_meta = meta.duplicate(true)
+	baked_doors.clear()
+	for d in doors:
+		baked_doors.append({
+			"pivot_path": _path_of(d["pivot"]),
+			"hinge_x": float(d["hinge_x"]), "hinge_z": float(d["hinge_z"]),
+			"base_y": float(d["base_y"]), "along_x": bool(d["along_x"]),
+			"width": float(d["width"]), "height": float(d["height"]),
+			"cx": float(d["cx"]), "cz": float(d["cz"]),
+		})
+	baked_glass.clear()
+	for g in glass_panes:
+		baked_glass.append({
+			"mesh_path": _path_of(g["mesh"]), "body_path": _path_of(g["body"]),
+			"shape_path": _path_of(g["shape"]),
+			"center": g["center"], "size": g["size"],
+		})
+	baked_targets.clear()
+	for t in targets:
+		baked_targets.append({
+			"pivot_path": _path_of(t["pivot"]), "body_path": _path_of(t["body"]),
+			"shape_path": _path_of(t["shape"]), "hole_path": _path_of(t.get("hole")),
+			"center": t["center"], "yaw": float(t["yaw"]),
+		})
+	baked_breakables.clear()
+	for b in breakables:
+		baked_breakables.append({
+			"mesh_path": _path_of(b["mesh"]), "body_path": _path_of(b["body"]),
+			"shape_path": _path_of(b["shape"]),
+			"kind": str(b["kind"]), "mat_key": str(b["mat_key"]),
+			"center": b["center"], "size": b["size"],
+		})
+	baked_posters.clear()
+	for p in posters:
+		baked_posters.append(_path_of(p))
+	baked_lamp_lights.clear()
+	for l in lamp_lights:
+		baked_lamp_lights.append(_path_of(l))
+	baked_loot_chests.clear()
+	for c in loot_chests:
+		baked_loot_chests.append(_path_of(c))
+
+
+func _bind_baked() -> Dictionary:
+	doors.clear()
+	radar_walls.clear()
+	glass_panes.clear()
+	ladders.clear()
+	targets.clear()
+	posters.clear()
+	breakables.clear()
+	collider_surfaces.clear()
+	lamp_lights.clear()
+	loot_chests.clear()
+	_block_info.clear()
+	_site_info.clear()
+	_buy_station_count = 0
+	_loot_chest_count = 0
+	meta = baked_meta.duplicate(true)
+
+	collision_body = get_node_or_null("WorldCollision") as StaticBody3D
+	if collision_body != null:
+		for ch in collision_body.get_children():
+			if ch is CollisionShape3D:
+				collider_surfaces.append(str(ch.get_meta("surface", "concrete")))
+
+	for e in baked_doors:
+		var d: Dictionary = e
+		doors.append({
+			"pivot": _node_at(str(d.get("pivot_path", ""))) as Node3D,
+			"hinge_x": float(d.get("hinge_x", 0.0)), "hinge_z": float(d.get("hinge_z", 0.0)),
+			"base_y": float(d.get("base_y", 0.0)), "along_x": bool(d.get("along_x", true)),
+			"width": float(d.get("width", 1.75)), "height": float(d.get("height", 2.35)),
+			"cx": float(d.get("cx", 0.0)), "cz": float(d.get("cz", 0.0)),
+			"open": 0.0, "target": 0.0, "want": 0, "sign": 1.0, "last_angle": 999.0,
+		})
+
+	for i in range(baked_glass.size()):
+		var g: Dictionary = baked_glass[i]
+		var body := _node_at(str(g.get("body_path", ""))) as StaticBody3D
+		if body != null:
+			body.set_meta("glass_index", i)
+		glass_panes.append({
+			"mesh": _node_at(str(g.get("mesh_path", ""))) as MeshInstance3D,
+			"body": body,
+			"shape": _node_at(str(g.get("shape_path", ""))) as CollisionShape3D,
+			"center": g.get("center", Vector3.ZERO),
+			"size": g.get("size", Vector3.ONE),
+			"broken": false,
+		})
+
+	for i in range(baked_targets.size()):
+		var t: Dictionary = baked_targets[i]
+		var pivot := _node_at(str(t.get("pivot_path", ""))) as Node3D
+		var body := _node_at(str(t.get("body_path", ""))) as StaticBody3D
+		var hole := _node_at(str(t.get("hole_path", ""))) as MeshInstance3D
+		if hole == null and pivot != null:
+			hole = pivot.get_node_or_null("TargetHole") as MeshInstance3D
+		if body != null:
+			body.set_meta("target_index", i)
+		targets.append({
+			"id": i, "pivot": pivot, "body": body,
+			"shape": _node_at(str(t.get("shape_path", ""))) as CollisionShape3D,
+			"hole": hole,
+			"center": t.get("center", Vector3.ZERO), "yaw": float(t.get("yaw", 0.0)),
+			"down": false, "angle": 0.0, "vel": 0.0, "settled": false,
+		})
+
+	for i in range(baked_breakables.size()):
+		var b: Dictionary = baked_breakables[i]
+		var body := _node_at(str(b.get("body_path", ""))) as StaticBody3D
+		var kind := str(b.get("kind", "crate"))
+		if body != null:
+			body.set_meta("breakable_index", i)
+			body.set_meta("breakable_kind", kind)
+		breakables.append({
+			"id": i, "kind": kind, "mat_key": str(b.get("mat_key", "crate")),
+			"mesh": _node_at(str(b.get("mesh_path", ""))) as Node3D,
+			"body": body,
+			"shape": _node_at(str(b.get("shape_path", ""))) as CollisionShape3D,
+			"center": b.get("center", Vector3.ZERO),
+			"size": b.get("size", Vector3.ONE),
+			"down": false,
+		})
+
+	for p in baked_posters:
+		var mi := _node_at(str(p)) as MeshInstance3D
+		if mi != null:
+			posters.append(mi)
+	for l in baked_lamp_lights:
+		var light := _node_at(str(l)) as OmniLight3D
+		if light != null:
+			lamp_lights.append(light)
+	for c in baked_loot_chests:
+		var chest := _node_at(str(c))
+		if chest != null:
+			if chest is LootChest and (chest as LootChest).lids.is_empty():
+				(chest as LootChest).rebind_tree()
+			loot_chests.append(chest)
+
+	radar_walls.clear()
+	var baked_rw: Variant = meta.get("radar_walls", [])
+	if baked_rw is Array:
+		for rw in (baked_rw as Array):
+			if rw is Dictionary:
+				radar_walls.append(rw as Dictionary)
+	ladders.clear()
+	var baked_ladders: Variant = meta.get("ladders", [])
+	if baked_ladders is Array:
+		for ld in (baked_ladders as Array):
+			if ld is Dictionary:
+				ladders.append(ld as Dictionary)
+	meta["radar_walls"] = radar_walls
+	meta["ladders"] = ladders
+
+	# Réutilise les matériaux déjà présents sur les nœuds pré-cuits (pas de
+	# nouvelle allocation pour le warmup des shaders).
+	_target_mat = null
+	_target_hole_mat = null
+	_poster_mats.clear()
+	for t in targets:
+		var pivot := t.get("pivot") as Node3D
+		if pivot != null:
+			var img := pivot.get_node_or_null("TargetImage") as MeshInstance3D
+			if img != null and img.material_override is StandardMaterial3D:
+				_target_mat = img.material_override as StandardMaterial3D
+				break
+	for t in targets:
+		var hole := t.get("hole") as MeshInstance3D
+		if hole != null and hole.material_override is StandardMaterial3D:
+			_target_hole_mat = hole.material_override as StandardMaterial3D
+			break
+	var found: Array = [null, null, null]
+	for p in posters:
+		var mat := p.material_override
+		if not (mat is StandardMaterial3D):
+			continue
+		var sm := mat as StandardMaterial3D
+		var tex_path := ""
+		if sm.albedo_texture != null:
+			tex_path = sm.albedo_texture.resource_path
+		if tex_path.ends_with("wall_target.jpeg"):
+			found[0] = sm
+		elif tex_path.ends_with("wall_target_2.jpeg"):
+			found[1] = sm
+		elif tex_path.ends_with("training_room_poster.jpeg"):
+			found[2] = sm
+	for m in found:
+		if m is StandardMaterial3D:
+			_poster_mats.append(m as StandardMaterial3D)
+		else:
+			_poster_mats.append(null)
 	return meta
 
 
@@ -297,6 +571,7 @@ func _add_collider(center: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	cs.transform = Transform3D(basis, center)
+	cs.set_meta("surface", surface)
 	collision_body.add_child(cs)
 	collider_surfaces.append(surface)
 
@@ -306,6 +581,10 @@ func _add_collider(center: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY
 func get_collider_surface(shape_index: int, collider_body: Variant = null) -> String:
 	if collider_body != null and collider_body != collision_body:
 		return "concrete"
+	if collision_body != null and shape_index >= 0 and shape_index < collision_body.get_child_count():
+		var ch := collision_body.get_child(shape_index)
+		if ch.has_meta("surface"):
+			return str(ch.get_meta("surface"))
 	if shape_index >= 0 and shape_index < collider_surfaces.size():
 		return collider_surfaces[shape_index]
 	return "concrete"
@@ -907,6 +1186,13 @@ func _get_target_hole_material() -> StandardMaterial3D:
 	return _target_hole_mat
 
 
+func _get_target_hole_mesh() -> QuadMesh:
+	if _target_hole_mesh == null:
+		_target_hole_mesh = QuadMesh.new()
+		_target_hole_mesh.size = Vector2(0.075, 0.075)
+	return _target_hole_mesh
+
+
 func _build_targets() -> void:
 	# Salles de site (grandes salles de tir) : 2 cibles chacune, orientées vers
 	# les portes ouest / est pour être vues de face en entrant
@@ -989,10 +1275,18 @@ func _add_target(room: Dictionary, ox: float, oz: float, key: String,
 	cs.position = Vector3(0.0, 0.95, 0.02)
 	body.add_child(cs)
 	pivot.add_child(body)
+	# Trou d'impact pré-créé (masqué) : recyclé au tir, zéro allocation.
+	var hole := MeshInstance3D.new()
+	hole.name = "TargetHole"
+	hole.mesh = _get_target_hole_mesh()
+	hole.material_override = _get_target_hole_material()
+	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hole.visible = false
+	pivot.add_child(hole)
 	var idx := targets.size()
 	body.set_meta("target_index", idx)
 	targets.append({
-		"id": idx, "pivot": pivot, "body": body, "shape": cs,
+		"id": idx, "pivot": pivot, "body": body, "shape": cs, "hole": hole,
 		"center": Vector3(x, 0.95, z), "yaw": yaw,
 		"down": false, "angle": 0.0, "vel": 0.0, "settled": false,
 	})
@@ -1013,18 +1307,14 @@ func hit_target(index: int, hit_pos: Vector3, normal: Vector3 = Vector3.ZERO,
 	# À-coup dynamique à l'impact (petite torsion avant la bascule)
 	pivot.rotation.z = randf_range(-0.09, 0.09)
 
-	# Trou de balle sur la silhouette (enfant du pivot : il tombe avec la cible)
+	# Trou de balle sur la silhouette : maillage pré-créé réutilisé (tombe avec
+	# la cible car enfant du pivot), aucune allocation pendant le jeu.
 	var local_hit := pivot.to_local(hit_pos)
 	local_hit.z = 0.02 + 0.008
-	var hole := MeshInstance3D.new()
-	hole.name = "TargetHole"
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.075, 0.075)
-	hole.mesh = qm
-	hole.material_override = _get_target_hole_material()
-	hole.position = local_hit
-	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pivot.add_child(hole)
+	var hole: MeshInstance3D = t.get("hole", null)
+	if hole != null and is_instance_valid(hole):
+		hole.position = local_hit
+		hole.visible = true
 
 	var body: StaticBody3D = t["body"]
 	if is_instance_valid(body):
