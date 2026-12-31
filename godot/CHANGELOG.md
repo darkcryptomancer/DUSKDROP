@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.12 — 2026-12-31
+- ARMES : boutons CHANGER des cartes principale/secondaire accessibles à la manette (Haut depuis la carte, Gauche/Droite entre les CHANGER, A ouvre le sélecteur, B revient).
+
 ## v0.8.11 — 2026-12-31
 - ARMES : navigation manette améliorée (focus initial sur l'option équipée, grille du sélecteur câblée en sautant les armes verrouillées, onglets COMPOSANTS/CAMOS accessibles, fermeture par B/FERMER).
 

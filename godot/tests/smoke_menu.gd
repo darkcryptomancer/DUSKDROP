@@ -433,6 +433,22 @@ func _run() -> void:
 		await process_frame
 	_check(menu._loadout_view_weapon == "" and menu._loadout_card_buttons.size() == 6 and menu._active_tab == "loadout",
 		"B : retour de la fiche arme vers la page loadout incorrect")
+	# Manette : Haut depuis la carte → CHANGER, Droite → CHANGER secondaire, A → sélecteur, B → retour
+	await _press_button(JOY_BUTTON_DPAD_UP)
+	var change_up_ok: bool = root.gui_get_focus_owner() == menu._loadout_card_change_buttons.get("primary")
+	await _press_button(JOY_BUTTON_DPAD_RIGHT)
+	var change_right_ok: bool = root.gui_get_focus_owner() == menu._loadout_card_change_buttons.get("secondary")
+	await _press_button(JOY_BUTTON_A)
+	for i in range(2):
+		await process_frame
+	var change_picker_ok: bool = menu._loadout_edit_slot == "secondary" and not menu._loadout_option_buttons.is_empty()
+	await _press_button(JOY_BUTTON_B)
+	for i in range(2):
+		await process_frame
+	var change_back_ok: bool = menu._loadout_edit_slot == "" and menu._loadout_card_buttons.size() == 6 \
+		and root.gui_get_focus_owner() == menu._loadout_card_buttons.get("secondary")
+	_check(change_up_ok and change_right_ok and change_picker_ok and change_back_ok,
+		"manette CHANGER : Haut/Droite/A/B incorrect (up=%s right=%s picker=%s back=%s)" % [str(change_up_ok), str(change_right_ok), str(change_picker_ok), str(change_back_ok)])
 	# Fiche AK-47 puis CHANGER D'ARME → sélecteur (page dédiée, sans cartes)
 	(menu._loadout_card_buttons["primary"] as Button).pressed.emit()
 	for i in range(2):

@@ -2109,7 +2109,7 @@ func _loadout_overview_card(card_key: String, label_key: String, value_text: Str
 		var ch_btn := _button(tr("LOADOUT_CARD_CHANGE"), _on_loadout_card_change.bind(card_key),
 			Vector2(58.0, 20.0), 6)
 		ch_btn.name = "LoadoutChange_" + card_key
-		ch_btn.focus_mode = Control.FOCUS_NONE
+		ch_btn.focus_mode = Control.FOCUS_ALL
 		ch_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		head.add_child(ch_btn)
 		_loadout_card_change_buttons[card_key] = ch_btn
@@ -2961,6 +2961,27 @@ func _wire_loadout_focus() -> void:
 				ctrl.focus_neighbor_right = ctrl.get_path_to(controls[j + 1] as Control)
 			ctrl.focus_neighbor_top = ctrl.get_path_to(_loadout_active_slot_control())
 			ctrl.focus_neighbor_bottom = ctrl.get_path_to(_sub_back)
+		# Boutons CHANGER des cartes arme : Haut depuis la carte → CHANGER,
+		# Gauche/Droite entre les deux CHANGER, A ouvre le sélecteur du rôle.
+		var change_order := ["primary", "secondary"]
+		for ci in range(change_order.size()):
+			var ck := str(change_order[ci])
+			var cbtn := _loadout_card_change_buttons.get(ck) as Control
+			var cbody := _loadout_card_buttons.get(ck) as Control
+			if cbtn == null or cbody == null:
+				continue
+			cbtn.focus_neighbor_top = cbtn.get_path_to(_loadout_active_slot_control())
+			cbtn.focus_neighbor_bottom = cbtn.get_path_to(cbody)
+			cbody.focus_neighbor_top = cbody.get_path_to(cbtn)
+			if ci == 0:
+				cbtn.focus_neighbor_left = cbtn.get_path_to(_loadout_active_slot_control())
+				var next_ch := _loadout_card_change_buttons.get("secondary") as Control
+				cbtn.focus_neighbor_right = cbtn.get_path_to(next_ch if next_ch != null else cbody)
+			else:
+				var prev_ch := _loadout_card_change_buttons.get("primary") as Control
+				cbtn.focus_neighbor_left = cbtn.get_path_to(prev_ch if prev_ch != null else _loadout_active_slot_control())
+				var lethal_body := _loadout_card_buttons.get("lethal") as Control
+				cbtn.focus_neighbor_right = cbtn.get_path_to(lethal_body if lethal_body != null else _loadout_active_slot_control())
 	if _loadout_view_weapon != "" and _loadout_view_back_btn != null and _loadout_view_change_btn != null:
 		var back_slot := _loadout_active_slot_control()
 		_loadout_view_back_btn.focus_neighbor_left = _loadout_view_back_btn.get_path_to(back_slot)
