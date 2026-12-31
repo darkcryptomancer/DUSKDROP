@@ -93,8 +93,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	GameSettings.register_inputs()
 	UserSettings.ensure_loaded()
+	GameSettings.register_inputs()
+	KeybindSettings.apply_all()
 	UserSettings.apply_language()
 	_build_ui()
 	_start.call_deferred()

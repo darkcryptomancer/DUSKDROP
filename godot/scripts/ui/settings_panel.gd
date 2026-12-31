@@ -21,11 +21,14 @@ const SECTION_TABS := [
 	{"id": "display", "label": "SETTINGS_TAB_DISPLAY", "subtitle": "SETTINGS_SUB_DISPLAY"},
 	{"id": "audio", "label": "SETTINGS_TAB_AUDIO", "subtitle": "SETTINGS_SUB_AUDIO"},
 	{"id": "general", "label": "SETTINGS_TAB_LANGUAGE", "subtitle": "SETTINGS_SUB_LANGUAGE"},
+	{"id": "keybinds", "label": "SETTINGS_TAB_KEYBINDS", "subtitle": "SETTINGS_SUB_KEYBINDS"},
 ]
 
 var _sliders: Dictionary = {}
 var _value_labels: Dictionary = {}
 var _row_labels: Dictionary = {}
+var _bind_buttons: Dictionary = {}
+var _focus_rows: Array = []
 var _first_slider: Control
 var _last_row: Control
 var _reset_button: Button
@@ -35,9 +38,14 @@ var _active_section := "controls"
 var _tab_buttons: Dictionary = {}
 var _tab_box: HBoxContainer
 var _rows_box: VBoxContainer
+var _scroll: ScrollContainer
 var _subtitle: Label
 var _title_label: Label
 var _hint_label: Label
+var _status_label: Label
+var _status_text := ""
+var _capturing := false
+var _capture_action := ""
 
 
 func _init() -> void:
@@ -52,6 +60,7 @@ func _ready() -> void:
 
 ## Affiche le panneau avec les valeurs à jour et donne le focus à la première ligne.
 func open() -> void:
+	_cancel_capture()
 	_retranslate()
 	refresh()
 	visible = true
@@ -74,7 +83,16 @@ func _retranslate() -> void:
 	for key in _row_labels:
 		var lbl := _row_labels[key] as Label
 		if lbl != null:
-			lbl.text = tr(str(UserSettings.setting_def(_active_section, str(key)).get("label", "")))
+			var label_key := ""
+			if _active_section == "keybinds":
+				label_key = str(KeybindSettings.action_def(str(key)).get("label", ""))
+			else:
+				label_key = str(UserSettings.setting_def(_active_section, str(key)).get("label", ""))
+			lbl.text = tr(label_key)
+	_status_text = ""
+	if _status_label != null:
+		_status_label.text = ""
+	_refresh_bindings()
 	for key in _value_labels:
 		var val := _value_labels[key] as Label
 		if val != null:
@@ -109,12 +127,15 @@ func refresh() -> void:
 		if lbl != null:
 			lbl.text = UserSettings.format_setting(_active_section, k, value)
 	_refreshing = false
+	_refresh_bindings()
 
 
 ## Change d'onglet ("controls", "display", "audio") et reconstruit ses lignes.
 func _select_section(section: String) -> void:
-	if UserSettings.section_defs(section).is_empty():
+	if section != "keybinds" and UserSettings.section_defs(section).is_empty():
 		return
+	_cancel_capture()
+	_clear_status()
 	_active_section = section
 	_rebuild_rows()
 	_retranslate()
@@ -181,10 +202,25 @@ func _build() -> void:
 	gap_top.custom_minimum_size = Vector2(0.0, 4.0)
 	box.add_child(gap_top)
 
+	_scroll = ScrollContainer.new()
+	_scroll.name = "RowsScroll"
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	box.add_child(_scroll)
+
 	_rows_box = VBoxContainer.new()
 	_rows_box.name = "Rows"
+	_rows_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows_box.add_theme_constant_override("separation", 10)
-	box.add_child(_rows_box)
+	_scroll.add_child(_rows_box)
+
+	_status_label = Label.new()
+	_status_label.name = "Status"
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_label.add_theme_font_size_override("font_size", 13)
+	_status_label.add_theme_color_override("font_color", COL_ACCENT)
+	box.add_child(_status_label)
 
 	_hint_label = Label.new()
 	_hint_label.name = "Hint"
@@ -225,11 +261,20 @@ func _rebuild_rows() -> void:
 	_sliders.clear()
 	_value_labels.clear()
 	_row_labels.clear()
+	_bind_buttons.clear()
+	_focus_rows.clear()
 	_first_slider = null
 	_last_row = null
-	for def_v in UserSettings.section_defs(_active_section):
-		var def: Dictionary = def_v
-		_rows_box.add_child(_build_row(def, _active_section))
+	_scroll.scroll_vertical = 0
+	if _active_section == "keybinds":
+		_scroll.custom_minimum_size = Vector2(0.0, 336.0)
+		for def_v in KeybindSettings.ACTIONS:
+			_rows_box.add_child(_build_binding_row(def_v as Dictionary))
+	else:
+		for def_v in UserSettings.section_defs(_active_section):
+			var def: Dictionary = def_v
+			_rows_box.add_child(_build_row(def, _active_section))
+		_scroll.custom_minimum_size = Vector2(0.0, _rows_box.get_combined_minimum_size().y + 4.0)
 
 
 func _build_row(def: Dictionary, section: String) -> HBoxContainer:
@@ -254,6 +299,7 @@ func _build_row(def: Dictionary, section: String) -> HBoxContainer:
 		row.add_child(opt)
 		_sliders[key] = opt
 		_row_labels[key] = lbl
+		_focus_rows.append(opt)
 		if _first_slider == null:
 			_first_slider = opt
 		_last_row = opt
@@ -289,9 +335,41 @@ func _build_row(def: Dictionary, section: String) -> HBoxContainer:
 	_sliders[key] = slider
 	_value_labels[key] = val
 	_row_labels[key] = lbl
+	_focus_rows.append(slider)
 	if _first_slider == null:
 		_first_slider = slider
 	_last_row = slider
+	return row
+
+
+func _build_binding_row(def: Dictionary) -> HBoxContainer:
+	var action := str(def["action"])
+	var row := HBoxContainer.new()
+	row.name = "Row_bind_" + action
+	row.add_theme_constant_override("separation", 14)
+
+	var lbl := Label.new()
+	lbl.text = tr(str(def["label"]))
+	lbl.custom_minimum_size = Vector2(270.0, 0.0)
+	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_color_override("font_color", COL_TEXT)
+	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
+	lbl.add_theme_constant_override("outline_size", 3)
+	row.add_child(lbl)
+
+	var btn := _make_button(KeybindSettings.binding_text(action),
+		_on_bind_pressed.bind(action), false, Vector2(300.0, 38.0))
+	btn.name = "Bind_" + action
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.add_theme_font_size_override("font_size", 15)
+	row.add_child(btn)
+
+	_row_labels[action] = lbl
+	_bind_buttons[action] = btn
+	_focus_rows.append(btn)
+	if _first_slider == null:
+		_first_slider = btn
+	_last_row = btn
 	return row
 
 
@@ -404,21 +482,21 @@ func _wire_focus() -> void:
 		tab_btn.focus_neighbor_right = tab_btn.get_path_to(tab_list[(i + 1) % tab_count])
 		tab_btn.focus_neighbor_bottom = tab_btn.get_path_to(_first_slider if _first_slider != null else _reset_button)
 		tab_btn.focus_neighbor_top = tab_btn.get_path_to(_last_row if _last_row != null else _reset_button)
-	var keys: Array = _sliders.keys()
-	for i in range(keys.size()):
-		var row_ctrl := _sliders[keys[i]] as Control
+	var count := _focus_rows.size()
+	for i in range(count):
+		var row_ctrl := _focus_rows[i] as Control
 		var above: Control = _reset_button
 		if i > 0:
-			above = _sliders[keys[i - 1]] as Control
+			above = _focus_rows[i - 1] as Control
 		elif _tab_buttons.has(_active_section):
 			above = _tab_buttons[_active_section] as Control
 		var below: Control = _reset_button
-		if i < keys.size() - 1:
-			below = _sliders[keys[i + 1]] as Control
+		if i < count - 1:
+			below = _focus_rows[i + 1] as Control
 		row_ctrl.focus_neighbor_top = row_ctrl.get_path_to(above)
 		row_ctrl.focus_neighbor_bottom = row_ctrl.get_path_to(below)
-	if not keys.is_empty():
-		var last_ctrl := _sliders[keys[keys.size() - 1]] as Control
+	if count > 0:
+		var last_ctrl := _focus_rows[count - 1] as Control
 		_reset_button.focus_neighbor_top = _reset_button.get_path_to(last_ctrl)
 		_back_button.focus_neighbor_top = _back_button.get_path_to(last_ctrl)
 	_reset_button.focus_neighbor_right = _reset_button.get_path_to(_back_button)
@@ -472,7 +550,10 @@ func _commit_setting(section: String, key: String, value: float) -> void:
 
 
 func _on_reset_pressed() -> void:
+	_cancel_capture()
+	_clear_status()
 	UserSettings.reset_all()
+	KeybindSettings.reset_defaults()
 	UserSettings.apply_display()
 	UserSettings.apply_audio()
 	UserSettings.apply_language()
@@ -483,4 +564,113 @@ func _on_reset_pressed() -> void:
 
 
 func _on_back_pressed() -> void:
+	_cancel_capture()
 	closed.emit()
+
+
+# ===========================================================================
+# Capture clavier / souris / manette (onglet TOUCHES)
+# ===========================================================================
+func _on_bind_pressed(action: String) -> void:
+	if _capturing and _capture_action == action:
+		_cancel_capture()
+		return
+	_capturing = true
+	_capture_action = action
+	_set_status("SETTINGS_CAPTURE_HINT")
+	_refresh_bindings()
+
+
+func _refresh_bindings() -> void:
+	for action_v in _bind_buttons:
+		var action := str(action_v)
+		var btn := _bind_buttons[action_v] as Button
+		if btn == null:
+			continue
+		if _capturing and action == _capture_action:
+			btn.text = tr("SETTINGS_PRESS_KEY")
+		else:
+			btn.text = KeybindSettings.binding_text(action)
+
+
+func _input(event: InputEvent) -> void:
+	if not _capturing or not visible:
+		return
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if not k.pressed or k.echo:
+			return
+		get_viewport().set_input_as_handled()
+		if k.is_action_pressed("ui_cancel") or int(k.physical_keycode) == KEY_ESCAPE:
+			_cancel_capture()
+			return
+		_attempt_bind("kb", event)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if not mb.pressed:
+			return
+		get_viewport().set_input_as_handled()
+		_attempt_bind("kb", event)
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if not jb.pressed:
+			return
+		get_viewport().set_input_as_handled()
+		if int(jb.button_index) == JOY_BUTTON_B:
+			_cancel_capture()
+			return
+		_attempt_bind("pad", event)
+	elif event is InputEventJoypadMotion:
+		var jm := event as InputEventJoypadMotion
+		if absf(jm.axis_value) < 0.5:
+			return
+		get_viewport().set_input_as_handled()
+		_attempt_bind("pad", event)
+
+
+func _attempt_bind(family: String, event: InputEvent) -> void:
+	var action := _capture_action
+	var res := KeybindSettings.try_bind(action, family, event)
+	_end_capture()
+	if bool(res.get("ok", false)):
+		UserSettings.save_settings()
+		_set_status("SETTINGS_BOUND_OK", KeybindSettings.event_label(res.get("desc", {}) as Dictionary))
+		return
+	var err := str(res.get("error", ""))
+	if err == "conflict":
+		var other := str(res.get("conflict", ""))
+		var other_label := tr(str(KeybindSettings.action_def(other).get("label", "")))
+		_set_status("SETTINGS_CONFLICT", other_label)
+	elif err == "unsupported":
+		_set_status("SETTINGS_SLOT_UNSUPPORTED",
+			tr("SETTINGS_SLOT_KB" if family == "kb" else "SETTINGS_SLOT_PAD"))
+	else:
+		_clear_status()
+
+
+func _end_capture() -> void:
+	_capturing = false
+	_capture_action = ""
+	_refresh_bindings()
+
+
+func _cancel_capture() -> void:
+	if _capturing:
+		_capturing = false
+		_capture_action = ""
+		_refresh_bindings()
+	_clear_status()
+
+
+func _set_status(key: String, arg: String = "") -> void:
+	_status_text = tr(key)
+	if arg != "":
+		_status_text = _status_text % arg
+	if _status_label != null:
+		_status_label.text = _status_text
+
+
+func _clear_status() -> void:
+	_status_text = ""
+	if _status_label != null:
+		_status_label.text = ""

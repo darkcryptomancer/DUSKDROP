@@ -1107,7 +1107,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_add_sway(m.relative.x, m.relative.y)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k := event as InputEventKey
-		if k.physical_keycode == KEY_SHIFT:
+		# Double-tap de l'action Sprint (suit un remapping éventuel, item 7).
+		if k.is_action("sprint"):
 			var now := Time.get_ticks_msec()
 			if now - _last_sprint_tap_ms < 340:
 				_try_start_tactical_sprint()

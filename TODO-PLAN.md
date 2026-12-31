@@ -208,7 +208,7 @@ via l'autoload `Game` et à l'ouverture de l'arène) ; `test_settings.gd` et le 
 rechargement) validés. Reste à faire dans cet item : plafonner le rendu hors partie / aperçu
 3D du lobby limité (à traiter avec le menu/lobby).
 
-## [ ] 7. Reconfiguration clavier / manette (Godot InputMap)
+## [x] 7. Reconfiguration clavier / manette (Godot InputMap)
 **Godot (phase 6, base déjà posée).** Les entrées sont déjà enregistrées en code par
 `GameSettings.register_inputs()` (touches physiques AZERTY/QWERTY, manette `device = -1`).
 Ajouter un écran de remap : liste des actions (déplacement, sprint, course tactique,
@@ -219,6 +219,17 @@ score/menu, tableau des scores, carte tactique, pause), capture d'un événement
 `InputMap.action_erase_events()` / `add_event()`, détection de conflits, bouton
 « réinitialiser », sauvegarde dans `user://settings.cfg` (ou `keybinds.json`), réapplication
 au boot après `register_inputs()`. Les actions `ui_*` de navigation des menus restent fixes.
+**Fait (31/12/2026) :** `KeybindSettings` (`godot/scripts/core/keybind_settings.gd`) — 21 actions remappables
+(déplacement, sprint, course tactique, marche tactique, accroupi/glissade clavier + bascule manette, saut,
+tir, visée, rechargement, interaction, armes 1/2/suivante/précédente, tableau des scores, carte tactique,
+pause), emplacements `kb` (touche `physical_keycode` / `InputEventMouseButton`) et `pad`
+(`InputEventJoypadButton` / `InputEventJoypadMotion`, `device = -1`) ; capture dans l'onglet **TOUCHES** de
+`SettingsPanel` (A/clic → événement suivant, B / Échap annule, conflits refusés avec message, emplacement
+non supporté signalé, réécriture `InputMap.action_erase_events()` / `action_add_event()`, bouton
+RÉINITIALISER, sauvegarde section `[keybinds]` de `user://settings.cfg`, réapplication au boot après
+`register_inputs()` dans l'autoload `Game` et les scènes ; `ui_*` inchangées ; double-tap Sprint suit
+l'action `sprint`). Tests : `godot/tests/test_keybinds.gd` + smoke arène (navigation manette onglet TOUCHES,
+capture, annulation B).
 
 ## [~] 8. Traductions FR / EN des panneaux de bâtiments (Godot)
 **Godot (phase 2/6).** Mettre en place la localisation Godot : `godot/localization/strings.csv`
@@ -755,3 +766,8 @@ reste capturée et la visée utilise le réticule existant (`crosshair.gd`).
   les Phases 2 à 7 et sont formulés pour Godot 4.5.1 ; le jeu web Three.js n'est plus
   développé et sert uniquement de référence. Les anciens checks navigateur du web
   (GIF kill, `index.html`, `serve.py`) sont remplacés par les checks M1–M6 ci-dessus.
+
+# Ajout utilisateur
+- Pour les messages VOICES de bienvenue pour les maps, ajouter votre mission est d'éliminer tous les hostiles de la zone
+- les balles ne doivent pas passer à travers les murs
+- Les bots ne voit pas derrière les obstacles, murs etc

@@ -60,6 +60,7 @@ var _settings_open := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	UserSettings.ensure_loaded()
+	KeybindSettings.apply_all()
 	UserSettings.apply_language()
 	# Chargement progressif quand la scène est lancée par loading.tscn : la page
 	# de chargement reste affichée et reçoit la progression entre les étapes.
@@ -1938,6 +1939,31 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		and _settings_panel._subtitle.text == "LANGUAGE — INTERFACE" \
 		and _resume_button.text == "RESUME" \
 		and hud._kc_title.text == "ENEMY ELIMINATED"
+	# Onglet TOUCHES : barre d'onglets → BINDINGS, capture A puis annulation B (panneau conservé)
+	await _tap_pad_button(JOY_BUTTON_DPAD_UP)
+	await _tap_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	var tab_keybinds_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._tab_buttons["keybinds"]
+	await _tap_pad_button(JOY_BUTTON_A)
+	for i in range(2):
+		await get_tree().process_frame
+	var keybinds_tab_ok: bool = _settings_panel._active_section == "keybinds" \
+		and _settings_panel._bind_buttons.size() == KeybindSettings.ACTIONS.size() \
+		and get_viewport().gui_get_focus_owner() == _settings_panel._bind_buttons.get("move_forward")
+	await _tap_pad_button(JOY_BUTTON_A)
+	await get_tree().process_frame
+	var capture_started: bool = _settings_panel._capturing \
+		and _settings_panel._capture_action == "move_forward" \
+		and (_settings_panel._bind_buttons["move_forward"] as Button).text == tr("SETTINGS_PRESS_KEY")
+	await _tap_pad_button(JOY_BUTTON_B)
+	await get_tree().process_frame
+	var capture_cancelled: bool = not _settings_panel._capturing and _is_paused \
+		and _settings_open and _settings_panel.visible and _settings_panel._status_label.text == ""
+	await _tap_pad_button(JOY_BUTTON_DPAD_UP)
+	await _tap_pad_button(JOY_BUTTON_DPAD_LEFT)
+	var back_general_tab_focus: bool = get_viewport().gui_get_focus_owner() == _settings_panel._tab_buttons["general"]
+	await _tap_pad_button(JOY_BUTTON_A)
+	for i in range(2):
+		await get_tree().process_frame
 	# Bas depuis la dernière ligne → RÉINITIALISER, droite → RETOUR, A ferme le panneau
 	await _tap_pad_button(JOY_BUTTON_DPAD_DOWN)
 	var reset_focus := get_viewport().gui_get_focus_owner() == _settings_panel._reset_button
@@ -1979,14 +2005,17 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		and mute_row_focus and mute_applied \
 		and audio_tab_focus and general_tab_focus and general_tab_ok \
 		and dropdown_ok and french_live and back_en_ok \
+		and tab_keybinds_focus and keybinds_tab_ok and capture_started and capture_cancelled \
+		and back_general_tab_focus \
 		and persisted_ok and reapplied_ok \
 		and reset_focus and back_focus and back_to_pause \
 		and reopened_ok and closed_by_b and resumed_after_settings
-	print("[SMOKE] Paramètres : pause=%s focus=%s ouvert=%s curseurs=%s souris→%.2f manette→%.2f onglets=%s/%s affichage=%s (3D→%.2f msaa→%d) audio=%s (music→%.2f mute=%d) langue(dropdown/onglet/focus/FR/EN)=%s/%s/%s/%s/%s/%s persistance=%s réappli=%s boutons=%s/%s retour=%s B=%s reprise=%s" % [
+	print("[SMOKE] Paramètres : pause=%s focus=%s ouvert=%s curseurs=%s souris→%.2f manette→%.2f onglets=%s/%s affichage=%s (3D→%.2f msaa→%d) audio=%s (music→%.2f mute=%d) langue(dropdown/onglet/focus/FR/EN)=%s/%s/%s/%s/%s/%s touches=%s/%s/%s/%s/%s persistance=%s réappli=%s boutons=%s/%s retour=%s B=%s reprise=%s" % [
 		str(pause_for_settings), str(settings_focused), str(settings_open), str(sliders_ok),
 		mouse_after, pad_after, str(tab_controls_focus), str(tab_display_focus), str(display_tab_ok),
 		scale_after, msaa_after, str(audio_tab_ok), music_after, mute_after,
 		str(dropdown_ok), str(audio_tab_focus), str(general_tab_focus), str(general_tab_ok), str(french_live), str(back_en_ok),
+		str(tab_keybinds_focus), str(keybinds_tab_ok), str(capture_started), str(capture_cancelled), str(back_general_tab_focus),
 		str(persisted_ok), str(reapplied_ok), str(reset_focus), str(back_focus),
 		str(back_to_pause), str(closed_by_b), str(resumed_after_settings)])
 	if not settings_ok:

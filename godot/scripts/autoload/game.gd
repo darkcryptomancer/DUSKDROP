@@ -11,11 +11,13 @@ var VERSION: String = "0.0.0"
 func _ready() -> void:
 	VERSION = GameVersion.read_version()
 	UserSettings.load_settings()
+	GameSettings.register_inputs()
+	# Réapplique les remappings clavier/manette sauvegardés APRÈS les défauts.
+	KeybindSettings.apply_all()
 	UserSettings.apply_language()
 	UserSettings.apply_audio()
 	UserSettings.apply_display()
 	ProfileStore.ensure_loaded()
-	GameSettings.register_inputs()
 
 
 func _exit_tree() -> void:

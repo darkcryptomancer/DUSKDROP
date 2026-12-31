@@ -5,7 +5,8 @@ extends RefCounted
 ##   [display]  — fenêtré/plein écran, échelle de rendu 3D, MSAA 3D, anisotrope,
 ##                taille/qualité/distance des ombres directionnelles, textures ;
 ##   [audio]    — volumes par bus (Music, SFX, UI, Voice, Ambient) et coupure générale ;
-##   [general]  — langue de l'interface (EN par défaut, FR en second).
+##   [general]  — langue de l'interface (EN par défaut, FR en second) ;
+##   [keybinds] — reconfiguration clavier / souris / manette (KeybindSettings).
 ## Écran : SettingsPanel (pause de l'arène d'entraînement ; le menu principal
 ## réutilisera le même panneau). Les valeurs sont toujours bornées à la lecture
 ## comme à l'écriture. `apply_display()` / `apply_audio()` / `apply_language()`
@@ -310,6 +311,8 @@ static func load_settings(path: String = "") -> void:
 	_load_section(cfg, err, SECTION_DISPLAY)
 	_load_section(cfg, err, SECTION_AUDIO)
 	_load_section(cfg, err, SECTION_GENERAL)
+	# Section [keybinds] : surcharges de reconfiguration clavier/manette (item 7).
+	KeybindSettings.load_from_cfg(cfg)
 
 
 ## Charge une seule fois depuis le fichier actif (au démarrage ou à l'ouverture d'un écran).
@@ -332,6 +335,7 @@ static func save_settings(path: String = "") -> Error:
 				cfg.set_value(section, key, roundi(value))
 			else:
 				cfg.set_value(section, key, float(value))
+	KeybindSettings.write_to_cfg(cfg)
 	return cfg.save(settings_path)
 
 
@@ -368,6 +372,7 @@ static func reset_all() -> void:
 	reset_display()
 	reset_audio()
 	reset_general()
+	KeybindSettings.clear_overrides()
 
 
 ## Définitions d'une section ("controls", "display", "audio" ou "general").

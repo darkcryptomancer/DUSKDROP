@@ -321,7 +321,7 @@ func _run() -> void:
 	root.add_child(panel)
 	for i in range(2):
 		await process_frame
-	_check(panel._tab_buttons.size() == 4, "SettingsPanel : onglets manquants (%d)" % panel._tab_buttons.size())
+	_check(panel._tab_buttons.size() == 5, "SettingsPanel : onglets manquants (%d)" % panel._tab_buttons.size())
 	_check(panel._sliders.size() == 4 and panel._value_labels.size() == 4,
 		"SettingsPanel : curseurs manquants (%d)" % panel._sliders.size())
 	panel.open()

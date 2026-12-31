@@ -242,6 +242,7 @@ godot/
 │   ├── test_data.gd           # test headless des JSON (lecture, types, doublons, cohérence) — C2/C3/C4
 │   ├── test_audio_registry.gd # audit du registre audio et des affectations SFX — C6 / item 10
 │   ├── test_settings.gd       # réglages utilisateur : contrôles/affichage/audio/langue, settings.cfg, SettingsPanel, Player
+│   ├── test_keybinds.gd       # reconfiguration clavier/souris/manette : capture, conflits, cfg, boot, reset, panneau — item 7
 │   ├── test_profiles.gd       # profils multiples (ProfileStore) : CRUD, état isolé, persistance, migrations — item 30
 │   ├── test_bake.gd           # bake pré-cuit valide, parité générateur, pools recyclés — item 2
 │   └── capture_shots.gd       # captures 1280×720 (hanche, ADS, rechargement, tir, douille, scoreboard, HUD, cibles, menu)
@@ -260,7 +261,8 @@ godot/
     ├── core/game_version.gd   # GameVersion : lecture de res://VERSION (SemVer), libellé « vX.Y.Z »
     ├── core/game_data.gd      # GameData : lecture/validation/cache de data/*.json (armes, audio, gameplay)
     ├── core/game_settings.gd  # GameSettings : API données (JSON), terrain Sable + bindings clavier/souris/manette
-    ├── core/user_settings.gd  # UserSettings : réglages persistants (user://settings.cfg : contrôles, affichage, audio, langue)
+    ├── core/user_settings.gd  # UserSettings : réglages persistants (user://settings.cfg : contrôles, affichage, audio, langue, keybinds)
+    ├── core/keybind_settings.gd # KeybindSettings : remap clavier/souris/manette (InputMap, capture, conflits, [keybinds])
     ├── core/profile_store.gd  # ProfileStore : profils joueur multiples persistants (user://profiles.json + user://profiles/*.json)
     ├── map/map_materials.gd   # MapMaterials : palette et matériaux texturés (materials.js)
     ├── map/arena_builder.gd   # ArenaBuilder : construction du terrain Sable + portes (arenas.js/structures.js/props.js)
@@ -276,7 +278,7 @@ godot/
         ├── hud.gd             # GameHud : HUD complet porté du web + scoreboard + FPS
         ├── radar.gd           # HudRadar : radar 2D (murs, sites, boutiques, zone, bots)
         ├── tacmap.gd          # HudTacMap : carte tactique plein écran (M / R3)
-        ├── settings_panel.gd  # SettingsPanel : onglets CONTRÔLES / AFFICHAGE / AUDIO / LANGUE (dropdown langue)
+        ├── settings_panel.gd  # SettingsPanel : onglets CONTRÔLES / AFFICHAGE / AUDIO / LANGUE (dropdown) / TOUCHES (remap)
         └── crosshair.gd       # Crosshair
 ```
 
@@ -319,6 +321,18 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
   `[general]` (`language`, **EN par défaut**, FR en second) ; `apply_display()` / `apply_audio()` /
   `apply_language()` sont appelés au boot par `Game` et en direct par `SettingsPanel` (onglets CONTRÔLES /
   AFFICHAGE / AUDIO / LANGUE, choix de langue en liste déroulante).
+- **Reconfiguration clavier / manette (item 7)** : `KeybindSettings` (`scripts/core/keybind_settings.gd`) gère
+  21 actions remappables (déplacement, sprint, course tactique, marche tactique, accroupi/glissade clavier +
+  bascule manette, saut, tir, visée, rechargement, interaction, armes 1/2/suivante/précédente, tableau des
+  scores, carte tactique, pause) avec un emplacement `kb` (touche `physical_keycode` ou bouton souris) et/ou
+  `pad` (`InputEventJoypadButton` / `InputEventJoypadMotion`, `device = -1`). Capture dans l'onglet **TOUCHES**
+  des Paramètres : A/clic sur une liaison → l'événement suivant remplace l'emplacement de sa famille (B / Échap
+  annule), conflit avec une autre action refusé avec message (`Already used by: …`), emplacement non supporté
+  signalé, réécriture `InputMap.action_erase_events()` / `action_add_event()`, réinitialisation (bouton
+  RÉINITIALISER), persistance section `[keybinds]` de `user://settings.cfg`, réapplication au boot après
+  `GameSettings.register_inputs()` (autoload `Game` + scènes) ; les actions `ui_*` restent fixes. Le double-tap
+  Sprint du joueur suit l'action `sprint` remappée. Test dédié : `tests/test_keybinds.gd` (+ smoke arène :
+  navigation manette de l'onglet TOUCHES, capture et annulation B).
 - **Localisation** : `localization/strings.csv` (colonnes `keys,en,fr`) importé en `strings.{en,fr}.translation`
   et déclaré dans `project.godot` (`internationalization/locale/translations`, fallback `en`). Le jeu démarre
   en anglais (`TranslationServer.set_locale("en")`) ; changer la langue dans les Paramètres retraduit en direct

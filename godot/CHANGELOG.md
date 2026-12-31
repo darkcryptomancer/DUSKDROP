@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.3.0 — 2026-12-31
+- Item 7 : reconfiguration clavier / souris / manette (KeybindSettings, onglet TOUCHES, capture d'événements, conflits, réinitialisation, persistance [keybinds], smoke arène).
+
 ## v0.2.2 — 2026-12-31
 - Carte de chargement du terrain d'entraînement : suppression des dernières mentions 'Sable II' (mode, rappel, statut de chargement).
 

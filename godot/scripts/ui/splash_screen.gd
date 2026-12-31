@@ -24,8 +24,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
-	GameSettings.register_inputs()
 	UserSettings.ensure_loaded()
+	GameSettings.register_inputs()
+	KeybindSettings.apply_all()
 	UserSettings.apply_language()
 	_build_background()
 	_build_card()
