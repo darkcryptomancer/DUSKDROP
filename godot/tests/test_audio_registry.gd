@@ -179,30 +179,50 @@ func _run() -> void:
 	_check(sniper_count == 6, "6 snipers attendus pour bolt_cock (%d)" % sniper_count)
 	# Nouveaux sons génériques : 9 mm (pistolets/revolvers) et rechargement pompe (shotguns).
 	var handgun_9mm_count := 0
+	var pistol_shot_count := 0
+	var revolver_shot_count := 0
 	var shotgun_reload_count := 0
 	for wid_9 in ws:
 		var w9: Dictionary = ws[wid_9]
 		var fam9 := str(w9.get("family", ""))
 		if fam9 == "pistol" or fam9 == "revolver":
 			handgun_9mm_count += 1
-			_check(str(w9.get("shot_audio", "")) == "9mm_shot"
-				and str(w9.get("shot_sound", "")).ends_with("9mm_shot.ogg"),
-				"arme '%s' : tir 9mm_shot.ogg attendu" % str(wid_9))
 			if fam9 == "revolver":
+				revolver_shot_count += 1
+				_check(str(w9.get("shot_audio", "")) == "revolver_shot"
+					and str(w9.get("shot_sound", "")).ends_with("revolver_shot.ogg"),
+					"arme '%s' : tir revolver_shot.ogg attendu" % str(wid_9))
 				_check(str(w9.get("reload_audio", "")) == "revolver_reload"
 					and str(w9.get("reload_sound", "")).ends_with("revolver_reload.ogg"),
 					"arme '%s' : rechargement revolver_reload.ogg attendu" % str(wid_9))
 			else:
+				pistol_shot_count += 1
+				_check(str(w9.get("shot_audio", "")) == "pistol_shot"
+					and str(w9.get("shot_sound", "")).ends_with("pistol_shot.ogg"),
+					"arme '%s' : tir pistol_shot.ogg attendu" % str(wid_9))
 				_check(str(w9.get("reload_audio", "")) == "9mm_reload"
 					and str(w9.get("reload_sound", "")).ends_with("9mm_reload.ogg"),
 					"arme '%s' : rechargement 9mm_reload.ogg attendu" % str(wid_9))
 		elif fam9 == "shotgun":
-			shotgun_reload_count += 1
-			_check(str(w9.get("reload_audio", "")) == "pump_shotgun_reload"
-				and str(w9.get("reload_sound", "")).ends_with("pump_shotgun_reload.ogg"),
-				"arme '%s' : rechargement pump_shotgun_reload.ogg attendu" % str(wid_9))
+			if str(w9.get("reload_mode", "")) == "break":
+				_check(str(w9.get("reload_audio", "")) == "shotgun_pump"
+					and str(w9.get("reload_sound", "")).ends_with("shotgun_pump.ogg"),
+					"arme '%s' : rechargement bascule shotgun_pump.ogg attendu" % str(wid_9))
+			else:
+				shotgun_reload_count += 1
+				_check(str(w9.get("reload_audio", "")) == "pump_shotgun_reload"
+					and str(w9.get("reload_sound", "")).ends_with("pump_shotgun_reload.ogg"),
+					"arme '%s' : rechargement pompe pump_shotgun_reload.ogg attendu" % str(wid_9))
 	_check(handgun_9mm_count == 12, "12 armes 9 mm (pistolets/revolvers) attendues (%d)" % handgun_9mm_count)
-	_check(shotgun_reload_count == 6, "6 shotguns attendus pour pump_shotgun_reload (%d)" % shotgun_reload_count)
+	_check(pistol_shot_count == 7, "7 pistolets attendus pour pistol_shot (%d)" % pistol_shot_count)
+	_check(revolver_shot_count == 5, "5 revolvers attendus pour revolver_shot (%d)" % revolver_shot_count)
+	_check(shotgun_reload_count == 4, "4 fusils à pompe attendus pour pump_shotgun_reload (%d)" % shotgun_reload_count)
+	for wid_break in ["sg_ithaca", "sg_sawedoff"]:
+		var wb: Dictionary = ws.get(wid_break, {})
+		_check(str(wb.get("reload_mode", "")) == "break"
+			and str(wb.get("reload_audio", "")) == "shotgun_pump"
+			and str(wb.get("weapon_class", "")) == "Fusil à bascule",
+			"arme '%s' : fusil à bascule (reload_mode=break + shotgun_pump + classe Fusil à bascule) attendu" % wid_break)
 	_check(str(ws["uzi"].get("shot_audio", "")) == "9mm_shot"
 		and str(ws["uzi"].get("shot_sound", "")).ends_with("9mm_shot.ogg")
 		and str(ws["uzi"].get("reload_audio", "")) == "9mm_reload"

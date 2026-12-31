@@ -138,7 +138,7 @@ func _run() -> void:
 		_check(int(awp.get("mag_size", 0)) == 5, "awp : chargeur attendu 5")
 		_check(str(GameSettings.silenced_sound_for(awp)).ends_with("sniper_silenced.ogg"), "awp : silencieux sniper attendu")
 	if ws.has("glock"):
-		_check(str(ws["glock"].get("shot_sound", "")).ends_with("9mm_shot.ogg"), "glock : son attendu 9mm_shot.ogg")
+		_check(str(ws["glock"].get("shot_sound", "")).ends_with("pistol_shot.ogg"), "glock : son attendu pistol_shot.ogg")
 	if ws.has("uzi"):
 		_check(str(ws["uzi"].get("shot_sound", "")).ends_with("9mm_shot.ogg"), "MP9 : son attendu 9mm_shot.ogg")
 		_check(str(ws["uzi"].get("reload_sound", "")).ends_with("9mm_reload.ogg"), "MP9 : rechargement attendu 9mm_reload.ogg")
@@ -148,15 +148,21 @@ func _run() -> void:
 			_check(str(w2.get("reload_sound", "")).ends_with("revolver_reload.ogg"),
 				"weapons '%s' : revolver rechargement revolver_reload attendu" % str(wid))
 		if str(w2.get("family", "")) == "shotgun":
-			_check(str(w2.get("reload_sound", "")).ends_with("pump_shotgun_reload.ogg"),
-				"weapons '%s' : fusil à pompe rechargement pump_shotgun_reload attendu" % str(wid))
+			if str(w2.get("reload_mode", "")) == "break":
+				_check(str(w2.get("reload_sound", "")).ends_with("shotgun_pump.ogg"),
+					"weapons '%s' : fusil à bascule rechargement shotgun_pump attendu" % str(wid))
+			else:
+				_check(str(w2.get("reload_sound", "")).ends_with("pump_shotgun_reload.ogg"),
+					"weapons '%s' : fusil à pompe rechargement pump_shotgun_reload attendu" % str(wid))
 		if str(w2.get("family", "")) == "pistol" or str(w2.get("family", "")) == "revolver":
-			_check(str(w2.get("shot_sound", "")).ends_with("9mm_shot.ogg"),
-				"weapons '%s' : tir 9mm_shot attendu" % str(wid))
 			if str(w2.get("family", "")) == "revolver":
+				_check(str(w2.get("shot_sound", "")).ends_with("revolver_shot.ogg"),
+					"weapons '%s' : tir revolver_shot attendu" % str(wid))
 				_check(str(w2.get("reload_sound", "")).ends_with("revolver_reload.ogg"),
 					"weapons '%s' : rechargement revolver_reload attendu" % str(wid))
 			else:
+				_check(str(w2.get("shot_sound", "")).ends_with("pistol_shot.ogg"),
+					"weapons '%s' : tir pistol_shot attendu" % str(wid))
 				_check(str(w2.get("reload_sound", "")).ends_with("9mm_reload.ogg"),
 					"weapons '%s' : rechargement 9mm_reload attendu" % str(wid))
 

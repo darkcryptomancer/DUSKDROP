@@ -2278,7 +2278,7 @@ func _weapon_category_key(w: Dictionary) -> String:
 		"pistol":
 			return "LOADOUT_CAT_PISTOL"
 		"shotgun":
-			return "LOADOUT_CAT_SHOTGUN"
+			return "LOADOUT_CAT_BREAK" if str(w.get("reload_mode", "")) == "break" else "LOADOUT_CAT_SHOTGUN"
 		"sniper":
 			return "LOADOUT_CAT_SNIPER"
 		"melee":

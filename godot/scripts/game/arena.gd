@@ -1725,12 +1725,12 @@ func _explode_grenade(pos: Vector3, radius: float = 5.5, id: String = "") -> voi
 	_grenade_last_explosion = pos
 	_grenade_explosion_count += 1
 	_spawn_explosion_fx(pos, radius, id)
-	_play_sfx_3d("explosion", pos, 2.0 if id == "nuclear" else 0.0)
+	_play_sfx_3d("explosion", pos)
 	if player != null and is_instance_valid(player):
 		var dp := player.global_position.distance_to(pos)
 		var shake_r := maxf(12.0, radius * 2.2)
 		if dp < shake_r and player.camera != null:
-			var base_shake := 3.2 if id == "nuclear" else 1.4
+			var base_shake := 1.4
 			player._vm_shake = maxf(player._vm_shake, base_shake * (1.0 - dp / shake_r))
 	_apply_blast_damage(pos, radius, true)
 
@@ -1771,15 +1771,14 @@ func _spawn_explosion_fx(pos: Vector3, radius: float = 5.5, id: String = "") -> 
 	root.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(root)
 	root.global_position = pos
-	var is_nuke := id == "nuclear"
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = Color(1.0, 0.95, 0.8, 0.92) if is_nuke else Color(1.0, 0.62, 0.22, 0.85)
+	mat.albedo_color = Color(1.0, 0.62, 0.22, 0.85)
 	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.9, 0.7) if is_nuke else Color(1.0, 0.5, 0.16)
-	mat.emission_energy_multiplier = 2.6 if is_nuke else 2.0
+	mat.emission = Color(1.0, 0.5, 0.16)
+	mat.emission_energy_multiplier = 2.0
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.5
 	mesh.height = 1.0
@@ -1792,21 +1791,21 @@ func _spawn_explosion_fx(pos: Vector3, radius: float = 5.5, id: String = "") -> 
 	root.add_child(mi)
 	mi.scale = Vector3(0.2, 0.2, 0.2)
 	var light := OmniLight3D.new()
-	light.light_color = Color("#fff1d6") if is_nuke else Color("#ffb066")
-	light.light_energy = 9.0 if is_nuke else 5.5
+	light.light_color = Color("#ffb066")
+	light.light_energy = 5.5
 	light.omni_range = maxf(11.0, radius * 2.0)
 	light.shadow_enabled = false
 	root.add_child(light)
 	# Éclats/étincelles
 	var parts := CPUParticles3D.new()
-	parts.amount = 42 if is_nuke else 20
+	parts.amount = 20
 	parts.one_shot = true
 	parts.explosiveness = 1.0
-	parts.lifetime = 0.65 if is_nuke else 0.55
+	parts.lifetime = 0.55
 	parts.direction = Vector3.UP
 	parts.spread = 180.0
 	parts.initial_velocity_min = 2.0
-	parts.initial_velocity_max = 9.0 if is_nuke else 6.5
+	parts.initial_velocity_max = 6.5
 	parts.gravity = Vector3(0.0, -7.0, 0.0)
 	parts.scale_amount_min = 0.5
 	parts.scale_amount_max = 1.0
@@ -1818,9 +1817,9 @@ func _spawn_explosion_fx(pos: Vector3, radius: float = 5.5, id: String = "") -> 
 	var pmat := StandardMaterial3D.new()
 	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pmat.emission_enabled = true
-	pmat.emission = Color(1.0, 0.9, 0.75) if is_nuke else Color(1.0, 0.55, 0.2)
+	pmat.emission = Color(1.0, 0.55, 0.2)
 	pmat.emission_energy_multiplier = 2.0
-	pmat.albedo_color = Color(1.0, 0.92, 0.8) if is_nuke else Color(1.0, 0.6, 0.25)
+	pmat.albedo_color = Color(1.0, 0.6, 0.25)
 	sm.material = pmat
 	parts.mesh = sm
 	parts.emitting = true
@@ -1828,7 +1827,7 @@ func _spawn_explosion_fx(pos: Vector3, radius: float = 5.5, id: String = "") -> 
 	var final_scale := maxf(3.0, radius * 1.65)
 	var tw := root.create_tween()
 	tw.tween_property(mi, "scale", Vector3(final_scale, final_scale, final_scale), 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(mat, "albedo_color", Color(1.0, 0.35, 0.1, 0.0) if not is_nuke else Color(1.0, 0.95, 0.8, 0.0), 0.38)
+	tw.parallel().tween_property(mat, "albedo_color", Color(1.0, 0.35, 0.1, 0.0), 0.38)
 	tw.parallel().tween_property(light, "light_energy", 0.0, 0.42)
 	tw.chain().tween_callback(root.queue_free)
 
@@ -2986,6 +2985,30 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		str(shell_ok), player.reload_shells_inserted, player.mag, int(player.weapon["mag_size"])])
 	if not shell_ok:
 		fails.append("shotgun : rechargement cartouche par cartouche / son par cartouche incorrects")
+
+	# 14b) Fusil à bascule (canon scié juxtaposé) : son shotgun_pump une seule fois
+	player.select_loadout_weapon("sg_sawedoff")
+	player.set_infinite_ammo(true)
+	player.reload_timer = 0.0
+	player.mag = 0
+	player.reserve = 0
+	player.start_reload()
+	var break_started := player.reload_timer > 0.0 and player.reload_shells_inserted == 0 \
+		and str(player.weapon.get("reload_mode", "")) == "break" \
+		and player.reload_sfx.stream != null \
+		and player.reload_sfx.stream.resource_path.ends_with("shotgun_pump.ogg")
+	for i in range(30):
+		await get_tree().physics_frame
+	var break_mid := player.reload_shells_inserted == 0 and player.reload_timer > 0.0 \
+		and player.mag == 0
+	for i in range(180):
+		await get_tree().physics_frame
+	var break_ok := break_started and break_mid and player.reload_timer <= 0.0 \
+		and player.mag == int(player.weapon["mag_size"])
+	print("[SMOKE] Fusil bascule : son unique=%s (mag=%d/%d, inserees=%d)" % [
+		str(break_ok), player.mag, int(player.weapon["mag_size"]), player.reload_shells_inserted])
+	if not break_ok:
+		fails.append("fusil à bascule : rechargement shotgun_pump une seule fois incorrect")
 
 	if fails.is_empty():
 		print("[SMOKE] OK")

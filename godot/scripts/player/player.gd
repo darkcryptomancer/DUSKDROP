@@ -1828,6 +1828,12 @@ func _is_shotgun_weapon() -> bool:
 	return str(weapon.get("family", "")) == "shotgun" or str(weapon.get("category", "")) == "shotgun"
 
 
+## Seuls les fusils à pompe rechargent cartouche par cartouche ; les fusils à
+## bascule (canon scié juxtaposé, Baikal IZH-18) s'ouvrent une seule fois.
+func _uses_shell_reload() -> bool:
+	return _is_shotgun_weapon() and str(weapon.get("reload_mode", "")) != "break"
+
+
 ## Insère une cartouche de shotgun (mag +1, réserve -1 sauf munitions infinies)
 ## et joue le son de rechargement une fois par cartouche.
 func _insert_shotgun_shell() -> bool:
@@ -1868,7 +1874,7 @@ func start_reload() -> void:
 	_shell_reload_elapsed = 0.0
 	_shell_reload_interval = 0.0
 	reload_shells_inserted = 0
-	if _is_shotgun_weapon():
+	if _uses_shell_reload():
 		var missing: int = int(weapon["mag_size"]) - mag
 		var need: int = missing if infinite_ammo else mini(missing, reserve)
 		if need <= 0:

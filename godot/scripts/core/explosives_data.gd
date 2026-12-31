@@ -8,7 +8,7 @@ extends RefCounted
 const MODEL_DIR := "res://assets/models/props/explosives/"
 
 const LETHAL_IDS: Array[String] = [
-	"he", "frag", "m24", "molotov", "nuclear", "mine", "claymore", "c4", "pipe_bomb",
+	"he", "frag", "m24", "molotov", "mine", "claymore", "c4", "pipe_bomb",
 ]
 const TACTICAL_IDS: Array[String] = ["flash", "smoke", "flare"]
 
@@ -41,13 +41,6 @@ const DEFS := {
 		"short_key": "LOADOUT_LETHAL_MOLOTOV_SHORT",
 		"fuse": 1.5, "radius": 2.9, "cooldown": 1.0, "size": 0.27,
 		"fire_radius": 3.4, "fire_duration": 6.0,
-	},
-	"nuclear": {
-		"slot": "lethal", "kind": "throw", "icon": "☢",
-		"model": MODEL_DIR + "nuclear_bomb.glb",
-		"label_key": "LOADOUT_LETHAL_NUCLEAR", "desc_key": "LOADOUT_LETHAL_NUCLEAR_DESC",
-		"short_key": "LOADOUT_LETHAL_NUCLEAR_SHORT",
-		"fuse": 4.2, "radius": 14.0, "cooldown": 3.0, "size": 1.25,
 	},
 	"mine": {
 		"slot": "lethal", "kind": "place_proximity", "icon": "◈",

@@ -1,5 +1,17 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.56 — 2026-12-31
+- Suppression de la bombe nucléaire (nuke) : retirée du registre des explosifs, des strings, du modèle GLB et des effets.
+
+## v0.8.55 — 2026-12-31
+- Canon scié et Baikal IZH-18 : classe affichée « Fusil à bascule » (au lieu de « Fusil à pompe ») dans la boutique et le loadout.
+
+## v0.8.54 — 2026-12-31
+- Shotguns : les 4 fusils à pompe gardent pump_shotgun_reload par cartouche ; les fusils à bascule (canon scié juxtaposé, Baikal IZH-18) jouent shotgun_pump une seule fois et chargent toutes les cartouches à la fin.
+
+## v0.8.53 — 2026-12-31
+- Sons de tir dédiés : pistol_shot (7 pistolets) et revolver_shot (5 revolvers) ; MP9 conserve 9mm_shot.
+
 ## v0.8.52 — 2026-12-31
 - Revolvers : son de rechargement dédié revolver_reload.ogg (les 5 revolvers), le tir reste 9mm_shot.ogg.
 

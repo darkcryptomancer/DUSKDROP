@@ -575,13 +575,15 @@
       "base": "shotgun",
       "model": "q-guns50-shotgun-4.glb",
       "shot_audio": "ithaca_37_shot",
+      "reload_audio": "shotgun_pump",
       "stats": {
+      "weapon_class": "Fusil à bascule",
         "price": 2100,
         "damage": 15.0,
         "fire_rate": 0.8,
         "mag_size": 1,
         "reserve_ammo": 24,
-        "reload_time": 2.6,
+        "reload_time": 2.6, "reload_mode": "break",
         "range": 50.0,
         "shot_db": 0.2
       },
@@ -594,13 +596,15 @@
       "base": "shotgun",
       "model": "q-guns50-shotgun-sawedoff.glb",
       "shot_audio": "sawedoff_shot",
+      "reload_audio": "shotgun_pump",
       "stats": {
+      "weapon_class": "Fusil à bascule",
         "price": 900,
         "damage": 18.0,
         "fire_rate": 0.6,
         "mag_size": 2,
         "reserve_ammo": 12,
-        "reload_time": 2.2,
+        "reload_time": 2.2, "reload_mode": "break",
         "range": 28.0,
         "move_speed_mult": 1.0,
         "shot_db": 0.3
@@ -742,7 +746,7 @@
       "name": "Walther PPK",
       "base": "pistol",
       "model": "q-guns50-pistol-2.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "pistol_shot",
       "stats": {
         "price": 200,
         "damage": 23.0,
@@ -761,7 +765,7 @@
       "name": "Glock 18",
       "base": "pistol",
       "model": "q-guns50-pistol-5.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "pistol_shot",
       "stats": {
         "price": 650,
         "weapon_class": "Pistolet automatique",
@@ -787,7 +791,7 @@
       "name": "Makarov PM",
       "base": "pistol",
       "model": "q-guns50-pistol-1.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "pistol_shot",
       "stats": {
         "price": 200,
         "damage": 28.0,
@@ -803,7 +807,7 @@
       "name": "Walther P22",
       "base": "pistol",
       "model": "q-guns50-pistol-5.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "pistol_shot",
       "stats": {
         "price": 250,
         "damage": 22.0,
@@ -822,7 +826,7 @@
       "name": "M1911",
       "base": "pistol",
       "model": "q-guns50-pistol-3.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "pistol_shot",
       "stats": {
         "price": 500,
         "damage": 34.0,
@@ -841,7 +845,7 @@
       "name": "P226",
       "base": "pistol",
       "model": "q-guns50-pistol-4.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "pistol_shot",
       "stats": {
         "price": 450,
         "damage": 27.0,
@@ -859,7 +863,7 @@
       "name": "Desert Eagle",
       "base": "pistol",
       "model": "q-guns50-pistol-6.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "pistol_shot",
       "stats": {
         "price": 700,
         "damage": 54.0,
@@ -885,7 +889,7 @@
       "name": "Colt Python",
       "base": "revolver",
       "model": "q-guns50-revolver-1.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "revolver_shot",
       "stats": {
         "price": 900,
         "damage": 48.0,
@@ -899,7 +903,7 @@
       "name": "Colt Anaconda",
       "base": "revolver",
       "model": "q-guns50-revolver-3.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "revolver_shot",
       "stats": {
         "price": 1000,
         "damage": 52.0,
@@ -916,7 +920,7 @@
       "name": "Model 629",
       "base": "revolver",
       "model": "q-guns50-revolver-2.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "revolver_shot",
       "stats": {
         "price": 950,
         "damage": 50.0,
@@ -932,7 +936,7 @@
       "name": "Detective Special",
       "base": "revolver",
       "model": "q-guns50-revolver-4.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "revolver_shot",
       "stats": {
         "price": 600,
         "damage": 40.0,
@@ -951,7 +955,7 @@
       "name": "Peacemaker",
       "base": "revolver",
       "model": "q-guns50-revolver-5.glb",
-      "shot_audio": "9mm_shot",
+      "shot_audio": "revolver_shot",
       "stats": {
         "price": 850,
         "damage": 50.0,
