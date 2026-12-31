@@ -72,8 +72,8 @@ func _build_background() -> void:
 	var grad := Gradient.new()
 	grad.offsets = PackedFloat32Array([0.0, 1.0])
 	grad.colors = PackedColorArray([
-		Color(6.0 / 255.0, 10.0 / 255.0, 14.0 / 255.0, 0.42),
-		Color(6.0 / 255.0, 10.0 / 255.0, 14.0 / 255.0, 0.80),
+		Color(6.0 / 255.0, 10.0 / 255.0, 14.0 / 255.0, 0.06),
+		Color(6.0 / 255.0, 10.0 / 255.0, 14.0 / 255.0, 0.36),
 	])
 	var gtex := GradientTexture2D.new()
 	gtex.gradient = grad
@@ -101,6 +101,8 @@ func _build_card() -> void:
 	center.name = "Center"
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Carte placée SOUS le logo/sous-titre du cover (dernier tiers de l'écran).
+	center.anchor_top = 0.36
 
 	var card := PanelContainer.new()
 	card.name = "SplashCard"
@@ -109,46 +111,40 @@ func _build_card() -> void:
 	sb.border_color = Color(1.0, 1.0, 1.0, 0.16)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 40.0
-	sb.content_margin_right = 40.0
-	sb.content_margin_top = 54.0
-	sb.content_margin_bottom = 44.0
-	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-	sb.shadow_size = 32
+	sb.content_margin_left = 20.0
+	sb.content_margin_right = 20.0
+	sb.content_margin_top = 18.0
+	sb.content_margin_bottom = 16.0
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	sb.shadow_size = 16
 	sb.anti_aliasing = true
 	card.add_theme_stylebox_override("panel", sb)
-	card.custom_minimum_size = Vector2(600.0, 0.0)
+	card.custom_minimum_size = Vector2(310.0, 0.0)
 	center.add_child(card)
 
 	var box := VBoxContainer.new()
 	box.name = "SplashBox"
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 4)
 	card.add_child(box)
 
-	box.add_child(_label(tr("SPLASH_KICKER"), 15, COL_ACCENT_LIGHT, font_bold))
-	var title := _label("DUSKDROP", 64, COL_TEXT, font_black)
-	title.name = "Title"
-	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.55))
-	title.add_theme_constant_override("outline_size", 6)
-	box.add_child(title)
-	box.add_child(_label(tr("SPLASH_SUB"), 22, COL_ACCENT_LIGHT, font_bold))
+	box.add_child(_label(tr("SPLASH_KICKER"), 9, COL_ACCENT_LIGHT, font_bold))
 
-	var creators := _label(COPYRIGHT, 13, COL_MUTED, font_semi)
+	var creators := _label(COPYRIGHT, 9, COL_MUTED, font_semi)
 	creators.name = "Creators"
 	box.add_child(creators)
 
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0.0, 22.0)
+	gap.custom_minimum_size = Vector2(0.0, 8.0)
 	box.add_child(gap)
 
 	_start_button = Button.new()
 	_start_button.name = "StartButton"
 	_start_button.text = tr("SPLASH_START")
-	_start_button.custom_minimum_size = Vector2(260.0, 56.0)
+	_start_button.custom_minimum_size = Vector2(156.0, 34.0)
 	_start_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_start_button.add_theme_font_override("font", font_bold)
-	_start_button.add_theme_font_size_override("font_size", 22)
+	_start_button.add_theme_font_size_override("font_size", 13)
 	_start_button.add_theme_color_override("font_color", COL_TEXT)
 	_start_button.add_theme_color_override("font_hover_color", Color("#14161a"))
 	_start_button.add_theme_color_override("font_pressed_color", Color("#14161a"))
@@ -210,4 +206,8 @@ func _on_start_pressed() -> void:
 	_starting = true
 	if _start_button != null:
 		_start_button.disabled = true
+	# Écran de chargement noir & orange animé pendant la construction du lobby.
+	ScreenFade.show_loading()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	ScreenFade.change_scene(NEXT_SCENE)

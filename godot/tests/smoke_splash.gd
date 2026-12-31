@@ -61,8 +61,8 @@ func _run() -> void:
 	_check(start_btn != null and start_btn.text == TranslationServer.translate("SPLASH_START"),
 		"bouton COMMENCER/START du splash incorrect")
 	_check(root.gui_get_focus_owner() == start_btn, "focus initial absent du bouton du splash")
-	_check(splash.get_node_or_null("Center/SplashCard/SplashBox/Title") != null,
-		"titre DUSKDROP du splash absent")
+	_check(splash.get_node_or_null("Center/SplashCard/SplashBox/Title") == null,
+		"le titre DUSKDROP ne doit plus être dans la carte du splash (déjà dans le cover)")
 
 	var report_cover := cover != null and cover.texture != null
 	var report_copyright := copyright_lbl != null and copyright_lbl.text.contains("XYNTARO ARCADE")

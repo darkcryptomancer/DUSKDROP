@@ -1,5 +1,23 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.28 — 2026-12-31
+- Écran de chargement : sous-titre du logo remplacé par LAST OPS PROTOCOL (cohérent avec le cover).
+
+## v0.8.27 — 2026-12-31
+- Splash : suppression du titre DUSKDROP dans la carte (déjà présent dans le logo du cover) ; test smoke_splash ajusté.
+
+## v0.8.26 — 2026-12-31
+- Splash : suppression du sous-titre 'OPERATION: SAND II' de la carte (spécifique à une seule map).
+
+## v0.8.25 — 2026-12-31
+- Splash : voile de dégradation éclairci (0.42/0.80 → 0.06/0.36) pour un cover plus lumineux.
+
+## v0.8.24 — 2026-12-31
+- Splash : carte encore réduite (310 px, titre 33, bouton 156×34) et placée sous le logo/sous-titre du cover (dernier tiers de l'écran).
+
+## v0.8.23 — 2026-12-31
+- Écran de chargement noir & orange animé (LOADING…/CHARGEMENT…, points animés, barre défilante, pulsation) entre splash et lobby ; carte du splash réduite (410 px, titre 42, bouton 200×42).
+
 ## v0.8.22 — 2026-12-31
 - Lobby : effets de lumière et d'ambiance sur la scène personnage/table/armes (projecteur théâtral, contre-jour bleuté, rebond chaud, halo au sol, poussières lumineuses, projecteur dédié au plateau, scintillement léger).
 

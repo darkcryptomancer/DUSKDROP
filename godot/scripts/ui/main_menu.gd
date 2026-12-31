@@ -199,6 +199,8 @@ func _ready() -> void:
 		_training_button.grab_focus.call_deferred()
 	set_process(true)
 	process_priority = 10
+	# Referme l'écran de chargement (splash → lobby) une fois le menu prêt.
+	ScreenFade.hide_loading()
 
 
 func _exit_tree() -> void:
