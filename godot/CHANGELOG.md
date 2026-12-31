@@ -1,5 +1,11 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.22 — 2026-12-31
+- Lobby : effets de lumière et d'ambiance sur la scène personnage/table/armes (projecteur théâtral, contre-jour bleuté, rebond chaud, halo au sol, poussières lumineuses, projecteur dédié au plateau, scintillement léger).
+
+## v0.8.21 — 2026-12-31
+- Lobby : casier remplacé par une table d'atelier (bois + piètement métal) en légère diagonale derrière l'opérateur, armes du loadout posées à plat dessus.
+
 ## v0.8.20 — 2026-12-31
 - Casier du lobby : retrait de tout l'équipement sous le pistolet (plaques, létal, tactique, perk, étagère et tapis) — à revoir plus tard.
 

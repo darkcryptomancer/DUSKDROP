@@ -158,6 +158,9 @@ var _lobby_op_anim: AnimationPlayer
 var _lobby_op_weapon_nodes: Array = []
 var _lobby_op_scene_root: Node3D
 var _lobby_op_locker_root: Node3D
+var _lobby_spot_light: SpotLight3D
+var _lobby_warm_light: OmniLight3D
+var _lobby_cool_light: DirectionalLight3D
 var _mode_buttons: Dictionary = {}
 var _selected_mode := "br"
 var _mode_desc_label: Label
@@ -383,12 +386,45 @@ func _build_lobby_operator_preview() -> TextureRect:
 	rim2.light_color = Color("#ffc48a")
 	rim2.shadow_enabled = false
 	vp.add_child(rim2)
+	# Projecteur théâtral au-dessus de la scène (personnage + table)
+	var spot := SpotLight3D.new()
+	spot.name = "OperatorSpot"
+	spot.position = Vector3(0.25, 3.0, 3.1)
+	spot.rotation_degrees = Vector3(-46.0, 0.0, 0.0)
+	spot.light_color = Color("#fff0dc")
+	spot.light_energy = 3.1
+	spot.spot_range = 9.5
+	spot.spot_angle = 36.0
+	spot.spot_attenuation = 1.1
+	spot.shadow_enabled = false
+	vp.add_child(spot)
+	_lobby_spot_light = spot
+	# Contre-jour froid bleuté pour détacher les silhouettes
+	var cool := DirectionalLight3D.new()
+	cool.name = "OperatorCoolRim"
+	cool.rotation_degrees = Vector3(-18.0, -122.0, 0.0)
+	cool.light_color = Color("#6fa6e8")
+	cool.light_energy = 0.8
+	cool.shadow_enabled = false
+	vp.add_child(cool)
+	_lobby_cool_light = cool
+	# Rebond chaud orangé près du sol
+	var warm := OmniLight3D.new()
+	warm.name = "OperatorWarmBounce"
+	warm.position = Vector3(-0.35, -0.55, 0.7)
+	warm.light_color = Color("#ff8a2a")
+	warm.light_energy = 0.95
+	warm.omni_range = 2.6
+	warm.omni_attenuation = 1.5
+	warm.shadow_enabled = false
+	vp.add_child(warm)
+	_lobby_warm_light = warm
 	var cam := Camera3D.new()
 	cam.fov = 30.0
 	cam.near = 0.05
 	cam.far = 30.0
-	cam.position = Vector3(0.0, 0.12, 5.05)
-	cam.rotation = Vector3(-atan2(0.12, 5.05), 0.0, 0.0)
+	cam.position = Vector3(0.0, 1.05, 5.0)
+	cam.rotation = Vector3(-atan2(1.17, 5.0), 0.0, 0.0)
 	vp.add_child(cam)
 	var scene_root := Node3D.new()
 	scene_root.name = "OperatorSceneRoot"
@@ -416,6 +452,25 @@ func _build_lobby_operator_preview() -> TextureRect:
 	disc.position = Vector3(-0.55, -1.06, 0.0)
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	scene_root.add_child(disc)
+	# Halo doux au sol autour du personnage et de la table
+	var halo_mesh := CylinderMesh.new()
+	halo_mesh.top_radius = 1.45
+	halo_mesh.bottom_radius = 1.45
+	halo_mesh.height = 0.01
+	halo_mesh.radial_segments = 48
+	var halo_mat := StandardMaterial3D.new()
+	halo_mat.albedo_color = Color(1.0, 0.54, 0.16, 0.07)
+	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo_mesh.material = halo_mat
+	var halo := MeshInstance3D.new()
+	halo.name = "OperatorHalo"
+	halo.mesh = halo_mesh
+	halo.position = Vector3(0.0, -1.07, -0.18)
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	scene_root.add_child(halo)
+	# Poussières lumineuses en suspension
+	scene_root.add_child(_build_lobby_dust())
 	# Modèle opérateur (soldat, référence web OPERATOR_ITEMS[0])
 	var model_path := "res://assets/models/characters/Soldier_Male.gltf"
 	if ResourceLoader.exists(model_path):
@@ -440,6 +495,43 @@ func _build_lobby_operator_preview() -> TextureRect:
 					op.queue_free()
 	_refresh_lobby_operator_weapons()
 	return view
+
+
+## Fines particules lumineuses (poussières/braises) flottant dans la scène.
+func _build_lobby_dust() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "LobbyDustMotes"
+	p.amount = 26
+	p.lifetime = 6.5
+	p.preprocess = 5.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(1.35, 1.05, 0.55)
+	p.position = Vector3(0.05, 0.15, -0.10)
+	p.direction = Vector3(0.0, 1.0, 0.0)
+	p.spread = 35.0
+	p.gravity = Vector3(0.0, -0.015, 0.0)
+	p.initial_velocity_min = 0.025
+	p.initial_velocity_max = 0.085
+	p.scale_amount_min = 0.55
+	p.scale_amount_max = 1.15
+	p.color = Color(1.0, 0.72, 0.42, 0.62)
+	var sm := SphereMesh.new()
+	sm.radius = 0.013
+	sm.height = 0.026
+	sm.radial_segments = 8
+	sm.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 0.74, 0.46, 0.7)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.62, 0.30)
+	mat.emission_energy_multiplier = 1.2
+	mat.vertex_color_use_as_albedo = true
+	sm.material = mat
+	p.mesh = sm
+	p.local_coords = true
+	return p
 
 
 func _on_lobby_operator_resized(view: TextureRect, vp: SubViewport) -> void:
@@ -531,7 +623,7 @@ func _refresh_lobby_operator_weapons() -> void:
 	_lobby_op_locker_root = null
 	var lo := ProfileStore.get_active_loadout()
 	var weapons: Dictionary = GameSettings.weapons()
-	var locker := _build_loadout_locker(lo, weapons)
+	var locker := _build_loadout_table(lo, weapons)
 	_lobby_op_scene_root.add_child(locker)
 	_lobby_op_locker_root = locker
 
@@ -576,102 +668,91 @@ func _add_locker_cyl(parent: Node3D, pos: Vector3, radius: float, height: float,
 	return mi
 
 
-func _build_loadout_locker(lo: Dictionary, weapons: Dictionary) -> Node3D:
-	var locker := Node3D.new()
-	locker.name = "LoadoutLocker"
-	# À droite de l'opérateur (personnage à x = -0.55), posé sur le sol.
-	locker.position = Vector3(0.74, -1.04, -0.04)
-	var m_body := _locker_mat(Color("#202428"), 0.62, 0.5)
-	var m_door := _locker_mat(Color("#1b1f22"), 0.86, 0.08)
-	var m_edge := _locker_mat(Color("#343a40"), 0.5, 0.6)
-	var m_panel := _locker_mat(Color("#17191c"), 0.78, 0.25)
-	var m_inner := _locker_mat(Color("#0e1012"), 0.92, 0.08)
-	var m_orange := _locker_mat(COL_ACCENT, 0.45, 0.35, true)
+func _build_loadout_table(lo: Dictionary, weapons: Dictionary) -> Node3D:
+	var table := Node3D.new()
+	table.name = "LoadoutTable"
+	# Table d'atelier en légère diagonale derrière l'opérateur (à droite).
+	table.position = Vector3(0.52, -1.04, -0.42)
+	table.rotation.y = deg_to_rad(-26.0)
+	var m_wood := _locker_mat(Color("#bd8f52"), 0.8, 0.02)
+	var m_wood2 := _locker_mat(Color("#ac8046"), 0.84, 0.02)
+	var m_steel := _locker_mat(Color("#2f4b54"), 0.55, 0.35)
+	var m_steel_hi := _locker_mat(Color("#3d606b"), 0.48, 0.45)
+	var m_black := _locker_mat(Color("#141617"), 0.85, 0.1)
+	var m_orange := _locker_mat(COL_ACCENT, 0.45, 0.3, true)
 
-	# Pieds + socle
-	for fx in [-0.34, 0.34]:
-		_add_locker_box(locker, Vector3(fx, 0.03, 0.16), Vector3(0.07, 0.06, 0.07), m_panel)
-		_add_locker_box(locker, Vector3(fx, 0.03, -0.18), Vector3(0.07, 0.06, 0.07), m_panel)
-	_add_locker_box(locker, Vector3(0.0, 0.075, 0.0), Vector3(0.82, 0.07, 0.50), m_body)
-	# Carcasse : fond, côtés, montants, chapeau
-	_add_locker_box(locker, Vector3(0.0, 1.0, -0.24), Vector3(0.76, 1.90, 0.045), m_inner)
-	_add_locker_box(locker, Vector3(-0.39, 1.0, 0.0), Vector3(0.045, 1.90, 0.48), m_body)
-	_add_locker_box(locker, Vector3(0.39, 1.0, 0.0), Vector3(0.045, 1.90, 0.48), m_body)
-	_add_locker_box(locker, Vector3(-0.39, 1.0, 0.235), Vector3(0.05, 1.90, 0.045), m_edge)
-	_add_locker_box(locker, Vector3(0.39, 1.0, 0.235), Vector3(0.05, 1.90, 0.045), m_edge)
-	_add_locker_box(locker, Vector3(0.0, 1.95, 0.0), Vector3(0.86, 0.075, 0.54), m_edge)
-	_add_locker_box(locker, Vector3(0.0, 1.905, -0.06), Vector3(0.78, 0.02, 0.44), m_panel)
+	# Plateau : planches de bois (longueur 1.70 le long de X, profondeur ~0.72 en Z)
+	var plank_depth := 0.132
+	var plank_gap := 0.014
+	for pi in range(5):
+		var pz := -0.364 + pi * (plank_depth + plank_gap)
+		var mat := m_wood if pi % 2 == 0 else m_wood2
+		_add_locker_box(table, Vector3(0.0, 0.79, pz), Vector3(1.70, 0.045, plank_depth), mat)
+	# Ceinture sous le plateau
+	_add_locker_box(table, Vector3(0.0, 0.728, -0.295), Vector3(1.56, 0.06, 0.032), m_steel)
+	_add_locker_box(table, Vector3(0.0, 0.728, 0.295), Vector3(1.56, 0.06, 0.032), m_steel)
+	_add_locker_box(table, Vector3(-0.73, 0.728, 0.0), Vector3(0.035, 0.06, 0.56), m_steel)
+	_add_locker_box(table, Vector3(0.73, 0.728, 0.0), Vector3(0.035, 0.06, 0.56), m_steel)
+	# Pieds métal (4) + patins noirs
+	for lx in [-0.72, 0.72]:
+		for lz in [-0.29, 0.29]:
+			_add_locker_box(table, Vector3(lx, 0.39, lz), Vector3(0.055, 0.70, 0.055), m_steel_hi)
+			_add_locker_box(table, Vector3(lx, 0.022, lz), Vector3(0.085, 0.044, 0.085), m_black)
+	# Barres en H entre les pieds
+	for lz in [-0.29, 0.29]:
+		_add_locker_box(table, Vector3(0.0, 0.30, lz), Vector3(1.44, 0.045, 0.045), m_steel)
+		_add_locker_box(table, Vector3(-0.72, 0.34, 0.0), Vector3(0.04, 0.04, 0.56), m_steel)
+		_add_locker_box(table, Vector3(0.72, 0.34, 0.0), Vector3(0.04, 0.04, 0.56), m_steel)
+	# Petit liseré orange discret sous le bord avant du plateau
+	_add_locker_box(table, Vector3(0.0, 0.752, 0.345), Vector3(1.62, 0.012, 0.012), m_orange)
 
-	# Découpe lumineuse fine en haut du fond (LED discrète)
-	_add_locker_box(locker, Vector3(0.0, 1.83, -0.212), Vector3(0.66, 0.012, 0.012), m_orange)
-	# Plaque de fond (panneau brossé) derrière l'arme
-	_add_locker_box(locker, Vector3(0.0, 1.45, -0.214), Vector3(0.62, 0.46, 0.008), m_panel)
-	# Étagères avec rebord
-	_add_locker_box(locker, Vector3(0.0, 1.19, 0.005), Vector3(0.76, 0.028, 0.44), m_edge)
-	_add_locker_box(locker, Vector3(0.0, 0.885, 0.005), Vector3(0.76, 0.028, 0.44), m_edge)
-
-	# --- Porte entrouverte (charnière côté droit), métal sombre + liseré orange ---
-	var door := Node3D.new()
-	door.name = "LockerDoor"
-	door.position = Vector3(0.40, 0.0, 0.25)
-	door.rotation.y = deg_to_rad(82.0)
-	locker.add_child(door)
-	_add_locker_box(door, Vector3(-0.38, 1.0, 0.0), Vector3(0.76, 1.90, 0.045), m_door)
-	# Panneau creusé intérieur + cadre
-	_add_locker_box(door, Vector3(-0.38, 1.0, 0.027), Vector3(0.60, 1.72, 0.012), m_panel)
-	_add_locker_box(door, Vector3(-0.38, 1.88, 0.04), Vector3(0.64, 0.022, 0.02), m_edge)
-	_add_locker_box(door, Vector3(-0.38, 0.12, 0.04), Vector3(0.64, 0.022, 0.02), m_edge)
-	# Aérations en haut (fentes) + fente lumineuse orange discrète
-	for vi in range(4):
-		_add_locker_box(door, Vector3(-0.38, 1.70 - vi * 0.06, 0.04), Vector3(0.30, 0.02, 0.014), m_inner)
-	_add_locker_box(door, Vector3(-0.38, 1.40, 0.04), Vector3(0.46, 0.012, 0.014), m_orange)
-	# Poignée métal + liseré latéral orange fin
-	_add_locker_box(door, Vector3(-0.07, 1.02, 0.055), Vector3(0.028, 0.24, 0.03), m_edge)
-	_add_locker_box(door, Vector3(-0.07, 1.14, 0.055), Vector3(0.028, 0.035, 0.034), m_orange)
-	_add_locker_box(door, Vector3(-0.355, 1.0, 0.045), Vector3(0.012, 1.62, 0.014), m_orange)
-	# Charnières
-	for hy in [0.35, 1.65]:
-		_add_locker_cyl(door, Vector3(-0.005, hy, 0.0), 0.022, 0.10, m_edge)
-
-	# --- Contenu du loadout ------------------------------------------------
+	# --- Armes posées à plat sur le plateau --------------------------------
 	var p_id := ProfileStore.loadout_weapon(lo, "primary")
 	if p_id != "" and weapons.has(p_id):
 		var w: Dictionary = weapons[p_id]
-		var gun := _make_operator_weapon(w, 0.62, true)
-		if gun != null:
-			gun.position = Vector3(0.0, 1.47, 0.06)
-			gun.rotation.y = deg_to_rad(-14.0)
-			locker.add_child(gun)
-			# Crochets muraux maintenant l'arme (au-dessus du fusil)
-			_add_locker_box(locker, Vector3(-0.22, 1.60, -0.17), Vector3(0.025, 0.10, 0.09), m_edge)
-			_add_locker_box(locker, Vector3(0.18, 1.60, -0.17), Vector3(0.025, 0.10, 0.09), m_edge)
-			_add_locker_box(locker, Vector3(-0.22, 1.64, -0.125), Vector3(0.028, 0.022, 0.018), m_orange)
-			_add_locker_box(locker, Vector3(0.18, 1.64, -0.125), Vector3(0.028, 0.022, 0.018), m_orange)
-	else:
-		_add_locker_box(locker, Vector3(0.0, 1.55, -0.20), Vector3(0.50, 0.03, 0.02), m_panel)
-
+		_place_weapon_flat(table, w, 0.86, Vector3(-0.06, 0.828, 0.02), 14.0)
 	var s_id := ProfileStore.loadout_weapon(lo, "secondary")
 	if s_id != "" and weapons.has(s_id):
 		var ws: Dictionary = weapons[s_id]
-		var side := _make_operator_weapon(ws, 0.30, true)
-		if side != null:
-			side.position = Vector3(0.0, 1.00, 0.07)
-			side.rotation.y = deg_to_rad(-14.0)
-			locker.add_child(side)
-			# Petit présentoir incliné sous le pistolet
-			var stand := _add_locker_box(locker, Vector3(0.0, 0.925, 0.04), Vector3(0.22, 0.018, 0.10), m_panel)
-			stand.rotation.x = deg_to_rad(0.0)
-			_add_locker_box(locker, Vector3(0.0, 0.916, 0.085), Vector3(0.22, 0.012, 0.014), m_orange)
+		_place_weapon_flat(table, ws, 0.30, Vector3(0.55, 0.828, 0.10), -18.0)
 
-	# Lumière d'appoint chaude, discrète (ne teinte plus toute la porte)
+	# Lumière douce au-dessus du plateau
 	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0.0, 1.62, -0.02)
+	lamp.position = Vector3(0.0, 1.25, 0.15)
 	lamp.light_color = Color("#ffd2a6")
-	lamp.light_energy = 0.42
-	lamp.omni_range = 1.2
+	lamp.light_energy = 0.55
+	lamp.omni_range = 1.5
 	lamp.shadow_enabled = false
-	locker.add_child(lamp)
-	return locker
+	table.add_child(lamp)
+	# Petit projecteur dédié au plateau (met en valeur les armes posées)
+	var tspot := SpotLight3D.new()
+	tspot.name = "TableSpot"
+	tspot.position = Vector3(0.0, 2.1, 1.15)
+	tspot.rotation_degrees = Vector3(-52.0, 0.0, 0.0)
+	tspot.light_color = Color("#fff0dc")
+	tspot.light_energy = 2.4
+	tspot.spot_range = 6.0
+	tspot.spot_angle = 34.0
+	tspot.spot_attenuation = 1.2
+	tspot.shadow_enabled = false
+	table.add_child(tspot)
+	return table
+
+
+## Pose une arme à plat sur le plateau (profil visible de dessus), orientée en biais.
+func _place_weapon_flat(table: Node3D, w: Dictionary, target_len: float, pos_local: Vector3,
+		yaw_deg: float) -> void:
+	var holder := Node3D.new()
+	holder.position = pos_local
+	holder.rotation.y = deg_to_rad(yaw_deg)
+	table.add_child(holder)
+	var gun := _make_operator_weapon(w, target_len, true)
+	if gun == null:
+		return
+	# Le profil de l'arme est dans le plan XY : basculer autour de X pour le
+	# coucher à plat sur la table (face visible depuis le dessus).
+	gun.rotation.x = -PI * 0.5
+	holder.add_child(gun)
 
 
 func _make_operator_weapon(weapon: Dictionary, target_len: float, barrel_left: bool = true) -> Node3D:
@@ -759,6 +840,12 @@ func _process(dt: float) -> void:
 	if _lobby_op_pivot != null and is_instance_valid(_lobby_op_pivot) and _play_root != null and _play_root.visible:
 		_lobby_op_time += dt
 		_lobby_op_pivot.rotation.y = sin(_lobby_op_time * 0.6) * 0.07
+		if _lobby_spot_light != null and is_instance_valid(_lobby_spot_light):
+			_lobby_spot_light.light_energy = 3.1 + sin(_lobby_op_time * 1.1) * 0.18
+		if _lobby_warm_light != null and is_instance_valid(_lobby_warm_light):
+			_lobby_warm_light.light_energy = 0.95 + sin(_lobby_op_time * 2.3 + 0.8) * 0.14
+		if _lobby_cool_light != null and is_instance_valid(_lobby_cool_light):
+			_lobby_cool_light.light_energy = 0.75 + sin(_lobby_op_time * 0.7) * 0.08
 	# Fiche arme : stick droit de la manette pour pivoter l'aperçu 3D.
 	if _active_tab == "loadout" and _loadout_view_weapon != "" and _preview_root != null and is_instance_valid(_preview_root):
 		var rx := 0.0
