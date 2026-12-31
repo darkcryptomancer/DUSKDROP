@@ -1,0 +1,508 @@
+﻿# TODO — Plan de travail Godot (portage de Strike Arena — Sable II)
+
+Fichier reformulé le 31/12/2026 à partir de `ZZZZ-TODO`, pour le **portage Godot 4.5.1**
+(`godot/`). Il ne contient **que les items à faire**, triés par faisabilité, reformulés
+et dédoublonnés. L'historique détaillé (références de fichiers web, captures,
+compte-rendus de tests) reste dans `ZZZZ-TODO` — voir l'annexe « Historique détaillé ».
+
+> **Portage Godot.** Le jeu web (Three.js / `index.html` / `serve.py`) est **gelé** :
+> il ne sert plus que de **référence** (gameplay, valeurs, assets). Seul `godot/`
+> évolue désormais. Tous les items ci-dessous sont donc formulés en termes Godot :
+> GDScript, scènes `.tscn` construites en code, `res://` pour les ressources,
+> `user://` pour les données joueur, autoload `Game`, `CharacterBody3D`,
+> `AudioStreamPlayer3D`, `InputMap`, `TranslationServer`, `SubViewport`, etc.
+> Aucun item ne demande de modifier `js/`, `css/`, `vendor/`, `index.html`,
+> `serve.py` ni `LANCER_LE_JEU.bat`.
+
+## Périmètre et conventions Godot
+
+- **Projet actif** : `godot/` — Godot 4.5.1, renderer `gl_compatibility`, 1280×720
+  (`canvas_items` / `expand`), 60 Hz physique, autoload `Game`
+  (`godot/scripts/autoload/game.gd`), scène principale `scenes/main_menu.tscn`.
+- **Plan chronologique de référence** : `godot/PLAN_MIGRATION.md`
+  (Phases 0 et 1 terminées : socle, terrain d'entraînement Sable 96 × 96 m, joueur FPS,
+  HUD/radar/tacmap, boutique d'entraînement 41 armes, page de chargement, menu minimal).
+  Ce fichier-ci est la **liste des tâches** ; `PLAN_MIGRATION.md` donne l'ordre des phases.
+**Correspondance blocs → phases :**
+
+| Bloc TODO | Items | Phase(s) `godot/PLAN_MIGRATION.md` |
+|---|---|---|
+| N0 — Fondations | 1–10 | Phase 2, transverse |
+| N1 — Gameplay bloquant | 11–18 | Phases 3–4 |
+| N2 — Boucle de combat | 19–27 | Phases 4–5 |
+| N3 — Économie & progression | 28–33 | Phase 6 |
+| N4 — Contenu & modes | 35–40 | Phases 3, 4, 5, 6 |
+| N5 — Polish & confort | 41–44 | Transverse, après phase 5 |
+
+- **Chemins** : `godot/data/` = données JSON, `godot/assets/` = assets (copie de la
+  référence web), `godot/scripts/` = code, `godot/tests/` = tests headless (`-s`),
+  `godot/tools/` = outils de build/conversion. Dans le code Godot, écrire `res://...`.
+- **Référence web** : quand un item cite un comportement du web (constante, formule,
+  enchaînement), la source reste `js/...` mais **la cible est Godot** ; on ne modifie
+  jamais le fichier web.
+- **Validation** : chaque incrément doit laisser verts les tests Godot existants
+  (`arena.tscn -- --smoke`, `tests/smoke_menu.gd`, `tests/smoke_loading.gd`) et ajouter
+  un test headless dédié dans `godot/tests/` quand c'est possible.
+
+## Légende
+- **[x]** — déjà fait et validé (voir l'historique dans `ZZZZ-TODO`)
+- **[ ]** — à faire
+- **[~]** — en cours / à valider avant de commiter
+
+## Niveaux de faisabilité
+| Niveau | Désignation | Critère |
+|---|---|---|
+| **N0** | Fondations | Petit code GDScript, impact global, débloque tout le reste |
+| **N1** | Gameplay bloquant | Le jeu est injouable sans ça |
+| **N2** | Boucle de combat | Améliore le match, pas bloquant |
+| **N3** | Économie & progression | Gros volume d'UI/scènes, valeur visible |
+| **N4** | Contenu & modes | Dépend de N0/N1, gros volume d'assets et de code de carte |
+| **N5** | Polish & confort | À faire avec les ressources restantes |
+
+## Règle de tri utilisée
+1. d'abord ce qui débloque le reste (données JSON, décision de bake, audio, import) ;
+2. ensuite ce qui rend le jeu jouable sans bug (collisions, échelles, largage, bots) ;
+3. ensuite la boucle de combat (HUD combat, armes, animations, gadgets) ;
+4. ensuite l'économie et la progression (lobby, boutique, profil, passe) ;
+5. enfin le contenu, les autres cartes et le polish.
+
+---
+
+# N0 — Fondations (à faire en premier)
+
+## [ ] 1. Unifier les données du jeu en JSON par catégorie
+**Godot (transverse, dès la phase 2).** Sortir les données aujourd'hui codées en dur en
+GDScript (`GameSettings.GAME`, `DROP_CONFIG`, `ZONE_CONFIG`, `TRAINING_CATALOG`,
+`SABLE_ARENA`, `KEY_BINDINGS` dans `godot/scripts/core/game_settings.gd`) vers des
+fichiers JSON par catégorie dans `godot/data/` : `weapons.json`, `attachments.json`,
+`skins.json` (skins/camos/réticules/cartes de visite), `audio.json` (registre SFX),
+`maps.json`, `loot.json`, `gameplay.json`. Un autoload/loader (ex. `GameData`) lit et
+valide ces fichiers au boot, puis `GameSettings` et les écrans s'y abonnent. Leur format
+de référence est déjà `godot/assets/sfx/VOICES/manifest.json`. Chemins de modèles
+(`res://assets/models/weapons/*.glb`) et de sons (`res://assets/sfx/...ogg`) stockés
+dans les JSON. Chaque écran, la boutique, les tests et les bots ne dépendent plus des
+constantes GDScript.
+
+## [ ] 2. Décider du bake (ou pas) en Godot, puis le rendre simple
+**Godot (phase 2/3).** `ArenaBuilder` construit la carte en code à chaque chargement et
+fusionne déjà les maillages statiques par matériau (`_merge_static_meshes`) derrière la
+page de chargement. Trancher entre : **(A)** génération à l'exécution comme aujourd'hui
+(simple, aucun cache, coût au chargement) ; **(B)** pré-cuisson par un outil headless
+(`godot/tools/bake_map.gd`, `PackedScene.pack()` + `ResourceSaver.save()`) produisant
+scène/mesh fusionnés, colliders, `NavigationMesh`/graphe AStar et matériaux dans
+`res://maps/baked/` (livré avec l'export, en lecture seule) ou `user://cache/maps/`
+(inscriptible, indexé par hash du source de la carte), rechargé via
+`ResourceLoader.load_threaded_request` avec progression dans la page de chargement.
+Décider aussi quand rebaker (à chaque modif de carte) et comment invalider le cache.
+Décision à prendre avant d'investir dans les items 11, 12, 14, 36, 37 et 42.
+
+## [ ] 3. Migrer les sons : tout en OGG, rangés par sous-dossier
+**Godot (phase 2).** `godot/assets/` est déjà presque intégralement en `.ogg`
+(163 fichiers). Reste à convertir le dernier WAV, `godot/assets/music/military_training_ground_ambient.wav`
+→ `.ogg` (boucle activée sur `AudioStreamOggVorbis.loop` ou boucle d'import, référence
+`ARENA_MUSIC` dans `godot/scripts/game/arena.gd` mise à jour), puis vérifier qu'aucun
+`.wav`/`.mp3` ne subsiste sous `res://`. Ranger `godot/assets/sfx/` en sous-dossiers par
+catégorie (`weapons/`, `objects/`, `voices/`/`VOICES/`, `ambience/`, `ui/`, `pickups/`),
+mettre à jour le registre `audio.json` (item 1) et les chemins codés en dur
+(`player.gd`, `arena.gd`, `game_settings.gd`). Les fichiers obsolètes sortent de
+`godot/` (archivage hors `res://`, car Godot importe tout ce qui est sous `res://`) —
+jamais de suppression définitive sans validation. Définir les bus audio Godot
+(`Master`, `Music`, `SFX`, `UI`, `Voice`, `Ambient`) dans un `default_bus_layout.tres`.
+
+## [ ] 4. Images : tout en WebP + presets d'import Godot
+**Godot (phase 2).** Godot 4 lit nativement WebP, PNG et JPG. `godot/assets/` contient
+déjà 108 `.webp`, mais aussi 43 `.jpg`, 42 `.png`, 3 `.jpeg` et 1 `.gif` : convertir en
+`.webp` les textures lourdes (sols, façades, skins, aperçus, fonds, vignettes), garder
+PNG (ou WebP sans perte) pour l'UI avec alpha, les icônes (`icon.png`/`icon.ico`) et les
+petites textures pixel. Le GIF de mort Manga (`godot/assets/video/bot_death_manga_skin.gif`)
+n'est pas exploitable tel quel par Godot : le convertir en planche `SpriteFrames`
+(`AnimatedSprite3D`/`TextureRect`) ou en `.ogv` (voir items 23 et check M4). Régler les
+presets d'import Godot par dossier (sans éditer les `.import` à la main) : sans perte
+pour l'UI, compression VRAM pour la 3D, mipmaps + filtrage anisotrope pour les textures
+3D, `loop` pour les fonds animés. Script de conversion batch possible dans `godot/tools/`.
+
+## [ ] 5. Trouver des SFX libres et corrélés aux armes / objets
+**Godot (phase 2/4).** Recherche de sons gratuits/libres (CC0 ou licence compatible),
+catégorisés par arme / objet / action, déposés dans `godot/assets/sfx/<catégorie>/`,
+déclarés dans `audio.json` (item 1) avec leur source et crédit dans `ASSETS_CREDITS.md`.
+Remplacer les sons actuels qui ne correspondent pas assez (voir aussi item 10). Si les
+sons libres ne conviennent pas, conserver les sons fournis (décision item 43).
+
+## [ ] 6. Qualité de rendu et fluidité générale (Godot)
+**Godot (phase 2/6).** Écran Paramètres Godot (navigable manette, `ui_*`) : mode
+fenêtré/plein écran (`DisplayServer.window_set_mode`), échelle de rendu 3D
+(`get_viewport().scaling_3d_scale`, sans flouter l'UI), MSAA 3D (`msaa_3d`), filtrage
+anisotrope, taille/qualité des ombres directionnelles, distance d'ombre, qualité des
+textures ; persistance dans `user://settings.cfg` (`ConfigFile`). Hors menu / lobby,
+plafonner le rendu : `get_viewport().disable_3d = true` ou monde de jeu non monté quand
+un menu plein écran est affiché ; aperçu 3D du lobby dans un `SubViewport` limité à
+~30 i/s et arrêté hors lobby. Rester dans les limites du renderer `gl_compatibility`.
+
+## [ ] 7. Reconfiguration clavier / manette (Godot InputMap)
+**Godot (phase 6, base déjà posée).** Les entrées sont déjà enregistrées en code par
+`GameSettings.register_inputs()` (touches physiques AZERTY/QWERTY, manette `device = -1`).
+Ajouter un écran de remap : liste des actions (déplacement, sprint, course tactique,
+accroupi/glissade, saut, tir, visée, rechargement, interaction, changement d'arme,
+score/menu, tableau des scores, carte tactique, pause), capture d'un événement
+(`InputEventKey` avec `physical_keycode`, `InputEventMouseButton`,
+`InputEventJoypadButton`, `InputEventJoypadMotion`), réécriture via
+`InputMap.action_erase_events()` / `add_event()`, détection de conflits, bouton
+« réinitialiser », sauvegarde dans `user://settings.cfg` (ou `keybinds.json`), réapplication
+au boot après `register_inputs()`. Les actions `ui_*` de navigation des menus restent fixes.
+
+## [ ] 8. Traductions FR / EN des panneaux de bâtiments (Godot)
+**Godot (phase 2/6).** Mettre en place la localisation Godot : `godot/localization/strings.csv`
+(ou `.po`) importé en ressources `Translation` et déclaré dans
+`project.godot` (`internationalization/locale/translations`), bascule
+`TranslationServer.set_locale("fr" / "en")`. Remplacer les textes en dur par `tr("CLE")` :
+panneaux de bâtiments (si texte 3D `Label3D`, utiliser `tr()` ; si texture générée,
+la régénérer au changement de langue), HUD, noms/descriptions d'objets et d'armes
+(clés de traduction dans `weapons.json`), menus. FR par défaut, EN en second.
+`TRADUCTIONS.md` reste la référence des libellés.
+
+## [ ] 9. Sons des bots : proximité et spatialisation (AudioStreamPlayer3D)
+**Godot (phase 4).** Remplacer la spatialisation manuelle web (`_computeSpatial`,
+`StereoPannerNode`) par des `AudioStreamPlayer3D` (poolés, positionnés sur le bot ou
+l'événement) : audit du joueur = caméra active, `unit_size`/`max_distance`/
+`attenuation_model` réglés pour approcher la courbe web (gain `(1 - dist/maxDist)^1.55`,
+coupure sous 0,03), `panning_strength` pour un panoramique stéréo marqué (±0,95), bus
+`SFX`/`Ambient`. Portées de référence : pas 22 m, rechargement/plaque/réanimation 24 m,
+échelle/glissade/caisse 28 m, cri de mort 42 m, parachute 55 m, impact balle 70 m, tirs
+75 m (95 m sniper). Les sons du joueur restent centrés à plein volume
+(`AudioStreamPlayer` non spatialisé). Vérifier aussi que les joueurs/bots ne créent pas
+de son quand ils sont hors portée.
+
+## [ ] 10. Vérifier que tous les SFX sont bien affectés (audit Godot)
+**Godot (phase 2/4).** Test headless `godot/tests/test_audio_registry.gd` : chaque clé de
+`godot/data/audio.json` pointe vers un fichier existant (`ResourceLoader.exists` et
+chargement en `AudioStream`), aucun doublon d'identifiant ; chaque arme de `weapons.json`
+résout un son de tir (+ version silencieuse) et un modèle `.glb` existant ; les armes à
+sample dédié (6 fusils à pompe → `shotgun_pump.ogg` à 0,32 s, 6 snipers → `bolt_cock.ogg`
+à 0,55 s) l'utilisent une seule fois ; les objets (portes, caisses, C4, changement
+d'arme, ramassage) ont leur son ; rechargement revolver classé avec `reload_pistol`.
+C'est le portage de l'audit web (item 34 de `ZZZZ-TODO`) côté Godot.
+
+---
+
+# N1 — Gameplay bloquant
+
+## [ ] 11. Collisions : murs, toits, plafonds, objets (CharacterBody3D + layers)
+**Godot (phase 3/4).** Le joueur et les bots sont des `CharacterBody3D` avec capsule et
+`move_and_slide()` : les plafonds/linteaux doivent bloquer la montée (`is_on_ceiling()`,
+remise à zéro de `velocity.y`, pas de téléport latéral). Définir dans `project.godot` les
+couches physiques nommées (`layer_names/3d_physics/layer_N`) : monde, joueur, bots,
+objets/portes, verre/destructibles, pickup/interactifs, hitbox, zones — et les masks
+correspondants. Ajouter les `StaticBody3D` + `CollisionShape3D` manquants pour les objets
+du décor : clims de toit, bancs (orientés), auvents, étals, parasols, troncs, châteaux
+d'eau, toits de tour, avions (ailes/réacteurs/stabilisateur), rambardes, barreaux de
+cellule. Dalles/plafonds/linteaux des bâtiments multi-étages. Pour la chute libre et le
+parachute (vitesse élevée), sous-pas ou `move_and_collide` balayé pour éviter le
+tunneling. Recaler les cartes concernées (bunker, rampes, lampadaire, spawn BR) lors du
+portage des maps.
+
+## [ ] 12. Montée / descente aux échelles et bâtiments multi-étages
+**Godot (phase 3).** Étendre l'escalade déjà portée dans `player.gd` (4 échelles du
+terrain d'entraînement) aux bâtiments visitables : RDC + 2 étages + toit (dalles à 0 /
+4,45 / 8,9 m, toit 13,4 m, hauteur d'étage 4,2 m), trémies percées dans les dalles/toits
+(colliders en plusieurs boîtes autour de l'ouverture), garde-corps, portes par niveau,
+mobilier, butin aux étages. Escaliers intérieurs praticables : rampes collision
+(`StaticBody3D` incliné) + marches visuelles, `floor_max_angle` et `floor_snap_length`
+adaptés, ou logique de rampe explicite si nécessaire. Échelle extérieure montant au vrai
+`roofY`, collée à la façade mesurée par raycast Godot
+(`PhysicsRayQueryParameters3D` / `space_state.intersect_ray`). Navigation : maillage
+`NavigationRegion3D`/`NavigationMesh` par étage ou graphe `AStar3D` avec liens entre
+niveaux (`NavigationLink3D` ou état échelle manuel comme les bots web).
+
+## [ ] 13. Chute, parachute et largage (Godot)
+**Godot (phase 5).** State machine `avion → chute libre → voile → au sol`
+(`DROP_CONFIG` déjà dans `GameSettings`) : altitude 190 m, vitesse avion 42 m/s, chute
+libre 21–58 m/s, ouverture auto à 38 m ou manuelle dès 4 m, voile (chute 7,5, avant 13,
+strafe 6). Altitude du sol sous **toute l'empreinte** du joueur par raycasts verticaux
+(`intersect_ray` sur la couche monde) pour atterrir sur les toits sans les traverser ;
+`is_on_floor()` recalculé à chaque tick pour que quitter un rebord/toit le repasse bien
+à `false` ; dégâts de chute progressifs/létaux unifiés (`fall_safe_speed` 12,
+`fall_lethal_speed` 25, `fall_damage_per_speed` 5,5, mort au-delà de 25 m/s) ; largage
+sans latence (entrées traitées dans `_unhandled_input`/`_physics_process` avec
+`Input.is_action_just_pressed`, pas de file d'entrées périmée) ; carte tactique
+accessible dans l'avion et pendant le saut, avec la ligne de direction de l'avion
+(`tacmap.gd`). Modèle d'avion `military-cargo-plane.glb` et hélices animées.
+
+## [ ] 14. Anti-blocage des bots (Godot)
+**Godot (phase 4).** Bots en `CharacterBody3D` + navigation (`NavigationAgent3D` ou
+`AStar3D`). En cas de collision, utiliser `get_slide_collision_count()` /
+`get_slide_collision(i).get_normal()` pour glisser le long des faces, mémoriser le côté
+tenu (anti-oscillation), sauter les murets bas (`test_move`/`ShapeCast3D`). Départ de
+chemin toujours accessible (`NavigationServer3D.map_get_closest_point` ou test
+d'accessibilité du nœud AStar), recalcul du chemin si la cible est injoignable, minuteur
+anti-blocage qui inverse le côté puis vide le chemin. Validation headless : 30 bots
+pendant 60 s sans bot figé.
+
+## [ ] 15. Anti-blocage du joueur (Godot)
+**Godot (phase 3/4).** Le joueur rebondit quand il est sur un toit et ne peut pas
+avancer : `move_and_slide()` + `floor_snap_length` court et `floor_max_angle` 45° pour
+quitter proprement un rebord. Détachement volontaire (Espace / A manette), mantle fluide
+(réutiliser `_start_mantle` de `player.gd`), descente réparée depuis le vrai toit, aucun
+cycle involontaire montée/descente (cooldown de ré-accrochage d'échelle).
+
+## [ ] 16. Glissade crédible (bots + joueur)
+**Godot (phase 3/4).** La glissade joueur existe déjà dans `player.gd` (durée 0,9 s,
+cooldown, `Fast_tactical_slide.ogg`) : vérifier le cooldown anti-spam, le visuel penché
+(roulis caméra/viewmodel), et que la fin de course ne ralentit pas excessivement.
+Côté bots : déclenchement seulement sous le feu ou en retraite blessée, cooldown long
+(6,5 s + aléa 0–3 s), même courbe de décélération, collision avec capsule accroupie
+(hauteur ~1,26 m), pose penchée/abaissée, son de glissade en `AudioStreamPlayer3D`.
+
+## [ ] 17. Course tactique temporaire (joueur + bots)
+**Godot (phase 1/4).** La partie joueur est déjà portée (`player.gd` : 5 s, recharge
+0,6/s, épuisement, relance manuelle, jauge HUD). Reste à faire côté Godot : les bots
+(`tac_sprint_stamina`, `tac_sprint_exhausted`, `tac_sprint_active` — 5 s, recharge
+0,6/s, redémarrage 2,5 s, ×1,34, uniquement navigation/fuite/poursuite/objectif),
+l'arme relevée pendant la course (canon vers le haut, équilibre) via animation/Tween du
+viewmodel, et les libellés de jauge HUD localisés via `tr()`.
+
+## [ ] 18. IA des bots (Godot)
+**Godot (phase 4).** Porter la logique `BotAI.js` en GDScript sur le framework de
+l'item 14 : détection/LOS par raycast, couverture, fuite quand PV < 40 %, repli dans
+les bâtiments via la navigation, recherche d'arme, visée avec animation de tir visible,
+et comportement qui évite de rester face à face sans bouger (repositionnement,
+couverture, strafe). États animés par `AnimationTree` (repos/marche/course/accroupi/
+tir/rechargement/glissade/mort, échelle).
+
+---
+
+# N2 — Boucle de combat
+
+## [ ] 19. Minimap : bots proches, direction, bulles
+**Godot (phase 5).** Le radar 2D existe (`godot/scripts/ui/radar.gd`, dessin `_draw()`,
+API `set_radar_bots` de `hud.gd`). Ajouter : points plus gros pour les bots proches
+(distance horizontale, rayon quadratique 32 m + halo), flèche indiquant la direction de
+l'ennemi le plus proche, et bulles/texte au-dessus des bots sans spammer (projection
+`Camera3D.unproject_position` vers un `Label` HUD, ou `Label3D` billboard, avec cooldown
+par bot). Même logique sur la carte tactique (`tacmap.gd`).
+
+## [ ] 20. Indicateur de kill plus visuel
+**Godot (phase 5).** La confirmation d'élimination existe (`show_kill_confirm` dans
+`hud.gd`) : la rendre plus lisible au centre de l'écran (icône crâne/tête, variante tir
+à la tête, `Tween` d'échelle/alpha, éventuellement son dédié sur le bus `UI`).
+
+## [ ] 21. Mode visé et composants
+**Godot (phase 4).** Réticule par arme (styles `default`/`dot`/`cross`/`circle`/`chevron`/
+`holo` dessinés dans `crosshair.gd`, surcouche lunette `set_scoped` déjà dans `hud.gd`),
+composants achetables dans `attachments.json` (silencieux, viseur laser, lunettes…)
+attachés à des marqueurs `Node3D` des modèles d'armes (`godot/assets/models/weapons/*.glb`),
+placement contrôlé et effets sonores/visuels (voir item 26).
+
+## [ ] 22. Rechargement : animation et son par arme
+**Godot (phase 4).** Animation de rechargement par famille (pistolet, revolver, SMG,
+fusil, bullpup, pompe, sniper) via `AnimationPlayer` ou `Tween` sur le viewmodel
+(bascule de l'arme, sortie/entrée du chargeur, culasse/pompe), son par famille depuis
+`audio.json` (le M4A1 a déjà `reload_rifle.ogg`), visée à la manette conservée, et arme
+relevée pendant la course tactique (item 17).
+
+## [ ] 23. Animations crédibles (mort, élimination, couteau, réanimation)
+**Godot (phase 4).** Personnages `godot/assets/models/characters/*.gltf` animés par
+`AnimationPlayer`/`AnimationTree` : réanimation propre, réanimation mutuelle, coups de
+couteau plus convaincants, séquence d'élimination (enchaînement, tir dans la tête…).
+Effets de skin associés : mort Manga jouée une seule fois (planche `SpriteFrames` ou
+`.ogv`, pas de boucle, nœud libéré après), faisceau/désintégration Cyberpunk, animation
+Rétro Gaming, écran Élite Sniper — équivalents des effets web à recréer avec
+`MeshInstance3D`/`CPUParticles3D`/`Tween`.
+
+## [ ] 24. Bot / joueur à l'agonie
+**Godot (phase 4).** État d'agonie de 10 s avec possibilité de suicide pour le joueur
+(maintien G / B manette), correction de la position mi-corps (capsule et point au sol
+corrects), réanimation crédible ; widget HUD `set_downed` déjà prêt. Prévoir la
+réanimation mutuelle Duo (item 35).
+
+## [ ] 25. Grenades et mines
+**Godot (phase 4).** Grenade fumigène, grenade flash (modèle GLB), mines : projectiles
+`RigidBody3D` ou balistique manuelle avec `move_and_collide`, minuteur, `Area3D`/raycast
+de dégâts ; fumée via `CPUParticles3D` (ou `GPUParticles3D` selon le support
+`gl_compatibility`) + voile/volume, flash via le voile HUD (`hud.gd`) et impulsion
+lumineuse ; données et sons dans `weapons.json`/`loot.json`/`audio.json`.
+
+## [ ] 26. Effets des composants
+**Godot (phase 4).** Son et effet visuel des composants : silencieux (son atténué via
+`SILENCED_SOUNDS` existant, éclair de bouche réduit), lampe (`SpotLight3D` sur l'arme),
+viseur laser (faisceau fin `MeshInstance3D`/`ImmediateMesh` + point), lunettes (FOV/
+surcouche), avec leur son.
+
+## [ ] 27. Carte de visite
+**Godot (phase 6).** Faire de vraies images pour les cartes de visite (WebP), les ranger
+dans `godot/assets/images/calling_cards/`, les déclarer dans `skins.json` et les afficher
+dans le lobby/profil via `TextureRect`.
+
+---
+
+# N3 — Économie & progression
+
+## [ ] 28. Loadout façon Warzone
+**Godot (phase 6).** UI Godot du loadout : 5 slots, collection d'armes à pimper, choix
+des armes, aperçu 3D interactif dans un `SubViewportContainer`/`SubViewport` (monde
+dédié, caméra, lumières, modèle `godot/assets/models/weapons/*.glb`, rotation/zoom
+souris et stick droit, double-clic reset), onglets COMPOSANTS / CAMOS, bouton CHANGER
+ou emplacement vide, switcher de loadout avec débit de 2 500 $ et lancement de la fusée
+(Échap/B/Retour ferme sans débiter). Données dans `weapons.json`/`attachments.json`/
+`skins.json`.
+
+## [ ] 29. Écran de fin de mission dynamique
+**Godot (phase 5/6).** Écran de fin en `Control` : stats par mode, barre d'XP animée par
+`Tween` (avec paliers de niveau et spinner), argent gagné, arme utilisée, composants
+débloqués ; scène de victoire Top 1 (solo et Duo) : personnage jouant le clip `Victory`
+(`AnimationPlayer`), caméra anti-occlusion par raycast (`intersect_ray`), confettis
+`CPUParticles3D`, musique `menu_theme.ogg` et foule `victory_crowd.ogg` sur le bus
+`Music`.
+
+## [ ] 30. Boutique et profils
+**Godot (phase 6).** Opérateurs à acheter (sauf celui de base), cartes de visite, HUD
+Duo en bas à droite (pseudo, vie, plaques), profil détaillé. Persistance
+`user://profile.json` (`FileAccess` + `JSON`) avec numéro de version et migration ;
+équivalent de `profile.js` (crédits, XP, inventaire, loadouts, camos, réglages). Profils
+admin/code d'accès : outil de test uniquement (item 44).
+
+## [ ] 31. Boosts (2X XP, seconde vie)
+**Godot (phase 6).** Achat d'un boost 2X XP et d'une seconde vie, consommation depuis le
+profil, bannières en fin de partie et effet en match (seconde vie) côté Godot.
+
+## [ ] 32. Pass de combat / contrats
+**Godot (phase 6).** Un seul pass de combat, assez grand, basé sur l'expérience, avec
+contrats ; données JSON (`progression.json`/`contracts.json`), UI Godot dans le lobby,
+progression sauvegardée dans `user://profile.json`.
+
+## [ ] 33. Système d'atouts (perks)
+**Godot (phase 6).** Perks de base dans l'esprit Warzone (équivalents web : vitalité,
+munitions, discrétion), données dans `weapons.json`/`perks.json`, effets appliqués aux
+stats du joueur, sélection dans le loadout.
+
+---
+
+# N4 — Contenu & modes
+
+## [ ] 35. Coéquipier Duo
+**Godot (phase 4/5).** Bot coéquipier qui suit en formation et reste visible (marqueur
+chevron via HUD projeté ou `Label3D` billboard, visible à travers les murs), largage de
+loadout personnel (fusée + caisse), caisse partagée, plaques d'armure, rappel en
+boutique (2 000 $), réanimation mutuelle. Réutiliser le framework bots (items 14/18) et
+la spatialisation 3D (item 9) ; comportement de référence : voir le détail Duo de
+`0.PROJECT_MAP.md` (formation, laisse de butin, parachute Duo).
+
+## [ ] 36. Bâtiments visitables
+**Godot (phase 3).** Bâtiments avec look caserne / police / banque / poste, portes
+interactives ouvertes à la touche (F / Y) qui restent ouvertes et peuvent être
+refermées : `Area3D` de détection + prompt HUD + `Tween` de rotation, porte condamnée
+(verrouillée, voyant rouge) bloquant le passage. Intérieurs meublés, lumières, butin aux
+étages (voir item 12).
+
+## [ ] 37. Cartes
+**Godot (phase 6).** Ajouter les 3 autres cartes (Alpes de Givre, Métropole, Atoll Perdu)
+et éventuellement une petite carte « Resurgence » (format Warzone). Chaque carte :
+générateur GDScript ou scène pré-cuite (selon décision item 2), ambiance `Environment`/
+brume/lumières, POI, bâtiments multi-étages, échelles, rampes, butin, navigation ;
+chargement via `ResourceLoader.load_threaded_request` avec progression dans
+`loading_screen.gd`.
+
+## [ ] 38. Bots
+**Godot (phase 4/5).** 40 bots en BR au lieu de 30, niveaux selon la difficulté
+(`DIFFICULTY_PRESETS`), éparpillement plus large pendant le parachutage avec orientation
+en vol (rotation du modèle pendant chute/voile). Vérifier la tenue des performances
+(item 42) avec ce nombre de bots.
+
+## [ ] 39. Traductions
+**Godot (phase 6).** Corriger les traductions mal faites dans les ressources de
+localisation Godot (item 8) ; tester qu'aucune clé `tr()` n'est absente en FR/EN et
+qu'aucune chaîne en dur ne reste dans l'UI ; vérifier la mise en page EN (retours à la
+ligne, `Label` extensibles).
+
+## [ ] 40. Menu, about et intro
+**Godot (phase 6).** Menu hub unifié (thème sombre + orange, même police que le web —
+`SystemFont` « Segoe UI » ou police embarquée), complétant le menu actuel
+(`scenes/main_menu.tscn` : Jouer / Quitter) avec À propos, Comment jouer, Paramètres,
+Profil, quitter ; navigation clavier/manette. Intro éventuelle faite avec les assets et
+sauvegardée en `.ogv` (Ogg Theora) car `VideoStreamPlayer` Godot ne lit pas le MP4 —
+convertir avec ffmpeg si besoin ; à faire très tard (item 44).
+
+---
+
+# N5 — Polish & confort (ressources restantes)
+
+## [ ] 41. Refonte du HUD et des animations des bots
+**Godot (phase 5/6).** Améliorer le HUD (`hud.gd`, `radar.gd`, `tacmap.gd`,
+`crosshair.gd`) dans le style Warzone via un `Theme` Godot (couleurs, typographie,
+espacements, adaptation 720p→1440p) et refaire les animations des bots pour qu'elles
+soient plus naturelles (`AnimationTree` : transitions fondues, vitesses synchronisées
+au déplacement, états cohérents).
+
+## [ ] 42. Performance des grandes cartes
+**Godot (transverse, dès la phase 3).** Rendre le jeu fluide sur les plus grandes cartes :
+scènes pré-cuites (item 2), `MultiMeshInstance3D` pour les props répétés, fusion statique
+(déjà présente dans `ArenaBuilder`), `visibility_range`/LOD, occlusion
+(`OccluderInstance3D`), réglages d'ombres et de distance d'affichage, limitation du nombre
+de lumières dynamiques (`gl_compatibility`), couches de collision et `monitoring` réduits
+au strict nécessaire, chargement threadé, pas d'allocations par frame dans `_process`,
+`queue_redraw()` du radar limité. Mesurer avec le moniteur de performances Godot et viser
+60 fps.
+
+## [ ] 43. Décisions à trancher avant de commencer
+- **Bake ou pas ?** (item 2) — pré-cuire les cartes en `.scn`/`.res` (éditeur/outil
+  headless, cache `res://maps/baked/` ou `user://cache/maps/`) ou garder la génération
+  à l'exécution dans `ArenaBuilder` ? Ça change l'ordre du reste.
+- **Fichiers WAV/MP3 obsolètes ?** — dernier WAV d'ambiance à convertir en OGG ; le
+  reste archivé hors `godot/` (jamais de suppression définitive sans validation).
+- **Sons libres vs sons fournis ?** — si les SFX gratuits ne correspondent pas, garder
+  les sons fournis.
+- **Export Web Godot ?** — `PLAN_MIGRATION.md` (phase 7) prévoit Windows + Web ; décider
+  si la build Web Godot est conservée (démo) ou si la cible est Windows uniquement.
+
+## [ ] 44. À ne pas faire (ou à faire très tard)
+- Les profils admin et code d'accès (outil de test uniquement, à désactiver/exclure de
+  l'export final).
+- L'intro en `.ogv` tant que les autres items ne sont pas validés.
+- Tout ce qui touche à l'ancienne version web Three.js : ne pas modifier `js/`, `css/`,
+  `vendor/`, `tools/` web, `index.html`, `serve.py`, `LANCER_LE_JEU.bat` ; ils restent
+  la référence gelée. Ne pas réintroduire d'API web / de déploiement web dans Godot.
+- Les modes 4v4 (tac / dm / ctf) et leurs arènes : abandonnés, cible BR solo & Duo.
+
+---
+
+# Annexe — Checks Godot à faire
+
+## Checks automatiques (headless, à intégrer au pipeline)
+
+| # | Check | Où | Type |
+|---|---|---|---|
+| C1 | Import + parse GDScript sans erreur (`godot --headless --path godot --import`, puis `--check-only -s` sur les scripts modifiés) | `godot/` | Lint |
+| C2 | Test de chargement des données JSON → GDScript (`weapons.json`, `maps.json`, `audio.json`…) | `godot/tests/test_data.gd` | Unité |
+| C3 | Assertions sur les données : chaque arme a son entrée audio existante et son modèle `.glb` existant dans `res://assets/models/weapons/` | `godot/data/*` | Unité |
+| C4 | Assertions sur les données : pas de doublon d'identifiants (armes, skins, camos, réticules, cartes, SFX, opérateurs, perks) | `godot/data/*` | Unité |
+| C5 | Assertions sur les cartes : chaque carte a ses colliders et sa navigation (graphe AStar/NavigationMesh connexe, POI reliés) | `godot/tests/test_maps.gd` | Unité |
+| C6 | Registre audio : chaque clé d'`audio.json` existe et se charge en `AudioStream`, aucun fichier orphelin | `godot/tests/test_audio_registry.gd` | Unité |
+| C7 | Traductions : toutes les clés utilisées existent en FR et EN, aucune chaîne d'UI en dur | `godot/tests/test_i18n.gd` | Unité |
+| C8 | Profil : sauvegarde/relecture `user://profile.json` (chemin de test isolé) et migration de version | `godot/tests/test_profile.gd` | Unité |
+
+## Checks manuels (avant chaque commit / release)
+
+| # | Check | Commentaire |
+|---|---|---|
+| M1 | Tests headless avant commit : `arena.tscn -- --smoke`, `tests/smoke_menu.gd`, `tests/smoke_loading.gd` + test de la zone modifiée | code de sortie 0 attendu, sinon arrêt du commit |
+| M2 | Godot : aucune erreur dans la console de sortie à l'ouverture de la scène/du jeu | `ERROR`/`SCRIPT ERROR`/`WARNING` de script à zéro |
+| M3 | Godot : le kill (Manga, Cyberpunk, Rétro Gaming, Élite Sniper) ne laisse ni nœud ni écran parasite | inspecter l'arbre de scène à distance après l'effet, `queue_free()` effectif |
+| M4 | Godot : l'animation de mort Manga ne bouge qu'une fois et ne boucle pas | `AnimatedSprite3D`/`SpriteFrames` ou `VideoStreamPlayer` en lecture unique, nœud libéré après |
+| M5 | Godot : aucun effet temporaire ni ressource orpheline sur l'arme après un kill | équivalent `_clear_temp_fx` : nombre de nœuds (`Performance.OBJECT_NODE_COUNT`) stable sur des kills répétés |
+| M6 | Godot : partie 100 % manette (menu → partie → pause → fin) sans souris ni clavier | navigation `ui_*` et prompt F/Y |
+
+## Historique détaillé
+
+- Les items **[x]** sont détaillés dans `ZZZZ-TODO` : 26 items numérotés
+  (`Item N`) puis les entrées « Demande utilisateur » (menu principal Warzone,
+  fond de lobby, collisions, animation de victoire, course tactique, pas,
+  audit des sons, bâtiments multi-étages, skins Retro Gaming / Manga), la
+  décision pendante de distribution itch.io, et l'item 36+ (skin Manga).
+- **Numérotation** : les numéros d'items de ce fichier sont conservés depuis
+  `ZZZZ-TODO` (le n° 34 correspond à l'audit audio web, reversé dans l'item 10 Godot) ;
+  chaque item correspond à un bloc de `ZZZZ-TODO`, les doublons ont été fusionnés.
+- **Portage Godot** : les Phases 0 et 1 de `godot/PLAN_MIGRATION.md` sont faites
+  (projet Godot, terrain d'entraînement, joueur, HUD/radar/tacmap, boutique
+  d'entraînement, page de chargement, menu minimal). Les items de ce fichier couvrent
+  les Phases 2 à 7 et sont formulés pour Godot 4.5.1 ; le jeu web Three.js n'est plus
+  développé et sert uniquement de référence. Les anciens checks navigateur du web
+  (GIF kill, `index.html`, `serve.py`) sont remplacés par les checks M1–M6 ci-dessus.
