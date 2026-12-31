@@ -361,6 +361,21 @@ func _run() -> void:
 		await process_frame
 	_check(menu._active_tab == "play" and menu._play_root.visible, "retour du PROFIL vers le lobby incorrect")
 
+	# 4b) Chip Profil cliquable : ouvre le menu (profils + QUIT GAME), B referme
+	menu._profile_button.pressed.emit()
+	for i in range(2):
+		await process_frame
+	var chip_ok: bool = menu._profile_menu_open and menu._profile_menu_layer.visible \
+		and menu._profile_menu_buttons.size() >= 2 \
+		and menu._quit_game_button != null and not menu._quit_game_button.disabled \
+		and menu._quit_game_button.text == str(TranslationServer.translate("LOBBY_PROFILE_QUIT"))
+	_check(chip_ok, "chip Profil : menu (profils + QUIT GAME) non ouvert")
+	await _press_button(JOY_BUTTON_B)
+	for i in range(2):
+		await process_frame
+	_check(not menu._profile_menu_open and not menu._profile_menu_layer.visible,
+		"menu Profil : B ne referme pas le menu")
+
 	# 5) Retour à l'onglet LOBBY (navigation croix) puis A sur la carte ENTRAÎNEMENT
 	var keep_name: String = str(menu._player_name_label.text)
 	(menu._nav_buttons["play"] as Button).grab_focus()

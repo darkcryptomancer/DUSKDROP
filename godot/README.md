@@ -353,6 +353,10 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
   de cartes `thumb_map_*` sélectionnables en aperçu « BIENTÔT », cartes d'équipe SOLOS/DUOS actives +
   TRIOS/QUADS verrouillées). Sous-menus : PROFIL fonctionnel (liste/sélection/création via `ProfileStore`),
   RÉGLAGES = `SettingsPanel` réutilisé (retour au lobby par RETOUR), autres onglets = panneaux « bientôt ».
+  **Chip joueur cliquable** (pseudo/niveau/XP en haut à droite) : ouvre un menu Profil en surimpression
+  (liste des profils locaux pour basculer, `+ NEW PROFILE`, séparateur, bouton **QUIT GAME** qui joue le fondu
+  sortant puis quitte proprement) ; clic sur le voile ou B/Échap referme, navigation croix dans le menu,
+  Gauche/Droite depuis le dernier onglet atteint le chip et y revient.
   Musique `menu_theme` sur le bus Music. Manette : **LT / RT changent d'onglet** (actions `menu_tab_prev` /
   `menu_tab_next` : LT/RT parcourent les 9 onglets dans l'ordre du lobby web — LOBBY → ARMES → OPÉRATEURS →
   PERSONNALISER → PASSE → ÉVÉNEMENT → BOUTIQUE → PROFIL → **RÉGLAGES** (RT depuis PROFIL, soit RT×8 depuis

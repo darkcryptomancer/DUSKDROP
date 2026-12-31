@@ -282,6 +282,7 @@ LOBBY_SUB_STORE_DESC,"Weapon skins, operators and bundles are coming soon.","Ski
 LOBBY_SUB_PROFILE_TITLE,"PROFILE","PROFIL"
 LOBBY_SUB_PROFILE_DESC,"Choose or create a local profile. Each profile keeps its own progress.","Choisir ou créer un profil local. Chaque profil garde sa propre progression."
 LOBBY_PROFILE_ACTIVE,"ACTIVE","ACTIF"
+LOBBY_PROFILE_QUIT,"QUIT GAME","QUITTER LE JEU"
 LOBBY_PROFILE_NEW,"+ NEW PROFILE","+ NOUVEAU PROFIL"
 LOBBY_PROFILE_CREATED,"Profile created: %s","Profil créé : %s"
 LOBBY_SUB_BACK,"◀ BACK TO LOBBY","◀ RETOUR AU LOBBY"

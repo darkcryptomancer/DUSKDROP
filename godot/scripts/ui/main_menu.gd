@@ -105,6 +105,16 @@ var _quest_bar_bg: Control
 var _gp_badge_label: Label
 var _sub_status_label: Label
 var _music: AudioStreamPlayer
+var _profile_button: Button
+var _profile_menu_layer: Control
+var _profile_menu_panel: PanelContainer
+var _profile_menu_list: VBoxContainer
+var _profile_menu_dynamic: VBoxContainer
+var _profile_menu_name: Label
+var _profile_menu_status: Label
+var _profile_menu_buttons: Array = []
+var _profile_menu_open := false
+var _quit_game_button: Button
 ## Mode d'entrée : à la souris, aucun focus ne reste « collé » sur un bouton ;
 ## au clavier/manette, le focus est visible et la navigation ui_* reprend la main.
 var _mouse_mode := false
@@ -128,6 +138,7 @@ func _ready() -> void:
 	_build_main_vbox()
 	_build_topbar()
 	_build_body()
+	_build_profile_menu()
 	_show_tab("play", false)
 	_refresh_player_info()
 	_update_rotation_texts()
@@ -209,6 +220,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
 	if not event.is_action_pressed("ui_cancel"):
+		return
+	if _profile_menu_open:
+		_close_profile_menu()
+		get_viewport().set_input_as_handled()
 		return
 	if _settings_host != null and _settings_host.visible:
 		if _settings_panel != null:
@@ -532,12 +547,35 @@ func _build_topbar() -> void:
 	wallet_row.add_child(_credits_label)
 	_top_row.add_child(wallet)
 
-	var chip := _panel(Color(1.0, 1.0, 1.0, 0.045), COL_BORDER, 1, 6, 5.0, 4.0)
+	# Chip joueur cliquable : ouvre le menu Profil (profils + QUIT GAME).
+	_profile_button = Button.new()
+	_profile_button.name = "ProfileButton"
+	_profile_button.focus_mode = Control.FOCUS_ALL
+	_profile_button.custom_minimum_size = Vector2(188.0, 44.0)
+	_profile_button.add_theme_stylebox_override("normal",
+		_sb(Color(1.0, 1.0, 1.0, 0.045), COL_BORDER, 1, 6, 5.0, 4.0))
+	_profile_button.add_theme_stylebox_override("hover",
+		_sb(Color(1.0, 0.54, 0.16, 0.12), COL_ACCENT, 2, 6, 5.0, 4.0))
+	_profile_button.add_theme_stylebox_override("pressed",
+		_sb(Color(1.0, 0.54, 0.16, 0.2), COL_ACCENT, 2, 6, 5.0, 4.0))
+	_profile_button.add_theme_stylebox_override("focus",
+		_focus_glow_sb(Color(1.0, 0.54, 0.16, 0.12), 6, 5.0, 4.0))
+	_profile_button.pressed.connect(_toggle_profile_menu)
+	_top_row.add_child(_profile_button)
 	var chip_row := HBoxContainer.new()
 	chip_row.add_theme_constant_override("separation", 7)
-	chip.add_child(chip_row)
+	chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_profile_button.add_child(chip_row)
+	chip_row.anchor_right = 1.0
+	chip_row.anchor_bottom = 1.0
+	chip_row.offset_left = 5.0
+	chip_row.offset_top = 4.0
+	chip_row.offset_right = -6.0
+	chip_row.offset_bottom = -4.0
 	var avatar := _panel(Color("#ff8a2a"), Color.TRANSPARENT, 0, 4, 0.0, 0.0)
+	avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	avatar.custom_minimum_size = Vector2(32.0, 32.0)
+	avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_avatar_label = _label("OP", 10, Color("#fff8f2"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER)
 	avatar.add_child(_avatar_label)
 	chip_row.add_child(avatar)
@@ -545,12 +583,15 @@ func _build_topbar() -> void:
 	info.add_theme_constant_override("separation", 1)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	info.custom_minimum_size = Vector2(112.0, 0.0)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip_row.add_child(info)
 	_player_name_label = _label("", 10, Color("#f3f7fb"), _font_bold)
 	_player_name_label.clip_text = true
 	info.add_child(_player_name_label)
 	var lvl_row := HBoxContainer.new()
 	lvl_row.add_theme_constant_override("separation", 6)
+	lvl_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(lvl_row)
 	_level_label = _label("", 8, COL_ACCENT_SOFT, _font_bold)
 	lvl_row.add_child(_level_label)
@@ -558,12 +599,12 @@ func _build_topbar() -> void:
 	_xp_bar.min_value = 0.0
 	_xp_bar.max_value = 1000.0
 	_xp_bar.show_percentage = false
+	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_xp_bar.custom_minimum_size = Vector2(76.0, 4.0)
 	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_xp_bar.add_theme_stylebox_override("background", _sb(Color(1.0, 1.0, 1.0, 0.10), Color.TRANSPARENT, 0, 2))
 	_xp_bar.add_theme_stylebox_override("fill", _sb(Color("#ff8a2a"), Color.TRANSPARENT, 0, 2))
 	lvl_row.add_child(_xp_bar)
-	_top_row.add_child(chip)
 
 
 func _style_nav_buttons() -> void:
@@ -1341,6 +1382,8 @@ func _cycle_tab(dir: int) -> void:
 
 
 func _show_tab(tab_id: String, move_focus: bool = true) -> void:
+	if _profile_menu_open:
+		_close_profile_menu(false)
 	_active_tab = tab_id
 	_style_nav_buttons()
 	if tab_id == "settings":
@@ -1404,6 +1447,25 @@ func _wire_top_nav_focus() -> void:
 			target = _sub_back
 		if target != null:
 			btn.focus_neighbor_bottom = btn.get_path_to(target)
+	# Chip Profil cliquable : s'insère dans la barre après le dernier onglet.
+	if _profile_button != null and not nav_ids.is_empty():
+		var first_btn := _nav_buttons[str(nav_ids[0])] as Button
+		var last_btn := _nav_buttons[str(nav_ids[nav_ids.size() - 1])] as Button
+		if first_btn != null:
+			_profile_button.focus_neighbor_right = _profile_button.get_path_to(first_btn)
+			first_btn.focus_neighbor_left = first_btn.get_path_to(_profile_button)
+		if last_btn != null:
+			_profile_button.focus_neighbor_left = _profile_button.get_path_to(last_btn)
+			last_btn.focus_neighbor_right = last_btn.get_path_to(_profile_button)
+		var below_profile: Control = _training_button
+		if _active_tab == "settings":
+			below_profile = _settings_panel._first_slider as Control
+			if below_profile == null:
+				below_profile = _settings_panel._back_button as Control
+		elif _active_tab != "play":
+			below_profile = _sub_back
+		if below_profile != null:
+			_profile_button.focus_neighbor_bottom = _profile_button.get_path_to(below_profile)
 	if _training_button != null:
 		_training_button.focus_neighbor_top = _training_button.get_path_to(_nav_buttons["play"])
 		_training_button.focus_neighbor_bottom = _training_button.get_path_to(_map_thumb_buttons["sable"])
@@ -1436,6 +1498,195 @@ func _build_sub_tab(tab_id: String) -> void:
 		var line := _label(tr(desc_key), 10, COL_MUTED, _font_regular)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vb.add_child(line)
+
+
+# ===========================================================================
+# Menu Profil (chip joueur cliquable) : liste des profils + QUIT GAME
+# ===========================================================================
+func _build_profile_menu() -> void:
+	_profile_menu_layer = Control.new()
+	_profile_menu_layer.name = "ProfileMenuLayer"
+	_profile_menu_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	_profile_menu_layer.visible = false
+	add_child(_profile_menu_layer)
+	_profile_menu_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = Color(0.0, 0.0, 0.0, 0.28)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(_on_profile_menu_dim_input)
+	_profile_menu_layer.add_child(dim)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	_profile_menu_panel = PanelContainer.new()
+	_profile_menu_panel.name = "ProfileMenuPanel"
+	_profile_menu_panel.add_theme_stylebox_override("panel",
+		_sb(Color(12.0 / 255.0, 9.0 / 255.0, 6.0 / 255.0, 0.97),
+			Color(1.0, 0.54, 0.16, 0.55), 1, 8, 12.0, 10.0))
+	_profile_menu_panel.custom_minimum_size = Vector2(292.0, 0.0)
+	_profile_menu_layer.add_child(_profile_menu_panel)
+	_profile_menu_panel.anchor_left = 1.0
+	_profile_menu_panel.anchor_right = 1.0
+	_profile_menu_panel.anchor_top = 0.0
+	_profile_menu_panel.anchor_bottom = 0.0
+	_profile_menu_panel.offset_left = -306.0
+	_profile_menu_panel.offset_right = -14.0
+	_profile_menu_panel.offset_top = 68.0
+	_profile_menu_panel.offset_bottom = 68.0
+	_profile_menu_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_profile_menu_panel.grow_vertical = Control.GROW_DIRECTION_END
+
+	var vb := VBoxContainer.new()
+	vb.name = "List"
+	vb.add_theme_constant_override("separation", 6)
+	_profile_menu_panel.add_child(vb)
+	_profile_menu_list = vb
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	vb.add_child(head)
+	head.add_child(_tr_label("LOBBY_SUB_PROFILE_TITLE", 9, COL_ACCENT_LIGHT, _font_bold))
+	_profile_menu_status = _label("", 8, COL_ACCENT_SOFT, _font_bold, HORIZONTAL_ALIGNMENT_RIGHT)
+	_profile_menu_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_profile_menu_status.clip_text = true
+	head.add_child(_profile_menu_status)
+	_profile_menu_name = _label(ProfileStore.active_name(), 14, COL_TEXT, _font_black)
+	_profile_menu_name.clip_text = true
+	vb.add_child(_profile_menu_name)
+	var sep := ColorRect.new()
+	sep.color = COL_BORDER
+	sep.custom_minimum_size = Vector2(0.0, 1.0)
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(sep)
+
+	_profile_menu_dynamic = VBoxContainer.new()
+	_profile_menu_dynamic.name = "Dynamic"
+	_profile_menu_dynamic.add_theme_constant_override("separation", 5)
+	vb.add_child(_profile_menu_dynamic)
+
+
+func _refresh_profile_menu() -> void:
+	if _profile_menu_dynamic == null:
+		return
+	for child in _profile_menu_dynamic.get_children():
+		_profile_menu_dynamic.remove_child(child)
+		child.queue_free()
+	_profile_menu_buttons.clear()
+	_profile_menu_name.text = ProfileStore.active_name()
+	_profile_menu_status.text = tr("LOBBY_PROFILE_ACTIVE")
+	# Liste des profils locaux (bascule immédiate).
+	for entry_v in ProfileStore.profile_list():
+		var entry: Dictionary = entry_v
+		var pid := str(entry["id"])
+		var pname := str(entry["name"])
+		var active := pid == ProfileStore.active_id
+		var pbtn := _button(pname + ("  ·  " + tr("LOBBY_PROFILE_ACTIVE") if active else ""),
+			_on_profile_menu_select.bind(pid), Vector2(0.0, 32.0), 10)
+		pbtn.name = "ProfileEntry_" + pid
+		pbtn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pbtn.disabled = active
+		pbtn.focus_mode = Control.FOCUS_NONE if active else Control.FOCUS_ALL
+		if active:
+			pbtn.add_theme_stylebox_override("disabled",
+				_sb(Color(1.0, 0.54, 0.16, 0.14), COL_ACCENT, 1, 5, 10.0, 5.0))
+			pbtn.add_theme_color_override("font_disabled_color", COL_ACCENT_SOFT)
+		_profile_menu_dynamic.add_child(pbtn)
+		if not active:
+			_profile_menu_buttons.append(pbtn)
+	var new_btn := _button(tr("LOBBY_PROFILE_NEW"), _on_profile_menu_new, Vector2(0.0, 32.0), 10)
+	new_btn.name = "ProfileMenuNew"
+	_profile_menu_dynamic.add_child(new_btn)
+	_profile_menu_buttons.append(new_btn)
+	var sep2 := ColorRect.new()
+	sep2.color = COL_BORDER
+	sep2.custom_minimum_size = Vector2(0.0, 1.0)
+	sep2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_profile_menu_dynamic.add_child(sep2)
+	# QUIT GAME : quitte proprement le jeu après fondu.
+	_quit_game_button = _button(tr("LOBBY_PROFILE_QUIT"), _on_quit_game, Vector2(0.0, 34.0), 10)
+	_quit_game_button.name = "ProfileMenuQuit"
+	_quit_game_button.add_theme_stylebox_override("normal",
+		_sb(Color(0.42, 0.10, 0.08, 0.75), Color("#e2523f"), 1, 5, 12.0, 6.0))
+	_quit_game_button.add_theme_stylebox_override("hover",
+		_sb(Color("#c8352a"), Color("#ffd9b3"), 1, 5, 12.0, 6.0))
+	_quit_game_button.add_theme_color_override("font_hover_color", Color.WHITE)
+	_quit_game_button.add_theme_stylebox_override("focus",
+		_focus_glow_sb(Color("#c8352a"), 5, 12.0, 6.0))
+	_profile_menu_dynamic.add_child(_quit_game_button)
+	_profile_menu_buttons.append(_quit_game_button)
+	# Navigation manette verticale : premier ↔ chip profil, dernier ↔ premier.
+	for i in range(_profile_menu_buttons.size()):
+		var ctrl := _profile_menu_buttons[i] as Control
+		if i == 0:
+			ctrl.focus_neighbor_top = ctrl.get_path_to(_profile_button)
+		else:
+			ctrl.focus_neighbor_top = ctrl.get_path_to(_profile_menu_buttons[i - 1] as Control)
+		if i == _profile_menu_buttons.size() - 1:
+			ctrl.focus_neighbor_bottom = ctrl.get_path_to(_profile_menu_buttons[0] as Control)
+		else:
+			ctrl.focus_neighbor_bottom = ctrl.get_path_to(_profile_menu_buttons[i + 1] as Control)
+
+
+func _toggle_profile_menu() -> void:
+	if _profile_menu_open:
+		_close_profile_menu()
+	else:
+		_open_profile_menu()
+
+
+func _open_profile_menu() -> void:
+	_refresh_profile_menu()
+	if _profile_button != null and not _profile_menu_buttons.is_empty():
+		var first_ctrl := _profile_menu_buttons[0] as Control
+		_profile_button.focus_neighbor_bottom = _profile_button.get_path_to(first_ctrl)
+	_profile_menu_open = true
+	_profile_menu_layer.visible = true
+	_fade_in_ctrl(_profile_menu_panel)
+	if not _mouse_mode and not _profile_menu_buttons.is_empty():
+		(_profile_menu_buttons[0] as Control).grab_focus.call_deferred()
+
+
+func _close_profile_menu(restore_focus: bool = true) -> void:
+	if not _profile_menu_open:
+		return
+	_profile_menu_open = false
+	if _profile_menu_layer != null:
+		_profile_menu_layer.visible = false
+	if restore_focus and not _mouse_mode and _profile_button != null:
+		_profile_button.grab_focus.call_deferred()
+
+
+func _on_profile_menu_dim_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_close_profile_menu()
+
+
+func _on_profile_menu_select(pid: String) -> void:
+	if ProfileStore.switch_profile(pid):
+		_refresh_player_info()
+		if _active_tab == "profile":
+			_build_sub_tab("profile")
+	_close_profile_menu()
+
+
+func _on_profile_menu_new() -> void:
+	var new_id := ProfileStore.create_profile("")
+	if new_id != "" and ProfileStore.switch_profile(new_id):
+		_refresh_player_info()
+		if _active_tab == "profile":
+			_build_sub_tab("profile")
+	_close_profile_menu()
+
+
+## Quitte le jeu depuis le menu Profil (fondu sortant puis arrêt propre).
+func _on_quit_game() -> void:
+	if _music != null:
+		_music.stop()
+	_close_profile_menu(false)
+	await ScreenFade.fade_out()
+	get_tree().quit()
 
 
 func _build_profile_tab() -> void:
@@ -1525,6 +1776,8 @@ func _on_language_changed() -> void:
 	_refresh_quest()
 	_select_map(_maps_selected)
 	_refresh_gamepad_badge()
+	if _profile_menu_open:
+		_refresh_profile_menu()
 
 
 func _on_view_challenges() -> void:

@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.6.2 — 2026-12-31
+- Lobby : chip joueur cliquable ouvrant un menu Profil (liste des profils, nouveau profil, QUIT GAME avec fondu) ; navigation croix/barre et B pour fermer.
+
 ## v0.6.1 — 2026-12-31
 - Paramètres : FOV 60–110° (défaut 72°) appliquée en direct à la caméra du joueur ; curseurs réservés aux réglages continus, tous les choix discrets en listes déroulantes (VSync, MSAA, qualité, etc.).
 
