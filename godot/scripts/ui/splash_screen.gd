@@ -129,6 +129,11 @@ func _build_card() -> void:
 	card.add_child(box)
 
 	box.add_child(_label(tr("SPLASH_KICKER"), 9, COL_ACCENT_LIGHT, font_bold))
+	var pitch := _label(tr("SPLASH_PITCH"), 10, Color("#f2e6d6"), font_semi)
+	pitch.name = "Pitch"
+	pitch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pitch.custom_minimum_size = Vector2(270.0, 0.0)
+	box.add_child(pitch)
 
 	var creators := _label(COPYRIGHT, 9, COL_MUTED, font_semi)
 	creators.name = "Creators"

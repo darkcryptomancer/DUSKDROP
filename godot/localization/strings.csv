@@ -154,6 +154,7 @@ SHOP_CURRENT_LOADOUT,"Current loadout: %s + %s — pick one to try it right now.
 SHOP_TOOLTIP_LINE,"Fire rate %.2f s · reload %.1f s · range %d m · %s","Cadence %.2f s · rechargement %.1f s · portée %d m · %s"
 SHOP_STATS_SUB,"%s · %d dmg · %d/%d","%s · %d dgt · %d/%d"
 SPLASH_KICKER,"IMMERSIVE TACTICAL FPS","FPS TACTIQUE IMMERSIF"
+SPLASH_PITCH,"The first 100% single-player Battle Royale FPS — offline, no multiplayer, built for pure fun.","Le premier FPS Battle Royale 100 % solo — hors ligne, sans multijoueur, pour le fun."
 SPLASH_SUB,"OPERATION: SAND II","OPÉRATION : SABLE II"
 LOADING_TEXT,"LOADING","CHARGEMENT"
 LOADING_SUB,"PREPARING LOBBY","PRÉPARATION DU LOBBY"

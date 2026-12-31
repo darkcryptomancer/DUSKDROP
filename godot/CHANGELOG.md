@@ -1,5 +1,14 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.8.31 — 2026-12-31
+- Menus : ascenseurs parasites évités (Paramètres : tolérance 24 px + hauteur de panneau ajustée ; onglets du lobby : tolérance 32 px).
+
+## v0.8.30 — 2026-12-31
+- Splash : traduction FR du pitch ajustée avec 'pour le fun'.
+
+## v0.8.29 — 2026-12-31
+- Splash : ajout du texte de positionnement dans la carte (premier FPS Battle Royale 100 % solo, hors ligne, sans multijoueur, pour le fun) en EN/FR.
+
 ## v0.8.28 — 2026-12-31
 - Écran de chargement : sous-titre du logo remplacé par LAST OPS PROTOCOL (cohérent avec le cover).
 

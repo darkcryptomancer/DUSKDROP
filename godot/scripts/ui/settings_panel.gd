@@ -200,6 +200,7 @@ func _build() -> void:
 	_page_scroll.follow_focus = true
 	_page_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_page_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page_scroll.resized.connect(_update_page_scroll_mode)
 	add_child(_page_scroll)
 
 	var box := VBoxContainer.new()
@@ -318,8 +319,35 @@ func _update_page_layout() -> void:
 	# Hauteur = lignes de l'onglet + chrome fixe (titre, sous-titre, onglets, aide,
 	# boutons, marges), plafonnée à 560 px pour que la page entière défile au-delà.
 	var rows_h := _rows_box.get_combined_minimum_size().y
-	custom_minimum_size.y = clampf(rows_h + 250.0, 360.0, 560.0)
+	custom_minimum_size.y = clampf(rows_h + 262.0, 360.0, 560.0)
 	_page_scroll.scroll_vertical = 0
+	_schedule_page_scroll_mode()
+
+
+## Masque la barre de défilement si le contenu dépasse de quelques pixels
+## seulement (évite un ascenseur parasite dans les Paramètres).
+func _schedule_page_scroll_mode() -> void:
+	_update_page_scroll_mode.call_deferred()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_inside_tree() and _page_scroll != null:
+		_update_page_scroll_mode()
+
+
+func _update_page_scroll_mode() -> void:
+	if _page_scroll == null or _box == null:
+		return
+	var view_h := _page_scroll.size.y
+	if view_h <= 1.0:
+		return
+	var overflow := _box.get_combined_minimum_size().y - view_h
+	if overflow <= 24.0:
+		if _page_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+			_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			_page_scroll.scroll_vertical = 0
+	else:
+		if _page_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
+			_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 
 
 func _build_row(def: Dictionary, section: String) -> PanelContainer:
