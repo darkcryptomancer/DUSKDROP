@@ -98,7 +98,10 @@ corrections notées ici, **validation utilisateur**, puis code + tests (`test_vi
   (**sections `hip` et `ads` séparées** : régler en hip n'écrase pas l'ADS et inversement).
 - **F6 / Échap** : quitte le mode réglage.
 - **Repère ARME (losange jaune)** : clic gauche + glisser = déplace l'arme **avec les mains
-  attachées qui suivent** (offset caméra x/y, molette = profondeur z). `[` / `]` = échelle arme.
+  attachées qui suivent**. Horizontal = gauche/droite. **En ADS : glisser verticalement = avancer /
+  reculer l'arme** (profondeur `weapon_offset` z, Maj + vertical = haut/bas) ; en hip : vertical =
+  haut/bas, **Maj + vertical = avancer / reculer**. Molette = avant/arrière par petits pas
+  (`[` / `]` = échelle arme).
 - **Rotations** : clic droit + glisser sur une main = rotation de **cette main seule** autour du
   poignet (le bras ne tourne pas) : **horizontal = paume vers le haut/bas** (pronation/supination
   autour de l'axe de l'avant-bras, `hand_*_roll_deg`) ; le roulis fait tourner l'**os de

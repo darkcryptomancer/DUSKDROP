@@ -342,8 +342,10 @@ func _update_label() -> void:
 	var mode := "ADS" if ads else "HIP"
 	var s := "RÉGLAGE %s — %s · H=hip/ADS · F1=aide · F6=quitter\n" % [wid, mode]
 	s += "Clic G glisser : main, BRAS (vert/violet, la main reste sur l'arme) ou ARME · Clic D : rotation\n"
+	s += "  ARME en ADS : vertical = avant/arrière · Maj+vertical = haut/bas · horizontal = gauche/droite\n"
+	s += "  ARME en hip : vertical = haut/bas · Maj+vertical = avant/arrière · molette = profondeur\n"
 	s += "  main : horizontal = paume haut/bas · vertical = tangage · Ctrl = lacet · Q/E = paume ±1°\n"
-	s += "  ARME : horizontal = gauche/droite · vertical = haut/bas · Ctrl = roulis\n"
+	s += "  ARME (clic D) : horizontal = gauche/droite · vertical = haut/bas · Ctrl = roulis\n"
 	s += "Ouvrir/fermer doigts : 1/2 main gauche · 3/4 main droite · Ctrl+molette sur une main · O/P ciblée\n"
 	s += "Molette : profondeur · Maj = fin · [ ] : échelle arme\n"
 	if ads:
@@ -577,17 +579,31 @@ func _begin_weapon_drag(mouse_pos: Vector2) -> void:
 	_weapon_depth = cl.z
 	_weapon_start_cam = _cursor_cam_local(mouse_pos, _weapon_depth)
 	_weapon_start_off = _vec3(player.get_viewmodel_tuning_value("weapon_offset", null))
-	_feedback = "Arme attrapée (mains attachées) — glisser = déplacer · clic droit = rotation arme · molette = profondeur"
-	_feedback_timer = 2.5
+	_feedback = "Arme attrapée (mains attachées) — glisser = déplacer" + (" · vertical = avant/arrière (Maj = haut/bas)" if player.tuning_preview_ads else " · Maj+vertical = avant/arrière") + " · clic droit = rotation arme"
+	_feedback_timer = 2.8
 
 
-func _update_weapon_drag(mouse_pos: Vector2) -> void:
+func _update_weapon_drag(mouse_pos: Vector2, shift_held := false) -> void:
 	if not _weapon_dragging:
 		return
+	var ads := bool(player.tuning_preview_ads)
 	var c := _cursor_cam_local(mouse_pos, _weapon_depth)
-	var off := _weapon_start_off + (c - _weapon_start_cam)
-	off.x = clampf(off.x, -1.5, 1.5)
-	off.y = clampf(off.y, -1.5, 1.5)
+	var d := c - _weapon_start_cam
+	var off := _weapon_start_off
+	off.x = clampf(off.x + d.x, -1.5, 1.5)
+	# En ADS : glisser verticalement = avancer / reculer l'arme (profondeur z),
+	# Maj + vertical = haut/bas (y). En hip : vertical = haut/bas, Maj + vertical
+	# = avancer / reculer l'arme.
+	if ads:
+		if shift_held:
+			off.y = clampf(off.y + d.y, -1.5, 1.5)
+		else:
+			off.z = clampf(off.z - d.y, -0.8, 0.8)
+	else:
+		if shift_held:
+			off.z = clampf(off.z - d.y, -1.5, 1.5)
+		else:
+			off.y = clampf(off.y + d.y, -1.5, 1.5)
 	off.z = clampf(off.z, -1.5, 1.5)
 	if player != null:
 		player.set_viewmodel_tuning_value("weapon_offset", [off.x, off.y, off.z])
@@ -863,8 +879,10 @@ func handle_input(event: InputEvent) -> bool:
 					_feedback = "Survolez une main pour ouvrir/fermer les doigts (Ctrl+molette, ou 1/2 main gauche, 3/4 main droite)"
 					_feedback_timer = 2.0
 			elif _weapon_dragging:
-				_weapon_depth += dir * step
-				_update_weapon_drag(mb.position)
+				# Molette pendant le glisser de l'arme = avant/arrière (z) sans
+				# changer le plan de glissement x/y.
+				_weapon_start_off.z = clampf(_weapon_start_off.z + dir * step, -1.5, 1.5)
+				_update_weapon_drag(mb.position, mb.shift_pressed)
 			elif _drag_side != "":
 				_drag_depth += dir * step
 				_update_drag_to_cursor(mb.position)
@@ -892,7 +910,7 @@ func handle_input(event: InputEvent) -> bool:
 		if _drag_side != "":
 			_update_drag_to_cursor(mm.position)
 		elif _weapon_dragging:
-			_update_weapon_drag(mm.position)
+			_update_weapon_drag(mm.position, mm.shift_pressed)
 		elif _arm_dragging_side != "":
 			_update_arm_drag(mm.position)
 		elif _rot_mode != "":
