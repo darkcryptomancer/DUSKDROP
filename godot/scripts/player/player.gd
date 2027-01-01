@@ -235,7 +235,7 @@ const TUNING_PATH := "res://data/viewmodel_tuning.json"
 func _default_tuning_raw() -> Dictionary:
 	return {
 		"schema": 1,
-		"_doc": "F5 recharge ce fichier pour l'arme en cours. F6 mode réglage souris (glisser main ou arme, clic droit = rotation main seule ou arme, Ctrl+molette/O-P = ouvrir-fermer les doigts, molette = profondeur), F7 sauvegarde. Sections hip / ads séparées par arme : wrist_r_offset, wrist_l_offset, hold_offset, arm_scale, arm_pitch/yaw/roll_deg, hand_l/r_pitch/yaw/roll_deg, hand_l/r_open_deg, weapon_offset, weapon_pitch/yaw/roll_deg, weapon_scale ; sight_offset, ads_sight_z, ads_fov dans ads. Offsets en mètres, rotations en degrés, open positif = ouvrir la main, null = auto.",
+		"_doc": "F5 recharge ce fichier pour l'arme en cours. F6 mode réglage souris (glisser main ou arme, clic droit = rotation main seule ou arme, Ctrl+molette/O-P = ouvrir-fermer les doigts, molette = profondeur), F7 sauvegarde. Sections hip / ads séparées par arme : wrist_r_offset, wrist_l_offset, hold_offset, arm_scale, arm_pitch/yaw/roll_deg, hand_l/r_pitch/yaw/roll_deg, hand_l/r_open_deg, weapon_offset, weapon_pitch/yaw/roll_deg, weapon_scale ; sight_offset, ads_sight_z, ads_fov dans ads. Offsets en mètres, rotations en degrés (hand_*_roll_deg = paume haut/bas autour de l'avant-bras), open positif = ouvrir la main, null = auto.",
 		"defaults": {
 			"arm_scale": 1.0,
 			"arm_pitch_deg": 0.0,

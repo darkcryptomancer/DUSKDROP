@@ -94,20 +94,24 @@ corrections notées ici, **validation utilisateur**, puis code + tests (`test_vi
 - **Repère ARME (losange jaune)** : clic gauche + glisser = déplace l'arme **avec les mains
   attachées qui suivent** (offset caméra x/y, molette = profondeur z). `[` / `]` = échelle arme.
 - **Rotations** : clic droit + glisser sur une main = rotation de **cette main seule** autour du
-  poignet (lacet/tangage, Ctrl = roulis ; le bras ne tourne pas), réglage `hand_l_pitch/yaw/roll_deg`
-  ou `hand_r_pitch/yaw/roll_deg` ; clic droit + glisser sur l'**ARME** = rotation gauche/droite
-  (lacet) et haut/bas (tangage) de l'arme avec les mains attachées, Ctrl = roulis
-  (`weapon_pitch/yaw/roll_deg`). `Q` / `E` = roulis ±1° (Maj = ±0,1°) de la main ciblée. En ADS :
+  poignet (le bras ne tourne pas) : **horizontal = paume vers le haut/bas** (pronation/supination
+  autour de l'axe de l'avant-bras, `hand_*_roll_deg`), **vertical = tangage** du poignet
+  (`hand_*_pitch_deg`), **Ctrl = lacet** gauche/droite (`hand_*_yaw_deg`). Clic droit + glisser
+  sur l'**ARME** = rotation gauche/droite (lacet) et haut/bas (tangage) de l'arme avec les mains
+  attachées, Ctrl = roulis (`weapon_pitch/yaw/roll_deg`). `Q` / `E` = paume haut/bas ±1°
+  (Maj = ±0,1°) de la main ciblée. En ADS :
   **Alt + clic droit** = décalage mire `sight_offset` x/y ; **Alt + molette** = recul œil
   `ads_sight_z` ; **Alt + Ctrl + molette** = FOV ADS. Toutes ces valeurs sont sauvegardées par
   section hip/ADS.
 - **Manette en réglage** : LB/RB = cible (main gauche / main droite / arme), stick gauche =
-  déplacer, stick droit = tourner, croix haut/bas = profondeur, croix gauche/droite = roulis,
+  déplacer, stick droit = paume haut/bas + tangage (main) / rotation (arme), croix haut/bas =
+  profondeur, croix gauche/droite = lacet (main) / roulis (arme),
   LT/RT = fermer/ouvrir les doigts (main), Y = hip/ADS, X = sauver, Back = recharger,
   Start = quitter.
 - **Rotation de la main seule** : appliquée par un `SkeletonModifier3D` après l'animation, sur
   l'os `LeftHand` / `RightHand` uniquement (et les os des doigts pour l'ouverture), jamais sur le
-  bras. **Repère ARME** : AABB de l'arme convertie dans le repère local de `gun_root` (elle
+  bras. Le roulis `hand_*_roll_deg` tourne autour de l'axe réel de l'avant-bras (coude → poignet)
+  pour faire basculer la paume vers le haut/bas. **Repère ARME** : AABB de l'arme convertie dans le repère local de `gun_root` (elle
   inclut maintenant correctement la transform de gun_root) → le losange jaune reste sur l'arme
   en hip comme en ADS (il restait auparavant à la position hip).
 - **Pistolets / revolvers** : en **hip**, seule la main droite tient la poignée (bras gauche masqué) ;

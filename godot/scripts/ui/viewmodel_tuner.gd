@@ -292,13 +292,14 @@ func _update_label() -> void:
 	var ads := player.tuning_preview_ads
 	var mode := "ADS" if ads else "HIP"
 	var s := "RÉGLAGE %s — %s · H=hip/ADS · F1=aide · F6=quitter\n" % [wid, mode]
-	s += "Clic G glisser : main ou ARME (mains attachées) · Clic D glisser : rotation main seule (Ctrl=roulis)\n"
-	s += "Clic D sur ARME : rotation gauche/droite + haut/bas (Ctrl=roulis) · Q/E : roulis main ciblée\n"
+	s += "Clic G glisser : main ou ARME (mains attachées) · Clic D glisser : rotation main seule\n"
+	s += "  main : horizontal = paume vers le haut/bas · vertical = tangage · Ctrl = lacet (gauche/droite)\n"
+	s += "  ARME : horizontal = gauche/droite · vertical = haut/bas · Ctrl = roulis · Q/E = paume ±1°\n"
 	s += "Molette : profondeur · Ctrl+molette / O P : ouvrir-fermer les doigts · [ ] : échelle arme\n"
 	if ads:
 		s += "ADS : Alt+clic D = mire · Alt+molette = recul œil · Alt+Ctrl+molette = FOV\n"
-	s += "Manette : LB/RB cible · stick G déplacer · stick D tourner · LT/RT fermer/ouvrir les doigts\n"
-	s += "  croix haut/bas profondeur · croix G/D roulis · Y hip/ADS · X sauver · Back recharger · Start quitter\n"
+	s += "Manette : LB/RB cible · stick G déplacer · stick D paume haut/bas + tangage · LT/RT doigts\n"
+	s += "  croix haut/bas profondeur · croix G/D lacet (main) / roulis (arme) · Y hip/ADS · X sauver · Back recharger · Start quitter\n"
 	var off_l := _vec3(player.get_viewmodel_tuning_value("wrist_l_offset", null))
 	var off_r := _vec3(player.get_viewmodel_tuning_value("wrist_r_offset", null))
 	s += "G off(%.3f,%.3f,%.3f) rot P%.0f Y%.0f R%.0f ouv %.0f°\n" % [
@@ -496,7 +497,7 @@ func _begin_rot_drag(mb: InputEventMouseButton) -> void:
 		_selected_side = target
 		_pad_target = target
 		_rot_mode = "hand_" + target
-		_feedback = "Rotation main %s uniquement — Ctrl = roulis (le bras ne bouge pas)" % _side_label(target)
+		_feedback = "Rotation main %s uniquement (paume haut/bas) — Ctrl = lacet (le bras ne bouge pas)" % _side_label(target)
 	elif target == "weapon":
 		_pad_target = "weapon"
 		_rot_mode = "weapon"
@@ -517,14 +518,22 @@ func _apply_rotation_motion(mm: InputEventMouseMotion) -> void:
 		player.set_viewmodel_tuning_value("sight_offset", [off.x, off.y, off.z])
 		return
 	var fine := 0.05 if mm.shift_pressed else 0.25
-	var prefix := "weapon_"
 	if _rot_mode.begins_with("hand_"):
-		prefix = _hand_prefix(_rot_mode.substr(5))
+		var side := _rot_mode.substr(5)
+		var hprefix := _hand_prefix(side)
+		if mm.ctrl_pressed:
+			_add_num(hprefix + "yaw_deg", mm.relative.x * fine)
+		else:
+			# Glisser horizontal = paume vers le haut/bas (autour de l'avant-bras),
+			# glisser vertical = tangage du poignet.
+			_add_num(hprefix + "roll_deg", mm.relative.x * fine)
+			_add_num(hprefix + "pitch_deg", mm.relative.y * fine)
+		return
 	if mm.ctrl_pressed:
-		_add_num(prefix + "roll_deg", mm.relative.x * fine)
+		_add_num("weapon_roll_deg", mm.relative.x * fine)
 	else:
-		_add_num(prefix + "yaw_deg", mm.relative.x * fine)
-		_add_num(prefix + "pitch_deg", mm.relative.y * fine)
+		_add_num("weapon_yaw_deg", mm.relative.x * fine)
+		_add_num("weapon_pitch_deg", mm.relative.y * fine)
 
 
 func _toggle_ads() -> void:
@@ -618,9 +627,9 @@ func _poll_gamepad(dt: float) -> void:
 		off.z = clampf(off.z - dpad_y * 0.18 * dt, -0.6, 0.6)
 		_set_offset(side, off)
 		var prefix := _hand_prefix(side)
-		_add_num(prefix + "yaw_deg", rx * 75.0 * dt)
+		_add_num(prefix + "roll_deg", rx * 75.0 * dt)
 		_add_num(prefix + "pitch_deg", ry * 75.0 * dt)
-		_add_num(prefix + "roll_deg", dpad_x * 60.0 * dt)
+		_add_num(prefix + "yaw_deg", dpad_x * 60.0 * dt)
 		if rt > 0.0 or lt > 0.0:
 			_selected_side = side
 			_add_num(_hand_open_key(side), (rt - lt) * 70.0 * dt)
@@ -646,9 +655,11 @@ func handle_input(event: InputEvent) -> bool:
 		elif kc == KEY_H:
 			_toggle_ads()
 		elif kc == KEY_Q:
-			_add_num(_hand_prefix(_target_hand()) + "roll_deg", -fine)
+			var side_q := _target_hand()
+			_add_num(_hand_prefix(side_q) + "roll_deg", -fine)
 		elif kc == KEY_E:
-			_add_num(_hand_prefix(_target_hand()) + "roll_deg", fine)
+			var side_e := _target_hand()
+			_add_num(_hand_prefix(side_e) + "roll_deg", fine)
 		elif kc == KEY_O:
 			_adjust_hand_open(_target_hand(), 4.0 * fine)
 		elif kc == KEY_P:

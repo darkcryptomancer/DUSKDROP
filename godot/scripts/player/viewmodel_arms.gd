@@ -396,15 +396,38 @@ func _apply_hand_side_modifier(sk: Skeleton3D, side: String, rot_deg: Vector3, o
 	var hi := sk.find_bone(hand_name)
 	if hi < 0:
 		return
-	if absf(rot_deg.x) > 0.001 or absf(rot_deg.y) > 0.001 or absf(rot_deg.z) > 0.001:
+	var has_py := absf(rot_deg.x) > 0.001 or absf(rot_deg.y) > 0.001
+	var has_roll := absf(rot_deg.z) > 0.001
+	if has_py or has_roll:
 		var gr := get_parent() as Node3D
 		if gr != null:
-			# Rotation demandée dans les axes du viewmodel (comme la caméra),
-			# convertie dans le repère du squelette autour du poignet.
-			var skel_to_gun := (gr.global_transform.basis.inverse() * sk.global_transform.basis).orthonormalized()
-			var r_gun := Basis.from_euler(Vector3(
-				deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), deg_to_rad(rot_deg.z)))
-			var r_skel := skel_to_gun.inverse() * r_gun * skel_to_gun
+			var r_skel := Basis.IDENTITY
+			if has_roll:
+				# Rotation de la paume vers le haut/bas (pronation/supination) :
+				# axe = avant-bras (coude -> poignet), dans le repère du squelette.
+				var fore_name := "LeftForeArm" if side == "left" else "RightForeArm"
+				var fi := sk.find_bone(fore_name)
+				var axis := Vector3(0.0, 0.0, 1.0)
+				if fi >= 0:
+					var wrist_pos := _bone_global_origin(sk, hi)
+					var elbow_pos := _bone_global_origin(sk, fi)
+					var ax := wrist_pos - elbow_pos
+					if ax.length() > 1e-5:
+						axis = ax.normalized()
+				var roll_rad := deg_to_rad(rot_deg.z)
+				# Sens miroir pour que « + » tourne la paume vers le haut des
+				# deux côtés (les deux mains sont symétriques).
+				if side == "right":
+					roll_rad = -roll_rad
+				r_skel = Basis(axis, roll_rad)
+			if has_py:
+				# Tangage / lacet dans les axes du viewmodel (comme la caméra),
+				# convertis dans le repère du squelette.
+				var skel_to_gun := (gr.global_transform.basis.inverse() * sk.global_transform.basis).orthonormalized()
+				var r_gun := Basis.from_euler(Vector3(
+					deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), 0.0))
+				var r_py := skel_to_gun.inverse() * r_gun * skel_to_gun
+				r_skel = r_py * r_skel
 			# Base parente du poignet en espace squelette (somme des poses).
 			var p_basis := Basis.IDENTITY
 			var chain: Array[int] = []
