@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.16.0 — 2027-01-01
+- Casual Man Vinish en lobby + bras/mains FPS ancre sur les poignets (31/31 armes, test objectif), verre optiques translucide (caps noirs retires, credit modifie), X manette recharge hors boutique/coffre, pack stairs-and-ladders (22 packs/246 GLB)
+
 ## v0.15.0 — 2027-01-01
 - Renommage armes selon apparence (31 noms generiques), modes de tir (3 fusils semi-auto), optiques verre translucide + 24 reticules HUD (12 lunettes, 12 points rouges), base-bodies + animation-library Vinish vendorises (23 GLB, total 233 GLB/20 packs), editeur de perso documente
 

@@ -91,7 +91,7 @@ Le panneau (`SettingsPanel`) est réutilisable pour le futur écran Paramètres 
 | Tirer (automatique) | Clic gauche | RT (gâchette droite) |
 | Viser (ADS, FOV 45) | Clic droit maintenu | LT (gâchette gauche) |
 | Viser à la caméra | Souris | Stick droit |
-| Recharger | R | Croix bas |
+| Recharger | R | X (hors comptoir/coffre) ou Croix bas |
 | Interaction / coffre / boutique | F | X |
 | Tableau des scores (maintenu) | Tab | Back (Select) |
 | Carte tactique plein écran | M (bascule) | R3 (clic stick droit) ; B ou Start ferme aussi |
@@ -161,13 +161,14 @@ Le panneau (`SettingsPanel`) est réutilisable pour le futur écran Paramètres 
   et à-coup de la cible ; une seule chute par cible). **Tremblement d'arme** en tir automatique soutenu (micro-vibrations
   position/rotation du viewmodel + caméra, atténuées en ADS, style Warzone).
 - **Joueur FPS** (`scripts/player/player.gd`, compléments `scripts/player/viewmodel_extras.gd`) : constantes de
-  `GAME_CONFIG`, vitesses/sprint/course tactique, glissade, accroupi, saut, ADS, viewmodel `q-guns50-assaultrifle-1.glb`
-  placé exactement comme le web (root hanche `(0,18 ; −0,15 ; −0,30)` → ADS `(0,02 ; −0,115 ; −0,32)`, maquette au preset
-  `rifle` reculé `(0,195 ; −0,20 ; −0,295)` / `shotgun` `(0,195 ; −0,20 ; −0,30)` pour ne pas avancer au centre de l'écran,
-  centrée, rot Y π/2, échelle = longueur / maxDim, bouche du canon calculée), viseur
-  point rouge procédural sur le rail et **ADS centrée style CoD** (l'œilleton se cale sur l'axe caméra à 30 cm, FOV 45,
-  réticule HUD masqué, légère vignette, recul visuel neutralisé pour garder le point rouge au centre), sans bras ni mains
-  (l'arme est affichée seule, choix utilisateur), éclair de bouche additif texturé
+  `GAME_CONFIG`, vitesses/sprint/course tactique, glissade, accroupi, saut, ADS, viewmodel GLB Vinish (canon +Z, rot Y π, échelle = longueur / maxDim, bouche du canon calculée), **bras et mains du
+  personnage Casual Man** (`scripts/player/viewmodel_arms.gd` : seuls Arm_L / Arm_R sont affichés, attachés au gun_root pour
+  suivre ADS/recul/sway) avec **repères poignets** — les os RightHand / LeftHand sont ancrés sur la poignée et le
+  garde-main calculés depuis l'AABB réelle de l'arme et les nœuds du modèle (Magazine = poignée/puits de chargeur,
+  Fore_End = pompe), animés par les clips Rifle/Pistol Idle-Aim-Shoot-Reload de l'animation-library, **ADS centrée style
+  CoD** (optique/lunette calée sur l'axe caméra à 30 cm, FOV par arme, point rouge HUD pour les optiques, masque lunette
+  + réticule rouge pour les scopes, réticule HUD conservé pour les mires fer), verre des optiques translucide
+  (Lens / Optic_Glass, caches noirs internes retirés sur le PM à crosse pliante et le bullpup), éclair de bouche additif texturé
   (étoile 0,36 m + cœur 0,16 m face caméra, fondu 60 ms, lumière), douilles en laiton éjectées (gravité, rebond au sol,
   pool 36), impacts de balles crédibles (trou irrégulier + éclat + fissures procéduraux, poussière/éclats au point
   d'impact), **warmup anti-freeze** au chargement (matériaux des effets précompilés une fois, éclair de bouche réel et lumière
@@ -360,7 +361,7 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
   (`scripts/ui/main_menu.gd`, scène après le splash) — fond `lobby_background.webp` assombri, barre supérieure
   (marque DUSKDROP, 9 onglets LOBBY / ARMES / OPÉRATEURS / PERSONNALISER / PASSE / ÉVÉNEMENT / BOUTIQUE /
   PROFIL / RÉGLAGES, portefeuille + joueur/niveau/XP lus dans `ProfileStore`), onglet LOBBY façon web :
-  **opérateur 3D** centré (`Soldier_Male.gltf` dans un `SubViewport` transparent + disque orange, léger
+  **opérateur 3D** centré (**Vinish Casual Man** `man-casual.glb`, 65 os, tenue de base, clips Idle/Walk/Run/Wave/Talk, dans un `SubViewport` transparent + disque orange, léger
   balancement), bandeau carte en cours + compte à rebours de rotation 5 min, panneau DAILY, quête du
   champion, carte en rotation avec pastilles, **LOADOUT ACTIF en grille 2×2** (principale / secondaire /
   équipement / perk) + bouton orange MODIFIER LE LOADOUT, opérations (modes sélectionnables + description,
@@ -535,9 +536,9 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
 - **Mode Création / construction kit (F8, Sable II)** : `scripts/game/sable_editor.gd` (`SableEditor`)
   — caméra vol libre (WASD + Q/E, clic droit pour regarder, molette = vitesse), curseur visible,
   panneau palette à gauche (Bâtiments, Véhicules, Nature, Props & urbain, **Innerscene (31 GLB
-  intégrés)** lus depuis `maps.json`, **Vinish — 20 packs (233 GLB vendorisés : armes, accessoires,
+  intégrés)** lus depuis `maps.json`, **Vinish — 22 packs (246 GLB vendorisés : armes, accessoires,
   explosifs, vêtements, hauts, tenues, robes, chapeaux, masques, chaussures, lunettes, EPI, casques,
-  corps de base, animations ; manifeste `data/vinish_assets.json`)**, **Bibliothèque GLB**). **Objet en main façon Icarus** : dès
+  corps de base, animations, personnage Casual Man, escaliers et échelles ; manifeste `data/vinish_assets.json`)**, **Bibliothèque GLB**). **Objet en main façon Icarus** : dès
   qu'un objet de la palette est choisi, la souris est capturée et pivote la caméra, l'objet fantôme
   reste devant soi au centre de l'écran pendant qu'on vole avec WASD/Q/E ; clic gauche pose,
   clic droit/Échap repose l'objet et rend le curseur. **Taille** : échelle par défaut normalisée

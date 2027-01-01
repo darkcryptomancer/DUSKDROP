@@ -40,7 +40,7 @@ Source page: https://vinish.dev/free-3d-models/handguns
 Source page: https://vinish.dev/free-3d-models/shotguns-and-submachine-guns
   - "Compact PDW" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Compact SMG" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Folding Stock SMG" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Folding Stock SMG" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
   - "Magazine Shotgun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Micro SMG" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Over-Under Shotgun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
@@ -56,7 +56,7 @@ Source page: https://vinish.dev/free-3d-models/rifles
   - "Battle Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Bolt Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Break Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Bullpup Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Bullpup Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified
   - "Flintlock Long Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Lever Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Marksman Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
@@ -300,3 +300,22 @@ Source page: https://vinish.dev/free-3d-models/animation-library
   - "A9 Sports and Fitness" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "A10 Dance and Emotions" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "A11 Action and Death" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+== Premium Heroes and Creatures ==
+Source page: https://vinish.dev/free-3d-models/premium-heroes-and-creatures
+  - "Casual Man" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+== Stairs and Ladders ==
+Source page: https://vinish.dev/free-3d-models/stairs-and-ladders
+  - "Concrete Steps" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Extension Ladder" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Fire Escape" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Floating Stairs" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Garden Stone Steps" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Library Ladder" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Loft Ladder" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Rope Ladder" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Spiral Staircase" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Step Ladder" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Straight Staircase" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Wooden Ladder" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0

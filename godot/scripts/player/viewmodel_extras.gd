@@ -29,7 +29,7 @@ static func _optic_glass_material() -> StandardMaterial3D:
 		g.albedo_color = Color(0.68, 0.86, 1.0, 0.16)
 		g.metallic = 0.0
 		g.roughness = 0.04
-		g.specular = 0.85
+		g.metallic_specular = 0.85
 		g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		g.cull_mode = BaseMaterial3D.CULL_DISABLED
 		g.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY

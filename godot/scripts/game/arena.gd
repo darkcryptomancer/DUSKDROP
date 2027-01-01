@@ -37,6 +37,7 @@ var _debris_cursor := 0
 var _sky_life: SkyLife
 var _shop_open := false
 var _near_shop := false
+var _near_chest_prompt := false
 var _lamp_timer := 0.0
 var _coord_label: Label = null
 var _coord_timer := 0.0
@@ -716,8 +717,9 @@ func _update_shop_prompt() -> void:
 		if _near_shop and hud != null:
 			hud.hide_action_prompt()
 		_near_shop = false
+		_near_chest_prompt = false
 		return
-	# Coffre à loot le plus proche (interaction F / Y : ouvrir / fermer, avec son)
+	# Coffre à loot le plus proche (interaction F / X : ouvrir / fermer, avec son)
 	var near_chest: LootChest = null
 	var best_d := 1e9
 	for c in builder.loot_chests:
@@ -731,12 +733,14 @@ func _update_shop_prompt() -> void:
 		if _near_shop and hud != null:
 			hud.hide_action_prompt()
 		_near_shop = false
+		_near_chest_prompt = true
 		if hud != null:
 			var chest_hint := tr("PROMPT_CLOSE_CHEST") if near_chest.is_open() else tr("PROMPT_OPEN_CHEST")
 			hud.show_action_prompt(chest_hint)
 		if Input.is_action_just_pressed("interact") and not _shop_open:
 			_interact_chest(near_chest)
 		return
+	_near_chest_prompt = false
 	var near := false
 	for st in builder.meta.get("buy_stations", []):
 		if st is Array and (st as Array).size() >= 2:
@@ -1435,6 +1439,16 @@ func _input(event: InputEvent) -> void:
 		return
 	if hud == null or _is_paused:
 		return
+	# Manette X : contexte. Près d'un comptoir/coffre, X = interaction (géré par
+	# _update_shop_prompt) ; hors boutique/coffre, X = recharger.
+	if event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed and jb.button_index == JOY_BUTTON_X:
+			if not _near_shop and not _near_chest_prompt and player != null and player.alive \
+					and not _is_paused and not hud.is_tacmap_open():
+				player.start_reload()
+				get_viewport().set_input_as_handled()
+				return
 	if not event.is_echo() and event.is_action_pressed("throw_grenade") \
 			and player != null and player.alive and _grenade_cooldown <= 0.0 \
 			and not hud.is_tacmap_open():
@@ -2836,6 +2850,20 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	print("[SMOKE] Manette Croix bas (rechargement) : déclenché=%s" % str(pad_reload))
 	if not pad_reload:
 		fails.append("rechargement manette (Croix bas) non déclenché")
+	# X hors comptoir/coffre = recharger (X près d'un comptoir = interaction)
+	player.reload_timer = 0.0
+	player.mag = maxi(0, int(player.weapon["mag_size"]) - 1)
+	player.reserve = maxi(1, int(player.weapon["reserve_ammo"]))
+	_send_pad_button(JOY_BUTTON_X, true)
+	for i in range(2):
+		await get_tree().physics_frame
+	_send_pad_button(JOY_BUTTON_X, false)
+	await get_tree().physics_frame
+	var pad_x_reload := player.reload_timer > 0.0
+	print("[SMOKE] Manette X hors boutique (rechargement) : déclenché=%s" % str(pad_x_reload))
+	if not pad_x_reload:
+		fails.append("rechargement manette (X hors boutique) non déclenché")
+	player.reload_timer = 0.0
 
 	# 9) Manette : B = accroupi (bascule)
 	for i in range(120):

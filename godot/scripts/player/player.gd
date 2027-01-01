@@ -526,8 +526,8 @@ func _build_viewmodel() -> void:
 				else:
 					gun.queue_free()
 
-	# Bras et mains retirés (choix utilisateur : rendu procédural peu convaincant) :
-	# l'arme est présentée seule, comme dans le viewmodel web d'origine.
+	# Bras et mains du personnage Casual Man (casual-man.glb) en vue FPS :
+	# créés après le calcul de la pose ADS, ci-dessous.
 	gun_arms = null
 
 	# Pose ADS : lunette = scope HUD (modèle masqué), optique point rouge /
@@ -560,10 +560,19 @@ func _build_viewmodel() -> void:
 				best_z = preset_pos.z + 0.12
 			# Plus de viseur procédural : la ligne de mire se pose directement
 			# sur le sommet des mires du modèle (quelques mm au-dessus).
-			_sight_local = Vector3(preset_pos.x, best_top + 0.004, best_z)
+			_sight_local = Vector3(preset_pos.x, best_top + 0.0515, best_z)
 			_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
 		# Réticule/viseur procédural retiré : le HUD dessine le point rouge pour
 		# les optiques red_dot et le réticule HUD reste actif pour les mires.
+
+	# Bras et mains du personnage Casual Man en vue FPS (Arm_L / Arm_R seuls),
+	# animés avec les clips de combat (Rifle/Pistol Idle-Aim-Shoot-Reload).
+	# AABB réelle de l'arme dans gun_root -> repères poignets (poignée / garde-main).
+	var weapon_aabb := _combined_aabb(gun_root)
+	gun_arms = ViewmodelArms.new()
+	gun_arms.name = "ViewmodelArms"
+	gun_root.add_child(gun_arms)
+	gun_arms.call("setup", cat, preset_pos, preset_len, weapon_aabb, str(weapon.get("id", "")))
 
 	# Éclair de bouche additif (étoile + cœur), à la pointe du canon
 	muzzle_flash = Node3D.new()
@@ -2008,6 +2017,8 @@ func start_reload() -> void:
 	reload_timer = float(weapon["reload_time"])
 	ads = false
 	reload_changed.emit(true)
+	if gun_arms != null and gun_arms.has_method("play_reload"):
+		gun_arms.call("play_reload", reload_timer)
 	_shell_reload_active = false
 	_shell_reload_total = 0
 	_shell_reload_done = 0
@@ -2061,6 +2072,8 @@ func _fire() -> void:
 	mag -= 1
 	fire_cooldown = float(weapon["fire_rate"])
 	ammo_changed.emit(mag, reserve)
+	if gun_arms != null and gun_arms.has_method("play_shoot"):
+		gun_arms.call("play_shoot")
 
 	# Recul inspiré de Warzone : montée verticale accumulée pendant la rafale,
 	# motif horizontal en S (dérive d'un côté puis inversion) avec jitter,

@@ -31,6 +31,10 @@ Format de crédit par modèle : `"Titre" by vinish.dev (https://vinish.dev/free-
 | `suits-and-uniforms` (`assets/models/vinish/suits-and-uniforms/`) | 10 | "Chef Uniform", "Double Breasted Pinstripe Suit", "Firefighter Turnout Gear", "Marching Band Uniform", "Mechanic Coveralls", "Pilot Uniform", "School Uniform", "Security Guard Uniform", "Two Piece Business Suit", "Waiter Uniform" |
 | `base-bodies` (`assets/models/vinish/base-bodies/`) | 12 | "Slim Man", "Average Man", "Athletic Man", "Heavy Man", "Tall Man", "Short Man", "Slim Woman", "Average Woman", "Athletic Woman", "Heavy Woman", "Tall Woman", "Short Woman" |
 | `animation-library` (`assets/models/vinish/animation-library/`) | 11 | "A1 Locomotion", "A2 Idles", "A3 Gestures and Talk", "A4 Jumps and Climbing", "A5 Sitting and Lying", "A6 Actions", "A7 Unarmed Combat", "A8 Weapon Combat", "A9 Sports and Fitness", "A10 Dance and Emotions", "A11 Action and Death" |
+| `premium-heroes-and-creatures` (`assets/models/vinish/premium-heroes-and-creatures/`) | 1 | "Casual Man" |
+| `stairs-and-ladders` (`assets/models/vinish/stairs-and-ladders/`) | 12 | "Concrete Steps", "Extension Ladder", "Fire Escape", "Floating Stairs", "Garden Stone Steps", "Library Ladder", "Loft Ladder", "Rope Ladder", "Spiral Staircase", "Step Ladder", "Straight Staircase", "Wooden Ladder" |
+
+> Deux optiques (PM à crosse pliante, bullpup) : caches noirs internes retirés pour rendre le verre translucide — crédit `, modifié`.
 
 > Les anciens modèles 3D tiers (Quaternius, Innerscene, Guns50) sont retirés au fur et à mesure de leur remplacement par les modèles Vinish validés. **Quaternius (CC0)** n'est plus conservé dans le dépôt mais reste documenté comme bibliothèque CC0 mobilisable ponctuellement pour des besoins spécifiques (source : quaternius.com). Les grenades/explosifs sans équivalent Vinish (molotov, C4, pipe bomb) restent en CC0 le temps d'un remplacement éventuel.
 

@@ -532,6 +532,24 @@ Poly Haven (CC0) conservé ; Innerscene (CC0) tant qu'il en reste.
   - **Armes Vinish** : aucun clip d'animation fourni ; les parties mobiles (Slide, Bolt,
     Cylinder, Hammer, Magazine, Charging_Handle, Barrels, Cock/Frizzen…) sont des nœuds
     séparés avec pivots → animations procédurales possibles (à ajouter plus tard).
+- **Lot 2d — Casual Man en jeu + escaliers (01/01/2027, v0.16.0)** :
+  - **Lobby** : l'aperçu opérateur passe du soldat Quaternius au **Vinish Casual Man**
+    (`premium-heroes-and-creatures/man-casual.glb`, 65 os, tenue de base, clips
+    Idle/Walk/Run/Wave/Talk/Thumbs Up), textures d'origine conservées (palette militaire non appliquée).
+  - **FPS** : bras et mains visibles (`scripts/player/viewmodel_arms.gd`) — seuls Arm_L / Arm_R du
+    Casual Man sont affichés, attachés au gun_root (suivent ADS/recul/sway). **Repères poignets** :
+    les os RightHand / LeftHand sont alignés sur des ancres calculées depuis l'AABB réelle de l'arme
+    + nœuds du modèle (Magazine = poignée pistolet / puits de chargeur, Fore_End = pompe), main droite
+    posée exactement sur la poignée, main gauche sur le garde-main ; clips Rifle/Pistol
+    Idle-Aim-Shoot-Reload. Test objectif `tests/test_viewmodel_arms.gd` :
+    **31/31 armes, dR=0.000 (poignet droit sur la poignée), dL ≤ 0.025**.
+  - **Optiques** : verre translucide (Lens / Optic_Glass) ; caches noirs internes retirés sur
+    `folding-stock-smg` et `bullpup-rifle` (crédit `, modifié`) ; ADS mire fer recentrée
+    (`best_top + 0.0515`) après la régression de la vue AK.
+  - **Manette** : X = recharger hors comptoir/coffre (X reste l'interaction près d'un
+    comptoir/coffre), vérifié au smoke arena.
+  - **`stairs-and-ladders` vendorisé** (12 GLB) — total **22 packs / 246 GLB / ~292 Mo**.
+
 - **Lot 3 (piste validée) — Éditeur de personnage** : voir §3.7.
 
 ### 3.6 Vague 6 — Drones (demande d'info, plus tard)

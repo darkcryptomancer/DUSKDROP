@@ -474,8 +474,8 @@ func _build_lobby_operator_preview() -> TextureRect:
 	scene_root.add_child(halo)
 	# Poussières lumineuses en suspension
 	scene_root.add_child(_build_lobby_dust())
-	# Modèle opérateur (soldat, référence web OPERATOR_ITEMS[0])
-	var model_path := "res://assets/models/characters/Soldier_Male.gltf"
+	# Modèle opérateur : Vinish Casual Man (squelette 65 os, tenue de base)
+	var model_path := "res://assets/models/vinish/premium-heroes-and-creatures/man-casual.glb"
 	if ResourceLoader.exists(model_path):
 		var packed := load(model_path) as PackedScene
 		if packed != null:
@@ -492,7 +492,8 @@ func _build_lobby_operator_preview() -> TextureRect:
 					holder.add_child(centered)
 					pivot.add_child(holder)
 					_preview_no_shadow(op)
-					_apply_operator_palette(op)
+					if not model_path.contains("/vinish/"):
+						_apply_operator_palette(op)
 					_setup_lobby_operator(op)
 				else:
 					op.queue_free()
