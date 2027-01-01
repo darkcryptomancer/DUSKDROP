@@ -112,17 +112,22 @@ Le panneau (`SettingsPanel`) est réutilisable pour le futur écran Paramètres 
   appliqués en direct au joueur (`Player.mouse_look_scale` / `pad_look_speed`) et persistés dans `user://settings.cfg`.
 - **Boutique d'entraînement** (`scripts/ui/shop_menu.gd`, `TrainingShop`) : s'ouvre avec F / X près d'un des deux comptoirs
   (invite « [F] / [X] — BOUTIQUE D'ENTRAÎNEMENT »). Listes défilantes (molette / focus manette) : **21 armes principales** (fusils d'assaut, bullpup,
-  PM, fusils à pompe, snipers) et **10 secondaires** (pistolets + revolvers, dont le **Glock 18 automatique**) ; sélection = équipement immédiat avec munitions pleines pour essayer ; bouton **MUNITIONS INFINIES**
+  PM, fusils à pompe, snipers) et **10 secondaires** (pistolets + revolvers, dont le **Pistolet automatique**) ; sélection = équipement immédiat avec munitions pleines pour essayer ; bouton **MUNITIONS INFINIES**
   (activé par défaut : réserve ∞ affichée en vert, rechargement toujours possible, désactivable) et bouton
   **SILENCIEUX : OUI / NON** (remplace le son de tir par la version silencieuse de la famille : assaut, PM, sniper,
   pistolet, fusil à pompe — volume réduit de 4 dB). Navigation souris, clavier et manette (croix/stick + A,
   Échap/B/F/X ferme, pause du jeu pendant le menu).
 - **Arsenal de 31 armes** : modèles GLB Vinish uniques (descriptions détaillées dans `desc`,
   correspondance dans `data/weapons.json`) — 21 principales (fusils, bullpup, PM, fusils à pompe,
-  snipers dont le Remington 700 à visée mire) et 10 secondaires (pistolets + revolvers, dont le
-  **Glock 18 automatique**). Réticule/viseur procédural retiré : la visée ADS s'aligne sur la
-  mire ou l'optique déjà présente sur chaque modèle (lunette complète AWP, FOV 22/26, viewmodel
-  masqué). Chargeurs, cadence, dégâts, dispersion, recul, FOV ADS par arme, finitions/palettes
+  snipers dont le **Fusil à verrou** à visée mire) et 10 secondaires (pistolets + revolvers, dont le
+  **Pistolet automatique**). Noms génériques alignés sur l'apparence (31 armes). Réticule 3D
+  procédural retiré : la visée ADS s'aligne sur la mire ou l'optique du modèle ; les optiques
+  point rouge/holographiques (Fusil d'assaut, Bullpup, PDW compact, PM à crosse pliante,
+  Pistolet de compétition) affichent un réticule rouge HUD et du verre translucide ; les lunettes
+  (Fusil de précision, Fusil de chasse à lunette, Fusil de tireur d'élite, Fusil de tir, Revolver
+  de chasse à lunette) utilisent le masque scope + un réticule parmi 12 styles ; les mires fer
+  gardent le réticule HUD. Modes de tir : Fusil de bataille, Carabine en bois et Fusil de survie
+  en semi-auto ; Fusil d'assaut et Bullpup automatiques. Chargeurs, cadence, dégâts, dispersion, recul, FOV ADS par arme, finitions/palettes
   par famille, éclairage dédié du viewmodel, douilles éjectées près de la carcasse, **sons de
   tir normalisés** (OGG à crête −1 dBFS, RMS homogène par famille, `shot_db` par arme) + pompe
   (`shotgun_pump.ogg` à 0,32 s) et culasse sniper (`bolt_cock.ogg` à 0,55 s), rechargement
@@ -180,7 +185,7 @@ Le panneau (`SettingsPanel`) est réutilisable pour le futur écran Paramètres 
   croix directionnelle ou stick gauche pour déplacer le focus, A pour valider, B pour reprendre/fermer ;
   les actions `ui_accept/ui_cancel/ui_up/ui_down/ui_left/ui_right` reçoivent des liaisons « toutes manettes »
   (`device = -1`), car Godot ne mappe A/B que dans les actions de jeu et les directions que sur la manette 0.
-- **M4A1** : hitscan 170 m, cadence 0,088 s, chargeur 30 / réserve 90, rechargement 2,1 s,
+- **Fusil d'assaut (`ar_m4a1`)** : hitscan 170 m, cadence 0,088 s, chargeur 30 / réserve 90, rechargement 2,1 s,
   dispersion 0,005 + 0,044 × vitesse (réduite accroupi/ADS), recul 0,026 / 0,015 récupéré,
   multiplicateur de vitesse 0,93, sons `M4A1_shot.ogg` et `reload_rifle.ogg`.
 - **HUD** (`scripts/ui/hud.gd`, `scripts/ui/crosshair.gd`, `scripts/ui/radar.gd`) : portage du HUD web —
@@ -530,8 +535,9 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
 - **Mode Création / construction kit (F8, Sable II)** : `scripts/game/sable_editor.gd` (`SableEditor`)
   — caméra vol libre (WASD + Q/E, clic droit pour regarder, molette = vitesse), curseur visible,
   panneau palette à gauche (Bâtiments, Véhicules, Nature, Props & urbain, **Innerscene (31 GLB
-  intégrés)** lus depuis `maps.json`, **Vinish — 18 packs (210 GLB vendorisés : armes, accessoires,
-  explosifs, vêtements, hauts, tenues, robes, chapeaux, masques, chaussures, lunettes, EPI, casques ; manifeste `data/vinish_assets.json`)**, **Bibliothèque GLB**). **Objet en main façon Icarus** : dès
+  intégrés)** lus depuis `maps.json`, **Vinish — 20 packs (233 GLB vendorisés : armes, accessoires,
+  explosifs, vêtements, hauts, tenues, robes, chapeaux, masques, chaussures, lunettes, EPI, casques,
+  corps de base, animations ; manifeste `data/vinish_assets.json`)**, **Bibliothèque GLB**). **Objet en main façon Icarus** : dès
   qu'un objet de la palette est choisi, la souris est capturée et pivote la caméra, l'objet fantôme
   reste devant soi au centre de l'écran pendant qu'on vole avec WASD/Q/E ; clic gauche pose,
   clic droit/Échap repose l'objet et rend le curseur. **Taille** : échelle par défaut normalisée

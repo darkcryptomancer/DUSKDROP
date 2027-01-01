@@ -2399,6 +2399,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		fails.append("déplacement insuffisant : %.2f m" % moved)
 
 	# 2b) Visée ADS centrée sur la mire/l'optique du modèle (réticule procédural retiré), FOV réduit
+	player.select_loadout_weapon("ar_m4a1")
 	Input.action_press("aim")
 	for i in range(40):
 		await get_tree().physics_frame
@@ -2409,17 +2410,51 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	var sight_cam: Vector3 = player.camera.global_transform.affine_inverse() \
 		* (player.gun_root.global_transform * player._sight_local)
 	var ads_fov := player.camera.fov
+	await get_tree().process_frame
+	var reddot_seen := hud._reddot_overlay.visible
+	var cross_seen := hud._crosshair.visible
+	var dbg_wid := str(player.weapon.get("id", ""))
+	var dbg_optic := str(player.weapon.get("optic", ""))
+	var dbg_ads := player.ads
+	var dbg_aim := player._aim_t
 	var ads_ok := player.ads and ads_dist < 0.02 \
 		and absf(sight_cam.x) < 0.012 and absf(sight_cam.y) < 0.012 \
 		and absf(ads_fov - float(player.weapon["ads_fov"])) < 1.0 \
-		and player._optic == null
+		and player._optic == null and reddot_seen and not cross_seen
 	Input.action_release("aim")
 	for i in range(6):
 		await get_tree().physics_frame
-	print("[SMOKE] ADS : ligne de mire cam=(%.3f, %.3f, %.3f), FOV=%.1f (cible %.1f)" % [
-		sight_cam.x, sight_cam.y, sight_cam.z, ads_fov, float(player.weapon["ads_fov"])])
+	print("[SMOKE] ADS optique : ligne de mire cam=(%.3f, %.3f, %.3f), FOV=%.1f (cible %.1f), reddot=%s cross=%s (id=%s optic=%s ads=%s aim=%.2f)" % [
+		sight_cam.x, sight_cam.y, sight_cam.z, ads_fov, float(player.weapon["ads_fov"]),
+		str(reddot_seen), str(cross_seen), dbg_wid, dbg_optic, str(dbg_ads), dbg_aim])
 	if not ads_ok:
-		fails.append("visée ADS incorrecte (écart=%.3f,%.3f FOV=%.1f)" % [sight_cam.x, sight_cam.y, ads_fov])
+		fails.append("visée ADS incorrecte (écart=%.3f,%.3f FOV=%.1f reddot=%s cross=%s)" % [sight_cam.x, sight_cam.y, ads_fov, str(reddot_seen), str(cross_seen)])
+	# Mire fer (sn_700) : réticule HUD affiché, ni scope ni point rouge
+	player.select_loadout_weapon("sn_700")
+	Input.action_press("aim")
+	for i in range(40):
+		await get_tree().physics_frame
+	var iron_ok := player.ads and hud._crosshair.visible \
+		and not hud._reddot_overlay.visible and not hud._scope_overlay.visible
+	Input.action_release("aim")
+	for i in range(6):
+		await get_tree().physics_frame
+	# Lunette (revolver de chasse à lunette) : scope HUD + réticule rouge, crosshair masqué
+	player.select_loadout_weapon("rev_m629")
+	Input.action_press("aim")
+	for i in range(40):
+		await get_tree().physics_frame
+	var scope_ok := player.is_scoped() and hud._scope_overlay.visible \
+		and not hud._crosshair.visible and not hud._reddot_overlay.visible
+	Input.action_release("aim")
+	for i in range(6):
+		await get_tree().physics_frame
+	player.select_loadout_weapon("usp")
+	player.select_loadout_weapon("ar_m4a1")
+	player.fire_cooldown = 0.0
+	print("[SMOKE] Mires/Lunette : mire=%s lunette=%s" % [str(iron_ok), str(scope_ok)])
+	if not iron_ok or not scope_ok:
+		fails.append("visée mire/lunette incorrecte (mire=%s lunette=%s)" % [str(iron_ok), str(scope_ok)])
 
 	# 3) Tir automatique (12 images physiques) + éclair / douilles / bras
 	var mag0 := player.mag

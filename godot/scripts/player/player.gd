@@ -414,6 +414,50 @@ func _top_surface_y(center_x: float, target_z: float, sample_half: float = 0.06)
 	return best
 
 
+## Centre du verre d'optique (matériaux Lens / Optic_Glass) dans le repère de
+## gun_root, ou (1e9,1e9,1e9) si le modèle n'a pas de verre détecté.
+func _find_optic_lens_local() -> Vector3:
+	if gun_root == null:
+		return Vector3(1e9, 1e9, 1e9)
+	var mn := Vector3(1e9, 1e9, 1e9)
+	var mx := Vector3(-1e9, -1e9, -1e9)
+	var found := false
+	var stack: Array = [[gun_root, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var node: Node = item[0]
+		var xf: Transform3D = item[1]
+		for c in node.get_children():
+			var child_xf := xf
+			if c is Node3D:
+				child_xf = xf * (c as Node3D).transform
+			stack.append([c, child_xf])
+		if not (node is MeshInstance3D):
+			continue
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for surf in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.get_active_material(surf)
+			if mat == null:
+				continue
+			var nm := str(mat.resource_name).to_lower()
+			if not (nm.contains("lens") or nm.contains("optic_glass")):
+				continue
+			var arr := mi.mesh.surface_get_arrays(surf)
+			if arr.size() <= Mesh.ARRAY_VERTEX or arr[Mesh.ARRAY_VERTEX] == null:
+				continue
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for v in verts:
+				var p: Vector3 = xf * v
+				mn = Vector3(minf(mn.x, p.x), minf(mn.y, p.y), minf(mn.z, p.z))
+				mx = Vector3(maxf(mx.x, p.x), maxf(mx.y, p.y), maxf(mx.z, p.z))
+				found = true
+	if not found:
+		return Vector3(1e9, 1e9, 1e9)
+	return (mn + mx) * 0.5
+
+
 func _build_viewmodel() -> void:
 	if gun_root != null and is_instance_valid(gun_root):
 		gun_root.queue_free()
@@ -486,33 +530,40 @@ func _build_viewmodel() -> void:
 	# l'arme est présentée seule, comme dans le viewmodel web d'origine.
 	gun_arms = null
 
-	# Viseur point rouge + pose ADS centrée (sauf armes à lunette : scope HUD)
+	# Pose ADS : lunette = scope HUD (modèle masqué), optique point rouge /
+	# holographique = aligné sur le centre réel du verre (Lens / Optic_Glass),
+	# mire fer = aligné sur le dessus réel de l'arme.
 	var has_scope := bool(weapon.get("has_scope", false))
-	if not has_scope:
-		# Balaie le dessus de l'arme du plus près de la caméra vers l'avant : on
-		# garde la première zone arrière nettement plus haute (boîtier / rail /
-		# crosse de visée), puis on pose le viseur dessus. Évite qu'il flotte
-		# au-dessus de certaines armes ou qu'il tombe sur une partie basse.
-		var best_z: float = preset_pos.z + 0.12
-		var best_top := _top_surface_y(preset_pos.x, best_z)
-		for off in [0.08, 0.04, 0.0, -0.04, -0.08]:
-			var z: float = preset_pos.z + float(off)
-			var ty := _top_surface_y(preset_pos.x, z)
-			if ty > best_top + 0.012:
-				best_top = ty
-				best_z = z
-		if best_top < -1000.0:
-			best_top = _gun_top_y
-			best_z = preset_pos.z + 0.12
-		# Le pied du viseur est à _sight_local.y - 0.0555 : on le pose 4 mm
-		# dans le dessus réel de l'arme pour qu'il soit toujours solidaire.
-		_sight_local = Vector3(preset_pos.x, best_top + 0.0515, best_z)
-		_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
-		# Réticule/viseur procédural retiré de toutes les armes : la visée ADS
-		# s'aligne sur la mire / l'optique déjà présente sur le modèle.
-	else:
+	var optic_kind := str(weapon.get("optic", ""))
+	if has_scope:
 		_sight_local = Vector3(preset_pos.x, _gun_top_y + 0.05, preset_pos.z + 0.06)
 		_ads_root = GUN_ROOT_ADS
+	else:
+		var lens_center := _find_optic_lens_local() if optic_kind == "red_dot" else Vector3(1e9, 1e9, 1e9)
+		if lens_center.x < 1e8:
+			_sight_local = lens_center
+			_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
+		else:
+			# Balaie le dessus de l'arme du plus près de la caméra vers l'avant :
+			# on garde la première zone arrière nettement plus haute (boîtier /
+			# rail / crosse de visée) pour poser la ligne de mire.
+			var best_z: float = preset_pos.z + 0.12
+			var best_top := _top_surface_y(preset_pos.x, best_z)
+			for off in [0.08, 0.04, 0.0, -0.04, -0.08]:
+				var z: float = preset_pos.z + float(off)
+				var ty := _top_surface_y(preset_pos.x, z)
+				if ty > best_top + 0.012:
+					best_top = ty
+					best_z = z
+			if best_top < -1000.0:
+				best_top = _gun_top_y
+				best_z = preset_pos.z + 0.12
+			# Plus de viseur procédural : la ligne de mire se pose directement
+			# sur le sommet des mires du modèle (quelques mm au-dessus).
+			_sight_local = Vector3(preset_pos.x, best_top + 0.004, best_z)
+			_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
+		# Réticule/viseur procédural retiré : le HUD dessine le point rouge pour
+		# les optiques red_dot et le réticule HUD reste actif pour les mires.
 
 	# Éclair de bouche additif (étoile + cœur), à la pointe du canon
 	muzzle_flash = Node3D.new()

@@ -198,7 +198,7 @@
   "weapons": [
     {
       "id": "ak47",
-      "name": "AK-47",
+      "name": "Fusil de bataille",
       "base": "rifle",
       "model": "res://assets/models/vinish/rifles/battle-rifle.glb",
       "shot_audio": "ak_47_shot",
@@ -211,14 +211,15 @@
         "move_speed_mult": 0.91,
         "recoil_pitch": 0.028,
         "recoil_yaw": 0.018,
-        "shot_db": -0.9
+        "shot_db": -0.9,
+        "auto": false
       },
-      "desc": "Fusil d’assaut automatique réputé pour sa robustesse et sa puissance de feu. Ses balles infligent 36 dégâts, avec un chargeur de 30 cartouches et une cadence de 600 coups/min pour une portée utile de 180 m ; sa mobilité de 91 % le réserve aux joueurs qui acceptent d’être un peu plus lents.",
-      "desc_en": "Automatic assault rifle renowned for its ruggedness and firepower. Rounds deal 36 damage, with a 30-round magazine and a 600 rpm rate of fire for an effective range of 180 m; its 91% mobility suits players who accept being a little slower."
+      "desc": "Fusil de bataille semi-automatique à crosse pleine en noyer et garde-main ajouré : ses balles infligent 36 dégâts, avec un chargeur de 30 cartouches et une cadence de 600 coups/min pour une portée utile de 180 m ; sa mobilité de 91 % le réserve aux joueurs qui acceptent d’être un peu plus lents.",
+      "desc_en": "Semi-automatic battle rifle with a full walnut stock and vented handguard: rounds deal 36 damage, with a 30-round magazine and a 600 rpm rate of fire for an effective range of 180 m; its 91% mobility suits players who accept being a little slower."
     },
     {
       "id": "ar_m4a1",
-      "name": "M4A1",
+      "name": "Fusil d'assaut",
       "base": "rifle",
       "model": "res://assets/models/vinish/weapons/assault-rifle.glb",
       "shot_audio": "m4a1_shot",
@@ -232,14 +233,16 @@
         "move_speed_mult": 0.93,
         "shot_db": 1.4,
         "recoil_pitch": 0.024,
-        "recoil_yaw": 0.014
+        "recoil_yaw": 0.014,
+        "optic": "red_dot",
+        "reticle": "ballistic_dot"
       },
       "desc": "Fusil d’assaut polyvalent et équilibré, apprécié pour sa maniabilité et sa précision. Cadence rapide d’environ 680 coups/min, chargeur de 30 cartouches, 33 dégâts par balle et portée de 170 m, avec un rechargement rapide de 2,1 s.",
       "desc_en": "Versatile, balanced assault rifle prized for its handling and accuracy. Fast rate of fire of about 680 rpm, 30-round magazine, 33 damage per round and 170 m range, with a quick 2.1 s reload."
     },
     {
       "id": "ar_aks74u",
-      "name": "AKS-47",
+      "name": "Carabine en bois",
       "base": "rifle",
       "model": "res://assets/models/vinish/rifles/wooden-carbine.glb",
       "shot_audio": "aks_74u_shot",
@@ -252,14 +255,15 @@
         "move_speed_mult": 0.96,
         "shot_db": -0.9,
         "recoil_pitch": 0.027,
-        "recoil_yaw": 0.018
+        "recoil_yaw": 0.018,
+        "auto": false
       },
-      "desc": "Carabine d’assaut courte et vive : 30 dégâts par balle, cadence élevée de 750 coups/min, chargeur de 30 cartouches et excellente mobilité de 96 %. Sa portée limitée à 130 m la destine au combat rapproché.",
-      "desc_en": "Short, lively assault carbine: 30 damage per round, high 750 rpm rate of fire, 30-round magazine and excellent 96% mobility. Its limited 130 m range makes it a close-quarters weapon."
+      "desc": "Carabine semi-automatique à crosse et garde-main en bois : 30 dégâts par balle, cadence élevée jusqu’à 750 coups/min, chargeur de 30 cartouches et excellente mobilité de 96 %. Sa portée limitée à 130 m la destine au combat rapproché.",
+      "desc_en": "Semi-automatic carbine with a wooden stock and handguard: 30 damage per round, up to 750 rpm, 30-round magazine and excellent 96% mobility. Its limited 130 m range makes it a close-quarters weapon."
     },
     {
       "id": "ar_m16a1",
-      "name": "AK Draco",
+      "name": "Fusil de survie",
       "base": "rifle",
       "model": "res://assets/models/vinish/rifles/survival-rifle.glb",
       "shot_audio": "m16a1_shot",
@@ -274,14 +278,15 @@
         "range": 185.0,
         "shot_db": 1.8,
         "recoil_pitch": 0.029,
-        "recoil_yaw": 0.018
+        "recoil_yaw": 0.018,
+        "auto": false
       },
-      "desc": "Carabine automatique compacte de type AK raccourci : 35 dégâts par balle, chargeur de 20 cartouches, cadence de 600 coups/min et portée de 185 m. Plus maniable (92 %) qu’un fusil complet, elle garde une vraie puissance d’arrêt.",
-      "desc_en": "Compact automatic carbine in the style of a shortened AK: 35 damage per round, 20-round magazine, 600 rpm rate of fire and 185 m range. More nimble (92%) than a full rifle, it still delivers real stopping power."
+      "desc": "Fusil de survie semi-automatique à crosse tubulaire squelettée et canon court : 35 dégâts par balle, chargeur de 20 cartouches, cadence jusqu’à 600 coups/min et portée de 185 m. Plus maniable (92 %) qu’un fusil complet, il garde une vraie puissance d’arrêt.",
+      "desc_en": "Semi-automatic survival rifle with a skeletonized tube stock and short barrel: 35 damage per round, 20-round magazine, up to 600 rpm and 185 m range. More nimble (92%) than a full rifle, it still delivers real stopping power."
     },
     {
       "id": "bp_aug_a1",
-      "name": "AUG 9 mm",
+      "name": "Fusil bullpup",
       "base": "bullpup",
       "model": "res://assets/models/vinish/rifles/bullpup-rifle.glb",
       "shot_audio": "aug_a1_shot",
@@ -292,14 +297,16 @@
         "range": 170.0,
         "shot_db": 1.5,
         "recoil_pitch": 0.024,
-        "recoil_yaw": 0.013
+        "recoil_yaw": 0.013,
+        "optic": "red_dot",
+        "reticle": "3pw4"
       },
       "desc": "Fusil bullpup compact dont le chargeur et le mécanisme sont placés derrière la gâchette, ce qui réduit la longueur sans sacrifier la stabilité. 33 dégâts par balle, chargeur de 30 cartouches, cadence d’environ 665 coups/min et portée de 170 m.",
       "desc_en": "Compact bullpup rifle whose magazine and action sit behind the trigger, keeping it short without sacrificing stability. 33 damage per round, 30-round magazine, about 665 rpm rate of fire and 170 m range."
     },
     {
       "id": "uzi",
-      "name": "MP9",
+      "name": "PM compact",
       "base": "smg",
       "model": "res://assets/models/vinish/shotguns-and-submachine-guns/compact-smg.glb",
       "shot_audio": "9mm_shot",
@@ -320,7 +327,7 @@
     },
     {
       "id": "smg_mp9",
-      "name": "MP7",
+      "name": "PDW compact",
       "base": "smg",
       "model": "res://assets/models/vinish/shotguns-and-submachine-guns/compact-pdw.glb",
       "shot_audio": "mp9_shot",
@@ -333,7 +340,9 @@
         "move_speed_mult": 1.0,
         "shot_db": 0.5,
         "recoil_pitch": 0.012,
-        "recoil_yaw": 0.009
+        "recoil_yaw": 0.009,
+        "optic": "red_dot",
+        "reticle": "ballistic_cq_1x"
       },
       "desc": "Pistolet-mitrailleur compact de type PDW : cadence de 920 coups/min, 20 dégâts par balle, chargeur de 30 cartouches et mobilité maximale. Efficace jusqu’à 85 m pour les assauts rapides.",
       "desc_en": "Compact PDW-style submachine gun: 920 rpm rate of fire, 20 damage per round, 30-round magazine and maximum mobility. Effective out to 85 m for fast assaults."
@@ -363,7 +372,7 @@
     },
     {
       "id": "smg_ump45",
-      "name": "UMP-45",
+      "name": "PM à crosse pliante",
       "base": "smg",
       "model": "res://assets/models/vinish/shotguns-and-submachine-guns/folding-stock-smg.glb",
       "shot_audio": "ump_45_shot",
@@ -378,14 +387,16 @@
         "move_speed_mult": 0.95,
         "shot_db": -1.4,
         "recoil_pitch": 0.017,
-        "recoil_yaw": 0.009
+        "recoil_yaw": 0.009,
+        "optic": "red_dot",
+        "reticle": "moa_dot_2"
       },
-      "desc": "Pistolet-mitrailleur robuste chambré dans un calibre lourd : 28 dégâts par balle, chargeur de 25 cartouches, cadence de 600 coups/min et portée de 105 m. Sa cadence posée privilégie le contrôle et la précision.",
-      "desc_en": "Rugged submachine gun chambered in a heavy caliber: 28 damage per round, 25-round magazine, 600 rpm rate of fire and 105 m range. Its measured rate of fire favors control and precision."
+      "desc": "Pistolet-mitrailleur à crosse pliante : 28 dégâts par balle, chargeur de 25 cartouches, cadence de 600 coups/min et portée de 105 m. Sa cadence posée privilégie le contrôle et la précision.",
+      "desc_en": "Folding-stock submachine gun: 28 damage per round, 25-round magazine, 600 rpm rate of fire and 105 m range. Its measured rate of fire favors control and precision."
     },
     {
       "id": "mp5",
-      "name": "MP5SD",
+      "name": "PM silencieux",
       "base": "smg",
       "model": "res://assets/models/vinish/shotguns-and-submachine-guns/suppressed-smg.glb",
       "shot_audio": "mp5_shot",
@@ -405,7 +416,7 @@
     },
     {
       "id": "shotgun",
-      "name": "Mossberg 590",
+      "name": "Fusil à pompe tactique",
       "base": "shotgun",
       "model": "res://assets/models/vinish/shotguns-and-submachine-guns/tactical-pump-shotgun.glb",
       "shot_audio": "mossberg_590_shot",
@@ -534,7 +545,7 @@
     },
     {
       "id": "awp",
-      "name": "AWP",
+      "name": "Fusil de précision",
       "base": "sniper",
       "model": "res://assets/models/vinish/weapons/sniper-rifle.glb",
       "shot_audio": "awp_sniper_shot",
@@ -545,14 +556,15 @@
         "ads_fov": 22.0,
         "shot_db": 1.1,
         "recoil_pitch": 0.065,
-        "recoil_yaw": 0.014
+        "recoil_yaw": 0.014,
+        "reticle": "g4_il"
       },
-      "desc": "Fusil de précision à verrou emblématique : 112 dégâts par balle, lunette dédiée, chargeur de 5 cartouches et portée de 420 m. Sa cadence très lente (44 coups/min) et sa mobilité de 84 % exigent de choisir sa position.",
-      "desc_en": "Iconic bolt-action sniper rifle: 112 damage per round, dedicated scope, 5-round magazine and 420 m range. Its very slow 44 rpm rate of fire and 84% mobility require choosing your position carefully."
+      "desc": "Fusil de précision à verrou : 112 dégâts par balle, lunette dédiée, chargeur de 5 cartouches et portée de 420 m. Sa cadence très lente (44 coups/min) et sa mobilité de 84 % exigent de choisir sa position.",
+      "desc_en": "Bolt-action sniper rifle: 112 damage per round, dedicated scope, 5-round magazine and 420 m range. Its very slow 44 rpm rate of fire and 84% mobility require choosing your position carefully."
     },
     {
       "id": "sn_700",
-      "name": "Remington 700",
+      "name": "Fusil à verrou",
       "base": "sniper",
       "model": "res://assets/models/vinish/rifles/bolt-action-rifle.glb",
       "shot_audio": "remington_700_sniper_shot",
@@ -569,12 +581,12 @@
         "has_scope": false,
         "ads_fov": 38.0
       },
-      "desc": "Fusil de précision à verrou fiable et précis : 105 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 380 m. Une arme équilibrée pour les tirs posés à longue distance.",
-      "desc_en": "Reliable, accurate bolt-action sniper rifle: 105 damage per round, scope, 5-round magazine and 380 m range. A balanced weapon for composed long-range shots."
+      "desc": "Fusil à verrou fiable et précis à visée mire : 105 dégâts par balle, chargeur de 5 cartouches et portée de 380 m. Une arme équilibrée pour les tirs posés à longue distance.",
+      "desc_en": "Reliable, accurate bolt-action rifle with iron sights: 105 damage per round, 5-round magazine and 380 m range. A balanced weapon for composed long-range shots."
     },
     {
       "id": "sn_awm",
-      "name": "McMillan TAC-50",
+      "name": "Fusil de chasse à lunette",
       "base": "sniper",
       "model": "res://assets/models/vinish/rifles/scoped-hunting-rifle.glb",
       "shot_audio": "awm_sniper_shot",
@@ -587,14 +599,15 @@
         "move_speed_mult": 0.82,
         "shot_db": 0.5,
         "recoil_pitch": 0.072,
-        "recoil_yaw": 0.015
+        "recoil_yaw": 0.015,
+        "reticle": "plex"
       },
-      "desc": "Fusil de précision lourd de gros calibre : 120 dégâts par balle, lunette, portée de 450 m et chargeur de 5 cartouches. Très puissant, au prix d’une mobilité de 82 % et d’une cadence de 41 coups/min.",
-      "desc_en": "Heavy large-caliber sniper rifle: 120 damage per round, scope, 450 m range and 5-round magazine. Very powerful, at the cost of 82% mobility and a 41 rpm rate of fire."
+      "desc": "Fusil de chasse à lunette de gros calibre : 120 dégâts par balle, portée de 450 m et chargeur de 5 cartouches. Très puissant, au prix d’une mobilité de 82 % et d’une cadence de 41 coups/min.",
+      "desc_en": "Large-caliber scoped hunting rifle: 120 damage per round, 450 m range and 5-round magazine. Very powerful, at the cost of 82% mobility and a 41 rpm rate of fire."
     },
     {
       "id": "sn_m24",
-      "name": "M24",
+      "name": "Fusil de tireur d'élite",
       "base": "sniper",
       "model": "res://assets/models/vinish/rifles/marksman-rifle.glb",
       "shot_audio": "m24_sniper_shot",
@@ -606,14 +619,15 @@
         "move_speed_mult": 0.85,
         "shot_db": 1.2,
         "recoil_pitch": 0.063,
-        "recoil_yaw": 0.013
+        "recoil_yaw": 0.013,
+        "reticle": "mil"
       },
-      "desc": "Fusil de précision tactique à verrou : 108 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 400 m. Bon compromis entre puissance et précision pour le tir à longue distance.",
-      "desc_en": "Tactical bolt-action sniper rifle: 108 damage per round, scope, 5-round magazine and 400 m range. A good compromise between power and accuracy for long-range shooting."
+      "desc": "Fusil de tireur d'élite à lunette et bipied : 108 dégâts par balle, chargeur de 5 cartouches et portée de 400 m. Bon compromis entre puissance et précision pour le tir à longue distance.",
+      "desc_en": "Scoped marksman rifle with a bipod: 108 damage per round, 5-round magazine and 400 m range. A good compromise between power and accuracy for long-range shooting."
     },
     {
       "id": "sn_svd",
-      "name": "M40",
+      "name": "Fusil de tir",
       "base": "sniper",
       "model": "res://assets/models/vinish/rifles/target-rifle.glb",
       "shot_audio": "svd_sniper_shot",
@@ -629,10 +643,11 @@
         "ads_fov": 26.0,
         "shot_db": 1.9,
         "recoil_pitch": 0.052,
-        "recoil_yaw": 0.012
+        "recoil_yaw": 0.012,
+        "reticle": "lri_pro"
       },
-      "desc": "Fusil de précision léger à verrou : 86 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 350 m. Sa mobilité de 88 % en fait une arme plus mobile que les gros calibres.",
-      "desc_en": "Lightweight bolt-action sniper rifle: 86 damage per round, scope, 5-round magazine and 350 m range. Its 88% mobility makes it more mobile than the heavy calibers."
+      "desc": "Fusil de tir à verrou léger : 86 dégâts par balle, lunette, chargeur de 5 cartouches et portée de 350 m. Sa mobilité de 88 % en fait une arme plus mobile que les gros calibres.",
+      "desc_en": "Lightweight bolt-action target rifle: 86 damage per round, scope, 5-round magazine and 350 m range. Its 88% mobility makes it more mobile than the heavy calibers."
     },
     {
       "id": "glock",
@@ -657,7 +672,7 @@
     },
     {
       "id": "pistol_g18",
-      "name": "Glock 18",
+      "name": "Pistolet automatique",
       "base": "pistol",
       "model": "res://assets/models/vinish/handguns/machine-pistol.glb",
       "shot_audio": "pistol_shot",
@@ -683,7 +698,7 @@
     },
     {
       "id": "usp",
-      "name": "Makarov PM",
+      "name": "Pistolet compact",
       "base": "pistol",
       "model": "res://assets/models/vinish/handguns/compact-pistol.glb",
       "shot_audio": "pistol_shot",
@@ -696,8 +711,8 @@
         "recoil_pitch": 0.018,
         "recoil_yaw": 0.008
       },
-      "desc": "Pistolet de service compact et précis : 28 dégâts par balle, chargeur de 12 cartouches, portée de 120 m et excellente maniabilité. Un secours fiable pour les tirs ajustés.",
-      "desc_en": "Compact, accurate service pistol: 28 damage per round, 12-round magazine, 120 m range and excellent handling. A dependable sidearm for precise shots."
+      "desc": "Pistolet compact et précis : 28 dégâts par balle, chargeur de 12 cartouches, portée de 120 m et excellente maniabilité. Un secours fiable pour les tirs ajustés.",
+      "desc_en": "Compact, accurate pistol: 28 damage per round, 12-round magazine, 120 m range and excellent handling. A dependable sidearm for precise shots."
     },
     {
       "id": "pistol_g19",
@@ -722,7 +737,7 @@
     },
     {
       "id": "pistol_m1911",
-      "name": "M1911",
+      "name": "Pistolet tout acier",
       "base": "pistol",
       "model": "res://assets/models/vinish/handguns/steel-frame-pistol.glb",
       "shot_audio": "pistol_shot",
@@ -738,12 +753,12 @@
         "recoil_pitch": 0.026,
         "recoil_yaw": 0.011
       },
-      "desc": "Pistolet semi-automatique de gros calibre réputé pour sa puissance d’arrêt : 34 dégâts par balle, chargeur de 7 cartouches, portée de 125 m. Sa cadence lente (273 coups/min) demande de la précision.",
-      "desc_en": "Large-caliber semi-automatic pistol known for its stopping power: 34 damage per round, 7-round magazine, 125 m range. Its slow 273 rpm rate of fire demands accuracy."
+      "desc": "Pistolet semi-automatique à carcasse tout acier : 34 dégâts par balle, chargeur de 7 cartouches, portée de 125 m. Sa cadence lente (273 coups/min) demande de la précision.",
+      "desc_en": "All-steel semi-automatic pistol: 34 damage per round, 7-round magazine, 125 m range. Its slow 273 rpm rate of fire demands accuracy."
     },
     {
       "id": "pistol_p226",
-      "name": "P226",
+      "name": "Pistolet de tir",
       "base": "pistol",
       "model": "res://assets/models/vinish/handguns/target-pistol.glb",
       "shot_audio": "pistol_shot",
@@ -758,12 +773,12 @@
         "recoil_pitch": 0.019,
         "recoil_yaw": 0.008
       },
-      "desc": "Pistolet de service équilibré : 27 dégâts par balle, chargeur de 15 cartouches, cadence de 333 coups/min et portée de 115 m. Fiable et confortable à moyenne portée.",
-      "desc_en": "Balanced service pistol: 27 damage per round, 15-round magazine, 333 rpm rate of fire and 115 m range. Reliable and comfortable at medium range."
+      "desc": "Pistolet de tir équilibré : 27 dégâts par balle, chargeur de 15 cartouches, cadence de 333 coups/min et portée de 115 m. Fiable et confortable à moyenne portée.",
+      "desc_en": "Balanced target pistol: 27 damage per round, 15-round magazine, 333 rpm rate of fire and 115 m range. Reliable and comfortable at medium range."
     },
     {
       "id": "deagle",
-      "name": "Desert Eagle",
+      "name": "Pistolet de compétition",
       "base": "pistol",
       "model": "res://assets/models/vinish/handguns/competition-pistol.glb",
       "shot_audio": "pistol_shot",
@@ -782,14 +797,16 @@
         "base_spread": 0.004,
         "move_spread": 0.055,
         "ads_fov": 50.0,
-        "shot_db": 0.3
+        "shot_db": 0.3,
+        "optic": "red_dot",
+        "reticle": "ballistic_circle_dot"
       },
-      "desc": "Pistolet lourd de calibre .50 : 54 dégâts par balle, chargeur de 7 cartouches et portée de 140 m. Chaque tir est dévastateur, mais la cadence de 176 coups/min et le recul exigent un tir posé.",
-      "desc_en": "Heavy .50-caliber pistol: 54 damage per round, 7-round magazine and 140 m range. Every shot is devastating, but the 176 rpm rate of fire and recoil demand careful aim."
+      "desc": "Pistolet de compétition lourd : 54 dégâts par balle, chargeur de 7 cartouches et portée de 140 m. Chaque tir est dévastateur, mais la cadence de 176 coups/min et le recul exigent un tir posé.",
+      "desc_en": "Heavy competition pistol: 54 damage per round, 7-round magazine and 140 m range. Every shot is devastating, but the 176 rpm rate of fire and recoil demand careful aim."
     },
     {
       "id": "rev_m629",
-      "name": "Model 629",
+      "name": "Revolver de chasse à lunette",
       "base": "revolver",
       "model": "res://assets/models/vinish/handguns/scoped-hunting-revolver.glb",
       "shot_audio": "revolver_shot",
@@ -800,14 +817,18 @@
         "range": 132.0,
         "shot_db": 1.4,
         "recoil_pitch": 0.054,
-        "recoil_yaw": 0.021
+        "recoil_yaw": 0.021,
+        "has_scope": true,
+        "ads_fov": 30.0,
+        "optic": "scope",
+        "reticle": "hsi_cqb"
       },
-      "desc": "Revolver robuste de type .44 Magnum : 50 dégâts par balle, barillet de 6 cartouches, portée de 132 m. Bon compromis entre puissance, précision et maniabilité.",
-      "desc_en": "Rugged .44 Magnum-style revolver: 50 damage per round, 6-round cylinder, 132 m range. A good balance of power, accuracy and handling."
+      "desc": "Revolver de chasse à lunette : 50 dégâts par balle, barillet de 6 cartouches, portée de 132 m. Bon compromis entre puissance, précision et maniabilité.",
+      "desc_en": "Scoped hunting revolver: 50 damage per round, 6-round cylinder, 132 m range. A good balance of power, accuracy and handling."
     },
     {
       "id": "rev_detective",
-      "name": "Detective Special",
+      "name": "Revolver compact",
       "base": "revolver",
       "model": "res://assets/models/vinish/handguns/snub-nose-revolver.glb",
       "shot_audio": "revolver_shot",
@@ -823,12 +844,12 @@
         "recoil_pitch": 0.044,
         "recoil_yaw": 0.022
       },
-      "desc": "Petit revolver à canon court, léger et rapide à dégainer : 40 dégâts par balle, 6 cartouches, mobilité maximale (100 %) et rechargement de 1,8 s. Une arme de dissuasion discrète, efficace jusqu’à 100 m.",
-      "desc_en": "Small short-barrel revolver, light and quick to draw: 40 damage per round, 6 rounds, maximum 100% mobility and a 1.8 s reload. A discreet deterrent, effective out to 100 m."
+      "desc": "Petit revolver compact à canon court, léger et rapide à dégainer : 40 dégâts par balle, 6 cartouches, mobilité maximale (100 %) et rechargement de 1,8 s. Une arme de dissuasion discrète, efficace jusqu’à 100 m.",
+      "desc_en": "Small compact snub-nose revolver, light and quick to draw: 40 damage per round, 6 rounds, maximum 100% mobility and a 1.8 s reload. A discreet deterrent, effective out to 100 m."
     },
     {
       "id": "rev_peacemaker",
-      "name": "Peacemaker",
+      "name": "Revolver western",
       "base": "revolver",
       "model": "res://assets/models/vinish/handguns/western-revolver.glb",
       "shot_audio": "revolver_shot",
@@ -842,8 +863,8 @@
         "recoil_pitch": 0.052,
         "recoil_yaw": 0.019
       },
-      "desc": "Revolver classique à simple action et canon long : 50 dégâts par balle, 6 cartouches, portée de 140 m. Sa cadence très posée (133 coups/min) privilégie la précision.",
-      "desc_en": "Classic long-barrel single-action revolver: 50 damage per round, 6 rounds, 140 m range. Its very deliberate 133 rpm rate of fire favors precision."
+      "desc": "Revolver western à simple action et canon long : 50 dégâts par balle, 6 cartouches, portée de 140 m. Sa cadence très posée (133 coups/min) privilégie la précision.",
+      "desc_en": "Classic long-barrel single-action western revolver: 50 damage per round, 6 rounds, 140 m range. Its very deliberate 133 rpm rate of fire favors precision."
     }
   ]
 }

@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.15.0 — 2027-01-01
+- Renommage armes selon apparence (31 noms generiques), modes de tir (3 fusils semi-auto), optiques verre translucide + 24 reticules HUD (12 lunettes, 12 points rouges), base-bodies + animation-library Vinish vendorises (23 GLB, total 233 GLB/20 packs), editeur de perso documente
+
 ## v0.14.0 — 2027-01-01
 - Armes dedoublonnees (31), reticule procedural retire (ADS sur mire/lunette du modele), sn_700 visee mire, manette Y=arme/X=shop/Croix bas=recharger/RB=grenade, 12 packs vetements/accessoires/EPI/casques/tenues Vinish (142 GLB, total 210 GLB/18 packs)
 

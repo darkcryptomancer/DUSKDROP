@@ -1,0 +1,15 @@
+Vinish.dev pack: animation-library
+Source: https://vinish.dev/free-3d-models/animation-library
+License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+"A1 Locomotion" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"A2 Idles" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"A3 Gestures and Talk" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"A4 Jumps and Climbing" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"A5 Sitting and Lying" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"A6 Actions" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"A7 Unarmed Combat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"A8 Weapon Combat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"A9 Sports and Fitness" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"A10 Dance and Emotions" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"A11 Action and Death" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0

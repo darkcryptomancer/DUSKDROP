@@ -84,11 +84,19 @@ class DamageDirection extends Control:
 
 
 class ScopeOverlay extends Control:
-	## Lunette de visée : extérieur noir, réticule fin, point rouge central.
+	## Lunette de visée : extérieur noir + réticule choisi (ReticleStyles, 12 styles).
+	var reticle_id := "g4_il"
+
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visible = false
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func set_reticle(id: String) -> void:
+		if id == "" or id == reticle_id:
+			return
+		reticle_id = id
+		queue_redraw()
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED:
@@ -122,10 +130,36 @@ class ScopeOverlay extends Control:
 			_draw_ring(c, rr0, rr1, col, segs)
 		_draw_ring(c, r_edge, r_out, Color.BLACK, segs)
 		draw_arc(c, r_edge, 0.0, TAU, segs, Color(0.0, 0.0, 0.0, 0.9), 3.0, true)
-		# Fils du réticule (sur toute la largeur / hauteur)
-		draw_line(Vector2(0.0, c.y), Vector2(s.x, c.y), Color(0.0, 0.0, 0.0, 0.85), 1.5)
-		draw_line(Vector2(c.x, 0.0), Vector2(c.x, s.y), Color(0.0, 0.0, 0.0, 0.85), 1.5)
-		draw_circle(c, 2.2, Color("#ff2b2b"))
+		# Réticule de lunette (style par arme : G4, MIL, Plex, LRi Pro...)
+		ReticleStyles.draw_scope(self, c, r_in, reticle_id)
+
+
+class RedDotOverlay extends Control:
+	## Optique point rouge / holographique / prismatique : réticule (12 styles).
+	var reticle_id := "moa_dot_2"
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func set_reticle(id: String) -> void:
+		if id == "" or id == reticle_id:
+			return
+		reticle_id = id
+		queue_redraw()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			queue_redraw()
+
+	func _draw() -> void:
+		var s := size
+		if s.x <= 1.0 or s.y <= 1.0:
+			return
+		var c := s * 0.5
+		var sc := maxf(1.0, minf(s.x, s.y) / 720.0)
+		ReticleStyles.draw_optic(self, c, reticle_id, sc)
 
 
 var player: Player = null
@@ -145,6 +179,7 @@ var _font_semibold: Font
 var _font_bold: Font
 
 var _crosshair: Crosshair
+var _reddot_overlay: RedDotOverlay
 var _hitmarker: Hitmarker
 var _radar: HudRadar
 var _damage_vignette: TextureRect
@@ -430,11 +465,17 @@ func _build_overlays(root: Control) -> void:
 	root.add_child(_ads_vignette)
 	_ads_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# Lunette de visée (masque circulaire + réticule)
+	# Lunette de visée (masque circulaire + réticule rouge)
 	_scope_overlay = ScopeOverlay.new()
 	_scope_overlay.name = "ScopeOverlay"
 	root.add_child(_scope_overlay)
 	_scope_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# Optique point rouge / holographique (UMP-45, PDW, fusil d'assaut, bullpup, pistolet compétition)
+	_reddot_overlay = RedDotOverlay.new()
+	_reddot_overlay.name = "RedDotOverlay"
+	root.add_child(_reddot_overlay)
+	_reddot_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _build_crosshair(root: Control) -> void:
@@ -1345,11 +1386,15 @@ func set_gas_intensity(value: float) -> void:
 func set_scoped(scoped: bool) -> void:
 	_scoped = scoped
 	_scope_overlay.visible = scoped
+	if scoped and _reddot_overlay != null:
+		_reddot_overlay.visible = false
 	_crosshair.visible = not scoped and not _crosshair_hidden_by_ads()
 
 
 func _crosshair_hidden_by_ads() -> bool:
-	return player != null and is_instance_valid(player) and player._aim_t >= 0.45
+	# Réticule masqué uniquement pour les armes à lunette (scope HUD) ; en
+	# visée mire/optique sans lunette, le réticule reste affiché pour viser.
+	return player != null and is_instance_valid(player) and player.is_scoped()
 
 
 func set_radar_bots(bot_list: Array) -> void:
@@ -1797,7 +1842,8 @@ func _sync_values() -> void:
 	if _crosshair.gap != gap:
 		_crosshair.gap = gap
 		_crosshair.queue_redraw()
-	# Visée ADS / lunette : réticule masqué, vignette, scope auto pour AWP/SVD
+	# Visée ADS / lunette : lunette = réticule HUD masqué (scope), sinon le
+	# réticule reste affiché pendant la visée mire/optique.
 	var aim: float = clampf(player._aim_t, 0.0, 1.0)
 	var scoped_now: bool = _scoped or player.is_scoped()
 	if _scope_overlay.visible != scoped_now:
@@ -1807,7 +1853,19 @@ func _sync_values() -> void:
 		_ads_vignette.visible = show_ads_vig
 	if show_ads_vig:
 		_ads_vignette.modulate.a = aim
-	var show_ch := not scoped_now and aim < 0.45
+	# Optique point rouge / holographique : réticule choisi au centre pendant l'ADS
+	var optic := str(player.weapon.get("optic", ""))
+	var rid := str(player.weapon.get("reticle", ""))
+	if scoped_now:
+		_scope_overlay.set_reticle(rid if rid != "" else "g4_il")
+	if optic == "red_dot":
+		_reddot_overlay.set_reticle(rid if rid != "" else "moa_dot_2")
+	var reddot_now := not scoped_now and optic == "red_dot" and player.ads and aim > 0.55
+	if _reddot_overlay.visible != reddot_now:
+		_reddot_overlay.visible = reddot_now
+	if reddot_now:
+		_reddot_overlay.modulate.a = clampf((aim - 0.55) / 0.25, 0.35, 1.0)
+	var show_ch := not scoped_now and not reddot_now
 	if _crosshair.visible != show_ch:
 		_crosshair.visible = show_ch
 

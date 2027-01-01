@@ -12,6 +12,30 @@ extends RefCounted
 # armes avec leur teinte d'origine mais métal adouci. Cache par arme.
 # ===========================================================================
 static var _wm_cache: Dictionary = {}
+static var _optic_glass_cache: StandardMaterial3D
+
+
+static func _is_optic_glass_material(mat: Material) -> bool:
+	if mat == null:
+		return false
+	var nm := str(mat.resource_name).to_lower()
+	return nm.contains("lens") or nm.contains("optic_glass")
+
+
+static func _optic_glass_material() -> StandardMaterial3D:
+	if _optic_glass_cache == null:
+		var g := StandardMaterial3D.new()
+		g.resource_name = "Optic_Glass_Clear"
+		g.albedo_color = Color(0.68, 0.86, 1.0, 0.16)
+		g.metallic = 0.0
+		g.roughness = 0.04
+		g.specular = 0.85
+		g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		g.cull_mode = BaseMaterial3D.CULL_DISABLED
+		g.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+		g.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_optic_glass_cache = g
+	return _optic_glass_cache
 
 # Finitions par arme pour coller aux vraies références : [couleur, metallic, roughness]
 # pour chaque matériau du GLB (wood = mobilier/crosse, black = polymère, darkmetal, metal).
@@ -132,6 +156,12 @@ static func apply_weapon_materials(gun: Node3D, weapon_id: String, keep_textures
 				continue
 			for s in range(vmi.mesh.get_surface_count()):
 				var vm: Material = vmi.get_active_material(s)
+				# Verre des optiques (Lens / Optic_Glass) : matière noire opaque
+				# d'origine remplacée par un verre translucide teinté, pour voir
+				# à travers la lunette / le point rouge (UMP-45, PDW, M4A1, etc.).
+				if _is_optic_glass_material(vm):
+					vmi.set_surface_override_material(s, _optic_glass_material())
+					continue
 				if vm is BaseMaterial3D:
 					(vm as BaseMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		return

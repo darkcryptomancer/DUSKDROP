@@ -109,6 +109,21 @@ Source page: https://vinish.dev/free-3d-models/jackets-and-coats
   - "Trench Coat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Varsity Jacket" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
+== Shirts and Tops ==
+Source page: https://vinish.dev/free-3d-models/shirts-and-tops
+  - "Blouse" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Cardigan" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Dress Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Flannel Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Hoodie" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Polo Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Rugby Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Sports Jersey" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Striped Long Sleeve Tee" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Sweater" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "T-Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Turtleneck" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
 == Pants, Shorts and Skirts ==
 Source page: https://vinish.dev/free-3d-models/pants-shorts-and-skirts
   - "A-Line Denim Skirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
@@ -123,6 +138,64 @@ Source page: https://vinish.dev/free-3d-models/pants-shorts-and-skirts
   - "Pleated Midi Skirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Pleated Plaid Skirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Wide Leg Trousers" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+== Suits and Uniforms ==
+Source page: https://vinish.dev/free-3d-models/suits-and-uniforms
+  - "Chef Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Double Breasted Pinstripe Suit" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Firefighter Turnout Gear" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Marching Band Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Mechanic Coveralls" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Pilot Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "School Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Security Guard Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Two Piece Business Suit" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Waiter Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+== Dresses ==
+Source page: https://vinish.dev/free-3d-models/dresses
+  - "Boho Maxi Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Floral Sundress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Knit Sweater Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Little Black Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Mermaid Gown" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Polka Dot Swing Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Red Evening Gown" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Satin Slip Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Shirt Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Tulle Ball Gown" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Wedding Gown" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Wrap Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+== Hats and Caps ==
+Source page: https://vinish.dev/free-3d-models/hats-and-caps
+  - "Baseball Cap" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Beanie" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Beret" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Bowler Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Bucket Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Chef Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Cowboy Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Fedora" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Flat Cap" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Straw Sun Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Top Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Witch Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+== Helmets ==
+Source page: https://vinish.dev/free-3d-models/helmets
+  - "Bicycle Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Combat Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Firefighter Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "American Football Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Greek Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Hard Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Knight Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Motocross Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Motorcycle Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Scooter Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Space Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Viking Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
 == Masks ==
 Source page: https://vinish.dev/free-3d-models/masks
@@ -139,20 +212,20 @@ Source page: https://vinish.dev/free-3d-models/masks
   - "Welding Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Wrestling Mask" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
-== Hats and Caps ==
-Source page: https://vinish.dev/free-3d-models/hats-and-caps
-  - "Baseball Cap" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Beanie" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Beret" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Bowler Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Bucket Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Chef Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Cowboy Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Fedora" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Flat Cap" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Straw Sun Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Top Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Witch Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+== Glasses and Sunglasses ==
+Source page: https://vinish.dev/free-3d-models/glasses-and-sunglasses
+  - "Aviator Sunglasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Browline Glasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Cat Eye Sunglasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Vintage Flying Goggles" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Half-Moon Reading Glasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Heart Sunglasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Round Wire Glasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Safety Glasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Ski Goggles" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Sport Wrap Sunglasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Square Sunglasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Swim Goggles" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
 == Shoes ==
 Source page: https://vinish.dev/free-3d-models/shoes
@@ -184,21 +257,6 @@ Source page: https://vinish.dev/free-3d-models/boots-and-heels
   - "Wedge Espadrille" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Western Boot" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
-== Glasses and Sunglasses ==
-Source page: https://vinish.dev/free-3d-models/glasses-and-sunglasses
-  - "Aviator Sunglasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Browline Glasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Cat Eye Sunglasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Vintage Flying Goggles" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Half-Moon Reading Glasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Heart Sunglasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Round Wire Glasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Safety Glasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Ski Goggles" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Sport Wrap Sunglasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Square Sunglasses" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Swim Goggles" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-
 == Safety Gear ==
 Source page: https://vinish.dev/free-3d-models/safety-gear
   - "Cone and Chain Barrier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
@@ -214,60 +272,31 @@ Source page: https://vinish.dev/free-3d-models/safety-gear
   - "Steel Toe Work Boots" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Vented Safety Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
-== Helmets ==
-Source page: https://vinish.dev/free-3d-models/helmets
-  - "Bicycle Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Combat Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Firefighter Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "American Football Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Greek Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Hard Hat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Knight Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Motocross Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Motorcycle Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Scooter Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Space Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Viking Helmet" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+== Base Bodies ==
+Source page: https://vinish.dev/free-3d-models/base-bodies
+  - "Slim Man" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Average Man" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Athletic Man" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Heavy Man" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Tall Man" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Short Man" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Slim Woman" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Average Woman" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Athletic Woman" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Heavy Woman" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Tall Woman" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Short Woman" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
-== Shirts and Tops ==
-Source page: https://vinish.dev/free-3d-models/shirts-and-tops
-  - "Blouse" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Cardigan" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Dress Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Flannel Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Hoodie" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Polo Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Rugby Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Sports Jersey" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Striped Long Sleeve Tee" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Sweater" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "T-Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Turtleneck" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-
-== Suits and Uniforms ==
-Source page: https://vinish.dev/free-3d-models/suits-and-uniforms
-  - "Chef Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Double Breasted Pinstripe Suit" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Firefighter Turnout Gear" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Marching Band Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Mechanic Coveralls" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Pilot Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "School Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Security Guard Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Two Piece Business Suit" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Waiter Uniform" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-
-== Dresses ==
-Source page: https://vinish.dev/free-3d-models/dresses
-  - "Boho Maxi Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Floral Sundress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Knit Sweater Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Little Black Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Mermaid Gown" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Polka Dot Swing Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Red Evening Gown" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Satin Slip Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Shirt Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Tulle Ball Gown" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Wedding Gown" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Wrap Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+== Animation Library ==
+Source page: https://vinish.dev/free-3d-models/animation-library
+  - "A1 Locomotion" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "A2 Idles" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "A3 Gestures and Talk" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "A4 Jumps and Climbing" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "A5 Sitting and Lying" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "A6 Actions" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "A7 Unarmed Combat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "A8 Weapon Combat" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "A9 Sports and Fitness" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "A10 Dance and Emotions" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "A11 Action and Death" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0

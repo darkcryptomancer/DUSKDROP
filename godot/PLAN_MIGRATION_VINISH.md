@@ -151,7 +151,11 @@
   (~2,1–2,4 Mo chacun) : locomotion, idles, gestes, saut/escalade/échelle/vault, assis/couché,
   actions, combat mains nues, **combat armé** (Pistol Idle/Aim/Shoot/Reload, Rifle
   Idle/Aim/Shoot/Reload, épée/arc), sports, danse/émotions, action/mort/glissade.
-- **Vêtements & accessoires (7 packs vendorisés, 84 GLB, ~121 Mo)** :
+  **Vendorisés le 01/01/2027** : `base-bodies` (12 GLB, ~38 Mo) et `animation-library`
+  (11 GLB, ~27 Mo) dans `assets/models/vinish/` — 143 clips au total sur 65 os (chaque GLB
+  d'animations embarque un mannequin d'aperçu de 41 068 tris) ; 12 corps = 6 H / 6 F, 65 os,
+  4 clips de départ (Idle, Walk, Run, Wave), 94–104k tris, 3,2–3,5 Mo.
+- **Vêtements & accessoires (12 packs vendorisés, 142 GLB, ~199 Mo)** :
   `jackets-and-coats` (12 : blazer, bomber, denim, duffle, fleece, cuir biker, parka, pea coat,
   puffer, imperméable, trench, varsity), `pants-shorts-and-skirts` (12), `hats-and-caps` (12),
   `masks` (12 : carnaval, comédie, plongée, renard, gaz, masquerade, ninja, plague doctor,
@@ -159,7 +163,7 @@
   boot, hiking boot, chelsea, western…), `glasses-and-sunglasses` (12 : aviateur, browline,
   cat-eye, lunettes de vol, demi-lune, cœur, fil de fer rond, sécurité, ski, sport, carrées,
   natation). **Limite importante** : chaque vêtement/accessoire est un **maillage statique
-  T-pose** (1 nœud mesh, 0 skin/joint, 0 animation), aux dimensions des corps `base-bodies`
+  A-pose** (bras abaissés, origine au sol, 1 nœud mesh, 0 skin/joint, 0 animation), aux dimensions des corps `base-bodies`
   (mêmes repères mètres/+Y/face +Z) ; les chaussures ont 2 nœuds `Left_Shoe`/`Right_Shoe` et
   les lunettes `Temple_L`/`Temple_R` (ou nœud unique pour les masques de ski/plongée).
   `safety-gear` (12) mélange EPI portables (visière, demi-masque respiratoire, harnais
@@ -175,7 +179,7 @@
   fanfare, mécanicien, pilote, écolier, agent de sécurité, costume deux-pièces, serveur) et
   `dresses` (12 robes : bohème maxi, sundress fleurie, pull, petite robe noire, sirène,
   à pois, soirée rouge, satin, chemise, tulle bal, mariée, portefeuille) — slot tenue
-  complète (remplace haut+bas) ; maillages statiques T-pose comme le reste.
+  complète (remplace haut+bas) ; maillages statiques A-pose comme le reste.
   Pour un personnage animé il faudra soit les skinner sur le squelette 65 os (poids
   ≤ 4/sommet, offline), soit les afficher sur un mannequin statique (éditeur/lobby) ou les
   rattacher rigidement aux os (chapeau/tête, masque/tête, lunettes/tête, chaussures/pieds).
@@ -493,6 +497,41 @@ Poly Haven (CC0) conservé ; Innerscene (CC0) tant qu'il en reste.
     `hats-and-caps`, `masks`, `shoes`, `boots-and-heels`, `glasses-and-sunglasses`,
     `safety-gear`, `helmets`, `suits-and-uniforms`, `dresses` — manifeste, crédits CC BY,
     catalogue F8 automatique.
+- **Lot 2c — apparence, optiques & personnages (01/01/2027, v0.15.0)** :
+  - **Noms d'armes alignés sur l'apparence** (31 noms génériques, plus de fausses marques) :
+    `ak47`→Fusil de bataille, `ar_m4a1`→Fusil d'assaut, `ar_aks74u`→Carabine en bois,
+    `ar_m16a1`→Fusil de survie, `bp_aug_a1`→Fusil bullpup, `uzi`→PM compact,
+    `smg_mp9`→PDW compact, `smg_ump45`→PM à crosse pliante, `mp5`→PM silencieux,
+    `shotgun`→Fusil à pompe tactique, `awp`→Fusil de précision, `sn_700`→Fusil à verrou,
+    `sn_awm`→Fusil de chasse à lunette, `sn_m24`→Fusil de tireur d'élite, `sn_svd`→Fusil de tir,
+    `pistol_g18`→Pistolet automatique, `usp`→Pistolet compact, `pistol_m1911`→Pistolet tout acier,
+    `pistol_p226`→Pistolet de tir, `deagle`→Pistolet de compétition,
+    `rev_m629`→Revolver de chasse à lunette, `rev_detective`→Revolver compact,
+    `rev_peacemaker`→Revolver western (descriptions FR/EN actualisées).
+  - **Modes de tir** : `ak47` (Battle Rifle, semi-auto), `ar_aks74u` (Wooden Carbine, semi-auto)
+    et `ar_m16a1` (Survival Rifle) passent en **semi-automatique** (`auto=false`) ; `ar_m4a1`
+    (fusil d'assaut) et `bp_aug_a1` (bullpup) restent automatiques.
+  - **Optiques & verre** : `optic: "red_dot"` pour `ar_m4a1`, `bp_aug_a1`, `smg_mp9`,
+    `smg_ump45`, `deagle` (ADS aligné sur le centre réel du verre, verre `Lens`/`Optic_Glass`
+    remplacé par un verre translucide teinté à la place de la texture noire) ; `rev_m629` passe
+    en lunette (`has_scope=true`, `ads_fov=30`). Mires fer (`sn_700`, etc.) : le réticule HUD
+    reste affiché pendant l'ADS ; lunettes : masque scope + réticule.
+  - **24 réticules HUD** (`scripts/ui/reticle_styles.gd`) : 12 styles lunette (G4, G4 IL,
+    G4 IL Drop, HSI CQB, HSI, MOA IL, BR IL, BRW IL, PLR IL, MIL, Plex, LRi Pro) + 12 styles
+    optique/point rouge (2 MOA Dot, 3PW4, 3PW-MOA, 6.5 Creedmoor, Ballistic 3X, Ballistic 5X,
+    Ballistic Circle Dot, Ballistic CQ, Ballistic CQ 1X, Ballistic Dot, Ballistic E2, Ballistic E3).
+    Attribution : AWP→G4 IL, Fusil de chasse à lunette→Plex, Fusil de tireur d'élite→MIL,
+    Fusil de tir→LRi Pro, Revolver de chasse→HSI CQB ; Fusil d'assaut→Ballistic Dot,
+    Bullpup→3PW4, PDW compact→Ballistic CQ 1X, PM à crosse pliante→2 MOA Dot,
+    Pistolet de compétition→Ballistic Circle Dot. **Déblocage XP de réticules en plus façon
+    Warzone : piste prévue plus tard** (données `stats.reticle` déjà par arme).
+  - **`base-bodies` + `animation-library` vendorisés** (23 GLB, total **233 GLB / 20 packs,
+    ~281 Mo**) : 12 corps 65 os + 11 GLB d'animations (143 clips). Constat §3.7 : corps en
+    T-pose, vêtements statiques A-pose à recaler par pièce → éditeur de perso faisable
+    (mannequin A-pose + skinning offline pour l'opérateur animé).
+  - **Armes Vinish** : aucun clip d'animation fourni ; les parties mobiles (Slide, Bolt,
+    Cylinder, Hammer, Magazine, Charging_Handle, Barrels, Cock/Frizzen…) sont des nœuds
+    séparés avec pivots → animations procédurales possibles (à ajouter plus tard).
 - **Lot 3 (piste validée) — Éditeur de personnage** : voir §3.7.
 
 ### 3.6 Vague 6 — Drones (demande d'info, plus tard)
@@ -506,22 +545,34 @@ Poly Haven (CC0) conservé ; Innerscene (CC0) tant qu'il en reste.
   À planifier comme lot dédié (gameplay + contrôles + HUD) après les lots en cours ; modèle
   conseillé : Folding Camera Drone (25 607 tris) ou Tiny Indoor / Search & Rescue.
 
-### 3.7 Piste « éditeur de personnage » (proposition, Lot 3)
-- **Faisable** avec le matériel Vinish : `base-bodies` (12 corps, 65 os, T-pose) +
-  `animation-library` (143 clips) + les 12 packs vêtements/accessoires/EPI/casques déjà vendorisés.
-- **Éditeur (lobby / onglet OPÉRATEURS)** : mannequin 3D tournant (corps + slots : jacket/top,
-  pants, shoes, hat, mask, glasses, safety, helmet, full outfit), sélection par catégorie avec vignettes/aperçu direct, palette de
-  couleurs par matériau, sauvegarde dans `ProfileStore` (clés `body_id`, `outfit_jacket`,
-  `outfit_pants`, `outfit_shoes`, `outfit_hat`, `outfit_mask`, `outfit_glasses`,
-  `outfit_safety`, `outfit_helmet`, `outfit_full`), déjà persistant par profil.
-- **Étapes techniques** :
-  1. Vendoriser `base-bodies` + `animation-library` (2 packs, ~23 GLB) avec le même pipeline
-     manifeste/crédits/F8.
-  2. Aperçu **mannequin statique** immédiat (les vêtements sont déjà en T-pose aux cotes des
-     corps) : rendu propre, léger, 60 fps garanti, aucune déformation à gérer.
-  3. Pour un opérateur **animé** (lobby vivant, bots plus tard) : skinning offline des
-     vêtements sur le squelette 65 os (poids ≤ 4/sommet) ou binding rigide par os pour
-     chapeaux/masques/chaussures ; garder les meshes statiques pour l'aperçu éditeur.
-  4. **Budget** : ne pas charger 140 GLB en jeu ; ne charger que le corps + pièces équipées (max 6)
-     (LOD/decimation pour les bots, quelques variantes ; Quaternius CC0 reste le secours bots
-     en attendant). Le F8 garde l'accès sans limite pratique au catalogue complet.
+### 3.7 Éditeur de personnage & adaptation des vêtements (Lot 3, piste validée)
+- **Vendorisé** : `base-bodies` (12 corps, 12 GLB, 65 os, T-pose, 94–104k tris, 4 clips) et
+  `animation-library` (11 GLB, 143 clips, 65 os) + 12 packs vêtements/accessoires/EPI/casques
+  (142 GLB). Total 20 packs / 233 GLB (~281 Mo), manifeste + crédits CC BY + catalogue F8.
+- **Constat technique mesuré (sonde sur `base-bodies/man-average.glb`)** :
+  - Corps de base : **T-pose**, bras horizontaux à y≈1,424 m, envergure ≈1,84 m, 65 os
+    (Hips/Spine/Spine1/Spine2/Neck/Head…LeftHand/RightHand…LeftToeBase), 4 clips intégrés.
+  - Vêtements : **maillages statiques A-pose** (bras abaissés ~35–40°), **pas de skin/joint**,
+    origine au sol (ex. trench-coat 1,04 × 0,33 × 1,05 m ; t-shirt 0,85 × 0,27 × 0,72 m ;
+    pantalon 0,38 × 0,28 × 0,95 m) → il faut **décaler verticalement chaque pièce** (le
+    vêtement ne partage pas l'origine du corps) et **poser le corps en A-pose** pour l'aperçu.
+  - Chaussures : 2 nœuds `Left_Shoe`/`Right_Shoe` ; lunettes : `Temple_L`/`Temple_R` ; casques
+    et masques : sous-nœuds animables (visière, masque facial, plumes, lampes, écouteurs).
+- **Oui, on peut les adapter aux personnages de base** — 3 niveaux :
+  1. **Aperçu éditeur/lobby (rapide, 60 fps)** : mannequin statique en A-pose (poser le
+     squelette 65 os en A-pose ou plat de pose dédié), placement par slots avec **ancrages
+     par catégorie** (chapeau/casque → `Head`/`HeadTop_End`, masque/lunettes → `Head`, haut →
+     `Neck`/`Spine2`/`Hips`, bas → `Hips`, chaussures → `Foot`/`ToeBase`), offsets verticaux
+     mesurés par pièce ; bras/épaules alignés sur l'A-pose des vêtements. Aucune déformation.
+  2. **Opérateur animé (lobby vivant, bots plus tard)** : skinning **offline** des vêtements
+     sur le squelette 65 os (poids ≤ 4/sommet, bind en A-pose, scripts Python/Godot headless,
+     pas besoin de Blender) ; binding rigide par os pour chapeaux/masques/lunettes/chaussures
+     (objets rigides) ; les 143 clips de l'animation-library s'appliquent alors directement.
+  3. **Budget** : ne charger que le corps choisi + les pièces équipées (~1 corps 95–104k tris
+     + 5–8 pièces), LOD/décimation pour les bots (garder Quaternius CC0 en secours) ; le F8
+     garde tout le catalogue (233 GLB) sans limite pratique.
+- **Éditeur (lobby / onglet OPÉRATEURS)** : mannequin 3D tournant, slots (corps, haut/veste,
+  bas, chaussures, chapeau/casque, masque, lunettes, EPI/sécurité, tenue complète), sélection
+  par catégorie avec aperçu direct, palette de couleurs, sauvegarde `ProfileStore`
+  (`body_id`, `outfit_*`). **Déblocages XP façon Warzone** (réticules supplémentaires,
+  tenues/casques) : à brancher sur le niveau joueur ensuite.
