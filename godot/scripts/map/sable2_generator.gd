@@ -29,7 +29,7 @@ const GRID := 6
 const WALL_T := 0.3
 const DOOR_W := 1.9
 const DOOR_H := 2.35
-const GLASS_MAX := 6
+const GLASS_MAX := 320
 const BREAKABLE_MAX := 3
 const LOOT_MAX := 3
 const GLB_MAX := 1
@@ -188,6 +188,7 @@ const COLOR_MATS := {
 	"shopScreen": ["#7ee787", 1.0, 0.0, true],
 	"terracotta": ["#b0643c", 0.86, 0.02, false],
 	"terracottaDark": ["#8a4a2c", 0.88, 0.02, false],
+	"rockWarm": ["#9c8a72", 0.95, 0.02, false],
 	"brass": ["#b08d3c", 0.45, 0.65, false],
 	"sack": ["#c2a26a", 0.96, 0.0, false],
 	"barrelRed": ["#9e3226", 0.52, 0.45, false],
@@ -306,6 +307,21 @@ static func _water_material() -> ShaderMaterial:
 static func material_for(mat_key: String) -> Material:
 	if mat_key == "water" or mat_key == "waterDeep":
 		return _water_material()
+	if mat_key == "grassBlades":
+		if not _mat_cache.has("grassBlades"):
+			var bgm := StandardMaterial3D.new()
+			var gt := load("res://assets/textures/sable/grass_blades.png") as Texture2D
+			bgm.albedo_texture = gt
+			bgm.albedo_color = Color("#eef2dc")
+			bgm.roughness = 1.0
+			bgm.metallic = 0.0
+			bgm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			bgm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			bgm.alpha_scissor_threshold = 0.32
+			bgm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			bgm.resource_name = "grassBlades"
+			_mat_cache["grassBlades"] = bgm
+		return _mat_cache["grassBlades"]
 	if mat_key == "grassTuft":
 		if not _mat_cache.has("grassTuft"):
 			var gm := StandardMaterial3D.new()
@@ -690,6 +706,7 @@ static func _layout_buildings(p: Dictionary, pi: int, pid: String, rng: RandomNu
 		var yaw := atan2(-dx, -dz) if (absf(dx) + absf(dz)) > 0.5 else 0.0
 		out.append({
 			"id": "%s_%d" % [pid, k], "poi": pid, "index": k, "archetype": arch,
+			"bid": "%s-%02d" % [pid.substr(0, 3).to_upper(), k + 1],
 			"x": spot.x, "z": spot.y, "yaw": yaw, "w": w, "d": d,
 			"floors": floors, "floor_h": fh, "wall": wall, "floor_mat": floor_mat,
 			"roof": str(def.get("roof", "flat")), "half": r,
@@ -853,26 +870,58 @@ static func grass_mesh() -> ArrayMesh:
 		return _mesh_cache["grass_mesh"]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(2):
-		var ang := float(i) * PI * 0.5 + 0.4
-		var dir := Vector3(cos(ang), 0.0, sin(ang))
-		var side := Vector3(-sin(ang), 0.0, cos(ang)) * 0.19
-		var p0 := -side
-		var p1 := side
-		var top := Vector3(0.07 * (1.0 if i == 0 else -1.0), 0.54, 0.05)
-		st.set_normal(Vector3.UP)
-		st.set_uv(Vector2(0, 1))
-		st.add_vertex(p0)
-		st.set_normal(Vector3.UP)
-		st.set_uv(Vector2(1, 1))
-		st.add_vertex(p1)
-		st.set_normal(Vector3.UP)
-		st.set_uv(Vector2(0.5, 0))
-		st.add_vertex(top)
+	for i in range(3):
+		var ang := float(i) * PI / 3.0 + 0.35
+		var dir := Vector3(cos(ang), 0.0, sin(ang)) * 0.36
+		var p0 := -dir
+		var p1 := dir
+		var top := Vector3(0.0, 0.56, 0.0)
+		var top0 := top - dir * 0.78
+		var top1 := top + dir * 0.78
+		for v in [p0, p1, top1, p0, top1, top0]:
+			var vv: Vector3 = v
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(0.0 if vv == p0 or vv == top0 else 1.0, 0.0 if vv.y > 0.3 else 1.0))
+			st.add_vertex(vv)
 	var m := st.commit()
+	if m != null:
+		m.surface_set_material(0, material_for("grassBlades"))
 	_mesh_cache["grass_mesh"] = m
 	return m
 
+
+static func _merged_glb_mesh(path: String, mat_override: Material = null) -> ArrayMesh:
+	var info: Dictionary = ChunkBuilder._model_parts(path)
+	if not bool(info.get("ok", false)):
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat: Material = mat_override
+	for part in (info["parts"] as Array):
+		st.append_from(part[0] as Mesh, int(part[1]), part[2] as Transform3D)
+		if mat == null:
+			mat = part[3] as Material
+	var m := st.commit()
+	if m != null and mat != null:
+		for s in range(m.get_surface_count()):
+			m.surface_set_material(s, mat)
+	return m
+
+
+static func bush_mesh() -> ArrayMesh:
+	if _mesh_cache.has("bush_mesh"):
+		return _mesh_cache["bush_mesh"]
+	var m := _merged_glb_mesh("res://assets/models/env/nature/bush_2.glb")
+	_mesh_cache["bush_mesh"] = m
+	return m
+
+
+static func rock_mesh() -> ArrayMesh:
+	if _mesh_cache.has("rock_mesh"):
+		return _mesh_cache["rock_mesh"]
+	var m := _merged_glb_mesh("res://assets/models/env/nature/rock_4.glb", material_for("rockWarm"))
+	_mesh_cache["rock_mesh"] = m
+	return m
 
 static func unit_box_arrays() -> Dictionary:
 	if not _unit_arrays.is_empty():
@@ -1127,6 +1176,7 @@ class ChunkBuilder:
 	var buy_stations: Array = []
 	var glb_count := 0
 	var glass_count := 0
+	var glass_mm_xf: PackedFloat32Array = PackedFloat32Array()
 	var nav_polygons := 0
 
 
@@ -1164,14 +1214,15 @@ class ChunkBuilder:
 			_build_landmark(info, landmark)
 		else:
 			_build_wilderness(info)
-		_add_rocks(cc.x, cc.y, float(poi.get("radius", 0.0)), float(poi.get("x", cc.x)), float(poi.get("z", cc.y)))
 		if poi.is_empty() and landmark == "":
 			_scatter_wilderness(cc.x, cc.y)
-		_add_ground_cover(cc.x, cc.y)
 		_commit_static()
 		_commit_glb()
 		_commit_collision()
 		_commit_lights()
+		_commit_glass()
+		_add_ground_cover(cc.x, cc.y)
+		_add_rocks(cc.x, cc.y, float(poi.get("radius", 0.0)), float(poi.get("x", cc.x)), float(poi.get("z", cc.y)))
 		if not poi.is_empty():
 			_build_nav(poi)
 		elif landmark != "":
@@ -1334,37 +1385,15 @@ class ChunkBuilder:
 			return
 		var center_world := cur_xf * local_center
 		var basis := cur_xf.basis.orthonormalized()
-		var size := Vector3(width, height, 0.06) if along_x_local else Vector3(0.06, height, width)
+		var depth := 0.06
+		var size := Vector3(width, height, depth) if along_x_local else Vector3(depth, height, width)
 		var idx := glass_count
 		glass_count += 1
-		var xf := Transform3D(basis, center_world)
-		var mi := MeshInstance3D.new()
-		mi.name = "WindowGlass_%d" % idx
-		var gm := BoxMesh.new()
-		gm.size = size
-		mi.mesh = gm
-		mi.material_override = Sable2Generator.material_for("windowGlass")
-		mi.transform = xf
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		glass_root.add_child(mi)
-		var body := StaticBody3D.new()
-		body.name = "GlassBody_%d" % idx
-		body.collision_layer = 2
-		body.collision_mask = 0
-		body.transform = xf
-		var shape := BoxShape3D.new()
-		shape.size = size
-		var cs := CollisionShape3D.new()
-		cs.name = "Shape"
-		cs.shape = shape
-		body.add_child(cs)
-		glass_root.add_child(body)
+		var xf := Transform3D(basis * Basis.from_scale(size), center_world)
+		glass_mm_xf.append_array(_xf_pack(xf))
 		glass.append({
-			"mesh_path": "Glass/" + str(mi.name), "body_path": "Glass/" + str(body.name),
-			"shape_path": "Glass/" + str(body.name) + "/Shape",
-			"center": center_world, "size": size,
+			"center": center_world, "size": size, "basis": basis, "mm_index": idx,
 		})
-
 
 	func add_breakable(x: float, z: float, kind: String, mat_key: String) -> void:
 		if breakables.size() >= Sable2Generator.BREAKABLE_MAX:
@@ -1470,6 +1499,32 @@ class ChunkBuilder:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.position = cur_xf * Vector3(lx, ly, lz)
 		lbl.rotation.y = cur_xf.basis.get_euler().y + yaw_local
+		signs_root.add_child(lbl)
+
+
+	func _add_bid_label(bid: String, y: float) -> void:
+		if bid == "":
+			return
+		var lbl := Label3D.new()
+		lbl.name = "BID_" + bid.replace("-", "_")
+		lbl.text = bid
+		var font := SystemFont.new()
+		font.font_names = PackedStringArray(["Impact", "Arial Black", "Segoe UI", "Noto Sans", "sans-serif"])
+		font.font_weight = 800
+		lbl.font = font
+		lbl.font_size = 96
+		lbl.pixel_size = 0.0135
+		lbl.modulate = Color("#ffd84a")
+		lbl.outline_modulate = Color(0.02, 0.02, 0.02, 0.92)
+		lbl.outline_size = 18
+		lbl.shaded = false
+		lbl.double_sided = true
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lbl.no_depth_test = true
+		lbl.fixed_size = false
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.position = cur_xf * Vector3(0.0, y, 0.0)
+		lbl.add_to_group("debug_bid", true)
 		signs_root.add_child(lbl)
 
 
@@ -1663,40 +1718,17 @@ class ChunkBuilder:
 
 
 	func _ground_apron(poi: Dictionary) -> void:
-		# Place centrale + chaussée autour des bâtiments.
+		# Place pavée réduite avec bordure fine ; le reste est le sable du terrain.
 		var px := float(poi["x"])
 		var pz := float(poi["z"])
-		var radius := float(poi["radius"])
 		var theme := str(poi["theme"])
-		var prng := RandomNumberGenerator.new()
-		prng.seed = int(cfg.get("seed", 20260226)) + px * 7 + pz * 11 + 5
-		# Dalles / terre battue dans le disque (sous les bâtiments, y très bas).
-		var plaza_mat := "sidewalk"
-		if theme == "market" or theme == "oldtown" or theme == "village":
-			plaza_mat = "floorCobble"
-		elif theme == "industrial" or theme == "airfield" or theme == "port":
-			plaza_mat = "floorConcrete"
-		elif theme == "residential" or theme == "hotel":
-			plaza_mat = "groundBeach"
-		# Parvis sable clair (fondu avec le désert) + place centrale réduite.
-		box("groundSandLight", px, 0.02, pz, 34.0, 0.014, 34.0, {"collide": false, "cast": false, "radar": false})
+		var plaza_mat := "floorCobble"
+		if theme == "industrial" or theme == "airfield" or theme == "port":
+			plaza_mat = "sidewalk"
 		box(plaza_mat, px, 0.036, pz, 13.0, 0.02, 13.0, {"collide": false, "cast": false, "radar": false})
 		for sx in [-1.0, 1.0]:
 			box("trim", px + float(sx) * 6.6, 0.03, pz, 0.22, 0.05, 13.2, {"collide": false, "cast": false, "radar": false})
 			box("trim", px, 0.03, pz + float(sx) * 6.6, 13.2, 0.05, 0.22, {"collide": false, "cast": false, "radar": false})
-		# Variations de sable très douces (teintes proches du sol, pas de rectangles sombres).
-		for i in range(6):
-			var ang := prng.randf() * TAU
-			var rr := prng.randf_range(16.0, radius + 8.0)
-			var x := px + cos(ang) * rr
-			var z := pz + sin(ang) * rr
-			if absf(x - px) > 92.0 or absf(z - pz) > 92.0:
-				continue
-			var mat := "groundSandLight" if i % 2 == 0 else "groundSandMid"
-			var w := prng.randf_range(7.0, 15.0)
-			var dd := prng.randf_range(5.0, 10.0)
-			box(mat, x, 0.03 + float(i % 3) * 0.002, z, w, 0.012, dd, {"collide": false, "cast": false, "radar": false, "yaw": prng.randf() * PI})
-
 
 	func _build_theme_features(poi: Dictionary, prng: RandomNumberGenerator) -> void:
 		var px := float(poi["x"])
@@ -2647,11 +2679,17 @@ class ChunkBuilder:
 		box(floor_mat, 0.0, 0.02, 0.0, w - T, 0.05, d - T, {"collide": true, "cast": false, "radar": false})
 
 		# Toiture.
+		var roof_rise := 0.0
 		if gable:
-			var rise := clampf(d * 0.22, 1.5, 2.8)
-			_gable_roof(w, d, top_h, rise, "roofTerracottaDark" if theme != "airfield" and arch != "hangar" else "metalRust", arch == "hangar")
+			roof_rise = clampf(d * 0.22, 1.5, 2.8)
+			_gable_roof(w, d, top_h, roof_rise, "roofTerracottaDark" if theme != "airfield" and arch != "hangar" else "metalRust", arch == "hangar")
 		else:
 			_flat_roof(bd, w, d, top_h, roof_y, rng, arch, theme)
+		# Repère de localisation lisible en jeu (ex. HOT-03) au-dessus du toit.
+		var bid_txt := str(bd.get("bid", ""))
+		if bid_txt == "":
+			bid_txt = "%s-%02d" % [str(bd.get("poi", "BLD")).substr(0, 3).to_upper(), int(bd.get("index", 0)) + 1]
+		_add_bid_label(bid_txt, top_h + roof_rise + 1.0)
 
 		# Détails de façade (corniche, chaînages d'angle, descentes d'eau, auvent boutique).
 		_facade_dressing(bd, w, d, top_h, fh, floors, wall, arch, theme, gable)
@@ -2798,21 +2836,16 @@ class ChunkBuilder:
 		box("trim", x, by + bottom, at, T + 0.06, gh, 0.07, vis)
 		_glass_or_visual_z(x, cy, at, w, gh, T)
 	func _glass_or_visual_x(z: float, cy: float, at: float, w: float, h: float, T: float) -> void:
-		# Quelques vitres interactives (cassables) ; les autres sont vitrées en fusion.
-		if glass_count < Sable2Generator.GLASS_MAX and int(cur_bd.get("_glass_used", 0)) < 1 and int(cur_bd.get("_glass_try", 0)) >= 0:
-			cur_bd["_glass_used"] = 1
+		if glass_count < Sable2Generator.GLASS_MAX:
 			add_glass(Vector3(at, cy, z), w, h, true)
 		else:
 			box("windowGlass", at, cy - h * 0.5, z, w, h, 0.055, {"collide": false, "cast": false, "radar": false})
 
-
 	func _glass_or_visual_z(x: float, cy: float, at: float, w: float, h: float, T: float) -> void:
-		if glass_count < Sable2Generator.GLASS_MAX and int(cur_bd.get("_glass_used", 0)) < 1:
-			cur_bd["_glass_used"] = 1
+		if glass_count < Sable2Generator.GLASS_MAX:
 			add_glass(Vector3(x, cy, at), w, h, false)
 		else:
 			box("windowGlass", x, cy - h * 0.5, at, 0.055, h, w, {"collide": false, "cast": false, "radar": false})
-
 
 	func _slab_with_hole(w: float, d: float, floor_mat: String, _fh: float, _f: int, by: float,
 			sx: float, stair_w: float, z0: float, run: float, stairs: bool) -> void:
@@ -3608,101 +3641,135 @@ class ChunkBuilder:
 		mmi.set_meta("mm_vis", count)
 
 
-	func _add_ground_cover(ccx: float, ccz: float) -> void:
-		# Touffes d'herbe et buissons bas en MultiMesh (1 draw call chacun) :
-		# remplit les espaces vides sans coût de rendu, en épousant le relief.
-		var rng := RandomNumberGenerator.new()
-		rng.seed = int(cfg.get("seed", 20260226)) + cx * 419 + cz * 733 + 19
-		var grass := MultiMesh.new()
-		grass.transform_format = MultiMesh.TRANSFORM_3D
-		grass.mesh = Sable2Generator.grass_mesh()
-		var gcount := 500
-		grass.instance_count = gcount
-		var gplaced := 0
-		var g_fx := PackedFloat32Array()
-		for i in range(gcount):
-			var x := ccx + rng.randf_range(-95.0, 95.0)
-			var z := ccz + rng.randf_range(-95.0, 95.0)
-			if _on_road(x, z):
-				continue
-			var blocked := false
-			for oc in occupied:
-				var dx := x - float(oc[0])
-				var dz := z - float(oc[1])
-				if dx * dx + dz * dz < (float(oc[2]) + 0.3) * (float(oc[2]) + 0.3):
-					blocked = true
-					break
-			if blocked:
-				continue
-			var gy := Sable2Generator.terrain_h(x, z)
-			var sc := rng.randf_range(0.7, 1.4)
-			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(sc, sc * rng.randf_range(0.8, 1.3), sc))
-			var gx_f := Transform3D(b, Vector3(x, gy, z))
-			grass.set_instance_transform(gplaced, gx_f)
-			g_fx.append_array(_xf_pack(gx_f))
-			gplaced += 1
-		if gplaced > 0:
-			var gmi := MultiMeshInstance3D.new()
-			gmi.name = "Grass"
-			_finish_mm(gmi, grass, g_fx, gplaced)
-			gmi.material_override = Sable2Generator.material_for("grassTuft")
-			gmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			static_root.add_child(gmi)
-		# Buissons bas / herbes sèches (sphères aplaties olive/brun).
-		var scrub := MultiMesh.new()
-		scrub.transform_format = MultiMesh.TRANSFORM_3D
-		var sph := SphereMesh.new()
-		sph.radius = 0.5
-		sph.height = 1.0
-		sph.radial_segments = 6
-		sph.rings = 3
-		scrub.mesh = sph
-		var scount := 90
-		scrub.instance_count = scount
-		var splaced := 0
-		var s_fx := PackedFloat32Array()
-		for i in range(scount):
-			var x := ccx + rng.randf_range(-95.0, 95.0)
-			var z := ccz + rng.randf_range(-95.0, 95.0)
-			if _on_road(x, z):
-				continue
-			var blocked := false
-			for oc in occupied:
-				var dx := x - float(oc[0])
-				var dz := z - float(oc[1])
-				if dx * dx + dz * dz < (float(oc[2]) + 0.5) * (float(oc[2]) + 0.5):
-					blocked = true
-					break
-			if blocked:
-				continue
-			var gy := Sable2Generator.terrain_h(x, z)
-			var sc := rng.randf_range(0.45, 1.15)
-			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(sc * rng.randf_range(0.9, 1.5), sc * rng.randf_range(0.4, 0.75), sc * rng.randf_range(0.9, 1.4)))
-			var sx_f := Transform3D(b, Vector3(x, gy + sc * 0.18, z))
-			scrub.set_instance_transform(splaced, sx_f)
-			s_fx.append_array(_xf_pack(sx_f))
-			splaced += 1
-		if splaced > 0:
-			var smi := MultiMeshInstance3D.new()
-			smi.name = "Scrub"
-			_finish_mm(smi, scrub, s_fx, splaced)
-			smi.material_override = Sable2Generator.material_for("olive")
-			smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			static_root.add_child(smi)
-	func _add_rocks(center_x: float, center_z: float, poi_radius: float, poi_x: float, poi_z: float) -> void:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = int(cfg.get("seed", 20260226)) + cx * 131 + cz * 977 + 5
-		var count := 32
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.5
-		sphere.height = 1.0
-		sphere.radial_segments = 6
-		sphere.rings = 3
+	func _commit_glass() -> void:
+		if glass_count <= 0 or glass_mm_xf.is_empty():
+			return
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = sphere
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE
+		mm.mesh = bm
+		mm.instance_count = glass_count
+		var n := mini(glass_count, glass_mm_xf.size() / 12)
+		for i in range(n):
+			var k := i * 12
+			var ba := Vector3(glass_mm_xf[k], glass_mm_xf[k + 1], glass_mm_xf[k + 2])
+			var bb := Vector3(glass_mm_xf[k + 3], glass_mm_xf[k + 4], glass_mm_xf[k + 5])
+			var bc := Vector3(glass_mm_xf[k + 6], glass_mm_xf[k + 7], glass_mm_xf[k + 8])
+			mm.set_instance_transform(i, Transform3D(Basis(ba, bb, bc), Vector3(glass_mm_xf[k + 9], glass_mm_xf[k + 10], glass_mm_xf[k + 11])))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "WindowGlass"
+		mmi.material_override = Sable2Generator.material_for("windowGlass")
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_finish_mm(mmi, mm, glass_mm_xf, n)
+		glass_root.add_child(mmi)
+		for e in glass:
+			(e as Dictionary)["mm_path"] = "Glass/WindowGlass"
+
+
+	func _chunk_tris_now() -> int:
+		var acc := {"nodes": 1, "triangles": 0, "surfaces": 0}
+		_accumulate_stats(chunk, false, acc)
+		return int(acc["triangles"])
+
+
+	func _add_ground_cover(ccx: float, ccz: float) -> void:
+		# Herbe texturée (quads croisés alpha-scissor, 6 tris/instance) et vrais
+		# buissons GLB en MultiMesh, dans la limite du budget triangles du chunk.
+		const TRI_CAP := 117400
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(cfg.get("seed", 20260226)) + cx * 419 + cz * 733 + 19
+		var gmesh := Sable2Generator.grass_mesh()
+		if gmesh != null:
+			var head := maxi(0, TRI_CAP - _chunk_tris_now())
+			var gcount := mini(440, int(float(head) * 0.42 / 6.0))
+			if gcount > 0:
+				var grass := MultiMesh.new()
+				grass.transform_format = MultiMesh.TRANSFORM_3D
+				grass.mesh = gmesh
+				grass.instance_count = gcount
+				var gplaced := 0
+				var g_fx := PackedFloat32Array()
+				for i in range(gcount):
+					var x := ccx + rng.randf_range(-95.0, 95.0)
+					var z := ccz + rng.randf_range(-95.0, 95.0)
+					if _on_road(x, z):
+						continue
+					var blocked := false
+					for oc in occupied:
+						var dx := x - float(oc[0])
+						var dz := z - float(oc[1])
+						if dx * dx + dz * dz < (float(oc[2]) + 0.3) * (float(oc[2]) + 0.3):
+							blocked = true
+							break
+					if blocked:
+						continue
+					var gy := Sable2Generator.terrain_h(x, z)
+					var sc := rng.randf_range(0.85, 1.75)
+					var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(sc, sc * rng.randf_range(0.8, 1.3), sc))
+					var gx_f := Transform3D(b, Vector3(x, gy, z))
+					grass.set_instance_transform(gplaced, gx_f)
+					g_fx.append_array(_xf_pack(gx_f))
+					gplaced += 1
+				if gplaced > 0:
+					var gmi := MultiMeshInstance3D.new()
+					gmi.name = "Grass"
+					_finish_mm(gmi, grass, g_fx, gplaced)
+					gmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					static_root.add_child(gmi)
+		var bmesh := Sable2Generator.bush_mesh()
+		if bmesh != null:
+			var head2 := maxi(0, TRI_CAP - _chunk_tris_now())
+			var bcount := mini(12, int(float(head2) / 268.0))
+			if bcount > 0:
+				var scrub := MultiMesh.new()
+				scrub.transform_format = MultiMesh.TRANSFORM_3D
+				scrub.mesh = bmesh
+				scrub.instance_count = bcount
+				var splaced := 0
+				var s_fx := PackedFloat32Array()
+				for i in range(bcount):
+					var x := ccx + rng.randf_range(-90.0, 90.0)
+					var z := ccz + rng.randf_range(-90.0, 90.0)
+					if _on_road(x, z):
+						continue
+					var blocked := false
+					for oc in occupied:
+						var dx := x - float(oc[0])
+						var dz := z - float(oc[1])
+						if dx * dx + dz * dz < (float(oc[2]) + 0.4) * (float(oc[2]) + 0.4):
+							blocked = true
+							break
+					if blocked:
+						continue
+					var gy := Sable2Generator.terrain_h(x, z)
+					var sc := rng.randf_range(0.45, 0.95)
+					var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(sc, sc * rng.randf_range(0.85, 1.15), sc))
+					var sx_f := Transform3D(b, Vector3(x, gy, z))
+					scrub.set_instance_transform(splaced, sx_f)
+					s_fx.append_array(_xf_pack(sx_f))
+					splaced += 1
+				if splaced > 0:
+					var smi := MultiMeshInstance3D.new()
+					smi.name = "Scrub"
+					_finish_mm(smi, scrub, s_fx, splaced)
+					smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					static_root.add_child(smi)
+
+	func _add_rocks(center_x: float, center_z: float, poi_radius: float, poi_x: float, poi_z: float) -> void:
+		const TRI_CAP := 117400
+		var rmesh := Sable2Generator.rock_mesh()
+		if rmesh == null:
+			return
+		var count := mini(16, int(float(maxi(0, TRI_CAP - _chunk_tris_now())) / 128.0))
+		if count <= 0:
+			return
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(cfg.get("seed", 20260226)) + cx * 131 + cz * 977 + 5
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = rmesh
 		mm.instance_count = count
-		mm.visible_instance_count = count
 		var r_fx := PackedFloat32Array()
 		for i in range(count):
 			var px := center_x + rng.randf_range(-92.0, 92.0)
@@ -3712,18 +3779,18 @@ class ChunkBuilder:
 				pz += 12.0 * (1.0 if pz >= poi_z else -1.0)
 				px = clampf(px, center_x - 96.0, center_x + 96.0)
 				pz = clampf(pz, center_z - 96.0, center_z + 96.0)
-			var sc := rng.randf_range(0.35, 1.5)
+			var sc := rng.randf_range(0.45, 1.35)
 			var gy := Sable2Generator.terrain_h(px, pz)
 			var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(sc * rng.randf_range(0.8, 1.5), sc * rng.randf_range(0.55, 0.95), sc * rng.randf_range(0.8, 1.4)))
-			var rx_f := Transform3D(basis, Vector3(px, gy + sc * 0.18, pz))
+			var rx_f := Transform3D(basis, Vector3(px, gy + sc * 0.16, pz))
 			mm.set_instance_transform(i, rx_f)
 			r_fx.append_array(_xf_pack(rx_f))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Rocks"
 		_finish_mm(mmi, mm, r_fx, count)
-		mmi.material_override = Sable2Generator.material_for("groundSandMid")
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		static_root.add_child(mmi)
+
 	# --- fusion / collisions / lumières / navigation ------------------------
 	func _commit_static() -> void:
 		var ua := Sable2Generator.unit_box_arrays()

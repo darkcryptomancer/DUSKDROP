@@ -228,7 +228,11 @@ les charge en 3 × 3 autour du joueur et précharge les 36 chunks pendant l'écr
 `tools/bake_map.gd` écrit les 36 chunks + `manifest.json` (hash des sources et stats/budget par
 chunk). Les transformations des MultiMesh (herbe, buissons, rochers) sont stockées dans les
 métadonnées `mm_xf`/`mm_vis` des `MultiMeshInstance3D` et réappliquées au chargement (le bake
-headless ne conserve pas les buffers MultiMesh).
+headless ne conserve pas les buffers MultiMesh). Les vitres de toutes les fenêtres sont des
+instances du MultiMesh `Glass/WindowGlass` (entrées OBB `center`/`size`/`basis`/`mm_index` dans
+`chunk_data.glass`). Le mode Création (F8) stocke sa couche d'objets à part dans
+`user://sable_editor_layout.json` et les GLB téléchargés dans `user://sable_library/` (index
+`library.json`), sans modifier `maps.json`.
 
 Tests : `tests/test_data.gd` (C2/C3/C4 + `maps.json`) et `tests/test_maps.gd` (C5 : dimensions,
 POI/écarts, zone, trajectoires, budgets des chunks, collisions, navigation connexe, streaming 3×3,

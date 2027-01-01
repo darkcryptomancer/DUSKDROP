@@ -510,15 +510,42 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
   pendant l'écran de chargement** (`prefetch_enabled`, cache `_preloaded`, plus d'E/S disque en
   jeu), visibilité recalculée uniquement tous les 2 m, mipmaps + filtrage anisotrope activés sur
   toutes les textures 3D (corrige le scintillement du sable en marchant), caméra à 1500 m,
-  brume adaptée. Mesures (`tests/bench_sable.gd`) : 60 fps stables, ~735 draw calls et ~535 k
-  primitives, budgets par chunk respectés (max 116 318 tris, 102 nœuds, 97 surfaces, 1 GLB
-  lourd, 6 lampes ; 0 chunk hors budget, 36 chunks ≈ 121 Mo).
+  brume adaptée. **4e passe** : les 9 chunks du 3 × 3 restent rendus (fini les objets qui
+  disparaissent près des coins de chunk), herbe **texturée** (planches alpha `grass_blades.png`
+  en quads croisés, fini les triangles verts), vrais buissons `bush_2.glb` et rochers `rock_4.glb`
+  en MultiMesh, toutes les fenêtres dotées de vitres cassables (MultiMesh + données OBB, contact
+  joueur et balles), frontière de zone en **pointillés rouges** (420 tirets épousant le relief),
+  repères de localisation : identifiants `HOT-03` / `ECO-12`… au-dessus de chaque bâtiment,
+  coordonnées X/Z + chunk + POI en haut à droite du HUD, grille au sol F9. Mesures
+  (`tests/bench_sable.gd`) : 60 fps stables, ~843 draw calls et ~579 k primitives (9 chunks
+  visibles/9), budgets par chunk respectés (max 117 398 tris, 97 nœuds, 91 surfaces, 1 GLB
+  lourd, 6 lampes ; 0 chunk hors budget, 36 chunks ≈ 120 Mo, static ~725 Mo / vidéo ~1 Go).
 - **Modules** : `scripts/map/sable2_generator.gd` (`Sable2Generator`, layout déterministe +
   `build_chunk`), `scripts/map/sable2_builder.gd` (`Sable2Builder extends ArenaBuilder` : relief
   + sol, voirie procédurale, passerelles, décor lointain, préchargement/streaming threadé
   3 × 3, visibilité, tableaux runtime), `tools/bake_map.gd` (bake entraînement + 36 chunks
   `res://maps/baked/sable/chunk_x_z.scn` + `manifest.json`), `tests/test_maps.gd` (C5),
   `tests/bench_sable.gd`, `tests/capture_sable.gd`.
+- **Mode Création / construction kit (F8, Sable II)** : `scripts/game/sable_editor.gd` (`SableEditor`)
+  — caméra vol libre (WASD + Q/E, clic droit pour regarder, molette = vitesse), curseur visible,
+  panneau palette à gauche (Bâtiments, Véhicules, Nature, Props & urbain, **Innerscene (31 GLB
+  intégrés)** lus depuis `maps.json`, **Bibliothèque GLB**), pose au clic sur le sol (grille 1 m,
+  fantôme transparent, option pose en série), sélection/glisser-déposer, R pivoter 15°, T/G échelle
+  ±10 %, C ou Ctrl+D copier, Suppr supprimer, flèches décaler 1 m, PgUp/PgDn ±0,5 m, Ctrl+Z annuler,
+  Échap annuler la pose. Les objets placés sont des scènes GLB indépendantes (collision boîte
+  automatique) ajoutées à la couche `EditedObjects` et **sauvegardées automatiquement** dans
+  `user://sable_editor_layout.json` (rechargées au démarrage ; réutilisables pour intégrer les
+  retouches au générateur/bake). Panneau **Bibliothèque GLB** à droite : téléchargement direct par
+  URL `.glb` (HTTPRequest, vérification magie `glTF`, stockage `user://sable_library/` + index
+  `library.json`), import d'un chemin local, ouverture du dossier, actualisation ; les GLB externes
+  sont chargés à la volée via `GLTFDocument` (sans réimport éditeur) et apparaissent dans la
+  catégorie « Bibliothèque GLB (téléchargés) ». Les bâtiments/POI générés restent la base non
+  destructive ; l'éditeur agit par-dessus (ajout/déplacement/suppression/copie d'objets de la couche).
+- **Repères de localisation** : chaque bâtiment porte une étiquette billboard au-dessus du toit
+  (`HOT-03`, `ECO-12`…), le HUD affiche en permanence `X / Z · CH x_z · POI proche` (visible sur
+  les captures pour cibler les corrections) et **F9** affiche une grille au sol tous les 50 m avec
+  coordonnées X,Z tous les 100 m. La frontière de la zone de combat (rayon 455) est matérialisée
+  par un anneau de pointillés rouges émissifs qui épouse le relief.
 - **Lancement** : lobby → carte **SABLE II** (sous la carte ENTRAÎNEMENT, focus initial
   inchangé) → `loading.tscn` (`GameSettings.pending_map_id`) → `arena.gd` (`map_id = "sable"`,
   `Sable2Builder`, spawn hôtel, streaming dans `_physics_process`, alerte hors zone,

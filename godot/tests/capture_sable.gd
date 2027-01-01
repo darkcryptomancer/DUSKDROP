@@ -69,6 +69,7 @@ func _run() -> void:
 	await _shot("02_hotel_close", Vector3(-88.0, 2.2, 88.0), Vector3(-102.0, 3.0, 100.0))
 	await _shot("16_relief", Vector3(-345.0, 6.0, 40.0), Vector3(-300.0, 1.5, -20.0))
 	await _shot("17_road_east", Vector3(218.0, 2.2, 160.0), Vector3(216.0, 1.2, 120.0))
+	await _shot("18_zone_boundary", Vector3(452.0, 4.0, -10.0), Vector3(478.0, 1.0, -10.0))
 	await _shot("03_airfield", Vector3(-70.0, 16.0, -270.0), Vector3(-90.0, 6.0, -330.0))
 	await _shot("04_runway_plane", Vector3(-60.0, 3.5, -226.0), Vector3(-72.0, 4.0, -216.0))
 	await _shot("05_village_coast", Vector3(-268.0, 7.0, -282.0), Vector3(-370.0, 0.5, -300.0))
@@ -122,6 +123,21 @@ func _run() -> void:
 		if img2 != null:
 			img2.save_png(OUT_DIR + "/12_zone_warning.png")
 			print("[SHOT] 12_zone_warning")
+	var ed = _arena.get("_editor")
+	if ed != null:
+		ed.call("toggle")
+		var ecam := ed.get("_cam") as Camera3D
+		if ecam != null:
+			ecam.global_position = Vector3(-84.0, 6.5, 82.0)
+			ecam.look_at(Vector3(-100.0, 3.0, 100.0), Vector3.UP)
+		for i in range(10):
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var img3 := root.get_texture().get_image()
+		if img3 != null:
+			img3.save_png(OUT_DIR + "/19_editor_mode.png")
+			print("[SHOT] 19_editor_mode")
+		ed.call("toggle")
 	print("[SHOT] TERMINE")
 	quit(0)
 

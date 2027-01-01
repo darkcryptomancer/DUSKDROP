@@ -38,6 +38,10 @@ var _sky_life: SkyLife
 var _shop_open := false
 var _near_shop := false
 var _lamp_timer := 0.0
+var _coord_label: Label = null
+var _coord_timer := 0.0
+var _map_pois: Array = []
+var _editor: SableEditor = null
 var _zone_alert_layer: CanvasLayer
 var _zone_vignette: TextureRect
 var _zone_alert_label: Label
@@ -149,6 +153,7 @@ func _ready() -> void:
 	_setup_hud(arena_meta)
 	if map_id == "sable":
 		_setup_zone_alert(arena_meta)
+		_setup_editor()
 	_sync_equipment_hud()
 	if progressive:
 		loader.call("set_progress", 0.72, tr("LOAD_SFX"))
@@ -320,11 +325,61 @@ func _sync_equipment_hud() -> void:
 		hud.set_equipment_ids(_lethal_id, _tactical_id)
 
 
+func _setup_editor() -> void:
+	_editor = SableEditor.new()
+	_editor.name = "SableEditor"
+	add_child(_editor)
+	_editor.setup(self)
+
+
 func _setup_hud(arena_meta: Dictionary) -> void:
 	hud = GameHud.new()
 	hud.name = "HUD"
 	add_child(hud)
 	hud.setup(player, arena_meta)
+	_map_pois = arena_meta.get("pois", [])
+	if map_id == "sable":
+		# Repère de localisation permanent (coordonnées X/Z + chunk + POI proche) :
+		# visible sur les captures pour cibler précisément les corrections.
+		_coord_label = Label.new()
+		_coord_label.name = "CoordsLabel"
+		_coord_label.anchor_left = 1.0
+		_coord_label.anchor_right = 1.0
+		_coord_label.offset_left = -280.0
+		_coord_label.offset_right = -12.0
+		_coord_label.offset_top = 64.0
+		_coord_label.offset_bottom = 86.0
+		_coord_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_coord_label.add_theme_font_size_override("font_size", 12)
+		_coord_label.add_theme_color_override("font_color", Color("#ffe6a0"))
+		_coord_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+		_coord_label.add_theme_constant_override("outline_size", 4)
+		_coord_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(_coord_label)
+
+
+func _update_coords() -> void:
+	if _coord_label == null or player == null:
+		return
+	var p := player.global_position
+	var near_name := ""
+	var best := 1.0e12
+	for pv in _map_pois:
+		if not (pv is Dictionary):
+			continue
+		var pd: Dictionary = pv
+		var dx := p.x - float(pd.get("x", 0.0))
+		var dz := p.z - float(pd.get("z", 0.0))
+		var d2 := dx * dx + dz * dz
+		var rr := float(pd.get("radius", 64.0)) + 18.0
+		if d2 < rr * rr and d2 < best:
+			best = d2
+			near_name = str(pd.get("name", ""))
+	var cell := Sable2Generator.chunk_of(p.x, p.z)
+	var txt := "X %.0f  Z %.0f  ·  CH %d_%d" % [p.x, p.z, cell.x, cell.y]
+	if near_name != "":
+		txt += "  ·  " + near_name
+	_coord_label.text = txt
 
 
 # ===========================================================================
@@ -845,6 +900,8 @@ func has_active_glass_shards() -> bool:
 
 
 func _process(dt: float) -> void:
+	if _editor != null and _editor.is_active():
+		return
 	if _is_paused or _shop_open:
 		return
 	_update_glass_shards(dt)
@@ -871,6 +928,11 @@ func _process(dt: float) -> void:
 					l.visible = l.global_position.distance_squared_to(pp) < 24.0 * 24.0
 	if map_id == "sable":
 		_update_zone_alert(dt)
+		if _coord_label != null:
+			_coord_timer -= dt
+			if _coord_timer <= 0.0:
+				_coord_timer = 0.12
+				_update_coords()
 		if _sky_life != null and player != null:
 			_sky_life.position = Vector3(player.global_position.x, 0.0, player.global_position.z)
 
@@ -1327,6 +1389,8 @@ func _make_menu_button(text: String, callback: Callable) -> Button:
 # Boucle & entrées
 # ===========================================================================
 func _physics_process(dt: float) -> void:
+	if _editor != null and _editor.is_active():
+		return
 	if _is_paused or _shop_open or player == null or builder == null:
 		return
 	builder.update_doors(player.global_position, dt)
@@ -1344,6 +1408,24 @@ func _physics_process(dt: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# F8 : mode création / construction kit en direct (Sable II).
+	# F9 : grille de repérage au sol (coordonnées X/Z) pour localiser un bug.
+	if event is InputEventKey and event.pressed and not event.echo:
+		var kev := event as InputEventKey
+		if kev.keycode == KEY_F8 or kev.physical_keycode == KEY_F8:
+			if _editor != null:
+				_editor.toggle()
+				get_viewport().set_input_as_handled()
+				return
+		if _editor != null and _editor.is_active():
+			return
+		if kev.keycode == KEY_F9 or kev.physical_keycode == KEY_F9:
+			if builder != null and builder.has_method("toggle_debug_grid"):
+				builder.call("toggle_debug_grid")
+				get_viewport().set_input_as_handled()
+				return
+	elif _editor != null and _editor.is_active():
+		return
 	# Boutique ouverte : Échap / B / F / Y / Start ferment la boutique
 	if _shop_open:
 		if not event.is_echo() and (event.is_action_pressed("ui_cancel") \

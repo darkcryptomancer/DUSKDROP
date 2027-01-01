@@ -8,7 +8,7 @@
   "chunk_size": 200.0,
   "chunks": {
     "0_0": {
-      "bytes": 2205851,
+      "bytes": 2218091,
       "file": "chunk_0_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -18,12 +18,12 @@
       "nodes": 23,
       "poi": "",
       "proc_surf": 11,
-      "proc_tris": 7484,
+      "proc_tris": 7714,
       "surfaces": 27,
-      "triangles": 49132
+      "triangles": 49362
     },
     "0_1": {
-      "bytes": 2422306,
+      "bytes": 2434978,
       "file": "chunk_0_1.scn",
       "glb_props": 0,
       "glb_surf": 13,
@@ -33,12 +33,12 @@
       "nodes": 24,
       "poi": "",
       "proc_surf": 7,
-      "proc_tris": 6856,
+      "proc_tris": 8300,
       "surfaces": 22,
-      "triangles": 54022
+      "triangles": 55466
     },
     "0_2": {
-      "bytes": 2479369,
+      "bytes": 2491561,
       "file": "chunk_0_2.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -48,12 +48,12 @@
       "nodes": 19,
       "poi": "",
       "proc_surf": 11,
-      "proc_tris": 7186,
+      "proc_tris": 7962,
       "surfaces": 25,
-      "triangles": 55726
+      "triangles": 56502
     },
     "0_3": {
-      "bytes": 2682172,
+      "bytes": 2694362,
       "file": "chunk_0_3.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -63,12 +63,12 @@
       "nodes": 21,
       "poi": "",
       "proc_surf": 9,
-      "proc_tris": 6646,
+      "proc_tris": 7572,
       "surfaces": 23,
-      "triangles": 59880
+      "triangles": 60806
     },
     "0_4": {
-      "bytes": 2175067,
+      "bytes": 2187835,
       "file": "chunk_0_4.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -78,12 +78,12 @@
       "nodes": 23,
       "poi": "",
       "proc_surf": 11,
-      "proc_tris": 7076,
+      "proc_tris": 8184,
       "surfaces": 27,
-      "triangles": 48452
+      "triangles": 49560
     },
     "0_5": {
-      "bytes": 2337768,
+      "bytes": 2350200,
       "file": "chunk_0_5.scn",
       "glb_props": 0,
       "glb_surf": 13,
@@ -93,12 +93,12 @@
       "nodes": 24,
       "poi": "",
       "proc_surf": 7,
-      "proc_tris": 6902,
+      "proc_tris": 6698,
       "surfaces": 22,
-      "triangles": 52652
+      "triangles": 52448
     },
     "1_0": {
-      "bytes": 2517817,
+      "bytes": 2530775,
       "file": "chunk_1_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -108,57 +108,57 @@
       "nodes": 21,
       "poi": "",
       "proc_surf": 9,
-      "proc_tris": 6438,
+      "proc_tris": 7972,
       "surfaces": 23,
-      "triangles": 56636
+      "triangles": 58170
     },
     "1_1": {
-      "bytes": 3687216,
+      "bytes": 3651429,
       "file": "chunk_1_1.scn",
       "glb_props": 1,
       "glb_surf": 13,
       "glb_tris": 30426,
       "lights": 6,
       "nav_polygons": 136,
-      "nodes": 87,
+      "nodes": 79,
       "poi": "village_cotier",
-      "proc_surf": 38,
-      "proc_tris": 29368,
-      "surfaces": 76,
-      "triangles": 59794
+      "proc_surf": 35,
+      "proc_tris": 29658,
+      "surfaces": 68,
+      "triangles": 60084
     },
     "1_2": {
-      "bytes": 4553621,
+      "bytes": 4491906,
       "file": "chunk_1_2.scn",
       "glb_props": 1,
       "glb_surf": 26,
       "glb_tris": 34370,
       "lights": 6,
       "nav_polygons": 125,
-      "nodes": 89,
+      "nodes": 82,
       "poi": "residentiel",
-      "proc_surf": 35,
-      "proc_tris": 37074,
-      "surfaces": 87,
-      "triangles": 71444
+      "proc_surf": 33,
+      "proc_tris": 38452,
+      "surfaces": 80,
+      "triangles": 72822
     },
     "1_3": {
-      "bytes": 3560555,
+      "bytes": 3508767,
       "file": "chunk_1_3.scn",
       "glb_props": 1,
       "glb_surf": 13,
       "glb_tris": 17772,
       "lights": 6,
       "nav_polygons": 104,
-      "nodes": 89,
+      "nodes": 81,
       "poi": "ateliers",
-      "proc_surf": 37,
-      "proc_tris": 35020,
-      "surfaces": 75,
-      "triangles": 52792
+      "proc_surf": 34,
+      "proc_tris": 36018,
+      "surfaces": 67,
+      "triangles": 53790
     },
     "1_4": {
-      "bytes": 661024,
+      "bytes": 673885,
       "file": "chunk_1_4.scn",
       "glb_props": 0,
       "glb_surf": 7,
@@ -168,12 +168,12 @@
       "nodes": 25,
       "poi": "",
       "proc_surf": 16,
-      "proc_tris": 7086,
+      "proc_tris": 7968,
       "surfaces": 25,
-      "triangles": 17566
+      "triangles": 18448
     },
     "1_5": {
-      "bytes": 2128819,
+      "bytes": 2141539,
       "file": "chunk_1_5.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -183,12 +183,12 @@
       "nodes": 23,
       "poi": "",
       "proc_surf": 11,
-      "proc_tris": 7226,
+      "proc_tris": 8214,
       "surfaces": 27,
-      "triangles": 47478
+      "triangles": 48466
     },
     "2_0": {
-      "bytes": 2084876,
+      "bytes": 2096876,
       "file": "chunk_2_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -198,72 +198,72 @@
       "nodes": 19,
       "poi": "",
       "proc_surf": 11,
-      "proc_tris": 7418,
+      "proc_tris": 8344,
       "surfaces": 25,
-      "triangles": 47880
+      "triangles": 48806
     },
     "2_1": {
-      "bytes": 4304155,
+      "bytes": 4255878,
       "file": "chunk_2_1.scn",
       "glb_props": 1,
       "glb_surf": 20,
       "glb_tris": 39192,
       "lights": 6,
       "nav_polygons": 108,
-      "nodes": 95,
+      "nodes": 90,
       "poi": "aerodrome",
-      "proc_surf": 37,
-      "proc_tris": 35770,
-      "surfaces": 85,
-      "triangles": 74962
+      "proc_surf": 35,
+      "proc_tris": 36924,
+      "surfaces": 78,
+      "triangles": 76116
     },
     "2_2": {
-      "bytes": 5960470,
+      "bytes": 5842163,
       "file": "chunk_2_2.scn",
       "glb_props": 1,
       "glb_surf": 13,
       "glb_tris": 21226,
       "lights": 6,
       "nav_polygons": 141,
-      "nodes": 95,
+      "nodes": 90,
       "poi": "vieille_ville",
-      "proc_surf": 38,
-      "proc_tris": 58898,
-      "surfaces": 79,
-      "triangles": 80124
+      "proc_surf": 35,
+      "proc_tris": 59934,
+      "surfaces": 71,
+      "triangles": 81160
     },
     "2_3": {
-      "bytes": 6535307,
+      "bytes": 6415167,
       "file": "chunk_2_3.scn",
       "glb_props": 1,
       "glb_surf": 25,
       "glb_tris": 34648,
       "lights": 6,
       "nav_polygons": 118,
-      "nodes": 97,
+      "nodes": 91,
       "poi": "hotel",
-      "proc_surf": 38,
-      "proc_tris": 58764,
-      "surfaces": 90,
-      "triangles": 93412
+      "proc_surf": 36,
+      "proc_tris": 59818,
+      "surfaces": 83,
+      "triangles": 94466
     },
     "2_4": {
-      "bytes": 5072835,
+      "bytes": 4990047,
       "file": "chunk_2_4.scn",
       "glb_props": 1,
       "glb_surf": 13,
       "glb_tris": 20894,
       "lights": 6,
       "nav_polygons": 119,
-      "nodes": 93,
+      "nodes": 86,
       "poi": "marche",
-      "proc_surf": 38,
-      "proc_tris": 49454,
-      "surfaces": 77,
-      "triangles": 70348
+      "proc_surf": 35,
+      "proc_tris": 50008,
+      "surfaces": 69,
+      "triangles": 70902
     },
     "2_5": {
-      "bytes": 2482661,
+      "bytes": 2494611,
       "file": "chunk_2_5.scn",
       "glb_props": 0,
       "glb_surf": 15,
@@ -273,12 +273,12 @@
       "nodes": 21,
       "poi": "",
       "proc_surf": 9,
-      "proc_tris": 6806,
+      "proc_tris": 8132,
       "surfaces": 24,
-      "triangles": 56222
+      "triangles": 57548
     },
     "3_0": {
-      "bytes": 2374172,
+      "bytes": 2386172,
       "file": "chunk_3_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -288,72 +288,72 @@
       "nodes": 24,
       "poi": "",
       "proc_surf": 7,
-      "proc_tris": 7094,
+      "proc_tris": 7740,
       "surfaces": 23,
-      "triangles": 53626
+      "triangles": 54272
     },
     "3_1": {
-      "bytes": 3995259,
+      "bytes": 3941953,
       "file": "chunk_3_1.scn",
       "glb_props": 1,
       "glb_surf": 27,
       "glb_tris": 21796,
       "lights": 6,
       "nav_polygons": 87,
-      "nodes": 93,
+      "nodes": 87,
       "poi": "port",
-      "proc_surf": 36,
-      "proc_tris": 37742,
-      "surfaces": 90,
-      "triangles": 59538
+      "proc_surf": 34,
+      "proc_tris": 38446,
+      "surfaces": 83,
+      "triangles": 60242
     },
     "3_2": {
-      "bytes": 5433803,
+      "bytes": 5329220,
       "file": "chunk_3_2.scn",
       "glb_props": 1,
       "glb_surf": 25,
       "glb_tris": 21290,
       "lights": 6,
       "nav_polygons": 109,
-      "nodes": 90,
+      "nodes": 82,
       "poi": "hopital",
-      "proc_surf": 36,
-      "proc_tris": 53592,
-      "surfaces": 86,
-      "triangles": 74882
+      "proc_surf": 35,
+      "proc_tris": 54670,
+      "surfaces": 80,
+      "triangles": 75960
     },
     "3_3": {
-      "bytes": 8101405,
+      "bytes": 7963261,
       "file": "chunk_3_3.scn",
       "glb_props": 1,
       "glb_surf": 32,
       "glb_tris": 45814,
       "lights": 6,
       "nav_polygons": 114,
-      "nodes": 102,
+      "nodes": 97,
       "poi": "centre",
-      "proc_surf": 34,
-      "proc_tris": 70504,
-      "surfaces": 94,
-      "triangles": 116318
+      "proc_surf": 33,
+      "proc_tris": 71584,
+      "surfaces": 88,
+      "triangles": 117398
     },
     "3_4": {
-      "bytes": 4000638,
+      "bytes": 3953404,
       "file": "chunk_3_4.scn",
       "glb_props": 1,
       "glb_surf": 26,
       "glb_tris": 33966,
       "lights": 6,
       "nav_polygons": 120,
-      "nodes": 87,
+      "nodes": 79,
       "poi": "palmiers",
-      "proc_surf": 35,
-      "proc_tris": 31856,
-      "surfaces": 86,
-      "triangles": 65822
+      "proc_surf": 33,
+      "proc_tris": 32222,
+      "surfaces": 79,
+      "triangles": 66188
     },
     "3_5": {
-      "bytes": 2283440,
+      "bytes": 2295824,
       "file": "chunk_3_5.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -363,12 +363,12 @@
       "nodes": 19,
       "poi": "",
       "proc_surf": 11,
-      "proc_tris": 7140,
+      "proc_tris": 8648,
       "surfaces": 25,
-      "triangles": 51064
+      "triangles": 52572
     },
     "4_0": {
-      "bytes": 2236367,
+      "bytes": 2248751,
       "file": "chunk_4_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -378,72 +378,72 @@
       "nodes": 23,
       "poi": "",
       "proc_surf": 11,
-      "proc_tris": 7280,
+      "proc_tris": 7934,
       "surfaces": 27,
-      "triangles": 49302
+      "triangles": 49956
     },
     "4_1": {
-      "bytes": 6163831,
+      "bytes": 6044959,
       "file": "chunk_4_1.scn",
       "glb_props": 1,
       "glb_surf": 33,
       "glb_tris": 23196,
       "lights": 6,
       "nav_polygons": 105,
-      "nodes": 92,
+      "nodes": 85,
       "poi": "caserne",
-      "proc_surf": 37,
-      "proc_tris": 59640,
-      "surfaces": 96,
-      "triangles": 82836
+      "proc_surf": 36,
+      "proc_tris": 59886,
+      "surfaces": 90,
+      "triangles": 83082
     },
     "4_2": {
-      "bytes": 5487440,
+      "bytes": 5387328,
       "file": "chunk_4_2.scn",
       "glb_props": 1,
       "glb_surf": 37,
       "glb_tris": 25344,
       "lights": 6,
       "nav_polygons": 109,
-      "nodes": 90,
+      "nodes": 82,
       "poi": "gare",
-      "proc_surf": 35,
-      "proc_tris": 51986,
-      "surfaces": 97,
-      "triangles": 77330
+      "proc_surf": 34,
+      "proc_tris": 53058,
+      "surfaces": 91,
+      "triangles": 78402
     },
     "4_3": {
-      "bytes": 7396468,
+      "bytes": 7272922,
       "file": "chunk_4_3.scn",
       "glb_props": 1,
       "glb_surf": 32,
       "glb_tris": 45640,
       "lights": 6,
       "nav_polygons": 110,
-      "nodes": 96,
+      "nodes": 89,
       "poi": "ecoles",
-      "proc_surf": 32,
-      "proc_tris": 63068,
-      "surfaces": 90,
-      "triangles": 108708
+      "proc_surf": 31,
+      "proc_tris": 63692,
+      "surfaces": 84,
+      "triangles": 109332
     },
     "4_4": {
-      "bytes": 5911107,
+      "bytes": 5817291,
       "file": "chunk_4_4.scn",
       "glb_props": 1,
       "glb_surf": 18,
       "glb_tris": 35810,
       "lights": 6,
       "nav_polygons": 111,
-      "nodes": 92,
+      "nodes": 84,
       "poi": "observatoire",
-      "proc_surf": 35,
-      "proc_tris": 51594,
-      "surfaces": 78,
-      "triangles": 87404
+      "proc_surf": 33,
+      "proc_tris": 52776,
+      "surfaces": 71,
+      "triangles": 88586
     },
     "4_5": {
-      "bytes": 2109304,
+      "bytes": 2121928,
       "file": "chunk_4_5.scn",
       "glb_props": 0,
       "glb_surf": 13,
@@ -453,12 +453,12 @@
       "nodes": 24,
       "poi": "",
       "proc_surf": 7,
-      "proc_tris": 6962,
+      "proc_tris": 7812,
       "surfaces": 22,
-      "triangles": 48188
+      "triangles": 49038
     },
     "5_0": {
-      "bytes": 2383941,
+      "bytes": 2396467,
       "file": "chunk_5_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -468,12 +468,12 @@
       "nodes": 21,
       "poi": "",
       "proc_surf": 9,
-      "proc_tris": 6634,
+      "proc_tris": 7954,
       "surfaces": 23,
-      "triangles": 53990
+      "triangles": 55310
     },
     "5_1": {
-      "bytes": 1997319,
+      "bytes": 2009511,
       "file": "chunk_5_1.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -483,12 +483,12 @@
       "nodes": 23,
       "poi": "",
       "proc_surf": 11,
-      "proc_tris": 7428,
+      "proc_tris": 7678,
       "surfaces": 27,
-      "triangles": 45374
+      "triangles": 45624
     },
     "5_2": {
-      "bytes": 2317000,
+      "bytes": 2329240,
       "file": "chunk_5_2.scn",
       "glb_props": 0,
       "glb_surf": 13,
@@ -498,12 +498,12 @@
       "nodes": 24,
       "poi": "",
       "proc_surf": 7,
-      "proc_tris": 6974,
+      "proc_tris": 7948,
       "surfaces": 22,
-      "triangles": 52400
+      "triangles": 53374
     },
     "5_3": {
-      "bytes": 2289853,
+      "bytes": 2301805,
       "file": "chunk_5_3.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -513,12 +513,12 @@
       "nodes": 19,
       "poi": "",
       "proc_surf": 11,
-      "proc_tris": 7364,
+      "proc_tris": 8052,
       "surfaces": 25,
-      "triangles": 51870
+      "triangles": 52558
     },
     "5_4": {
-      "bytes": 2498684,
+      "bytes": 2511354,
       "file": "chunk_5_4.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -528,12 +528,12 @@
       "nodes": 21,
       "poi": "",
       "proc_surf": 9,
-      "proc_tris": 6692,
+      "proc_tris": 8270,
       "surfaces": 23,
-      "triangles": 55018
+      "triangles": 56596
     },
     "5_5": {
-      "bytes": 2214299,
+      "bytes": 2227115,
       "file": "chunk_5_5.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -543,15 +543,15 @@
       "nodes": 23,
       "poi": "",
       "proc_surf": 11,
-      "proc_tris": 7134,
+      "proc_tris": 8226,
       "surfaces": 27,
-      "triangles": 49694
+      "triangles": 50786
     }
   },
   "grid": 6,
   "map": "sable",
   "over_budget": 0,
   "schema": 1,
-  "source_hash": "1e960991c048963fb0a86b7b6f21ddda00b83e53326d3c14f6d43e59ad403636",
-  "total_bytes": 127046219
+  "source_hash": "10ed79af47af0e9103ec8e83e02578fd3c7d5cf430c73ae4e9f0834f5beb4ff5",
+  "total_bytes": 126008575
 }

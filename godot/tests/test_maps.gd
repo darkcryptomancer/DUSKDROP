@@ -530,6 +530,15 @@ func _check_builder(cfg: Dictionary, _layout: Dictionary) -> void:
 	_check(meta.get("buy_stations") is Array and (meta.get("buy_stations") as Array) == builder.buy_stations,
 		"builder : meta.buy_stations n'est pas le tableau vivant")
 	_check(builder.loaded_chunk_count() == 9, "builder : %d chunks chargés au départ (9 attendu)" % builder.loaded_chunk_count())
+	# Frontière de zone (pointillés rouges) + grille de repérage F9.
+	var zbound := builder.get_node_or_null("ZoneBoundary") as MeshInstance3D
+	_check(zbound != null and zbound.mesh != null and zbound.mesh.get_surface_count() > 0,
+		"builder : frontière de zone (pointillés rouges) absente")
+	if builder.has_method("toggle_debug_grid"):
+		var g_on: bool = builder.call("toggle_debug_grid")
+		var g_off: bool = builder.call("toggle_debug_grid")
+		_check(g_on and not g_off and builder.get_node_or_null("DebugGrid") != null,
+			"builder : grille de repérage F9 invalide")
 
 	# Contenu runtime des chunks chargés.
 	_check(builder.doors.size() >= 20, "builder : %d portes chargées" % builder.doors.size())
@@ -567,15 +576,27 @@ func _check_builder(cfg: Dictionary, _layout: Dictionary) -> void:
 		_check(int(d0["want"]) == 0 and float(d0["open"]) <= 0.01, "builder : porte ne se referme pas")
 	# Vitres : couche 2, meta glass_index, casse.
 	var glass_ok := true
+	var mm_glass := 0
 	for i in range(builder.glass_panes.size()):
 		var g: Dictionary = builder.glass_panes[i]
 		var gb := g.get("body") as StaticBody3D
-		if gb == null or g.get("mesh") == null or g.get("shape") == null or gb.collision_layer != 2 \
-				or int(gb.get_meta("glass_index", -1)) != i:
-			glass_ok = false
-	_check(glass_ok, "builder : rebranchement des vitres incomplet")
+		if gb != null:
+			if g.get("mesh") == null or g.get("shape") == null or gb.collision_layer != 2 \
+					or int(gb.get_meta("glass_index", -1)) != i:
+				glass_ok = false
+		else:
+			var gmm := g.get("mm") as MultiMeshInstance3D
+			var gsz: Vector3 = g.get("size", Vector3.ZERO)
+			if gmm == null or not g.has("mm_index") or gsz.x <= 0.0 or gsz.y <= 0.0:
+				glass_ok = false
+			else:
+				mm_glass += 1
+	_check(glass_ok, "builder : rebranchement des vitres incomplet (%d vitres MultiMesh)" % mm_glass)
+	_check(builder.glass_panes.size() >= 30 and mm_glass >= 20,
+		"builder : trop peu de vitres cassables (%d dont %d MultiMesh)" % [builder.glass_panes.size(), mm_glass])
 	if not builder.glass_panes.is_empty():
-		_check(builder.break_glass(0, builder.glass_panes[0]["center"], Vector3(1, 0, 0)), "builder : break_glass(0) échoue")
+		_check(builder.break_glass(0, builder.glass_panes[0]["center"], Vector3(1, 0, 0))
+			and bool(builder.glass_panes[0]["broken"]), "builder : break_glass(0) échoue")
 	# Destructibles : caisse cassable.
 	var b_ok := true
 	for i in range(builder.breakables.size()):

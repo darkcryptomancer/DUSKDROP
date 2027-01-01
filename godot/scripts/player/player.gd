@@ -1659,24 +1659,43 @@ func _check_glass_collision() -> void:
 			continue
 		var ctr: Vector3 = pane["center"]
 		var sz: Vector3 = pane["size"]
-		var hx := sz.x * 0.5
-		var hy := sz.y * 0.5
-		var hz := sz.z * 0.5
-		if p.x + r < ctr.x - hx or p.x - r > ctr.x + hx:
+		var pb: Variant = pane.get("basis")
+		if pb is Basis:
+			# Vitre orientée (Sable II) : test OBB avec la capsule du joueur.
+			var b := pb as Basis
+			var hx := sz.x * 0.5
+			var hy := sz.y * 0.5
+			var hz := sz.z * 0.5
+			var mid := Vector3(p.x, p.y + h * 0.5, p.z) - ctr
+			var lp := b.transposed() * mid
+			if absf(lp.x) > hx + r or absf(lp.z) > hz + r or absf(lp.y) > hy + h * 0.5:
+				continue
+			var lcl := Vector3(clampf(lp.x, -hx, hx), clampf(lp.y, -hy, hy), clampf(lp.z, -hz, hz))
+			var point2 := ctr + b * lcl
+			var dl := lp - lcl
+			var n2 := b * Vector3(signf(dl.x), 0.0, signf(dl.z))
+			if n2.length_squared() < 0.01:
+				n2 = b * Vector3(0.0, 0.0, 1.0 if dl.z >= 0.0 else -1.0)
+			builder.call("break_glass", i, point2, n2.normalized())
 			continue
-		if p.z + r < ctr.z - hz or p.z - r > ctr.z + hz:
+		var hx2 := sz.x * 0.5
+		var hy2 := sz.y * 0.5
+		var hz2 := sz.z * 0.5
+		if p.x + r < ctr.x - hx2 or p.x - r > ctr.x + hx2:
 			continue
-		if p.y + h < ctr.y - hy or p.y > ctr.y + hy:
+		if p.z + r < ctr.z - hz2 or p.z - r > ctr.z + hz2:
+			continue
+		if p.y + h < ctr.y - hy2 or p.y > ctr.y + hy2:
 			continue
 		var point := Vector3(
-			clampf(p.x, ctr.x - hx, ctr.x + hx),
-			clampf(p.y + h * 0.5, ctr.y - hy, ctr.y + hy),
-			clampf(p.z, ctr.z - hz, ctr.z + hz)
+			clampf(p.x, ctr.x - hx2, ctr.x + hx2),
+			clampf(p.y + h * 0.5, ctr.y - hy2, ctr.y + hy2),
+			clampf(p.z, ctr.z - hz2, ctr.z + hz2)
 		)
 		var normal := Vector3.ZERO
-		if absf(point.x - ctr.x) >= hx - 0.002:
+		if absf(point.x - ctr.x) >= hx2 - 0.002:
 			normal = Vector3(signf(p.x - ctr.x), 0.0, 0.0)
-		elif absf(point.z - ctr.z) >= hz - 0.002:
+		elif absf(point.z - ctr.z) >= hz2 - 0.002:
 			normal = Vector3(0.0, 0.0, signf(p.z - ctr.z))
 		builder.call("break_glass", i, point, normal)
 
@@ -2076,10 +2095,18 @@ func _trace_bullet(origin: Vector3, dir: Vector3, max_range: float) -> void:
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
 	var hit := space.intersect_ray(query)
+	var builder := get_tree().get_first_node_in_group("arena_builder")
+	var wall_t := max_range
+	if not hit.is_empty():
+		wall_t = origin.distance_to(hit["position"] as Vector3)
+	if builder != null and builder.has_method("break_glass"):
+		var gh := _raycast_sable_glass(origin, dir, wall_t - 0.02, builder)
+		if int(gh.get("idx", -1)) >= 0:
+			builder.call("break_glass", int(gh["idx"]), gh["pos"], gh["normal"])
+			return
 	if hit.is_empty():
 		return
 	var hit_col: Variant = hit.get("collider")
-	var builder := get_tree().get_first_node_in_group("arena_builder")
 	if hit_col is Node and (hit_col as Node).has_meta("glass_index"):
 		if builder != null and builder.has_method("break_glass"):
 			builder.call("break_glass", int((hit_col as Node).get_meta("glass_index")), hit["position"], hit["normal"])
@@ -2097,6 +2124,83 @@ func _trace_bullet(origin: Vector3, dir: Vector3, max_range: float) -> void:
 		if builder != null and builder.has_method("get_collider_surface"):
 			surface = str(builder.call("get_collider_surface", int(hit.get("shape", -1)), hit_col))
 		_spawn_impact(hit["position"], hit["normal"], surface)
+
+## Test rayon / vitres orientées Sable II (boîtes OBB sans collision physique).
+func _raycast_sable_glass(origin: Vector3, dir: Vector3, max_t: float, builder: Node) -> Dictionary:
+	var panes: Array = builder.get("glass_panes")
+	var best_idx := -1
+	var best_t := max_t
+	var best_n := Vector3.ZERO
+	for i in range(panes.size()):
+		var pane: Dictionary = panes[i]
+		if bool(pane.get("broken", false)) or not pane.has("mm_index"):
+			continue
+		var ctr: Vector3 = pane["center"]
+		var sz: Vector3 = pane["size"]
+		var b := Basis.IDENTITY
+		var pb: Variant = pane.get("basis")
+		if pb is Basis:
+			b = pb as Basis
+		var bt := b.transposed()
+		var o := bt * (origin - ctr)
+		var d := bt * dir
+		var hx := sz.x * 0.5
+		var hy := maxf(0.03, sz.y * 0.5)
+		var hz := maxf(0.05, sz.z * 0.5)
+		var tmin := 0.0
+		var tmax := best_t
+		var hit_axis := -1
+		var hit_sign := 1.0
+		var ok := true
+		for axis in range(3):
+			var oo := o.x
+			var dd := d.x
+			var hh := hx
+			if axis == 1:
+				oo = o.y
+				dd = d.y
+				hh = hy
+			elif axis == 2:
+				oo = o.z
+				dd = d.z
+				hh = hz
+			if absf(dd) < 0.00001:
+				if absf(oo) > hh:
+					ok = false
+					break
+				continue
+			var inv := 1.0 / dd
+			var t1 := (-hh - oo) * inv
+			var t2 := (hh - oo) * inv
+			var sg := -1.0
+			if t1 > t2:
+				var tmp := t1
+				t1 = t2
+				t2 = tmp
+				sg = 1.0
+			if t1 > tmin:
+				tmin = t1
+				hit_axis = axis
+				hit_sign = sg
+			if t2 < tmax:
+				tmax = t2
+			if tmin > tmax:
+				ok = false
+				break
+		if not ok or tmin <= 0.0 or tmin >= best_t:
+			continue
+		var nl := Vector3.ZERO
+		if hit_axis == 0:
+			nl = Vector3(hit_sign, 0.0, 0.0)
+		elif hit_axis == 1:
+			nl = Vector3(0.0, hit_sign, 0.0)
+		else:
+			nl = Vector3(0.0, 0.0, hit_sign)
+		best_idx = i
+		best_t = tmin
+		best_n = (b * nl).normalized()
+	return {"idx": best_idx, "t": best_t, "pos": origin + dir * best_t, "normal": best_n}
+
 
 func _spawn_shell_casing() -> void:
 	if gun_root == null or _shells.is_empty():

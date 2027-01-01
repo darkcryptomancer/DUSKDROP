@@ -198,6 +198,14 @@ navigation, sans encore de bots ni de boucle de partie.
   sur les textures 3D (fin du scintillement), préchargement des 36 chunks pendant l'écran de
   chargement. Mesures : 60 fps, 735 draw calls / 535 k primitives, 36 chunks ≈ 121 Mo, 0 hors
   budget (`tests/bench_sable.gd`, `tests/capture_sable.gd`).
+- **4e passe qualité + mode création (01/01/2027)** : toutes les fenêtres cassables (MultiMesh
+  vitres + tests OBB contact/balles), herbe texturée alpha + vrais buissons/rochers MultiMesh
+  (budget triangles respecté), tous les chunks du 3 × 3 visibles (plus de pop près des coins),
+  frontière de zone en pointillés rouges, identifiants de bâtiments + coordonnées HUD + grille F9,
+  mode Création F8 (`sable_editor.gd` : pose/déplacement/copie/suppression/rotation/échelle,
+  sauvegarde `user://sable_editor_layout.json`, bibliothèque GLB Innerscene + téléchargement
+  URL/import local via `GLTFDocument`). Mesures : 60 fps, 843 draw calls / 579 k primitives,
+  36 chunks ≈ 120 Mo, 0 hors budget.
 
 ## Phase 4 — Combat, bots & butin `[ ]`
 

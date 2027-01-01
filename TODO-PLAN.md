@@ -693,6 +693,35 @@ skyline, brume) autour d'une **zone utile dense**. Budget figé dans `maps.json`
   `smoke_loading.gd` (entraînement + Sable II), `smoke_menu.gd`, `test_audio_registry.gd`,
   `arena.tscn -- --smoke` OK ; `tests/bench_sable.gd` (60 fps) et `tests/capture_sable.gd` (captures
   visuelles) ajoutés.
+- **4e passe qualité + outils de création (01/01/2027)** :
+  - **Vitres** : toutes les fenêtres sont cassables (un seul `MultiMeshInstance3D`
+    `Glass/WindowGlass` par chunk, entrées OBB data-only ; contact joueur OBB dans
+    `_check_glass_collision`, rayons des balles via `_raycast_sable_glass` ; `break_glass` masque
+    l'instance MultiMesh et émet les éclats/son) — fini le passage à travers certaines fenêtres
+    sans casse.
+  - **Végétation texturée** : herbe en quads croisés alpha-scissor avec texture procédurale
+    `assets/textures/sable/grass_blades.png` (plus de triangles verts), vrais buissons
+    `bush_2.glb` et rochers `rock_4.glb` en MultiMesh, quantités plafonnées par budget triangles
+    du chunk (`TRI_CAP` 117 400 ; max bake 117 398 tris, 0 hors budget).
+  - **Disparitions d'objets** : suppression du masquage à 238 m des chunks diagonaux (tous les
+    chunks chargés du 3 × 3 restent visibles) et `stream_to` ne relance plus un chunk en cours de
+    préchargement. Mesures : 60 fps, 843 draw calls, 579 k primitives, 9 chunks visibles/9,
+    36 chunks ≈ 120 Mo (static ~725 Mo / vidéo ~1 Go).
+  - **Frontière de zone** : anneau de 420 pointillés rouges émissifs (rayon 455, épouse le relief)
+    façon Warzone (`Sable2Builder._build_zone_boundary`).
+  - **Localisation** : identifiants de bâtiments (`HOT-03`, `ECO-12`…) en Label3D billboard
+    au-dessus des toits, coordonnées `X / Z · CH x_z · POI` en permanence dans le HUD Sable II,
+    grille au sol F9 (50 m + coordonnées 100 m).
+  - **Mode Création (F8)** : `scripts/game/sable_editor.gd` — vol libre, palette (dont les 31 GLB
+    Innerscene intégrés), pose/sélection/glisser-déposer/rotation/échelle/copie/suppression/
+    annulation, collisions automatiques, sauvegarde auto `user://sable_editor_layout.json` ;
+    panneau **Bibliothèque GLB** : téléchargement par URL `.glb`, import local, stockage
+    `user://sable_library/` + index, chargement à la volée par `GLTFDocument`.
+  - **Validation** : bake 36 chunks 0 hors budget (hash `10ed79af47af0e9103`), `test_maps`,
+    `test_data`, `test_bake`, `smoke_loading`, `smoke_menu`, `test_audio_registry`,
+    `arena -- --smoke` OK ; `bench_sable.gd` 60 fps ; `capture_sable.gd` (+ vues 18_zone_boundary,
+    19_editor_mode) ; test éditeur headless (31 GLB Innerscene, GLB user:// via
+    `GLTFDocument`, création/sérialisation/toggle).
 - **3e passe qualité (01/01/2027, corrections après test utilisateur)** :
   - **Voirie** : réseau routier refait en procédural fusionné (chaussée asphalte sombre texturée
     8 m, trottoirs pavés clairs, bordures, marquages blancs/jaunes surélevés sans z-fighting,

@@ -32,6 +32,7 @@ var _use_baked := false
 var _runtime_dirty := false
 var _world_colliders: Array = []
 var _stream_pos := Vector3.ZERO
+var _debug_grid: Node3D = null
 var _vis_pos := Vector3(99999.0, 0.0, 99999.0)
 var _instantiate_wait := 0
 var _preloaded: Dictionary = {}      # key -> PackedScene
@@ -83,6 +84,7 @@ func build_sable() -> Dictionary:
 	_build_world_terrain()
 	_build_outer_ground()
 	_build_world_roads()
+	_build_zone_boundary()
 	_build_world_landmarks()
 	_build_distant_terrain()
 
@@ -283,6 +285,139 @@ func _build_world_roads() -> void:
 		return
 	var mi := MeshInstance3D.new()
 	mi.name = "Roads"
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func toggle_debug_grid() -> bool:
+	if _debug_grid == null or not is_instance_valid(_debug_grid):
+		_debug_grid = _build_debug_grid()
+		add_child(_debug_grid)
+	_debug_grid.visible = not _debug_grid.visible
+	return _debug_grid.visible
+
+
+func _build_debug_grid() -> Node3D:
+	# Grille au sol tous les 50 m (suit le relief) + coordonnées X,Z tous les 100 m.
+	# Affichée/masquée avec F9 : sert de référence pour signaler un emplacement.
+	var root := Node3D.new()
+	root.name = "DebugGrid"
+	root.visible = false
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := 600.0
+	var step := 20.0
+	var spacing := 50.0
+	var w := 0.16
+	var line_i := -12
+	while line_i <= 12:
+		var c := float(line_i) * spacing
+		var x := -half
+		while x < half:
+			var x2 := minf(half, x + step)
+			var y0 := Sable2Generator.terrain_h(x, c) + 0.34
+			var y1 := Sable2Generator.terrain_h(x2, c) + 0.34
+			for v in [Vector3(x, y0, c - w), Vector3(x2, y1, c - w), Vector3(x2, y1, c + w),
+					Vector3(x, y0, c - w), Vector3(x2, y1, c + w), Vector3(x, y0, c + w)]:
+				st.set_normal(Vector3.UP)
+				st.add_vertex(v as Vector3)
+			x = x2
+		var z := -half
+		while z < half:
+			var z2 := minf(half, z + step)
+			var y0b := Sable2Generator.terrain_h(c, z) + 0.34
+			var y1b := Sable2Generator.terrain_h(c, z2) + 0.34
+			for v in [Vector3(c - w, y0b, z), Vector3(c - w, y1b, z2), Vector3(c + w, y1b, z2),
+					Vector3(c - w, y0b, z), Vector3(c + w, y1b, z2), Vector3(c + w, y0b, z)]:
+				st.set_normal(Vector3.UP)
+				st.add_vertex(v as Vector3)
+			z = z2
+		line_i += 1
+	var mesh := st.commit()
+	if mesh != null:
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(1.0, 0.85, 0.3, 0.55)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.resource_name = "debugGrid"
+		mesh.surface_set_material(0, mat)
+		var mi := MeshInstance3D.new()
+		mi.name = "GridLines"
+		mi.mesh = mesh
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Segoe UI", "Arial Black", "Noto Sans", "sans-serif"])
+	font.font_weight = 800
+	for gx in range(-500, 501, 100):
+		for gz in range(-500, 501, 100):
+			var lbl := Label3D.new()
+			lbl.name = "G_%d_%d" % [gx, gz]
+			lbl.text = "%d, %d" % [gx, gz]
+			lbl.font = font
+			lbl.font_size = 64
+			lbl.pixel_size = 0.014
+			lbl.modulate = Color("#ffe066")
+			lbl.outline_modulate = Color(0.02, 0.02, 0.02, 0.9)
+			lbl.outline_size = 12
+			lbl.shaded = false
+			lbl.double_sided = true
+			lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			lbl.no_depth_test = true
+			lbl.position = Vector3(float(gx), Sable2Generator.terrain_h(float(gx), float(gz)) + 1.1, float(gz))
+			root.add_child(lbl)
+	return root
+
+
+func _build_zone_boundary() -> void:
+	# Limite de la zone de combat : anneau de pointillés rouges émissifs qui
+	# épouse le relief (comme la frontière de zone dans Warzone).
+	var zone: Dictionary = cfg.get("zone", {})
+	var zc: Dictionary = zone.get("center", {})
+	var cx := float(zc.get("x", 0.0))
+	var cz := float(zc.get("z", 0.0))
+	var radius := float(zone.get("start_radius", 455.0))
+	if radius <= 1.0:
+		return
+	var dashes := 420
+	var width := 0.55
+	var lift := 0.16
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var arc := TAU * radius / float(dashes)
+	var dash_len := arc * 0.54
+	var d_ang := dash_len / radius
+	for i in range(dashes):
+		var a0 := float(i) * TAU / float(dashes)
+		var a1 := a0 + d_ang
+		var pts: Array = []
+		for rr in [radius - width * 0.5, radius + width * 0.5]:
+			for aa in [a0, a1]:
+				var px := cx + cos(aa) * float(rr)
+				var pz := cz + sin(aa) * float(rr)
+				pts.append(Vector3(px, Sable2Generator.terrain_h(px, pz) + lift, pz))
+		# pts: [inner_a0, inner_a1, outer_a0, outer_a1]
+		var p0: Vector3 = pts[0]
+		var p1: Vector3 = pts[1]
+		var p2: Vector3 = pts[2]
+		var p3: Vector3 = pts[3]
+		for v in [p0, p2, p3, p0, p3, p1]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(0.0, 0.0))
+			st.add_vertex(v as Vector3)
+	var mesh := st.commit()
+	if mesh == null or mesh.get_surface_count() == 0:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color("#ff2b22")
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.resource_name = "zoneBoundary"
+	mesh.surface_set_material(0, mat)
+	var mi := MeshInstance3D.new()
+	mi.name = "ZoneBoundary"
 	mi.mesh = mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -709,23 +844,13 @@ func _register_chunk(key: String, chunk: Node3D) -> void:
 
 
 func _update_chunk_visibility() -> void:
-	if _vis_pos.distance_squared_to(_stream_pos) < 4.0:
-		return
-	_vis_pos = _stream_pos
-	var dims: Dictionary = cfg.get("dimensions", {})
-	var wh := float(dims.get("size", 1200.0)) * 0.5
-	var cs := float(dims.get("chunk_size", 200.0))
+	# Tous les chunks du 3x3 chargé restent rendus : masquer les chunks
+	# diagonaux selon la distance au centre faisait disparaître le sol/les
+	# objets proches quand le joueur longeait une bordure de chunk.
 	for key in _chunks:
 		var ch: Node3D = _chunks[key]
-		if not is_instance_valid(ch):
-			continue
-		var parts := str(key).split("_")
-		if parts.size() != 2:
-			continue
-		var center := Sable2Generator.chunk_center(int(parts[0]), int(parts[1]), wh, cs)
-		var dx := center.x - _stream_pos.x
-		var dz := center.y - _stream_pos.z
-		ch.visible = (dx * dx + dz * dz) <= 238.0 * 238.0
+		if is_instance_valid(ch):
+			ch.visible = true
 
 
 func _resolve_chunk_runtime(chunk: Node3D, data: Dictionary) -> Dictionary:
@@ -743,13 +868,33 @@ func _resolve_chunk_runtime(chunk: Node3D, data: Dictionary) -> Dictionary:
 		})
 	for g in data.get("glass", []):
 		var gd: Dictionary = g
-		out["glass"].append({
-			"mesh": chunk.get_node_or_null(NodePath(str(gd.get("mesh_path", "")))) as MeshInstance3D,
-			"body": chunk.get_node_or_null(NodePath(str(gd.get("body_path", "")))) as StaticBody3D,
-			"shape": chunk.get_node_or_null(NodePath(str(gd.get("shape_path", "")))) as CollisionShape3D,
+		var g_mesh: MeshInstance3D = null
+		var g_body: StaticBody3D = null
+		var g_shape: CollisionShape3D = null
+		var g_mm: MultiMeshInstance3D = null
+		var mp := str(gd.get("mesh_path", ""))
+		if mp != "":
+			g_mesh = chunk.get_node_or_null(NodePath(mp)) as MeshInstance3D
+		var bp := str(gd.get("body_path", ""))
+		if bp != "":
+			g_body = chunk.get_node_or_null(NodePath(bp)) as StaticBody3D
+		var sp := str(gd.get("shape_path", ""))
+		if sp != "":
+			g_shape = chunk.get_node_or_null(NodePath(sp)) as CollisionShape3D
+		var mmp := str(gd.get("mm_path", ""))
+		if mmp != "":
+			g_mm = chunk.get_node_or_null(NodePath(mmp)) as MultiMeshInstance3D
+		var ge := {
+			"mesh": g_mesh, "body": g_body, "shape": g_shape,
 			"center": gd.get("center", Vector3.ZERO), "size": gd.get("size", Vector3.ONE),
 			"broken": false,
-		})
+		}
+		if g_mm != null:
+			ge["mm"] = g_mm
+			ge["mm_index"] = int(gd.get("mm_index", -1))
+			if gd.has("basis"):
+				ge["basis"] = gd["basis"]
+		out["glass"].append(ge)
 	for b in data.get("breakables", []):
 		var bd: Dictionary = b
 		var kind := str(bd.get("kind", "crate"))
@@ -860,8 +1005,9 @@ func stream_to(pos: Vector3, force_sync: bool = false) -> void:
 		if force_sync or not _use_baked:
 			load_chunk_sync(pair.x, pair.y)
 			continue
-		if _preloaded.has(key):
-			# Scène déjà en mémoire : instanciation immédiate étalée par _poll_pending.
+		if _preloaded.has(key) or _prefetch_pending.has(key):
+			# Scène déjà en mémoire ou en cours de préchargement : _poll_pending
+			# l'instanciera dès qu'elle sera prête.
 			continue
 		var path := Sable2Generator.chunk_scene_path(cfg, pair.x, pair.y)
 		if not ResourceLoader.exists(path):
@@ -922,7 +1068,6 @@ func _process(dt: float) -> void:
 	super._process(dt)
 	_poll_prefetch()
 	_poll_pending(dt)
-	_update_chunk_visibility()
 
 
 # ===========================================================================

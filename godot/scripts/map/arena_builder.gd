@@ -797,13 +797,19 @@ func break_glass(index: int, hit_pos: Vector3, normal: Vector3 = Vector3.ZERO) -
 	if bool(pane["broken"]):
 		return false
 	pane["broken"] = true
-	var mi: MeshInstance3D = pane["mesh"]
+	var mi: MeshInstance3D = pane.get("mesh") as MeshInstance3D
 	if is_instance_valid(mi):
 		mi.visible = false
-	var body: StaticBody3D = pane["body"]
+	var mmi: MultiMeshInstance3D = pane.get("mm") as MultiMeshInstance3D
+	if mmi != null and is_instance_valid(mmi) and mmi.multimesh != null:
+		var midx := int(pane.get("mm_index", -1))
+		if midx >= 0 and midx < mmi.multimesh.instance_count:
+			var ctr: Vector3 = pane.get("center", Vector3.ZERO)
+			mmi.multimesh.set_instance_transform(midx, Transform3D(Basis.from_scale(Vector3(0.0001, 0.0001, 0.0001)), ctr))
+	var body: StaticBody3D = pane.get("body") as StaticBody3D
 	if is_instance_valid(body):
 		body.collision_layer = 0
-	var cs: CollisionShape3D = pane["shape"]
+	var cs: CollisionShape3D = pane.get("shape") as CollisionShape3D
 	if is_instance_valid(cs):
 		cs.set_deferred("disabled", true)
 	glass_broken.emit(hit_pos, normal)

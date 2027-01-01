@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.11.0 — 2027-01-01
+- Sable II : toutes vitres cassables, herbe texturee, zone en pointilles rouges, reperes batiments/HUD/grille F9, mode Creation F8 + bibliotheque GLB telechargeable
+
 ## v0.10.1 — 2027-01-01
 - Sable II 3e passe qualite : voirie procédurale, relief jouable, fenêtres franchissables, toits à pignons, escaliers descendables, véhicules Quaternius, mipmaps (sable stable), préchargement des chunks et végétation MultiMesh
 
