@@ -529,10 +529,16 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
 - **Mode Création / construction kit (F8, Sable II)** : `scripts/game/sable_editor.gd` (`SableEditor`)
   — caméra vol libre (WASD + Q/E, clic droit pour regarder, molette = vitesse), curseur visible,
   panneau palette à gauche (Bâtiments, Véhicules, Nature, Props & urbain, **Innerscene (31 GLB
-  intégrés)** lus depuis `maps.json`, **Bibliothèque GLB**), pose au clic sur le sol (grille 1 m,
-  fantôme transparent, option pose en série), sélection/glisser-déposer, R pivoter 15°, T/G échelle
-  ±10 %, C ou Ctrl+D copier, Suppr supprimer, flèches décaler 1 m, PgUp/PgDn ±0,5 m, Ctrl+Z annuler,
-  Échap annuler la pose. Les objets placés sont des scènes GLB indépendantes (collision boîte
+  intégrés)** lus depuis `maps.json`, **Bibliothèque GLB**). **Objet en main façon Icarus** : dès
+  qu'un objet de la palette est choisi, la souris est capturée et pivote la caméra, l'objet fantôme
+  reste devant soi au centre de l'écran pendant qu'on vole avec WASD/Q/E ; clic gauche pose,
+  clic droit/Échap repose l'objet et rend le curseur. **Taille** : échelle par défaut normalisée
+  par type (maisons `classic_*` ~8,5 m, arbres/palmiers ~6,5–8 m, table ×2,4, bus ×1,65, herbe
+  ×1,3, etc.), molette = taille (±10 %), T/G ±10 %, curseur « Taille » 0,1–8× dans le panneau
+  (objet en main ou sélectionné) ; modèles recentrés sur leur empreinte avec le pied à y=0
+  (corrige les bus/ambulances enterrés). Sélection/glisser-déposer, R pivoter 15°, C ou Ctrl+D
+  copier, Suppr supprimer, flèches décaler 1 m, PgUp/PgDn ±0,5 m, Ctrl+Z annuler.
+  Les objets placés sont des scènes GLB indépendantes (collision boîte
   automatique) ajoutées à la couche `EditedObjects` et **sauvegardées automatiquement** dans
   `user://sable_editor_layout.json` (rechargées au démarrage ; réutilisables pour intégrer les
   retouches au générateur/bake). Panneau **Bibliothèque GLB** à droite : téléchargement direct par

@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.11.1 — 2027-01-01
+- Mode Creation : objet en main facon Icarus (viser + voler avec l'objet), echelle par defaut normalisee, molette/curseur Taille 0,1-8x, modeles recentres
+
 ## v0.11.0 — 2027-01-01
 - Sable II : toutes vitres cassables, herbe texturee, zone en pointilles rouges, reperes batiments/HUD/grille F9, mode Creation F8 + bibliotheque GLB telechargeable
 

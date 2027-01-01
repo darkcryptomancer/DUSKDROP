@@ -202,9 +202,11 @@ navigation, sans encore de bots ni de boucle de partie.
   vitres + tests OBB contact/balles), herbe texturée alpha + vrais buissons/rochers MultiMesh
   (budget triangles respecté), tous les chunks du 3 × 3 visibles (plus de pop près des coins),
   frontière de zone en pointillés rouges, identifiants de bâtiments + coordonnées HUD + grille F9,
-  mode Création F8 (`sable_editor.gd` : pose/déplacement/copie/suppression/rotation/échelle,
-  sauvegarde `user://sable_editor_layout.json`, bibliothèque GLB Innerscene + téléchargement
-  URL/import local via `GLTFDocument`). Mesures : 60 fps, 843 draw calls / 579 k primitives,
+  mode Création F8 (`sable_editor.gd` : objet en main façon Icarus — souris capturée pour viser,
+  vol WASD avec l'objet devant soi, clic gauche poser, clic droit/Échap reposer ; échelle par
+  défaut normalisée par type + molette/curseur Taille 0,1–8× ; pose/déplacement/copie/suppression/
+  rotation, sauvegarde `user://sable_editor_layout.json`, bibliothèque GLB Innerscene +
+  téléchargement URL/import local via `GLTFDocument`). Mesures : 60 fps, 843 draw calls / 579 k primitives,
   36 chunks ≈ 120 Mo, 0 hors budget.
 
 ## Phase 4 — Combat, bots & butin `[ ]`

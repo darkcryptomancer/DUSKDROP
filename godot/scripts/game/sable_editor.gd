@@ -97,6 +97,9 @@ var _placing_path := ""
 var _placing_name := ""
 var _placing_rot := 0.0
 var _placing_scale := 1.0
+var _scale_slider: HSlider
+var _scale_val_lbl: Label
+var _syncing_scale_ui := false
 var _sel_box: MeshInstance3D
 var _ground_pos := Vector3.ZERO
 var _has_ground := false
@@ -174,6 +177,7 @@ func _enter() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_apply_cam_rotation()
 	_apply_active()
+	_update_scale_ui()
 
 
 func _leave() -> void:
@@ -257,7 +261,7 @@ func _build_ui() -> void:
 	vb.add_child(_cat_opt)
 
 	_item_list = ItemList.new()
-	_item_list.custom_minimum_size = Vector2(260, 230)
+	_item_list.custom_minimum_size = Vector2(260, 160)
 	_item_list.add_theme_font_size_override("font_size", 12)
 	_item_list.item_selected.connect(_on_item_selected)
 	vb.add_child(_item_list)
@@ -267,6 +271,31 @@ func _build_ui() -> void:
 	_continuous.text = "Pose en série (enchaîner les clics)"
 	_continuous.add_theme_font_size_override("font_size", 11)
 	vb.add_child(_continuous)
+
+	# Curseur de taille (objet en main ou objet sélectionné).
+	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", 6)
+	vb.add_child(srow)
+	var slbl := Label.new()
+	slbl.text = "Taille"
+	slbl.add_theme_font_size_override("font_size", 11)
+	srow.add_child(slbl)
+	_scale_slider = HSlider.new()
+	_scale_slider.min_value = 0.1
+	_scale_slider.max_value = 8.0
+	_scale_slider.step = 0.05
+	_scale_slider.value = 1.0
+	_scale_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scale_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	srow.add_child(_scale_slider)
+	_scale_val_lbl = Label.new()
+	_scale_val_lbl.text = "1.00×"
+	_scale_val_lbl.custom_minimum_size = Vector2(46, 0)
+	_scale_val_lbl.add_theme_font_size_override("font_size", 11)
+	srow.add_child(_scale_val_lbl)
+	_scale_slider.drag_started.connect(_on_scale_drag_started)
+	_scale_slider.value_changed.connect(_on_scale_slider_changed)
+	_scale_slider.drag_ended.connect(_on_scale_drag_ended)
 
 	var row1 := HBoxContainer.new()
 	row1.add_theme_constant_override("separation", 4)
@@ -289,9 +318,9 @@ func _build_ui() -> void:
 	vb.add_child(_status_lbl)
 
 	_help_lbl = Label.new()
-	_help_lbl.text = "F8 : quitter le mode création\nClic gauche : poser / sélectionner / glisser\nClic droit (maintenu) : regarder\nWASD + Q/E : voler · Molette : vitesse\nShift : vol rapide\nR : pivoter 15° · T/G : échelle ±10 %\nC ou Ctrl+D : copier · Suppr : supprimer\nFlèches : décaler 1 m · PgUp/PgDn : ±0,5 m\nCtrl+Z : annuler · Échap : annuler la pose\nAuto-sauvegarde : user://sable_editor_layout.json"
+	_help_lbl.text = "F8 : quitter le mode création\nOBJET EN MAIN : souris = viser, WASD/Q/E = voler avec l'objet, molette = TAILLE, R = pivoter, clic gauche = poser, clic droit/Échap = reposer\nSans objet en main : clic gauche = sélectionner/glisser\nClic droit (maintenu) : regarder\nMolette : taille si objet en main/sélectionné, sinon vitesse\nT/G : échelle ±10 % · curseur Taille dans le panneau\nC ou Ctrl+D : copier · Suppr : supprimer\nFlèches : décaler 1 m · PgUp/PgDn : ±0,5 m\nCtrl+Z : annuler\nAuto-sauvegarde : user://sable_editor_layout.json"
 	_help_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_help_lbl.add_theme_font_size_override("font_size", 10)
+	_help_lbl.add_theme_font_size_override("font_size", 9)
 	_help_lbl.add_theme_color_override("font_color", Color("#b9c4d0"))
 	vb.add_child(_help_lbl)
 
@@ -466,9 +495,12 @@ func _mouse_over_ui() -> bool:
 
 
 func _update_ground_pos() -> void:
-	if _mouse_over_ui():
+	var placing := _placing_path != ""
+	if not placing and _mouse_over_ui():
 		return
-	var mp := get_viewport().get_mouse_position()
+	# Objet en main (façon Icarus) : on vise au centre de l'écran, la souris
+	# pivote la caméra et l'objet reste devant nous pendant qu'on se déplace.
+	var mp := get_viewport().get_visible_rect().size * 0.5 if placing else get_viewport().get_mouse_position()
 	var ro := _cam.project_ray_origin(mp)
 	var rd := _cam.project_ray_normal(mp)
 	var space := _cam.get_world_3d().direct_space_state
@@ -487,10 +519,11 @@ func _update_ground_pos() -> void:
 			_ground_pos = hit["position"] as Vector3
 			_has_ground = true
 			return
+	_has_ground = false
 	# Repli : intersection avec le plan y=0 puis hauteur du relief.
 	if absf(rd.y) > 0.0001:
 		var t := -ro.y / rd.y
-		if t > 0.0:
+		if t > 0.0 and t < 420.0:
 			var px := ro.x + rd.x * t
 			var pz := ro.z + rd.z * t
 			_ground_pos = Vector3(px, Sable2Generator.terrain_h(px, pz), pz)
@@ -512,7 +545,10 @@ func _update_drag() -> void:
 
 
 func _update_ghost() -> void:
-	if _ghost == null or _placing_path == "" or not _has_ground:
+	if _ghost == null or _placing_path == "":
+		return
+	_ghost.visible = _active and _has_ground
+	if not _has_ground:
 		return
 	var p := _snapped_ground()
 	_ghost.position = p
@@ -542,33 +578,40 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			if _placing_path != "":
+				if mb.pressed:
+					_cancel_placing()
+				return
 			_looking = mb.pressed
 			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
-			_fly_speed = clampf(_fly_speed * 1.15, 2.0, 160.0)
+			if _placing_path != "" or _selected_idx >= 0:
+				_scale_selected(1.1)
+			else:
+				_fly_speed = clampf(_fly_speed * 1.15, 2.0, 160.0)
 			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			_fly_speed = clampf(_fly_speed * 0.87, 2.0, 160.0)
+			if _placing_path != "" or _selected_idx >= 0:
+				_scale_selected(0.9)
+			else:
+				_fly_speed = clampf(_fly_speed * 0.87, 2.0, 160.0)
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				if _mouse_over_ui():
+				if _placing_path == "" and _mouse_over_ui():
 					return
 				_on_left_press()
 			else:
 				_on_left_release()
 			return
-		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-			if _placing_path != "":
-				_cancel_placing()
-				return
 		return
-	if event is InputEventMouseMotion and _looking:
-		var mm := event as InputEventMouseMotion
-		_yaw -= mm.relative.x * 0.0026
-		_pitch = clampf(_pitch - mm.relative.y * 0.0026, -1.45, 1.45)
-		_apply_cam_rotation()
-		return
+	if event is InputEventMouseMotion:
+		if _placing_path != "" or _looking:
+			var mm := event as InputEventMouseMotion
+			_yaw -= mm.relative.x * 0.0026
+			_pitch = clampf(_pitch - mm.relative.y * 0.0026, -1.45, 1.45)
+			_apply_cam_rotation()
+			return
 	if event is InputEventKey:
 		var kev := event as InputEventKey
 		if not kev.pressed or kev.echo:
@@ -691,12 +734,76 @@ func _begin_placing(label: String, path: String) -> void:
 	_placing_name = label
 	_placing_path = path
 	_placing_rot = 0.0
-	_placing_scale = 1.0
 	_set_ghost(path)
+	var raw_size := Vector3.ONE * 1.4
+	if _ghost != null and _ghost.has_meta("raw_size"):
+		raw_size = _ghost.get_meta("raw_size") as Vector3
+	_placing_scale = _default_scale(path, raw_size)
 	if _ghost != null:
 		_ghost.visible = true
+	_set_hand_mode(true)
 	_select(-1)
-	_set_status("Placement : %s — clic gauche pour poser, clic droit/Échap pour annuler." % label)
+	_update_scale_ui()
+	_update_hand_status()
+
+
+func _set_hand_mode(on: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if on and _active:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif _active:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _update_hand_status() -> void:
+	if _placing_path == "":
+		return
+	_set_status("OBJET EN MAIN : %s\nTaille %.2f× · rot %.0f° (molette = taille · R = pivoter)\nClic gauche : poser · clic droit/Échap : reposer\nSouris : viser · WASD + Q/E : voler avec l'objet" % [
+		_placing_name, _placing_scale, rad_to_deg(_placing_rot)])
+
+
+func _default_scale(path: String, size: Vector3) -> float:
+	# Les modèles n'ont pas tous la même échelle d'origine (les maisons
+	# "classic" font ~1,4 m, certaines tables ~0,3 m…) : on les ramène à une
+	# taille de jeu crédible quand on les prend en main.
+	var fn := path.get_file().to_lower()
+	var low := path.to_lower()
+	var h := maxf(size.y, 0.05)
+	if low.contains("/buildings/classic/"):
+		return clampf(8.5 / h, 1.0, 14.0)
+	if low.contains("/nature/"):
+		if fn.begins_with("palm"):
+			return clampf(6.8 / h, 1.0, 6.0)
+		if fn.contains("tree") or fn.begins_with("willow") or fn.begins_with("birch") or fn.begins_with("pine"):
+			return clampf(6.5 / h, 1.0, 8.0)
+		if fn.begins_with("bush"):
+			return clampf(1.4 / h, 1.0, 3.0)
+		if fn.begins_with("cactus"):
+			return clampf(1.8 / h, 1.0, 3.0)
+		if fn.begins_with("rock") or fn.contains("rock_moss"):
+			return clampf(1.5 / maxf(maxf(size.x, size.z), 0.1), 1.0, 4.0)
+		if fn.begins_with("grass") or fn == "flowers.glb" or fn == "lilypad.glb":
+			return clampf(0.7 / h, 1.0, 3.0)
+	if fn == "grass_tuft.glb":
+		return 1.3
+	if fn == "city_palm.glb":
+		return clampf(8.0 / h, 1.0, 4.0)
+	if fn == "city_tree.glb":
+		return clampf(6.5 / h, 1.0, 4.0)
+	if fn == "table.glb":
+		return 2.4
+	if fn == "potted_plant.glb":
+		return 1.25
+	if fn == "bus.glb":
+		return 1.65
+	if fn == "school_bus.glb":
+		return 1.55
+	if fn == "ambulance.glb":
+		return 0.9
+	if fn == "gantry_crane.glb":
+		return 1.45
+	return 1.0
 
 
 func _instantiate_any(path: String) -> Node3D:
@@ -724,25 +831,36 @@ func _set_ghost(path: String) -> void:
 	var inst := _instantiate_any(path)
 	if inst == null:
 		return
-	inst.name = "Ghost"
 	for n in inst.find_children("*", "GeometryInstance3D", true, false):
 		var gi := n as GeometryInstance3D
 		gi.transparency = 0.55
 		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ghost = inst
+	var raw := _measure_aabb(inst)
+	var wrapper := Node3D.new()
+	wrapper.name = "Ghost"
+	inst.position = Vector3(-raw.get_center().x, -raw.position.y, -raw.get_center().z)
+	wrapper.add_child(inst)
+	wrapper.set_meta("raw_size", raw.size)
+	_ghost = wrapper
 	add_child(_ghost)
 	_ghost.visible = _active and _placing_path != ""
 
 
 func _cancel_placing() -> void:
+	var was_placing := _placing_path != ""
 	_placing_path = ""
 	_placing_name = ""
 	if _ghost != null:
 		_ghost.queue_free()
 		_ghost = null
 	_ghost_path = ""
-	if _sel_box != null and _selected_idx < 0:
-		_sel_box.visible = false
+	if was_placing:
+		_set_hand_mode(false)
+		if _sel_box != null and _selected_idx < 0:
+			_sel_box.visible = false
+		_update_scale_ui()
+		if _active and _selected_idx < 0:
+			_set_status("Objet reposé. Choisis un objet dans la palette ou sélectionne un objet existant.")
 
 
 func _place_from_palette() -> void:
@@ -758,26 +876,27 @@ func _place_from_palette() -> void:
 	_set_status("Placé : %s en (%.1f, %.1f, %.1f)." % [_placing_name, p.x, p.y, p.z])
 	if not bool(_continuous.button_pressed):
 		var keep_name := _placing_name
-		var keep_path := _placing_path
 		_cancel_placing()
-		_placing_name = ""
-		_set_status("Sélection : %s — glisse pour déplacer, R pivoter, C copier, Suppr supprimer." % keep_name)
-		# Le fantôme est recréé à la prochaine sélection dans la palette.
-		_ghost_path = ""
-		var _unused := keep_path
+		_set_status("Sélection : %s — glisse pour déplacer, R pivoter, molette taille, C copier, Suppr supprimer." % keep_name)
 	else:
 		_set_ghost(_placing_path)
+		_update_scale_ui()
+		_update_hand_status()
 
 
 func _create_object(label: String, path: String, pos: Vector3, rot: float, sc: float) -> Dictionary:
 	var inst := _instantiate_any(path)
 	if inst == null:
 		return {}
+	var raw := _measure_aabb(inst)
+	# Recentre le modèle sur son empreinte et pose son pied à y=0 (certains GLB
+	# comme le bus ont leur origine au milieu ou décalée verticalement).
+	inst.position = Vector3(-raw.get_center().x, -raw.position.y, -raw.get_center().z)
 	var wrapper := Node3D.new()
 	wrapper.name = "Ed_" + label.replace(" ", "_").replace("é", "e").replace("è", "e")
 	_objects_root.add_child(wrapper)
 	wrapper.add_child(inst)
-	var aabb := _measure_aabb(inst)
+	var aabb := AABB(Vector3(-raw.size.x * 0.5, 0.0, -raw.size.z * 0.5), raw.size)
 	wrapper.position = pos
 	wrapper.rotation.y = rot
 	wrapper.scale = Vector3.ONE * sc
@@ -855,6 +974,7 @@ func _select(idx: int) -> void:
 		_set_status("Aucun objet sélectionné.")
 	if _sel_box != null:
 		_sel_box.visible = _active and _selected_idx >= 0
+	_update_scale_ui()
 
 
 func _cancel_drag() -> void:
@@ -865,6 +985,7 @@ func _cancel_drag() -> void:
 func _rotate_selected() -> void:
 	if _placing_path != "":
 		_placing_rot = fposmod(_placing_rot + PI / 12.0, TAU)
+		_update_hand_status()
 		return
 	if _selected_idx < 0 or _selected_idx >= _objects.size():
 		return
@@ -879,18 +1000,66 @@ func _rotate_selected() -> void:
 
 func _scale_selected(factor: float) -> void:
 	if _placing_path != "":
-		_placing_scale = clampf(_placing_scale * factor, 0.1, 6.0)
+		_placing_scale = clampf(_placing_scale * factor, 0.1, 8.0)
+		_update_scale_ui()
+		_update_hand_status()
 		return
 	if _selected_idx < 0 or _selected_idx >= _objects.size():
 		return
 	_push_undo()
 	var obj: Dictionary = _objects[_selected_idx]
 	var node := obj["node"] as Node3D
-	var sc := clampf(float(obj.get("scale", 1.0)) * factor, 0.1, 6.0)
+	var sc := clampf(float(obj.get("scale", 1.0)) * factor, 0.1, 8.0)
 	obj["scale"] = sc
 	node.scale = Vector3.ONE * sc
 	_save_layout()
 	_select(_selected_idx)
+
+
+func _update_scale_ui() -> void:
+	if _scale_slider == null:
+		return
+	var cur := 1.0
+	var enabled := false
+	if _placing_path != "":
+		cur = _placing_scale
+		enabled = true
+	elif _selected_idx >= 0 and _selected_idx < _objects.size():
+		cur = float((_objects[_selected_idx] as Dictionary).get("scale", 1.0))
+		enabled = true
+	_syncing_scale_ui = true
+	_scale_slider.editable = enabled
+	_scale_slider.value = clampf(cur, _scale_slider.min_value, _scale_slider.max_value)
+	_scale_val_lbl.text = "%.2f×" % cur
+	_scale_val_lbl.modulate = Color(1, 1, 1, 1.0 if enabled else 0.5)
+	_syncing_scale_ui = false
+
+
+func _on_scale_drag_started() -> void:
+	if _placing_path == "" and _selected_idx >= 0:
+		_push_undo()
+
+
+func _on_scale_slider_changed(value: float) -> void:
+	if _syncing_scale_ui:
+		return
+	var v := clampf(float(value), 0.1, 8.0)
+	if _scale_val_lbl != null:
+		_scale_val_lbl.text = "%.2f×" % v
+	if _placing_path != "":
+		_placing_scale = v
+		_update_hand_status()
+	elif _selected_idx >= 0 and _selected_idx < _objects.size():
+		var obj: Dictionary = _objects[_selected_idx]
+		obj["scale"] = v
+		var node := obj["node"] as Node3D
+		node.scale = Vector3.ONE * v
+		_set_status("Sélection : %s · taille %.2f× · position (%.1f, %.1f, %.1f)" % [str(obj["name"]), v, node.position.x, node.position.y, node.position.z])
+
+
+func _on_scale_drag_ended(_value_changed: bool) -> void:
+	if _placing_path == "" and _selected_idx >= 0:
+		_save_layout()
 
 
 func _duplicate_selected() -> void:

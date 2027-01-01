@@ -713,8 +713,12 @@ skyline, brume) autour d'une **zone utile dense**. Budget figé dans `maps.json`
     au-dessus des toits, coordonnées `X / Z · CH x_z · POI` en permanence dans le HUD Sable II,
     grille au sol F9 (50 m + coordonnées 100 m).
   - **Mode Création (F8)** : `scripts/game/sable_editor.gd` — vol libre, palette (dont les 31 GLB
-    Innerscene intégrés), pose/sélection/glisser-déposer/rotation/échelle/copie/suppression/
-    annulation, collisions automatiques, sauvegarde auto `user://sable_editor_layout.json` ;
+    Innerscene intégrés), **objet en main façon Icarus** (souris capturée = viser, WASD/Q/E =
+    voler avec l'objet, clic gauche poser, clic droit/Échap reposer), **taille** normalisée par
+    défaut (maisons classic ~8,5 m, table ×2,4, bus ×1,65…), molette = taille, curseur Taille
+    0,1–8× dans le panneau, T/G ±10 %, modèles recentrés/pied à y=0, sélection/glisser-déposer/
+    rotation/copie/suppression/annulation, collisions automatiques, sauvegarde auto
+    `user://sable_editor_layout.json` ;
     panneau **Bibliothèque GLB** : téléchargement par URL `.glb`, import local, stockage
     `user://sable_library/` + index, chargement à la volée par `GLTFDocument`.
   - **Validation** : bake 36 chunks 0 hors budget (hash `10ed79af47af0e9103`), `test_maps`,

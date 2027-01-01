@@ -126,17 +126,22 @@ func _run() -> void:
 	var ed = _arena.get("_editor")
 	if ed != null:
 		ed.call("toggle")
-		var ecam := ed.get("_cam") as Camera3D
-		if ecam != null:
-			ecam.global_position = Vector3(-84.0, 6.5, 82.0)
-			ecam.look_at(Vector3(-100.0, 3.0, 100.0), Vector3.UP)
-		for i in range(10):
+		var ecam0 := ed.get("_cam") as Camera3D
+		if ecam0 != null:
+			ecam0.global_position = Vector3(-84.0, 6.5, 82.0)
+			ecam0.look_at(Vector3(-100.0, 3.0, 100.0), Vector3.UP)
+		for i in range(4):
+			await process_frame
+		# Objet en main (fantôme + curseur de taille) façon Icarus.
+		ed.call("_begin_placing", "Maison classique", "res://assets/models/env/buildings/classic/classic_house.glb")
+		for i in range(8):
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var img3 := root.get_texture().get_image()
 		if img3 != null:
 			img3.save_png(OUT_DIR + "/19_editor_mode.png")
 			print("[SHOT] 19_editor_mode")
+		ed.call("_cancel_placing")
 		ed.call("toggle")
 	print("[SHOT] TERMINE")
 	quit(0)
