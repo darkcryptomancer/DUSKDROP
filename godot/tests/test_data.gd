@@ -7,7 +7,7 @@ extends SceneTree
 const AUDIO_FILE := "res://data/audio.json"
 const WEAPONS_FILE := "res://data/weapons.json"
 const GAMEPLAY_FILE := "res://data/gameplay.json"
-const EXPECTED_WEAPONS := 41
+const EXPECTED_WEAPONS := 31
 
 var _fails: Array[String] = []
 
@@ -71,6 +71,7 @@ func _run() -> void:
 	_check(ws.size() == EXPECTED_WEAPONS, "weapons : %d armes au lieu de %d" % [ws.size(), EXPECTED_WEAPONS])
 	_check(ids.size() == ws.size(), "weapons : weapon_ids (%d) != weapons (%d)" % [ids.size(), ws.size()])
 	var seen := {}
+	var seen_models := {}
 	var families := {}
 	for wid in ids:
 		_check(not seen.has(wid), "weapons : identifiant en double '%s'" % wid)
@@ -79,6 +80,9 @@ func _run() -> void:
 			_fails.append("weapons : id '%s' absent du dictionnaire" % wid)
 			continue
 		var w: Dictionary = ws[wid]
+		var mp_w := str(w.get("model", ""))
+		_check(not seen_models.has(mp_w), "weapons : GLB en doublon '%s' (%s et %s)" % [mp_w, str(seen_models.get(mp_w, "")), wid])
+		seen_models[mp_w] = wid
 		var fam := str(w.get("family", ""))
 		families[fam] = int(families.get(fam, 0)) + 1
 		_check(str(w.get("id", "")) == wid, "weapons '%s' : champ id incohérent" % wid)
@@ -131,8 +135,8 @@ func _run() -> void:
 				and typeof(rs.get("recoil_yaw")) == TYPE_FLOAT and float(rs.get("recoil_yaw", 0.0)) > 0.0,
 				"weapons '%s' : recul explicite (recoil_pitch/recoil_yaw) manquant dans stats" % str(rw.get("id", "")))
 	_check(int(families.get("shotgun", 0)) == 6, "weapons : 6 fusils à pompe attendus (%d)" % int(families.get("shotgun", 0)))
-	_check(int(families.get("sniper", 0)) == 6, "weapons : 6 snipers attendus (%d)" % int(families.get("sniper", 0)))
-	_check(int(families.get("revolver", 0)) == 5, "weapons : 5 revolvers attendus")
+	_check(int(families.get("sniper", 0)) == 5, "weapons : 5 snipers attendus (%d)" % int(families.get("sniper", 0)))
+	_check(int(families.get("revolver", 0)) == 3, "weapons : 3 revolvers attendus")
 
 	# Valeurs de référence (fidélité du portage).
 	if ws.has("ar_m4a1"):
@@ -146,6 +150,8 @@ func _run() -> void:
 	if ws.has("awp"):
 		var awp: Dictionary = ws["awp"]
 		_check(bool(awp.get("has_scope", false)), "awp : has_scope attendu vrai")
+		if ws.has("sn_700"):
+			_check(not bool(ws["sn_700"].get("has_scope", true)), "sn_700 : sniper sans lunette doit avoir has_scope=false (mire)")
 		_check(int(awp.get("mag_size", 0)) == 5, "awp : chargeur attendu 5")
 		_check(str(GameSettings.silenced_sound_for(awp)).ends_with("sniper_silenced.ogg"), "awp : silencieux sniper attendu")
 	if ws.has("glock"):

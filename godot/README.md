@@ -91,12 +91,13 @@ Le panneau (`SettingsPanel`) est réutilisable pour le futur écran Paramètres 
 | Tirer (automatique) | Clic gauche | RT (gâchette droite) |
 | Viser (ADS, FOV 45) | Clic droit maintenu | LT (gâchette gauche) |
 | Viser à la caméra | Souris | Stick droit |
-| Recharger | R | X |
-| Interaction (phases suivantes) | F | Y |
+| Recharger | R | Croix bas |
+| Interaction / coffre / boutique | F | X |
 | Tableau des scores (maintenu) | Tab | Back (Select) |
 | Carte tactique plein écran | M (bascule) | R3 (clic stick droit) ; B ou Start ferme aussi |
-| Changer d'arme du loadout | 1 (principale) / 2 (secondaire) | R1/L1 (RB/LB) faire défiler · croix haut / droite sélection directe |
-| Boutique d'entraînement (près d'un comptoir) | F | Y |
+| Changer d'arme du loadout | 1 (principale) / 2 (secondaire) | Y (suivante) / LB (précédente), ou croix haut / droite |
+| Boutique d'entraînement (près d'un comptoir) | F | X |
+| Grenade létale / tactique | G / H | RB / Croix gauche |
 | Pause | Échap | Start |
 | Paramètres (sensibilité souris/manette, zones mortes) | Pause → PARAMÈTRES ; souris pour les curseurs | Pause → PARAMÈTRES ; croix pour choisir, gauche/droite pour régler, A valider, B/Échap retour |
 | Tous les menus (principal, pause, paramètres) | Souris / Entrée / Échap | Croix ou stick gauche pour naviguer, A pour valider, B pour reprendre/fermer |
@@ -109,27 +110,23 @@ Le panneau (`SettingsPanel`) est réutilisable pour le futur écran Paramètres 
   la pause du terrain d'entraînement (bouton **PARAMÈTRES**), ils règlent la sensibilité souris, la sensibilité
   manette et les zones mortes des sticks (curseurs `HSlider` + valeur, boutons *Réinitialiser* et *Retour*),
   appliqués en direct au joueur (`Player.mouse_look_scale` / `pad_look_speed`) et persistés dans `user://settings.cfg`.
-- **Boutique d'entraînement** (`scripts/ui/shop_menu.gd`, `TrainingShop`) : s'ouvre avec F / Y près d'un des deux comptoirs
-  (invite « [F] / [Y] — BOUTIQUE D'ENTRAÎNEMENT »). Listes défilantes (molette / focus manette) : **29 armes principales** (fusils d'assaut, bullpup,
-  PM, fusils à pompe, snipers) et **12 secondaires** (pistolets + revolver, dont le **Glock 18 automatique**) ; sélection = équipement immédiat avec munitions pleines pour essayer ; bouton **MUNITIONS INFINIES**
+- **Boutique d'entraînement** (`scripts/ui/shop_menu.gd`, `TrainingShop`) : s'ouvre avec F / X près d'un des deux comptoirs
+  (invite « [F] / [X] — BOUTIQUE D'ENTRAÎNEMENT »). Listes défilantes (molette / focus manette) : **21 armes principales** (fusils d'assaut, bullpup,
+  PM, fusils à pompe, snipers) et **10 secondaires** (pistolets + revolvers, dont le **Glock 18 automatique**) ; sélection = équipement immédiat avec munitions pleines pour essayer ; bouton **MUNITIONS INFINIES**
   (activé par défaut : réserve ∞ affichée en vert, rechargement toujours possible, désactivable) et bouton
   **SILENCIEUX : OUI / NON** (remplace le son de tir par la version silencieuse de la famille : assaut, PM, sniper,
   pistolet, fusil à pompe — volume réduit de 4 dB). Navigation souris, clavier et manette (croix/stick + A,
-  Échap/B/F/Y ferme, pause du jeu pendant le menu).
-- **Arsenal de 41 armes** : 40 modèles GLB identifiés (descriptions détaillées de chaque modèle dans `desc`,
-  correspondance GLB → arme dans `TRAINING_CATALOG`) + le **Glock 18 automatique** (pistolet à rafale) :
-  fusils (AK-47, AKS-47, AK-74M, AK Draco, PP-19 Vityaz, M4A1, M4A1 SOPMOD, M4 CQB, M4 Patriot), bullpup (AUG 9 mm,
-  AUG 9 mm CQB, OTs-14 Groza), PM (MP9, MP7, MP5K, UMP-45, APC9 Pro), fusils à pompe (Mossberg 590, Remington 870,
-  Winchester 1897, Baikal IZH-18, Canon scié, Mossberg Shockwave), snipers (AWP, Remington 700, M24, M40,
-  McMillan TAC-50, M2010 ESR), pistolets (Makarov PM, Walther PPK, Walther P22, Glock 18 auto, M1911, P226,
-  Desert Eagle) et revolvers (Colt Python, Colt Anaconda, Model 629, Detective Special, Peacemaker) ;
-  chargeurs crédibles (pompes 5-6, Shockwave 5, monocoup 1, canon scié 2, snipers 5 ou 10, PM 25-30),
-  cadence, dégâts, dispersion, recul, FOV ADS, automatique/semi, pompe 8 plombs, lunettes sniper (scope HUD +
-  viewmodel masqué + FOV 22/26, les modèles ont déjà leur propre lunette), **viseur point rouge posé sur le dessus réel
-  de chaque arme** (échantillonnage des sommets du maillage), finitions par arme (palettes dédiées + alias par famille),
-  éclairage dédié du viewmodel, sans culasse procédurale, douilles éjectées près de la carcasse,
-  **sons de tir normalisés** (OGG à crête −1 dBFS, RMS homogène par famille, `shot_db` par arme) + pompe (`shotgun_pump.ogg` à 0,32 s)
-  et culasse sniper (`bolt_cock.ogg` à 0,55 s), rechargement rifle/pistolet.
+  Échap/B/F/X ferme, pause du jeu pendant le menu).
+- **Arsenal de 31 armes** : modèles GLB Vinish uniques (descriptions détaillées dans `desc`,
+  correspondance dans `data/weapons.json`) — 21 principales (fusils, bullpup, PM, fusils à pompe,
+  snipers dont le Remington 700 à visée mire) et 10 secondaires (pistolets + revolvers, dont le
+  **Glock 18 automatique**). Réticule/viseur procédural retiré : la visée ADS s'aligne sur la
+  mire ou l'optique déjà présente sur chaque modèle (lunette complète AWP, FOV 22/26, viewmodel
+  masqué). Chargeurs, cadence, dégâts, dispersion, recul, FOV ADS par arme, finitions/palettes
+  par famille, éclairage dédié du viewmodel, douilles éjectées près de la carcasse, **sons de
+  tir normalisés** (OGG à crête −1 dBFS, RMS homogène par famille, `shot_db` par arme) + pompe
+  (`shotgun_pump.ogg` à 0,32 s) et culasse sniper (`bolt_cock.ogg` à 0,55 s), rechargement
+  rifle/pistolet.
 - **Page de chargement** (`scenes/loading.tscn`, `scripts/ui/loading_screen.gd`) : style `#match-loading` du web
   (fond sombre + halo orange, carte centrale « PRÉPARATION DE LA PARTIE / DUSKDROP », barre de progression animée,
   spinner, pourcentage, étapes réelles : environnement → arène → HUD → son → précompilation → prêt). L'arène se
@@ -242,7 +239,7 @@ godot/
 │   └── strings.{en,fr}.translation  # générées à l'import (project.godot > internationalization)
 ├── data/                      # données JSON (source de vérité, voir data/README.md)
 │   ├── audio.json             # registre des 178 sons (chemins, bus, catégorie, boucle)
-│   ├── weapons.json           # 7 bases + 41 armes + loadout + sons silencieux
+│   ├── weapons.json           # 7 bases + 31 armes + loadout + sons silencieux
 │   ├── gameplay.json          # GAME (BR/Duo), DROP_CONFIG, ZONE_CONFIG, vie/FOV
 │   └── README.md              # schémas, conventions, rappel export *.json
 ├── assets/                    # assets du jeu (sfx rangés par catégorie, .ogg uniquement) + .import générés
@@ -533,9 +530,8 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
 - **Mode Création / construction kit (F8, Sable II)** : `scripts/game/sable_editor.gd` (`SableEditor`)
   — caméra vol libre (WASD + Q/E, clic droit pour regarder, molette = vitesse), curseur visible,
   panneau palette à gauche (Bâtiments, Véhicules, Nature, Props & urbain, **Innerscene (31 GLB
-  intégrés)** lus depuis `maps.json`, **Vinish — Weapons / Handguns / Shotguns and Submachine Guns /
-  Rifles / Ammo, Scopes and Attachments / Grenades and Mines (68 GLB vendorisés, manifeste
-  `data/vinish_assets.json`)**, **Bibliothèque GLB**). **Objet en main façon Icarus** : dès
+  intégrés)** lus depuis `maps.json`, **Vinish — 18 packs (210 GLB vendorisés : armes, accessoires,
+  explosifs, vêtements, hauts, tenues, robes, chapeaux, masques, chaussures, lunettes, EPI, casques ; manifeste `data/vinish_assets.json`)**, **Bibliothèque GLB**). **Objet en main façon Icarus** : dès
   qu'un objet de la palette est choisi, la souris est capturée et pivote la caméra, l'objet fantôme
   reste devant soi au centre de l'écran pendant qu'on vole avec WASD/Q/E ; clic gauche pose,
   clic droit/Échap repose l'objet et rend le curseur. **Taille** : échelle par défaut normalisée

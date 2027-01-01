@@ -122,8 +122,8 @@ const MOUSE_BINDINGS := {
 const PAD_BUTTON_BINDINGS := {
 	"jump": [JOY_BUTTON_A],
 	"crouch_pad": [JOY_BUTTON_B],
-	"reload": [JOY_BUTTON_X],
-	"interact": [JOY_BUTTON_Y],
+	"reload": [JOY_BUTTON_DPAD_DOWN],
+	"interact": [JOY_BUTTON_X],
 	"tactical_sprint": [JOY_BUTTON_LEFT_STICK],
 	"scoreboard": [JOY_BUTTON_BACK],
 	"tactical_map": [JOY_BUTTON_RIGHT_STICK],
@@ -131,7 +131,7 @@ const PAD_BUTTON_BINDINGS := {
 	"weapon_2": [JOY_BUTTON_DPAD_RIGHT],
 	"throw_grenade": [JOY_BUTTON_RIGHT_SHOULDER],
 	"throw_tactical": [JOY_BUTTON_DPAD_LEFT],
-	"weapon_next": [JOY_BUTTON_DPAD_DOWN],
+	"weapon_next": [JOY_BUTTON_Y],
 	"weapon_prev": [JOY_BUTTON_LEFT_SHOULDER],
 	"pause": [JOY_BUTTON_START],
 }

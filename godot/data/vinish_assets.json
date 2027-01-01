@@ -2163,6 +2163,4340 @@
 					"sha256": "ca5ea3f94c1c44bce7f7aafaa2ed58ef0bef06d58a5b3c2b20bdc05f457e4a4a"
 				}
 			]
+		},
+		"jackets-and-coats": {
+			"title": "Jackets and Coats",
+			"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats",
+			"archive_url": "",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/blazer.glb",
+					"filename": "blazer.glb",
+					"slug": "blazer",
+					"title": "Blazer",
+					"kind": "model",
+					"dims": "0.99 × 0.28 × 0.79 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/blazer.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#blazer",
+					"credit": "\"Blazer\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1929572,
+					"tris": 58252,
+					"verts": 32024,
+					"nodes": [
+						"Blazer"
+					],
+					"materials": [
+						"Button_Horn",
+						"Suit_Charcoal",
+						"Suit_In"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "b3917826d151a0d58b7cbe4d478a37256630ecc884f7f07ee50e08fc93e4a055"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/bomber-jacket.glb",
+					"filename": "bomber-jacket.glb",
+					"slug": "bomber-jacket",
+					"title": "Bomber Jacket",
+					"kind": "model",
+					"dims": "0.98 × 0.30 × 0.79 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/bomber-jacket.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#bomber-jacket",
+					"credit": "\"Bomber Jacket\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1544432,
+					"tris": 46062,
+					"verts": 24915,
+					"nodes": [
+						"Bomber_Jacket"
+					],
+					"materials": [
+						"Nylon_Olive",
+						"Lining_Orange",
+						"Rib_Black",
+						"Zip_Teeth",
+						"Zip_Pull"
+					],
+					"images": 7,
+					"animations": 0,
+					"sha256": "bfee1fcfc2dc68dae1f73edb4966cc7d48fa9e1dc5eb6dcb2ce0b644bcf870ee"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/denim-jacket.glb",
+					"filename": "denim-jacket.glb",
+					"slug": "denim-jacket",
+					"title": "Denim Jacket",
+					"kind": "model",
+					"dims": "0.97 × 0.28 × 0.77 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/denim-jacket.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#denim-jacket",
+					"credit": "\"Denim Jacket\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2045344,
+					"tris": 59634,
+					"verts": 33323,
+					"nodes": [
+						"Denim_Jacket"
+					],
+					"materials": [
+						"Denim",
+						"Denim_In",
+						"Button_Copper",
+						"Stitch_Gold"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "c8ef702338ba8bece7b47922017a97efb570cbaa7ad2a4abc742bab8362531b1"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/duffle-coat.glb",
+					"filename": "duffle-coat.glb",
+					"slug": "duffle-coat",
+					"title": "Duffle Coat",
+					"kind": "model",
+					"dims": "1.03 × 0.38 × 1.13 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/duffle-coat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#duffle-coat",
+					"credit": "\"Duffle Coat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2039984,
+					"tris": 60797,
+					"verts": 33194,
+					"nodes": [
+						"Duffle_Coat"
+					],
+					"materials": [
+						"Wool_Camel",
+						"Wool_Camel_In",
+						"Toggle_Wood",
+						"Rope_Dark",
+						"Tab_Leather"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "5234e7d24ebe7f11e4aaae58bc173cd63db565fe1db64195cc10974e0e613784"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/fleece-jacket.glb",
+					"filename": "fleece-jacket.glb",
+					"slug": "fleece-jacket",
+					"title": "Fleece Jacket",
+					"kind": "model",
+					"dims": "0.99 × 0.28 × 0.82 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/fleece-jacket.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#fleece-jacket",
+					"credit": "\"Fleece Jacket\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1496948,
+					"tris": 46230,
+					"verts": 25092,
+					"nodes": [
+						"Fleece_Jacket"
+					],
+					"materials": [
+						"Zip_Pull",
+						"Fleece_Teal",
+						"Fleece_Grey",
+						"Fleece_In",
+						"Zip_Black"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "76ead94cd42739e1a49e6d80e006c4b5945bbd55b84fa1f79f41d4f471f024e0"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/leather-biker-jacket.glb",
+					"filename": "leather-biker-jacket.glb",
+					"slug": "leather-biker-jacket",
+					"title": "Leather Biker Jacket",
+					"kind": "model",
+					"dims": "0.98 × 0.29 × 0.77 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/leather-biker-jacket.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#leather-biker-jacket",
+					"credit": "\"Leather Biker Jacket\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1924436,
+					"tris": 58305,
+					"verts": 32763,
+					"nodes": [
+						"Leather_Biker_Jacket"
+					],
+					"materials": [
+						"Zip_Teeth",
+						"Zip_Pull",
+						"Buckle_Steel",
+						"Leather_Black",
+						"Leather_Black_In",
+						"Snap_Steel"
+					],
+					"images": 5,
+					"animations": 0,
+					"sha256": "fa2c8577bbe82eebe7b6885ad7bf99b69ead90755733fd659c75e121a6bb39b0"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/parka.glb",
+					"filename": "parka.glb",
+					"slug": "parka",
+					"title": "Parka",
+					"kind": "model",
+					"dims": "1.02 × 0.37 × 1.15 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/parka.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#parka",
+					"credit": "\"Parka\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2231468,
+					"tris": 65909,
+					"verts": 37340,
+					"nodes": [
+						"Parka"
+					],
+					"materials": [
+						"Snap_Steel",
+						"Cotton_Olive",
+						"Parka_In",
+						"Fur_Grey"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "642cbedf7e36db598dc4d13e4cf57abbbc5dba92813d5ce891fcf8ad97521403"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/pea-coat.glb",
+					"filename": "pea-coat.glb",
+					"slug": "pea-coat",
+					"title": "Pea Coat",
+					"kind": "model",
+					"dims": "1.01 × 0.30 × 0.85 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/pea-coat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#pea-coat",
+					"credit": "\"Pea Coat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1925208,
+					"tris": 58215,
+					"verts": 32252,
+					"nodes": [
+						"Pea_Coat"
+					],
+					"materials": [
+						"Wool_Navy",
+						"Wool_Navy_In",
+						"Button_Black"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "9f288098e495c5d8708b57db9bed17bd62228299fb242bff57f53770b4794e47"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/puffer-jacket.glb",
+					"filename": "puffer-jacket.glb",
+					"slug": "puffer-jacket",
+					"title": "Puffer Jacket",
+					"kind": "model",
+					"dims": "1.02 × 0.33 × 0.83 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/puffer-jacket.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#puffer-jacket",
+					"credit": "\"Puffer Jacket\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2183000,
+					"tris": 69614,
+					"verts": 36599,
+					"nodes": [
+						"Puffer_Jacket"
+					],
+					"materials": [
+						"Zip_Pull",
+						"Puff_Red",
+						"Puff_Black_In",
+						"Zip_Black"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "75632b4d5bc923e6eb6980f72d47c5f9091cd20003772ee73f7ebf57874cd067"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/raincoat.glb",
+					"filename": "raincoat.glb",
+					"slug": "raincoat",
+					"title": "Raincoat",
+					"kind": "model",
+					"dims": "1.03 × 0.37 × 1.13 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/raincoat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#raincoat",
+					"credit": "\"Raincoat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1930996,
+					"tris": 60457,
+					"verts": 33083,
+					"nodes": [
+						"Raincoat"
+					],
+					"materials": [
+						"Snap_Steel",
+						"PVC_Yellow",
+						"PVC_Yellow_In"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "ef6cb7af87c2a24d50481d2d4497f3e97e0800b0476d7455a22d1d63aa0a16ad"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/trench-coat.glb",
+					"filename": "trench-coat.glb",
+					"slug": "trench-coat",
+					"title": "Trench Coat",
+					"kind": "model",
+					"dims": "1.04 × 0.33 × 1.05 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/trench-coat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#trench-coat",
+					"credit": "\"Trench Coat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2048992,
+					"tris": 61132,
+					"verts": 34767,
+					"nodes": [
+						"Trench_Coat"
+					],
+					"materials": [
+						"Gab_Beige",
+						"Gab_Beige_In",
+						"Buckle_Steel",
+						"Button_Horn"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "2c914339d566ce5c490274a201d33978d59befccb419f1d0270a4c8665a92c81"
+				},
+				{
+					"file": "res://assets/models/vinish/jackets-and-coats/varsity-jacket.glb",
+					"filename": "varsity-jacket.glb",
+					"slug": "varsity-jacket",
+					"title": "Varsity Jacket",
+					"kind": "model",
+					"dims": "0.98 × 0.30 × 0.79 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/jackets-and-coats/varsity-jacket.glb",
+					"page_url": "https://vinish.dev/free-3d-models/jackets-and-coats#varsity-jacket",
+					"credit": "\"Varsity Jacket\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1548964,
+					"tris": 47840,
+					"verts": 26132,
+					"nodes": [
+						"Varsity_Jacket"
+					],
+					"materials": [
+						"Wool_Green",
+						"Leather_Cream",
+						"Rib_Stripe",
+						"Quilt_Green_In",
+						"Snap_Gold"
+					],
+					"images": 7,
+					"animations": 0,
+					"sha256": "993bae443bdaacef8a32fb48f2aa9532fd2cc968a1407368e1668b3af9d8c802"
+				}
+			]
+		},
+		"masks": {
+			"title": "Masks",
+			"page_url": "https://vinish.dev/free-3d-models/masks",
+			"archive_url": "https://models.vinish.dev/masks/masks.zip",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/masks/carnival-mask.glb",
+					"filename": "carnival-mask.glb",
+					"slug": "carnival-mask",
+					"title": "Carnival Mask",
+					"kind": "model",
+					"dims": "0.22 × 0.14 × 0.29 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/carnival-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#carnival-mask",
+					"credit": "\"Carnival Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 942616,
+					"tris": 43822,
+					"verts": 24660,
+					"nodes": [
+						"Carnival_Mask"
+					],
+					"materials": [
+						"Lining_Black",
+						"Ribbon_Red",
+						"Carnival",
+						"Gold",
+						"Ruby",
+						"Feather_Plum",
+						"Feather_Teal",
+						"Feather_White"
+					],
+					"images": 1,
+					"animations": 0,
+					"sha256": "1057c3440146613a2c1d385f8f5cd7ef63461a9e7f2e1cbc904032bf4d7253f4"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/comedy-mask.glb",
+					"filename": "comedy-mask.glb",
+					"slug": "comedy-mask",
+					"title": "Comedy Mask",
+					"kind": "model",
+					"dims": "0.22 × 0.10 × 0.25 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/comedy-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#comedy-mask",
+					"credit": "\"Comedy Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 685376,
+					"tris": 35042,
+					"verts": 19648,
+					"nodes": [
+						"Comedy_Mask"
+					],
+					"materials": [
+						"Theatre_Gold",
+						"Lining_Black",
+						"Ribbon_Red",
+						"Gold"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "a9a60249c2855e7a445a8bb956ea482f26a817aa15edf55e868bf04bcab742c5"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/diving-mask.glb",
+					"filename": "diving-mask.glb",
+					"slug": "diving-mask",
+					"title": "Diving Mask",
+					"kind": "model",
+					"dims": "0.21 × 0.20 × 0.35 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/diving-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#diving-mask",
+					"credit": "\"Diving Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 445840,
+					"tris": 21624,
+					"verts": 13020,
+					"nodes": [
+						"Diving_Mask"
+					],
+					"materials": [
+						"Frame_Yellow",
+						"Silicone_Black",
+						"Glass_Clear",
+						"Strap_Black"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "ed81a8ad08020e7f1af1902bdce816be855ac564709c04acb286681db0c41153"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/fox-mask.glb",
+					"filename": "fox-mask.glb",
+					"slug": "fox-mask",
+					"title": "Fox Mask",
+					"kind": "model",
+					"dims": "0.16 × 0.20 × 0.28 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/fox-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#fox-mask",
+					"credit": "\"Fox Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 883192,
+					"tris": 40844,
+					"verts": 21792,
+					"nodes": [
+						"Fox_Mask"
+					],
+					"materials": [
+						"Gold",
+						"Fox",
+						"Fox_Ear",
+						"Lining_White",
+						"Cord_Red"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "3f572b06f28b6a3e8234db4d2f238036af68509288d1a00900d7a945b98b9bd1"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/gas-mask.glb",
+					"filename": "gas-mask.glb",
+					"slug": "gas-mask",
+					"title": "Gas Mask",
+					"kind": "model",
+					"dims": "0.19 × 0.34 × 0.29 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/gas-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#gas-mask",
+					"credit": "\"Gas Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1016864,
+					"tris": 45222,
+					"verts": 25814,
+					"nodes": [
+						"Gas_Mask"
+					],
+					"materials": [
+						"Rubber_Mask",
+						"Strap_Olive",
+						"Olive_Drab",
+						"Grille",
+						"Steel",
+						"Lens_Glass"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "5004b6ebd2dca8b8d784bddf2cbbf8735172c184ccb87743af938ca7ada948d1"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/masquerade-mask.glb",
+					"filename": "masquerade-mask.glb",
+					"slug": "masquerade-mask",
+					"title": "Masquerade Mask",
+					"kind": "model",
+					"dims": "0.18 × 0.07 × 0.36 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/masquerade-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#masquerade-mask",
+					"credit": "\"Masquerade Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 301560,
+					"tris": 12599,
+					"verts": 7590,
+					"nodes": [
+						"Masquerade_Mask"
+					],
+					"materials": [
+						"Lining_Black",
+						"Ribbon_Navy",
+						"Masquerade",
+						"Silver",
+						"Lacquer_Black"
+					],
+					"images": 1,
+					"animations": 0,
+					"sha256": "26f483bc2a5b0a7b184cf78b17046469ad3b25dc167a94be93c26eb0dcafdca0"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/ninja-mask.glb",
+					"filename": "ninja-mask.glb",
+					"slug": "ninja-mask",
+					"title": "Ninja Mask",
+					"kind": "model",
+					"dims": "0.22 × 0.25 × 0.33 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/ninja-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#ninja-mask",
+					"credit": "\"Ninja Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2033916,
+					"tris": 63943,
+					"verts": 33636,
+					"nodes": [
+						"Ninja_Mask"
+					],
+					"materials": [
+						"Cloth_Black"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "c862e7c47246ff3feeae3bbaecbee6bf5c67259b43071bd65ae621030c8b1f1c"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/plague-doctor-mask.glb",
+					"filename": "plague-doctor-mask.glb",
+					"slug": "plague-doctor-mask",
+					"title": "Plague Doctor Mask",
+					"kind": "model",
+					"dims": "0.18 × 0.42 × 0.26 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/plague-doctor-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#plague-doctor-mask",
+					"credit": "\"Plague Doctor Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1159720,
+					"tris": 36555,
+					"verts": 20866,
+					"nodes": [
+						"Plague_Doctor_Mask"
+					],
+					"materials": [
+						"Lining_Black",
+						"Leather",
+						"Leather_Dark",
+						"Brass",
+						"Lens_Dark"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "23de113f1fa9dc72c414d7a75b47d56062434ce27464d178658e0dbc788af06f"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/surgical-mask.glb",
+					"filename": "surgical-mask.glb",
+					"slug": "surgical-mask",
+					"title": "Surgical Mask",
+					"kind": "model",
+					"dims": "0.19 × 0.21 × 0.10 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/surgical-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#surgical-mask",
+					"credit": "\"Surgical Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 729216,
+					"tris": 24312,
+					"verts": 13134,
+					"nodes": [
+						"Surgical_Mask"
+					],
+					"materials": [
+						"Mask_Blue",
+						"Mask_White",
+						"Elastic"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "75a1f2f0f9ec540100cd3a97d6afe4f166b3e0863911f7483e2ccbe2a3b855c0"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/tragedy-mask.glb",
+					"filename": "tragedy-mask.glb",
+					"slug": "tragedy-mask",
+					"title": "Tragedy Mask",
+					"kind": "model",
+					"dims": "0.22 × 0.10 × 0.25 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/tragedy-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#tragedy-mask",
+					"credit": "\"Tragedy Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 697612,
+					"tris": 35678,
+					"verts": 19969,
+					"nodes": [
+						"Tragedy_Mask"
+					],
+					"materials": [
+						"Theatre_Silver",
+						"Lining_Black",
+						"Ribbon_Navy",
+						"Crystal",
+						"Gold"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "3a4df39e4f3109654ad835511c997a0e8a08d1fa8434975bc637c559f585857c"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/welding-helmet.glb",
+					"filename": "welding-helmet.glb",
+					"slug": "welding-helmet",
+					"title": "Welding Helmet",
+					"kind": "model",
+					"dims": "0.24 × 0.26 × 0.31 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/welding-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#welding-helmet",
+					"credit": "\"Welding Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1332604,
+					"tris": 67342,
+					"verts": 38510,
+					"nodes": [
+						"Welding_Helmet"
+					],
+					"materials": [
+						"Steel",
+						"Helmet_Black",
+						"Weld_Glass",
+						"Band_Black",
+						"Knob_Black"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "c112533c090ea03538b68ee3458afcbf3930e69b8425260b38940499888c9b1c"
+				},
+				{
+					"file": "res://assets/models/vinish/masks/wrestling-mask.glb",
+					"filename": "wrestling-mask.glb",
+					"slug": "wrestling-mask",
+					"title": "Wrestling Mask",
+					"kind": "model",
+					"dims": "0.18 × 0.21 × 0.28 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/masks/wrestling-mask.glb",
+					"page_url": "https://vinish.dev/free-3d-models/masks#wrestling-mask",
+					"credit": "\"Wrestling Mask\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1910456,
+					"tris": 98132,
+					"verts": 46723,
+					"nodes": [
+						"Wrestling_Mask"
+					],
+					"materials": [
+						"Steel",
+						"Lucha",
+						"Trim_White",
+						"Lace_White"
+					],
+					"images": 1,
+					"animations": 0,
+					"sha256": "ea473376c58ab2f27527e1072f85274b3d53dcb5e1e2e4dfab1192132cd52803"
+				}
+			]
+		},
+		"pants-shorts-and-skirts": {
+			"title": "Pants, Shorts and Skirts",
+			"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts",
+			"archive_url": "",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/a-line-denim-skirt.glb",
+					"filename": "a-line-denim-skirt.glb",
+					"slug": "a-line-denim-skirt",
+					"title": "A-Line Denim Skirt",
+					"kind": "model",
+					"dims": "0.50 × 0.37 × 0.47 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/a-line-denim-skirt.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#a-line-denim-skirt",
+					"credit": "\"A-Line Denim Skirt\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1056052,
+					"tris": 27822,
+					"verts": 16074,
+					"nodes": [
+						"A_Line_Denim_Skirt"
+					],
+					"materials": [
+						"Denim",
+						"Denim_In",
+						"Stitch",
+						"Brass"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "db5dd4a2c766658d5b2a1ca8d58ecfe7e7321d8435039419f2ef6cb6733e3ca2"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/athletic-shorts.glb",
+					"filename": "athletic-shorts.glb",
+					"slug": "athletic-shorts",
+					"title": "Athletic Shorts",
+					"kind": "model",
+					"dims": "0.40 × 0.29 × 0.42 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/athletic-shorts.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#athletic-shorts",
+					"credit": "\"Athletic Shorts\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 860580,
+					"tris": 23828,
+					"verts": 13822,
+					"nodes": [
+						"Athletic_Shorts"
+					],
+					"materials": [
+						"Nylon_Navy",
+						"Nylon_In",
+						"Stripe_White",
+						"Cord_White",
+						"Aglet"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "2833cf59979bd62985083e4ec3d434c8b49387e5161da7c2579921ed77405806"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/blue-jeans.glb",
+					"filename": "blue-jeans.glb",
+					"slug": "blue-jeans",
+					"title": "Blue Jeans",
+					"kind": "model",
+					"dims": "0.38 × 0.28 × 0.94 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/blue-jeans.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#blue-jeans",
+					"credit": "\"Blue Jeans\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1587208,
+					"tris": 44200,
+					"verts": 25221,
+					"nodes": [
+						"Blue_Jeans"
+					],
+					"materials": [
+						"Denim",
+						"Denim_In",
+						"Stitch",
+						"Brass",
+						"Copper"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "60d767285d937d0e6d635ae3faa62c0101725bfd318d81d407af32265a197321"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/cargo-pants.glb",
+					"filename": "cargo-pants.glb",
+					"slug": "cargo-pants",
+					"title": "Cargo Pants",
+					"kind": "model",
+					"dims": "0.38 × 0.28 × 0.95 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/cargo-pants.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#cargo-pants",
+					"credit": "\"Cargo Pants\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1597008,
+					"tris": 44983,
+					"verts": 25562,
+					"nodes": [
+						"Cargo_Pants"
+					],
+					"materials": [
+						"Cargo_Olive",
+						"Cargo_In",
+						"Button_Black"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "3c893e3bf7c4299605e4ed33df2e9cd880fed19da97137af895383f2335a94f2"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/chino-trousers.glb",
+					"filename": "chino-trousers.glb",
+					"slug": "chino-trousers",
+					"title": "Chino Trousers",
+					"kind": "model",
+					"dims": "0.38 × 0.28 × 0.95 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/chino-trousers.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#chino-trousers",
+					"credit": "\"Chino Trousers\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1404460,
+					"tris": 42165,
+					"verts": 23586,
+					"nodes": [
+						"Chino_Trousers"
+					],
+					"materials": [
+						"Chino_Khaki",
+						"Chino_In",
+						"Button_Horn"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "dc1911ff9f5457a79286d52f42763d4655e395b3dc2a31c1997076582acd5cc6"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/denim-shorts.glb",
+					"filename": "denim-shorts.glb",
+					"slug": "denim-shorts",
+					"title": "Denim Shorts",
+					"kind": "model",
+					"dims": "0.39 × 0.28 × 0.36 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/denim-shorts.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#denim-shorts",
+					"credit": "\"Denim Shorts\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1144224,
+					"tris": 28559,
+					"verts": 17338,
+					"nodes": [
+						"Denim_Shorts"
+					],
+					"materials": [
+						"Denim_Light",
+						"Denim_Light_In",
+						"Stitch",
+						"Brass"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "c5a4892a0105a01a2a127723cae1292cd1a5bffff8fc8e3acc38c1194abab989"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/dress-trousers.glb",
+					"filename": "dress-trousers.glb",
+					"slug": "dress-trousers",
+					"title": "Dress Trousers",
+					"kind": "model",
+					"dims": "0.38 × 0.28 × 0.97 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/dress-trousers.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#dress-trousers",
+					"credit": "\"Dress Trousers\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1413184,
+					"tris": 41661,
+					"verts": 23228,
+					"nodes": [
+						"Dress_Trousers"
+					],
+					"materials": [
+						"Suit_Charcoal",
+						"Suit_In",
+						"Button_Black"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "31a521a46495bcd9e52db9d0fed007c82e86a97eff2de1960da6eb2760d6ec6e"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/jogger-sweatpants.glb",
+					"filename": "jogger-sweatpants.glb",
+					"slug": "jogger-sweatpants",
+					"title": "Jogger Sweatpants",
+					"kind": "model",
+					"dims": "0.38 × 0.29 × 0.93 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/jogger-sweatpants.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#jogger-sweatpants",
+					"credit": "\"Jogger Sweatpants\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1372936,
+					"tris": 39831,
+					"verts": 22299,
+					"nodes": [
+						"Jogger_Sweatpants"
+					],
+					"materials": [
+						"Fleece_Grey",
+						"Fleece_In",
+						"Rib_Grey",
+						"Cord_White",
+						"Aglet"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "7abee2a386c3013bad22106833acd3bb5914c6da3fec5e4fa77f671c9987b795"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/pencil-skirt.glb",
+					"filename": "pencil-skirt.glb",
+					"slug": "pencil-skirt",
+					"title": "Pencil Skirt",
+					"kind": "model",
+					"dims": "0.38 × 0.28 × 0.56 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/pencil-skirt.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#pencil-skirt",
+					"credit": "\"Pencil Skirt\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 836632,
+					"tris": 24221,
+					"verts": 13348,
+					"nodes": [
+						"Pencil_Skirt"
+					],
+					"materials": [
+						"Crepe_Black",
+						"Crepe_In",
+						"Aglet",
+						"Zip"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "7e57c3587c3312dcfb0284638f2e90e2b8ef3abdba102c96c32043685d13f4fd"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/pleated-midi-skirt.glb",
+					"filename": "pleated-midi-skirt.glb",
+					"slug": "pleated-midi-skirt",
+					"title": "Pleated Midi Skirt",
+					"kind": "model",
+					"dims": "0.56 × 0.42 × 0.70 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/pleated-midi-skirt.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#pleated-midi-skirt",
+					"credit": "\"Pleated Midi Skirt\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2825976,
+					"tris": 74892,
+					"verts": 49093,
+					"nodes": [
+						"Pleated_Midi_Skirt"
+					],
+					"materials": [
+						"Satin_Rose",
+						"Satin_Rose_In"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "4cbbe323097359197d9a2ee06ef527629da8ee81ffcea7f5152860454309a45a"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/pleated-plaid-skirt.glb",
+					"filename": "pleated-plaid-skirt.glb",
+					"slug": "pleated-plaid-skirt",
+					"title": "Pleated Plaid Skirt",
+					"kind": "model",
+					"dims": "0.55 × 0.41 × 0.40 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/pleated-plaid-skirt.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#pleated-plaid-skirt",
+					"credit": "\"Pleated Plaid Skirt\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1433896,
+					"tris": 49496,
+					"verts": 27967,
+					"nodes": [
+						"Pleated_Plaid_Skirt"
+					],
+					"materials": [
+						"Plaid",
+						"Plaid_In",
+						"Brass"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "285fca9616e17f73d360b6d1345a37ca2ad7c2ea5c70e8726a957ec573c45d1b"
+				},
+				{
+					"file": "res://assets/models/vinish/pants-shorts-and-skirts/wide-leg-trousers.glb",
+					"filename": "wide-leg-trousers.glb",
+					"slug": "wide-leg-trousers",
+					"title": "Wide Leg Trousers",
+					"kind": "model",
+					"dims": "0.52 × 0.28 × 1.01 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/pants-shorts-and-skirts/wide-leg-trousers.glb",
+					"page_url": "https://vinish.dev/free-3d-models/pants-shorts-and-skirts#wide-leg-trousers",
+					"credit": "\"Wide Leg Trousers\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1391132,
+					"tris": 41417,
+					"verts": 23016,
+					"nodes": [
+						"Wide_Leg_Trousers"
+					],
+					"materials": [
+						"Linen_Cream",
+						"Linen_Cream_In",
+						"Button_Horn"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "85cabe649d38e182eb6528e4b57f65019e03cc0fc1e36dbdb261bb01e57f14fe"
+				}
+			]
+		},
+		"hats-and-caps": {
+			"title": "Hats and Caps",
+			"page_url": "https://vinish.dev/free-3d-models/hats-and-caps",
+			"archive_url": "",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/baseball-cap.glb",
+					"filename": "baseball-cap.glb",
+					"slug": "baseball-cap",
+					"title": "Baseball Cap",
+					"kind": "model",
+					"dims": "0.22 × 0.27 × 0.16 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/baseball-cap.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#baseball-cap",
+					"credit": "\"Baseball Cap\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1062316,
+					"tris": 32128,
+					"verts": 16815,
+					"nodes": [
+						"Baseball_Cap"
+					],
+					"materials": [
+						"Cap_Twill",
+						"Cap_Twill_Plain",
+						"Cap_Under",
+						"Cap_Lining"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "f24a493c7624d2a2d70b80645f07f1106e932c9cc4d0ddc624170a365a20adb2"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/beanie.glb",
+					"filename": "beanie.glb",
+					"slug": "beanie",
+					"title": "Beanie",
+					"kind": "model",
+					"dims": "0.17 × 0.21 × 0.26 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/beanie.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#beanie",
+					"credit": "\"Beanie\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1852136,
+					"tris": 46944,
+					"verts": 27958,
+					"nodes": [
+						"Beanie"
+					],
+					"materials": [
+						"Knit_Red",
+						"Knit_Red_In",
+						"Rib_Red",
+						"Pom_Cream"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "ab64a1a7290a755fa3e00313266c4103aa2ce4a9936c3e6035a5d7ef36b54dc9"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/beret.glb",
+					"filename": "beret.glb",
+					"slug": "beret",
+					"title": "Beret",
+					"kind": "model",
+					"dims": "0.25 × 0.31 × 0.08 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/beret.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#beret",
+					"credit": "\"Beret\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1234836,
+					"tris": 36411,
+					"verts": 19857,
+					"nodes": [
+						"Beret"
+					],
+					"materials": [
+						"Leather_Black",
+						"Wool_Red",
+						"Wool_Red_In"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "020893cd13f415ed4e26e44c1060eb4e0f14d2eb59be13cf16812377df19ddda"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/bowler-hat.glb",
+					"filename": "bowler-hat.glb",
+					"slug": "bowler-hat",
+					"title": "Bowler Hat",
+					"kind": "model",
+					"dims": "0.24 × 0.28 × 0.14 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/bowler-hat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#bowler-hat",
+					"credit": "\"Bowler Hat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1160808,
+					"tris": 39783,
+					"verts": 22385,
+					"nodes": [
+						"Bowler_Hat"
+					],
+					"materials": [
+						"Felt_Brown",
+						"Satin_Brown",
+						"Ribbon_Brown"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "dcfb1d7979cbc3134271287c647c95b21d927b19ab5423f758d3ffc23060a974"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/bucket-hat.glb",
+					"filename": "bucket-hat.glb",
+					"slug": "bucket-hat",
+					"title": "Bucket Hat",
+					"kind": "model",
+					"dims": "0.27 × 0.31 × 0.13 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/bucket-hat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#bucket-hat",
+					"credit": "\"Bucket Hat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1408152,
+					"tris": 47874,
+					"verts": 25066,
+					"nodes": [
+						"Bucket_Hat"
+					],
+					"materials": [
+						"Brass",
+						"Canvas_Khaki",
+						"Canvas_Khaki_In",
+						"Thread_Tan"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "10bc47a89280bf927a8169673119feedd3a1aa0315ca0a270a323725bf002866"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/chef-hat.glb",
+					"filename": "chef-hat.glb",
+					"slug": "chef-hat",
+					"title": "Chef Hat",
+					"kind": "model",
+					"dims": "0.21 × 0.26 × 0.32 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/chef-hat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#chef-hat",
+					"credit": "\"Chef Hat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2625428,
+					"tris": 82003,
+					"verts": 44762,
+					"nodes": [
+						"Chef_Hat"
+					],
+					"materials": [
+						"Cotton_White",
+						"Cotton_White_In",
+						"Cotton_Band"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "2b60a1e34514fa5253f9b6408d72cf749101f7fd4dff016f3a55e7c42bbeb6a6"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/cowboy-hat.glb",
+					"filename": "cowboy-hat.glb",
+					"slug": "cowboy-hat",
+					"title": "Cowboy Hat",
+					"kind": "model",
+					"dims": "0.34 × 0.39 × 0.15 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/cowboy-hat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#cowboy-hat",
+					"credit": "\"Cowboy Hat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1387492,
+					"tris": 40312,
+					"verts": 23468,
+					"nodes": [
+						"Cowboy_Hat"
+					],
+					"materials": [
+						"Felt_Tan",
+						"Felt_Tan_Edge",
+						"Felt_Tan_In",
+						"Leather_Band",
+						"Silver"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "a9dc51a31394b54a084c6170b3459a38210f06301a50cc27c7d6f5bd1e0de7c4"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/fedora.glb",
+					"filename": "fedora.glb",
+					"slug": "fedora",
+					"title": "Fedora",
+					"kind": "model",
+					"dims": "0.28 × 0.32 × 0.14 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/fedora.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#fedora",
+					"credit": "\"Fedora\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1097476,
+					"tris": 38274,
+					"verts": 21385,
+					"nodes": [
+						"Fedora"
+					],
+					"materials": [
+						"Felt_Grey",
+						"Satin_Grey",
+						"Ribbon_Black"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "ba552bc2b35d15af2f8896148542eea23ede7f6099b2e5e370a2a090fab1b286"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/flat-cap.glb",
+					"filename": "flat-cap.glb",
+					"slug": "flat-cap",
+					"title": "Flat Cap",
+					"kind": "model",
+					"dims": "0.18 × 0.24 × 0.10 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/flat-cap.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#flat-cap",
+					"credit": "\"Flat Cap\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1077948,
+					"tris": 38493,
+					"verts": 20008,
+					"nodes": [
+						"Flat_Cap"
+					],
+					"materials": [
+						"Cap_Lining",
+						"Thread_Brown",
+						"Tweed"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "a805f345100cb174953b0cfb9a241d2a249d2192d03c06197c2857e1acf9f2c6"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/straw-sun-hat.glb",
+					"filename": "straw-sun-hat.glb",
+					"slug": "straw-sun-hat",
+					"title": "Straw Sun Hat",
+					"kind": "model",
+					"dims": "0.43 × 0.46 × 0.15 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/straw-sun-hat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#straw-sun-hat",
+					"credit": "\"Straw Sun Hat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1540316,
+					"tris": 38611,
+					"verts": 21741,
+					"nodes": [
+						"Straw_Sun_Hat"
+					],
+					"materials": [
+						"Ribbon_Navy",
+						"Straw",
+						"Straw_In"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "9a4610ec637e7a3976f7df013921a7ef8ca9ff648b06909d85c105edaa58ef11"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/top-hat.glb",
+					"filename": "top-hat.glb",
+					"slug": "top-hat",
+					"title": "Top Hat",
+					"kind": "model",
+					"dims": "0.26 × 0.29 × 0.16 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/top-hat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#top-hat",
+					"credit": "\"Top Hat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1159656,
+					"tris": 39601,
+					"verts": 22625,
+					"nodes": [
+						"Top_Hat"
+					],
+					"materials": [
+						"Felt_Black",
+						"Satin_Ivory",
+						"Ribbon_Black"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "5d19829b5bd23bce072b04f1cb062366791d62dfed3584a4fbeb09243f39a3df"
+				},
+				{
+					"file": "res://assets/models/vinish/hats-and-caps/witch-hat.glb",
+					"filename": "witch-hat.glb",
+					"slug": "witch-hat",
+					"title": "Witch Hat",
+					"kind": "model",
+					"dims": "0.38 × 0.42 × 0.33 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/hats/witch-hat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/hats-and-caps#witch-hat",
+					"credit": "\"Witch Hat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1534280,
+					"tris": 45157,
+					"verts": 24890,
+					"nodes": [
+						"Witch_Hat"
+					],
+					"materials": [
+						"Felt_Purple",
+						"Felt_Purple_In",
+						"Ribbon_Violet",
+						"Gold"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "ccfaebac9893161f3b62a095933b70515baa7cf1ee3971a9aa7c9bcc9a4ca5fd"
+				}
+			]
+		},
+		"shoes": {
+			"title": "Shoes",
+			"page_url": "https://vinish.dev/free-3d-models/shoes",
+			"archive_url": "https://models.vinish.dev/shoes/shoes.zip",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/shoes/ballet-flat.glb",
+					"filename": "ballet-flat.glb",
+					"slug": "ballet-flat",
+					"title": "Ballet Flat",
+					"kind": "model",
+					"dims": "0.21 × 0.31 × 0.06 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/ballet-flat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#ballet-flat",
+					"credit": "\"Ballet Flat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1512224,
+					"tris": 44024,
+					"verts": 34494,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Lining_Tan",
+						"Sole_Leather",
+						"Heel_Rubber",
+						"Thread_Dark",
+						"Patent_Red",
+						"Ribbon"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "f22d1e233627dc744f855f48265ac66e21f60e0211ff7a1a01cee93bf82b92b0"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/basketball-shoe.glb",
+					"filename": "basketball-shoe.glb",
+					"slug": "basketball-shoe",
+					"title": "Basketball Shoe",
+					"kind": "model",
+					"dims": "0.26 × 0.32 × 0.16 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/basketball-shoe.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#basketball-shoe",
+					"credit": "\"Basketball Shoe\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3522180,
+					"tris": 96655,
+					"verts": 81485,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Lining",
+						"Insole",
+						"Aglet",
+						"Dark",
+						"Leather_White",
+						"Cupsole",
+						"Thread",
+						"Leather_Red",
+						"Leather_Black",
+						"Thread_Red",
+						"Rubber_Red",
+						"Red_Tread",
+						"Lace_Red"
+					],
+					"images": 12,
+					"animations": 0,
+					"sha256": "2844aa4ca4ea701a5752cb3e9fa8fec999acfc19250f0a27d78c68bbc4cd51b0"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/canvas-high-top.glb",
+					"filename": "canvas-high-top.glb",
+					"slug": "canvas-high-top",
+					"title": "Canvas High-Top",
+					"kind": "model",
+					"dims": "0.25 × 0.32 × 0.16 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/canvas-high-top.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#canvas-high-top",
+					"credit": "\"Canvas High-Top\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2994208,
+					"tris": 93549,
+					"verts": 73435,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Lining_White",
+						"Insole",
+						"Aglet",
+						"Dark",
+						"Gum_Tread",
+						"Thread",
+						"Lace_White",
+						"Rubber_White",
+						"Stripe_Red",
+						"Canvas_Navy",
+						"Binding",
+						"Steel"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "0087a9c952a763f08055d07bb7f68b87c05679463362352c485bb697b8d86262"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/court-sneaker.glb",
+					"filename": "court-sneaker.glb",
+					"slug": "court-sneaker",
+					"title": "Court Sneaker",
+					"kind": "model",
+					"dims": "0.24 × 0.32 × 0.10 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/court-sneaker.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#court-sneaker",
+					"credit": "\"Court Sneaker\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3194896,
+					"tris": 85279,
+					"verts": 73100,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Lining",
+						"Lining_White",
+						"Insole",
+						"Aglet",
+						"Dark",
+						"Leather_White",
+						"Leather_Green",
+						"Cupsole",
+						"Gum_Tread",
+						"Thread",
+						"Lace_White",
+						"Leather_Grey"
+					],
+					"images": 14,
+					"animations": 0,
+					"sha256": "ae7e7f5ab669701945caf590d5d786d3bf035d562449b1efc786d25cabb8b6dc"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/flip-flops.glb",
+					"filename": "flip-flops.glb",
+					"slug": "flip-flops",
+					"title": "Flip-Flops",
+					"kind": "model",
+					"dims": "0.25 × 0.31 × 0.07 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/flip-flops.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#flip-flops",
+					"credit": "\"Flip-Flops\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 669620,
+					"tris": 20124,
+					"verts": 14388,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Flip_Blue",
+						"Flip_White",
+						"Flip_Navy",
+						"Flip_Strap"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "42e48a6c76753ce679556c0fd0d7af5936fdc72c6b69a8d0b849ddaebd6371cd"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/leather-sandal.glb",
+					"filename": "leather-sandal.glb",
+					"slug": "leather-sandal",
+					"title": "Leather Sandal",
+					"kind": "model",
+					"dims": "0.25 × 0.32 × 0.08 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/leather-sandal.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#leather-sandal",
+					"credit": "\"Leather Sandal\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1483312,
+					"tris": 35624,
+					"verts": 29958,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Dark",
+						"Gum_Tread",
+						"Thread",
+						"Brass",
+						"Cork",
+						"Footbed",
+						"Strap_Brown",
+						"EVA"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "9930bc02dc994d135b4cae08b10ccf100856385ed0afa7817efdc3521e55abce"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/monk-strap-shoe.glb",
+					"filename": "monk-strap-shoe.glb",
+					"slug": "monk-strap-shoe",
+					"title": "Monk Strap Shoe",
+					"kind": "model",
+					"dims": "0.22 × 0.33 × 0.09 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/monk-strap-shoe.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#monk-strap-shoe",
+					"credit": "\"Monk Strap Shoe\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2517824,
+					"tris": 63290,
+					"verts": 58102,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Dark",
+						"Thread",
+						"Calf_Tan",
+						"Lining_Tan",
+						"Welt",
+						"Sole_Leather",
+						"Heel_Rubber",
+						"Brass"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "6b9cbd4491f0ba4679d438a6f6c434ba96eff9d781a25b93d51e3534188cb4d6"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/oxford-shoe.glb",
+					"filename": "oxford-shoe.glb",
+					"slug": "oxford-shoe",
+					"title": "Oxford Shoe",
+					"kind": "model",
+					"dims": "0.22 × 0.33 × 0.10 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/oxford-shoe.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#oxford-shoe",
+					"credit": "\"Oxford Shoe\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3214668,
+					"tris": 86351,
+					"verts": 80794,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Dark",
+						"Thread",
+						"Lace_Black",
+						"Calf_Black",
+						"Lining_Tan",
+						"Welt_Black",
+						"Sole_Leather",
+						"Heel_Rubber",
+						"Thread_Dark"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "fd47db020a7b40457cfcb6d840fe7991f15f1262eec90131ced721ac9ca2df95"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/penny-loafer.glb",
+					"filename": "penny-loafer.glb",
+					"slug": "penny-loafer",
+					"title": "Penny Loafer",
+					"kind": "model",
+					"dims": "0.24 × 0.32 × 0.09 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/penny-loafer.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#penny-loafer",
+					"credit": "\"Penny Loafer\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3290660,
+					"tris": 83640,
+					"verts": 75159,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Dark",
+						"Thread",
+						"Calf_Wine",
+						"Lining_Tan",
+						"Welt_Black",
+						"Sole_Leather",
+						"Heel_Rubber",
+						"Thread_Dark"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "2d2c7d76794fd2b15e222dac227357fafeb94f3ed8a87507b682c832e984a7c8"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/running-shoe.glb",
+					"filename": "running-shoe.glb",
+					"slug": "running-shoe",
+					"title": "Running Shoe",
+					"kind": "model",
+					"dims": "0.24 × 0.33 × 0.11 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/running-shoe.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#running-shoe",
+					"credit": "\"Running Shoe\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2770080,
+					"tris": 76857,
+					"verts": 55921,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Knit",
+						"Knit_Dark",
+						"Lining",
+						"Insole",
+						"Foam",
+						"Rubber_Tread",
+						"Film",
+						"Film_Dark",
+						"Shell",
+						"Accent",
+						"Lace",
+						"Aglet",
+						"Dark"
+					],
+					"images": 10,
+					"animations": 0,
+					"sha256": "aa82b93f4929c8f887b19bcec6aa5e43304742c4c183feea903ea85aebadf23b"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/slip-on-shoe.glb",
+					"filename": "slip-on-shoe.glb",
+					"slug": "slip-on-shoe",
+					"title": "Slip-On Shoe",
+					"kind": "model",
+					"dims": "0.24 × 0.31 × 0.08 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/slip-on-shoe.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#slip-on-shoe",
+					"credit": "\"Slip-On Shoe\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1857628,
+					"tris": 50661,
+					"verts": 36870,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Lining_White",
+						"Insole",
+						"Gum_Tread",
+						"Thread",
+						"Rubber_White",
+						"Canvas_Mustard",
+						"Binding_Brown",
+						"Suede_Brown",
+						"Elastic"
+					],
+					"images": 12,
+					"animations": 0,
+					"sha256": "ee5e5745747ad60d0f585cbd2aad7ecf47b7722279e9e429a4be2adb8dd8b5b6"
+				},
+				{
+					"file": "res://assets/models/vinish/shoes/trail-shoe.glb",
+					"filename": "trail-shoe.glb",
+					"slug": "trail-shoe",
+					"title": "Trail Shoe",
+					"kind": "model",
+					"dims": "0.25 × 0.33 × 0.12 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shoes/trail-shoe.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shoes#trail-shoe",
+					"credit": "\"Trail Shoe\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2641996,
+					"tris": 79677,
+					"verts": 62585,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Lining",
+						"Insole",
+						"Rubber_Black",
+						"Lace_Black",
+						"Mesh_Olive",
+						"Mesh_Black",
+						"Film_Black",
+						"Accent_Yellow",
+						"Foam_Dark"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "aca1f0a3c7dc0f6abbdafa751a7d8e761674c83ca74670af1feb581a3853c880"
+				}
+			]
+		},
+		"boots-and-heels": {
+			"title": "Boots and Heels",
+			"page_url": "https://vinish.dev/free-3d-models/boots-and-heels",
+			"archive_url": "",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/block-heel-sandal.glb",
+					"filename": "block-heel-sandal.glb",
+					"slug": "block-heel-sandal",
+					"title": "Block Heel Sandal",
+					"kind": "model",
+					"dims": "0.22 × 0.29 × 0.16 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/block-heel-sandal.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#block-heel-sandal",
+					"credit": "\"Block Heel Sandal\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 614972,
+					"tris": 23360,
+					"verts": 14694,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Lining_Tan",
+						"Sole_Leather",
+						"Heel_Rubber",
+						"Brass",
+						"Strap_Black"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "978aada2a1851cc9161cd9be80cc70be59f0c31a1d7818692de479502a408689"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/chelsea-boot.glb",
+					"filename": "chelsea-boot.glb",
+					"slug": "chelsea-boot",
+					"title": "Chelsea Boot",
+					"kind": "model",
+					"dims": "0.23 × 0.33 × 0.19 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/chelsea-boot.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#chelsea-boot",
+					"credit": "\"Chelsea Boot\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2805636,
+					"tris": 63001,
+					"verts": 61564,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Calf_Tan",
+						"Elastic",
+						"Lining_Tan",
+						"Sole_Leather",
+						"Welt",
+						"Heel_Stack",
+						"Heel_Rubber",
+						"Thread"
+					],
+					"images": 10,
+					"animations": 0,
+					"sha256": "4cc0eb299923f0dc790fd42d081f9cc133249e0233aafffb830da5e33c0d9fc7"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/combat-boot.glb",
+					"filename": "combat-boot.glb",
+					"slug": "combat-boot",
+					"title": "Combat Boot",
+					"kind": "model",
+					"dims": "0.26 × 0.32 × 0.23 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/combat-boot.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#combat-boot",
+					"credit": "\"Combat Boot\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3582544,
+					"tris": 103887,
+					"verts": 91970,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Leather_Black",
+						"Rubber_Black",
+						"Rubber_Tread",
+						"Lining_Dark",
+						"Insole",
+						"Thread_Dark",
+						"Lace_Black",
+						"Aglet",
+						"Gunmetal",
+						"Dark"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "9ac6714226a14e9d4d6c7796bb0167bd13563e7a7424d9a1a32a0e59c35608fc"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/heeled-ankle-boot.glb",
+					"filename": "heeled-ankle-boot.glb",
+					"slug": "heeled-ankle-boot",
+					"title": "Heeled Ankle Boot",
+					"kind": "model",
+					"dims": "0.21 × 0.30 × 0.22 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/heeled-ankle-boot.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#heeled-ankle-boot",
+					"credit": "\"Heeled Ankle Boot\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1583932,
+					"tris": 41064,
+					"verts": 30980,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Suede_Taupe",
+						"Lining_Tan",
+						"Sole_Leather",
+						"Heel_Stack",
+						"Heel_Rubber",
+						"Thread_Dark",
+						"Gunmetal"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "1d3581b5047b116e77ac83ea89c30b35a5420770586166a57221227ed03464ae"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/hiking-boot.glb",
+					"filename": "hiking-boot.glb",
+					"slug": "hiking-boot",
+					"title": "Hiking Boot",
+					"kind": "model",
+					"dims": "0.27 × 0.32 × 0.19 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/hiking-boot.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#hiking-boot",
+					"credit": "\"Hiking Boot\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3225624,
+					"tris": 89716,
+					"verts": 76978,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Nubuck_Brown",
+						"Mesh_Grey",
+						"Rubber_Black",
+						"Rubber_Tread",
+						"Lining_Dark",
+						"Insole",
+						"Thread_Red",
+						"Lace_Red",
+						"Foam_Grey",
+						"Aglet",
+						"Gunmetal",
+						"Dark"
+					],
+					"images": 10,
+					"animations": 0,
+					"sha256": "1236d3f71afed0ebc1f13502a7a871b44252c77124c760c144147a3f3a97d25b"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/kitten-heel-slingback.glb",
+					"filename": "kitten-heel-slingback.glb",
+					"slug": "kitten-heel-slingback",
+					"title": "Kitten Heel Slingback",
+					"kind": "model",
+					"dims": "0.19 × 0.32 × 0.09 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/kitten-heel-slingback.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#kitten-heel-slingback",
+					"credit": "\"Kitten Heel Slingback\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1556344,
+					"tris": 40298,
+					"verts": 28492,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Calf_Cream",
+						"Lining_Tan",
+						"Sole_Leather",
+						"Heel_Rubber",
+						"Thread_Dark",
+						"Brass"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "389b7eb552717c29474e6e32817178996ad2c98b9a6d1ecd407429863e67be4f"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/knee-high-boot.glb",
+					"filename": "knee-high-boot.glb",
+					"slug": "knee-high-boot",
+					"title": "Knee-High Boot",
+					"kind": "model",
+					"dims": "0.22 × 0.30 × 0.49 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/knee-high-boot.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#knee-high-boot",
+					"credit": "\"Knee-High Boot\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2457960,
+					"tris": 67416,
+					"verts": 49570,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Leather_Black",
+						"Lining_Tan",
+						"Lining_Dark",
+						"Sole_Leather",
+						"Heel_Rubber",
+						"Thread_Dark",
+						"Gunmetal"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "9d33f23f314aea91827eea05f22beee771a5ff8c75768c00c9254de07d44a623"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/platform-heels.glb",
+					"filename": "platform-heels.glb",
+					"slug": "platform-heels",
+					"title": "Platform Heels",
+					"kind": "model",
+					"dims": "0.21 × 0.28 × 0.18 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/platform-heels.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#platform-heels",
+					"credit": "\"Platform Heels\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1361660,
+					"tris": 37618,
+					"verts": 23916,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Patent_Black",
+						"Lining_Tan",
+						"Heel_Rubber",
+						"Gunmetal"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "81fa8c8d2f6abdece4a128bdb74dece43a904f7e7b9aefeee58d38c21138ba38"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/rain-boot.glb",
+					"filename": "rain-boot.glb",
+					"slug": "rain-boot",
+					"title": "Rain Boot",
+					"kind": "model",
+					"dims": "0.28 × 0.32 × 0.37 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/rain-boot.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#rain-boot",
+					"credit": "\"Rain Boot\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1840368,
+					"tris": 74442,
+					"verts": 42318,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Rubber_Green",
+						"Rubber_Black",
+						"Rubber_Tread",
+						"Lining_Dark",
+						"Insole",
+						"Gunmetal",
+						"Dark"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "43646216a15cb01385a680ba71a04d4f94295d22e1ae0c76a2104cffc210b656"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/stiletto-pump.glb",
+					"filename": "stiletto-pump.glb",
+					"slug": "stiletto-pump",
+					"title": "Stiletto Pump",
+					"kind": "model",
+					"dims": "0.19 × 0.29 × 0.15 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/stiletto-pump.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#stiletto-pump",
+					"credit": "\"Stiletto Pump\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1578964,
+					"tris": 41104,
+					"verts": 32752,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Patent_Red",
+						"Lining_Tan",
+						"Sole_Leather",
+						"Heel_Rubber",
+						"Thread_Dark"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "9c7d2e95e42651eb75e23173cba136338b51136d8895ebbe21149c2c29e440f9"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/wedge-espadrille.glb",
+					"filename": "wedge-espadrille.glb",
+					"slug": "wedge-espadrille",
+					"title": "Wedge Espadrille",
+					"kind": "model",
+					"dims": "0.23 × 0.30 × 0.15 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/wedge-espadrille.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#wedge-espadrille",
+					"credit": "\"Wedge Espadrille\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2360436,
+					"tris": 57978,
+					"verts": 40160,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Rubber_Gum",
+						"Canvas_Navy",
+						"Jute",
+						"Lining_Tan",
+						"Ribbon_Navy"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "e01cab5d4245b54cca84a0625ef69ff80a36bb7d638424adca925a8ce725e836"
+				},
+				{
+					"file": "res://assets/models/vinish/boots-and-heels/western-boot.glb",
+					"filename": "western-boot.glb",
+					"slug": "western-boot",
+					"title": "Western Boot",
+					"kind": "model",
+					"dims": "0.24 × 0.34 × 0.39 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/boots-and-heels/western-boot.glb",
+					"page_url": "https://vinish.dev/free-3d-models/boots-and-heels#western-boot",
+					"credit": "\"Western Boot\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3463832,
+					"tris": 91198,
+					"verts": 91398,
+					"nodes": [
+						"Left_Shoe",
+						"Right_Shoe"
+					],
+					"materials": [
+						"Leather_Western",
+						"Lining_Tan",
+						"Sole_Leather",
+						"Welt",
+						"Heel_Stack",
+						"Heel_Rubber",
+						"Thread",
+						"Thread_Gold"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "1496a4f1c927a58cbed650181136167ed51110f8e603099e757e47f06aa4e1cb"
+				}
+			]
+		},
+		"glasses-and-sunglasses": {
+			"title": "Glasses and Sunglasses",
+			"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses",
+			"archive_url": "",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/aviator-sunglasses.glb",
+					"filename": "aviator-sunglasses.glb",
+					"slug": "aviator-sunglasses",
+					"title": "Aviator Sunglasses",
+					"kind": "model",
+					"dims": "0.13 × 0.15 × 0.05 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/aviator-sunglasses.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#aviator-sunglasses",
+					"credit": "\"Aviator Sunglasses\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 138400,
+					"tris": 6458,
+					"verts": 3912,
+					"nodes": [
+						"Aviator_Sunglasses",
+						"Temple_L",
+						"Temple_R"
+					],
+					"materials": [
+						"Metal_Gold",
+						"Plastic_Tip",
+						"Lens_Green",
+						"Pad_Clear"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "9af2e2b562b36d3ccabab88ffd1c0cc7940172cc9322bb396115bd6beb605165"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/browline-glasses.glb",
+					"filename": "browline-glasses.glb",
+					"slug": "browline-glasses",
+					"title": "Browline Glasses",
+					"kind": "model",
+					"dims": "0.14 × 0.16 × 0.04 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/browline-glasses.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#browline-glasses",
+					"credit": "\"Browline Glasses\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 172008,
+					"tris": 6591,
+					"verts": 5300,
+					"nodes": [
+						"Browline_Glasses",
+						"Temple_L",
+						"Temple_R"
+					],
+					"materials": [
+						"Acetate_Black",
+						"Metal_Silver",
+						"Lens_Clear",
+						"Pad_Clear"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "88d685a3789e5da0d13bf484ca7e4ca0bcd84aa14c4433cdfdca9e430b781c12"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/cat-eye-sunglasses.glb",
+					"filename": "cat-eye-sunglasses.glb",
+					"slug": "cat-eye-sunglasses",
+					"title": "Cat Eye Sunglasses",
+					"kind": "model",
+					"dims": "0.14 × 0.15 × 0.05 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/cat-eye-sunglasses.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#cat-eye-sunglasses",
+					"credit": "\"Cat Eye Sunglasses\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 232208,
+					"tris": 4691,
+					"verts": 6166,
+					"nodes": [
+						"Cat_Eye_Sunglasses",
+						"Temple_L",
+						"Temple_R"
+					],
+					"materials": [
+						"Acetate_Tortoise",
+						"Metal_Gold",
+						"Metal_Silver",
+						"Lens_Brown"
+					],
+					"images": 1,
+					"animations": 0,
+					"sha256": "313ef444ef42faa651971e98f087c071403510024b98d4d40132ab5d5e0fd05e"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/flying-goggles.glb",
+					"filename": "flying-goggles.glb",
+					"slug": "flying-goggles",
+					"title": "Vintage Flying Goggles",
+					"kind": "model",
+					"dims": "0.15 × 0.18 × 0.05 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/flying-goggles.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#flying-goggles",
+					"credit": "\"Vintage Flying Goggles\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 265432,
+					"tris": 7924,
+					"verts": 5756,
+					"nodes": [
+						"Flying_Goggles"
+					],
+					"materials": [
+						"Brass",
+						"Leather_Brown",
+						"Lens_Amber"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "2389684ae980330bdfe15c726f78b601d2ca36fc9df7fead2de7856917a38be9"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/half-moon-reading-glasses.glb",
+					"filename": "half-moon-reading-glasses.glb",
+					"slug": "half-moon-reading-glasses",
+					"title": "Half-Moon Reading Glasses",
+					"kind": "model",
+					"dims": "0.11 × 0.14 × 0.03 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/half-moon-reading-glasses.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#half-moon-reading-glasses",
+					"credit": "\"Half-Moon Reading Glasses\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 114184,
+					"tris": 5224,
+					"verts": 3210,
+					"nodes": [
+						"Half_Moon_Reading_Glasses",
+						"Temple_L",
+						"Temple_R"
+					],
+					"materials": [
+						"Metal_Gunmetal",
+						"Plastic_Tip",
+						"Lens_Clear",
+						"Pad_Clear"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "4b5a686eb585d391516d7f360037a081950a9cbad117f154290708c45ea2f995"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/heart-sunglasses.glb",
+					"filename": "heart-sunglasses.glb",
+					"slug": "heart-sunglasses",
+					"title": "Heart Sunglasses",
+					"kind": "model",
+					"dims": "0.13 × 0.15 × 0.05 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/heart-sunglasses.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#heart-sunglasses",
+					"credit": "\"Heart Sunglasses\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 208740,
+					"tris": 6404,
+					"verts": 6910,
+					"nodes": [
+						"Heart_Sunglasses",
+						"Temple_L",
+						"Temple_R"
+					],
+					"materials": [
+						"Acetate_Red",
+						"Metal_Gold",
+						"Lens_Pink"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "5ca38c71919cd7b64f2f9c124b2f090980ec3ddb62a3505a00201fa9c9ecc767"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/round-wire-glasses.glb",
+					"filename": "round-wire-glasses.glb",
+					"slug": "round-wire-glasses",
+					"title": "Round Wire Glasses",
+					"kind": "model",
+					"dims": "0.12 × 0.14 × 0.05 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/round-wire-glasses.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#round-wire-glasses",
+					"credit": "\"Round Wire Glasses\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 144764,
+					"tris": 5872,
+					"verts": 3776,
+					"nodes": [
+						"Round_Wire_Glasses",
+						"Temple_L",
+						"Temple_R"
+					],
+					"materials": [
+						"Acetate_Tortoise",
+						"Metal_Silver",
+						"Lens_Clear",
+						"Pad_Clear"
+					],
+					"images": 1,
+					"animations": 0,
+					"sha256": "9ae41901a58b58b037e68f5bc119c5e4d0d311e89dcf707842cf44b7bb1a2916"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/safety-glasses.glb",
+					"filename": "safety-glasses.glb",
+					"slug": "safety-glasses",
+					"title": "Safety Glasses",
+					"kind": "model",
+					"dims": "0.15 × 0.18 × 0.05 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/safety-glasses.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#safety-glasses",
+					"credit": "\"Safety Glasses\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 200388,
+					"tris": 8420,
+					"verts": 6037,
+					"nodes": [
+						"Safety_Glasses",
+						"Temple_L",
+						"Temple_R"
+					],
+					"materials": [
+						"Plastic_Blue",
+						"Rubber_Black",
+						"Lens_Clear"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "5ee875a6fd76e231f42fe720f3bb7fc3a288a6e62d69ffc743451d0a57edca9b"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/ski-goggles.glb",
+					"filename": "ski-goggles.glb",
+					"slug": "ski-goggles",
+					"title": "Ski Goggles",
+					"kind": "model",
+					"dims": "0.21 × 0.24 × 0.09 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/ski-goggles.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#ski-goggles",
+					"credit": "\"Ski Goggles\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 292876,
+					"tris": 11451,
+					"verts": 8414,
+					"nodes": [
+						"Ski_Goggles"
+					],
+					"materials": [
+						"Plastic_White",
+						"Foam",
+						"Strap_Ski",
+						"Lens_Mirror_Orange"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "624ecd49eed7ce5aed8f6eba39f7e98757792187786482723777a854668bc01a"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/sport-wrap-sunglasses.glb",
+					"filename": "sport-wrap-sunglasses.glb",
+					"slug": "sport-wrap-sunglasses",
+					"title": "Sport Wrap Sunglasses",
+					"kind": "model",
+					"dims": "0.14 × 0.16 × 0.05 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/sport-wrap-sunglasses.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#sport-wrap-sunglasses",
+					"credit": "\"Sport Wrap Sunglasses\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 180748,
+					"tris": 7658,
+					"verts": 5390,
+					"nodes": [
+						"Sport_Wrap_Sunglasses",
+						"Temple_L",
+						"Temple_R"
+					],
+					"materials": [
+						"Matte_Black",
+						"Rubber_Grey",
+						"Lens_Mirror_Blue"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "0d11cc866a445d4110b7cd59eaf188f2e75bff0fd07ff7b26895665390a2ff63"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/square-sunglasses.glb",
+					"filename": "square-sunglasses.glb",
+					"slug": "square-sunglasses",
+					"title": "Square Sunglasses",
+					"kind": "model",
+					"dims": "0.14 × 0.16 × 0.04 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/square-sunglasses.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#square-sunglasses",
+					"credit": "\"Square Sunglasses\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 155808,
+					"tris": 4856,
+					"verts": 5090,
+					"nodes": [
+						"Square_Sunglasses",
+						"Temple_L",
+						"Temple_R"
+					],
+					"materials": [
+						"Acetate_Navy",
+						"Metal_Silver",
+						"Lens_Grey"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "6c5c3c222dd48c76e82f54c9aa4ac2f73dbd49cbb5c9521d0b4da5be5423251f"
+				},
+				{
+					"file": "res://assets/models/vinish/glasses-and-sunglasses/swim-goggles.glb",
+					"filename": "swim-goggles.glb",
+					"slug": "swim-goggles",
+					"title": "Swim Goggles",
+					"kind": "model",
+					"dims": "0.14 × 0.17 × 0.03 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/glasses-and-sunglasses/swim-goggles.glb",
+					"page_url": "https://vinish.dev/free-3d-models/glasses-and-sunglasses#swim-goggles",
+					"credit": "\"Swim Goggles\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 120984,
+					"tris": 5110,
+					"verts": 3604,
+					"nodes": [
+						"Swim_Goggles"
+					],
+					"materials": [
+						"Silicone_Teal",
+						"Strap_Swim",
+						"Lens_Smoke",
+						"Pad_Clear"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "7abff6ce138469f2e66c7d9610634f40ab5e56a910a39a08c916ae7c4dda165a"
+				}
+			]
+		},
+		"safety-gear": {
+			"title": "Safety Gear",
+			"page_url": "https://vinish.dev/free-3d-models/safety-gear",
+			"archive_url": "",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/safety-gear/cone-and-chain-barrier.glb",
+					"filename": "cone-and-chain-barrier.glb",
+					"slug": "cone-and-chain-barrier",
+					"title": "Cone and Chain Barrier",
+					"kind": "model",
+					"dims": "1.96 × 0.36 × 0.79 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/cone-and-chain-barrier.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#cone-and-chain-barrier",
+					"credit": "\"Cone and Chain Barrier\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 217872,
+					"tris": 7096,
+					"verts": 7096,
+					"nodes": [
+						"Cone_And_Chain_Barrier"
+					],
+					"materials": [
+						"Reflect",
+						"Black",
+						"Rubber",
+						"Cone_Orange",
+						"Chain_Red",
+						"Chain_White"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "bd78e4bc51bbda483dfb56244b4149f4320d1a15eb73862fa98685bb059ea093"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/emergency-eyewash-station.glb",
+					"filename": "emergency-eyewash-station.glb",
+					"slug": "emergency-eyewash-station",
+					"title": "Emergency Eyewash Station",
+					"kind": "model",
+					"dims": "0.34 × 0.58 × 1.04 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/emergency-eyewash-station.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#emergency-eyewash-station",
+					"credit": "\"Emergency Eyewash Station\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 39768,
+					"tris": 1368,
+					"verts": 1186,
+					"nodes": [
+						"Emergency_Eyewash_Station"
+					],
+					"materials": [
+						"Steel",
+						"Green",
+						"Yellow_Paint"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "2ac9679cf26117d0787745f4dd6e6ad82fb5ee5748b9bcae1da2aa28a5c4e1ef"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/face-shield-visor.glb",
+					"filename": "face-shield-visor.glb",
+					"slug": "face-shield-visor",
+					"title": "Face Shield Visor",
+					"kind": "model",
+					"dims": "0.27 × 0.30 × 0.39 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/face-shield-visor.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#face-shield-visor",
+					"credit": "\"Face Shield Visor\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 43256,
+					"tris": 1560,
+					"verts": 1284,
+					"nodes": [
+						"Face_Shield_Visor"
+					],
+					"materials": [
+						"Black",
+						"Grey_Plastic",
+						"Visor"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "58f3359530173669a794f3418d02777a74bfd266ef48155eb96bb995fe78c101"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/fall-arrest-harness.glb",
+					"filename": "fall-arrest-harness.glb",
+					"slug": "fall-arrest-harness",
+					"title": "Fall Arrest Harness",
+					"kind": "model",
+					"dims": "0.68 × 0.67 × 1.66 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/fall-arrest-harness.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#fall-arrest-harness",
+					"credit": "\"Fall Arrest Harness\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 241792,
+					"tris": 6680,
+					"verts": 5368,
+					"nodes": [
+						"Fall_Arrest_Harness"
+					],
+					"materials": [
+						"Form",
+						"Form_Wood",
+						"Black",
+						"Webbing",
+						"Webbing_Blue",
+						"Steel"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "cca8a9061232bf64a9ea3786555122714f9ee7ee309144b7af038e43752470d8"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/first-aid-cabinet.glb",
+					"filename": "first-aid-cabinet.glb",
+					"slug": "first-aid-cabinet",
+					"title": "First Aid Cabinet",
+					"kind": "model",
+					"dims": "0.51 × 0.55 × 0.50 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/first-aid-cabinet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#first-aid-cabinet",
+					"credit": "\"First Aid Cabinet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 65196,
+					"tris": 1306,
+					"verts": 2175,
+					"nodes": [
+						"First_Aid_Cabinet"
+					],
+					"materials": [
+						"Hi_Vis_Orange",
+						"Grey_Plastic",
+						"Panel_White",
+						"Green",
+						"Cotton",
+						"Bottle"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "f67c6d940661f3f1a5716eb1d05b1cd728fa1471d5e990b9660f68766d0809bd"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/half-mask-respirator.glb",
+					"filename": "half-mask-respirator.glb",
+					"slug": "half-mask-respirator",
+					"title": "Half Mask Respirator",
+					"kind": "model",
+					"dims": "0.20 × 0.24 × 0.18 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/half-mask-respirator.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#half-mask-respirator",
+					"credit": "\"Half Mask Respirator\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 198592,
+					"tris": 6736,
+					"verts": 6408,
+					"nodes": [
+						"Half_Mask_Respirator"
+					],
+					"materials": [
+						"Black",
+						"Grey_Plastic",
+						"Silicone",
+						"Filter",
+						"Strap"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "848e47e37a19b75df082bdb1503d71a5a10538542b24fbf8d526dc235a21b775"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/hi-vis-vest-on-form.glb",
+					"filename": "hi-vis-vest-on-form.glb",
+					"slug": "hi-vis-vest-on-form",
+					"title": "Hi-Vis Vest on Form",
+					"kind": "model",
+					"dims": "0.55 × 0.48 × 1.66 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/hi-vis-vest-on-form.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#hi-vis-vest-on-form",
+					"credit": "\"Hi-Vis Vest on Form\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 403468,
+					"tris": 9668,
+					"verts": 6952,
+					"nodes": [
+						"Hi_Vis_Vest_On_Form"
+					],
+					"materials": [
+						"Hi_Vis",
+						"Reflect",
+						"Zip",
+						"Form",
+						"Form_Wood",
+						"Black"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "beb5591ed0a8aad93e6d5d31b7cb66a03c68244d2090cf231da1bc6ab038d204"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/lockout-station.glb",
+					"filename": "lockout-station.glb",
+					"slug": "lockout-station",
+					"title": "Lockout Station",
+					"kind": "model",
+					"dims": "0.60 × 0.40 × 1.30 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/lockout-station.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#lockout-station",
+					"credit": "\"Lockout Station\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 136256,
+					"tris": 3100,
+					"verts": 4568,
+					"nodes": [
+						"Lockout_Station"
+					],
+					"materials": [
+						"Hi_Vis_Orange",
+						"Black",
+						"Helmet_Yellow",
+						"Red_Plastic",
+						"Webbing_Blue",
+						"Steel",
+						"Green",
+						"Board_Red",
+						"Tag_Red",
+						"Tag_White"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "c896dab453349f506c8fbae9aec018f9110cf79300832af7133a695f3ad21925"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/powder-fire-extinguisher.glb",
+					"filename": "powder-fire-extinguisher.glb",
+					"slug": "powder-fire-extinguisher",
+					"title": "Powder Fire Extinguisher",
+					"kind": "model",
+					"dims": "0.17 × 0.20 × 0.58 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/powder-fire-extinguisher.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#powder-fire-extinguisher",
+					"credit": "\"Powder Fire Extinguisher\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 55968,
+					"tris": 1588,
+					"verts": 1536,
+					"nodes": [
+						"Powder_Fire_Extinguisher"
+					],
+					"materials": [
+						"Black",
+						"Red",
+						"Red_Plastic",
+						"Steel",
+						"Gauge",
+						"Panel_White"
+					],
+					"images": 1,
+					"animations": 0,
+					"sha256": "6b79417e937709db23c3cf9ca4f3cfa3048e0c9cb93f072442db5434f2b0a8be"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/safety-ear-defenders.glb",
+					"filename": "safety-ear-defenders.glb",
+					"slug": "safety-ear-defenders",
+					"title": "Safety Ear Defenders",
+					"kind": "model",
+					"dims": "0.28 × 0.12 × 0.29 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/safety-ear-defenders.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#safety-ear-defenders",
+					"credit": "\"Safety Ear Defenders\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 73376,
+					"tris": 2504,
+					"verts": 2280,
+					"nodes": [
+						"Safety_Ear_Defenders"
+					],
+					"materials": [
+						"Black",
+						"Red_Plastic",
+						"Steel",
+						"Foam"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "aa66c690627c66deba0f030599511ae0f70e025b76d9dd54632b2d871de98e2f"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/steel-toe-work-boots.glb",
+					"filename": "steel-toe-work-boots.glb",
+					"slug": "steel-toe-work-boots",
+					"title": "Steel Toe Work Boots",
+					"kind": "model",
+					"dims": "0.28 × 0.34 × 0.24 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/steel-toe-work-boots.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#steel-toe-work-boots",
+					"credit": "\"Steel Toe Work Boots\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 210212,
+					"tris": 7204,
+					"verts": 6712,
+					"nodes": [
+						"Steel_Toe_Work_Boots"
+					],
+					"materials": [
+						"Black",
+						"Rubber",
+						"Strap",
+						"Brass",
+						"Leather",
+						"Lace",
+						"Foam"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "bb56a95e18211033d1960b314a06768967efdbc1f26d8e97d06e1b024000f323"
+				},
+				{
+					"file": "res://assets/models/vinish/safety-gear/vented-safety-helmet.glb",
+					"filename": "vented-safety-helmet.glb",
+					"slug": "vented-safety-helmet",
+					"title": "Vented Safety Helmet",
+					"kind": "model",
+					"dims": "0.25 × 0.30 × 0.18 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/safety-gear/vented-safety-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/safety-gear#vented-safety-helmet",
+					"credit": "\"Vented Safety Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 142644,
+					"tris": 6785,
+					"verts": 4118,
+					"nodes": [
+						"Vented_Safety_Helmet"
+					],
+					"materials": [
+						"Black",
+						"Helmet_White",
+						"Strap"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "ba382abca3d94291c613e88acda3c619fc422380709829d946f33b168a4e72b1"
+				}
+			]
+		},
+		"helmets": {
+			"title": "Helmets",
+			"page_url": "https://vinish.dev/free-3d-models/helmets",
+			"archive_url": "https://models.vinish.dev/helmets/helmets.zip",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/helmets/bicycle-helmet.glb",
+					"filename": "bicycle-helmet.glb",
+					"slug": "bicycle-helmet",
+					"title": "Bicycle Helmet",
+					"kind": "model",
+					"dims": "0.22 × 0.36 × 0.25 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/bicycle-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#bicycle-helmet",
+					"credit": "\"Bicycle Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1264072,
+					"tris": 25853,
+					"verts": 24500,
+					"nodes": [
+						"Helmet",
+						"Peak",
+						"Rear_Light"
+					],
+					"materials": [
+						"Paint_White",
+						"Paint_Blue",
+						"Foam",
+						"Pad_Grey",
+						"Black_Plastic",
+						"Dark",
+						"Led_Red",
+						"Strap_Orange",
+						"Decal_Air",
+						"Decal_Dial"
+					],
+					"images": 10,
+					"animations": 0,
+					"sha256": "55cd9ff23e076b9e9dfe5c388f0e6476ea20861181a4bd7c094f966b1cdd9e1b"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/combat-helmet.glb",
+					"filename": "combat-helmet.glb",
+					"slug": "combat-helmet",
+					"title": "Combat Helmet",
+					"kind": "model",
+					"dims": "0.28 × 0.29 × 0.26 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/combat-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#combat-helmet",
+					"credit": "\"Combat Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1272192,
+					"tris": 25823,
+					"verts": 21578,
+					"nodes": [
+						"Helmet",
+						"Ear_Cup_Right",
+						"Ear_Cup_Left"
+					],
+					"materials": [
+						"Camo",
+						"Liner_Dark",
+						"Leather_Black",
+						"Foam",
+						"Velcro",
+						"Trim_Tan",
+						"Black_Plastic",
+						"Tan_Plastic",
+						"Olive_Plastic",
+						"Dark",
+						"Strap_Tan",
+						"Cord",
+						"Steel_Dark",
+						"Patch_Blue"
+					],
+					"images": 14,
+					"animations": 0,
+					"sha256": "225def52282cb06b7603ad95a0650ff9abd954318eef9d770cff71689c58fa8d"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/firefighter-helmet.glb",
+					"filename": "firefighter-helmet.glb",
+					"slug": "firefighter-helmet",
+					"title": "Firefighter Helmet",
+					"kind": "model",
+					"dims": "0.30 × 0.42 × 0.25 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/firefighter-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#firefighter-helmet",
+					"credit": "\"Firefighter Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1317128,
+					"tris": 32381,
+					"verts": 20395,
+					"nodes": [
+						"Helmet",
+						"Shield"
+					],
+					"materials": [
+						"Liner_Dark",
+						"Leather_Black",
+						"Nomex",
+						"Trim",
+						"Black_Plastic",
+						"Dark",
+						"Strap",
+						"Steel",
+						"Brass",
+						"Fire_Red",
+						"Reflective",
+						"Fire_Badge"
+					],
+					"images": 14,
+					"animations": 0,
+					"sha256": "58ba24a5673f8027c2599088363110dc7f1fe54d77e52a995589132df5360564"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/football-helmet.glb",
+					"filename": "football-helmet.glb",
+					"slug": "football-helmet",
+					"title": "American Football Helmet",
+					"kind": "model",
+					"dims": "0.26 × 0.38 × 0.25 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/football-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#football-helmet",
+					"credit": "\"American Football Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1027024,
+					"tris": 35492,
+					"verts": 22452,
+					"nodes": [
+						"Helmet",
+						"Face_Mask",
+						"Chin_Strap"
+					],
+					"materials": [
+						"Ball_Graphic",
+						"Mask_White",
+						"Foam",
+						"Black_Plastic",
+						"Dark",
+						"Strap_White",
+						"Steel",
+						"Decal_7",
+						"Decal_Ram"
+					],
+					"images": 7,
+					"animations": 0,
+					"sha256": "af333c0e8cec3fba7d8dfd51b0d3b5b8990ab6c4a76778e070cdaeb0ca548282"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/greek-helmet.glb",
+					"filename": "greek-helmet.glb",
+					"slug": "greek-helmet",
+					"title": "Greek Helmet",
+					"kind": "model",
+					"dims": "0.20 × 0.40 × 0.41 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/greek-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#greek-helmet",
+					"credit": "\"Greek Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1471352,
+					"tris": 39987,
+					"verts": 24602,
+					"nodes": [
+						"Helmet",
+						"Crest"
+					],
+					"materials": [
+						"Leather_Liner",
+						"Dark",
+						"Bronze",
+						"Bronze_Bright",
+						"Crest_Hair",
+						"Crest_Red"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "8ac606bd357f7f69942bbd33f5b8f178e4ae48cf748d517bf8149064a090e015"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/hard-hat.glb",
+					"filename": "hard-hat.glb",
+					"slug": "hard-hat",
+					"title": "Hard Hat",
+					"kind": "model",
+					"dims": "0.29 × 0.33 × 0.26 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/hard-hat.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#hard-hat",
+					"credit": "\"Hard Hat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1016364,
+					"tris": 23578,
+					"verts": 17561,
+					"nodes": [
+						"Helmet",
+						"Ear_Muff_Right",
+						"Ear_Muff_Left",
+						"Head_Lamp"
+					],
+					"materials": [
+						"Foam",
+						"Black_Plastic",
+						"Accent",
+						"Crystal",
+						"Lamp",
+						"Strap",
+						"Strap_Yellow",
+						"Steel",
+						"Hat_Yellow",
+						"Hat_Inner",
+						"Muff_Red",
+						"Decal_dB",
+						"Decal_Site"
+					],
+					"images": 12,
+					"animations": 0,
+					"sha256": "268752dfd3219f2fd7045c401aa3de6f06dad2c55e7c6336a0a7b5ab64b8be30"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/knight-helmet.glb",
+					"filename": "knight-helmet.glb",
+					"slug": "knight-helmet",
+					"title": "Knight Helmet",
+					"kind": "model",
+					"dims": "0.26 × 0.49 × 0.56 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/knight-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#knight-helmet",
+					"credit": "\"Knight Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2081188,
+					"tris": 52502,
+					"verts": 42676,
+					"nodes": [
+						"Helmet",
+						"Visor",
+						"Plume"
+					],
+					"materials": [
+						"Leather_Liner",
+						"Dark",
+						"Brass",
+						"Armour",
+						"Armour_Dark",
+						"Feather_Red"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "19eaa59130bd5c0ae19394818f8f1f1d5319c5148dc7388f872c2037dbeb5196"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/motocross-helmet.glb",
+					"filename": "motocross-helmet.glb",
+					"slug": "motocross-helmet",
+					"title": "Motocross Helmet",
+					"kind": "model",
+					"dims": "0.25 × 0.42 × 0.27 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/motocross-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#motocross-helmet",
+					"credit": "\"Motocross Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1034656,
+					"tris": 27732,
+					"verts": 18317,
+					"nodes": [
+						"Helmet",
+						"Peak",
+						"Goggles"
+					],
+					"materials": [
+						"Cross_Graphic",
+						"Paint_Orange",
+						"Paint_White",
+						"Liner_Blue",
+						"Foam",
+						"Trim",
+						"Black_Plastic",
+						"Dark",
+						"Goggle_Lens",
+						"Strap_Orange",
+						"Decal_R"
+					],
+					"images": 10,
+					"animations": 0,
+					"sha256": "e308a3352e60bccc2fadd25c926b884c3fdcabe98f10a9fa42ec40d536f21e5c"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/motorcycle-helmet.glb",
+					"filename": "motorcycle-helmet.glb",
+					"slug": "motorcycle-helmet",
+					"title": "Motorcycle Helmet",
+					"kind": "model",
+					"dims": "0.27 × 0.35 × 0.26 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/motorcycle-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#motorcycle-helmet",
+					"credit": "\"Motorcycle Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 870752,
+					"tris": 25705,
+					"verts": 16284,
+					"nodes": [
+						"Helmet",
+						"Visor"
+					],
+					"materials": [
+						"Moto_Graphic",
+						"Liner",
+						"Trim",
+						"Black_Plastic",
+						"Dark",
+						"Visor_Smoke",
+						"Strap",
+						"Steel",
+						"Decal_R"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "d0d988c71f4da4f2f78d9a04ebdd2d186d5f9c987a1242db608507c5a0b5dc9e"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/scooter-helmet.glb",
+					"filename": "scooter-helmet.glb",
+					"slug": "scooter-helmet",
+					"title": "Scooter Helmet",
+					"kind": "model",
+					"dims": "0.24 × 0.33 × 0.25 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/scooter-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#scooter-helmet",
+					"credit": "\"Scooter Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 740288,
+					"tris": 18574,
+					"verts": 12434,
+					"nodes": [
+						"Helmet",
+						"Goggles"
+					],
+					"materials": [
+						"Paint_Orange",
+						"Paint_Cream",
+						"Paint_Teal",
+						"Leather_Liner",
+						"Leather_Brown",
+						"Trim_Brown",
+						"Goggle_Lens",
+						"Steel",
+						"Brass"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "fef1d43bbb7faca20efa8c329a22ab89c4cf109dc2be070acfd737a8792f63d1"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/space-helmet.glb",
+					"filename": "space-helmet.glb",
+					"slug": "space-helmet",
+					"title": "Space Helmet",
+					"kind": "model",
+					"dims": "0.40 × 0.35 × 0.36 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/space-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#space-helmet",
+					"credit": "\"Space Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 963200,
+					"tris": 31830,
+					"verts": 23607,
+					"nodes": [
+						"Helmet",
+						"Gold_Visor",
+						"Lamp_Right",
+						"Lamp_Left",
+						"Neck_Latch"
+					],
+					"materials": [
+						"Blue_Anodised",
+						"White_Shell",
+						"White_Inner",
+						"Black_Plastic",
+						"Glass_Clear",
+						"Gold_Visor",
+						"Lens",
+						"Lamp",
+						"Led_Red",
+						"Steel",
+						"Steel_Dark",
+						"Decal_Red",
+						"Decal_Space"
+					],
+					"images": 5,
+					"animations": 0,
+					"sha256": "f0e5622fe756e010bd16d056b1e02128487753efb2f599a98c580a8c96a076cf"
+				},
+				{
+					"file": "res://assets/models/vinish/helmets/viking-helmet.glb",
+					"filename": "viking-helmet.glb",
+					"slug": "viking-helmet",
+					"title": "Viking Helmet",
+					"kind": "model",
+					"dims": "0.28 × 0.29 × 0.32 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/helmets/viking-helmet.glb",
+					"page_url": "https://vinish.dev/free-3d-models/helmets#viking-helmet",
+					"credit": "\"Viking Helmet\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1404628,
+					"tris": 34232,
+					"verts": 25939,
+					"nodes": [
+						"Helmet",
+						"Eye_Guard",
+						"Mail"
+					],
+					"materials": [
+						"Leather_Liner",
+						"Iron_Old",
+						"Bronze_Old",
+						"Bronze_Bright",
+						"Knot",
+						"Mail"
+					],
+					"images": 9,
+					"animations": 0,
+					"sha256": "997b8bb5b4b3466754a95329ebfcd5c7bfc252587bdd543c3681cd9d2541adb2"
+				}
+			]
+		},
+		"shirts-and-tops": {
+			"title": "Shirts and Tops",
+			"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops",
+			"archive_url": "https://models.vinish.dev/shirts-and-tops/shirts-and-tops.zip",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/blouse.glb",
+					"filename": "blouse.glb",
+					"slug": "blouse",
+					"title": "Blouse",
+					"kind": "model",
+					"dims": "0.76 × 0.28 × 0.64 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/blouse.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#blouse",
+					"credit": "\"Blouse\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1785376,
+					"tris": 55012,
+					"verts": 29978,
+					"nodes": [
+						"Blouse"
+					],
+					"materials": [
+						"Satin_Blush",
+						"Satin_Blush_In",
+						"Pearl",
+						"Twill_White"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "9c194c30f5b1a427918b2c49cf101e080083cfa606300bcf2d3b60ee6ab9384d"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/cardigan.glb",
+					"filename": "cardigan.glb",
+					"slug": "cardigan",
+					"title": "Cardigan",
+					"kind": "model",
+					"dims": "0.93 × 0.28 × 0.70 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/cardigan.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#cardigan",
+					"credit": "\"Cardigan\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1613852,
+					"tris": 48257,
+					"verts": 26378,
+					"nodes": [
+						"Cardigan"
+					],
+					"materials": [
+						"Knit_Mustard",
+						"Knit_Mustard_In",
+						"Rib_Mustard",
+						"Button_Horn"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "5bda39bd4e7f2a95d6ff5b679e94e3e27ba6b932f8961754ee3b703482653f5d"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/dress-shirt.glb",
+					"filename": "dress-shirt.glb",
+					"slug": "dress-shirt",
+					"title": "Dress Shirt",
+					"kind": "model",
+					"dims": "0.99 × 0.28 × 0.80 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/dress-shirt.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#dress-shirt",
+					"credit": "\"Dress Shirt\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1809192,
+					"tris": 56404,
+					"verts": 30721,
+					"nodes": [
+						"Dress_Shirt"
+					],
+					"materials": [
+						"Button_White",
+						"Oxford_Blue",
+						"Oxford_Blue_In"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "2527ddf22f1b43ad0acf3588cbccb8d1ffb855b9d6c6aca9d8e5c712de2a0210"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/flannel-shirt.glb",
+					"filename": "flannel-shirt.glb",
+					"slug": "flannel-shirt",
+					"title": "Flannel Shirt",
+					"kind": "model",
+					"dims": "0.99 × 0.28 × 0.80 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/flannel-shirt.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#flannel-shirt",
+					"credit": "\"Flannel Shirt\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1636988,
+					"tris": 58372,
+					"verts": 32167,
+					"nodes": [
+						"Flannel_Shirt"
+					],
+					"materials": [
+						"Flannel_Red",
+						"Flannel_In",
+						"Button_Brown"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "011fbe348fd44a0fc8548be5212b746125488114e2de7974de239ea204b5fcce"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/hoodie.glb",
+					"filename": "hoodie.glb",
+					"slug": "hoodie",
+					"title": "Hoodie",
+					"kind": "model",
+					"dims": "0.97 × 0.34 × 0.98 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/hoodie.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#hoodie",
+					"credit": "\"Hoodie\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1953288,
+					"tris": 57022,
+					"verts": 30774,
+					"nodes": [
+						"Hoodie"
+					],
+					"materials": [
+						"Fleece_Grey",
+						"Fleece_Grey_In",
+						"Rib_Grey",
+						"Cord_White",
+						"Aglet_Steel",
+						"Eyelet_Steel"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "a1763360594369a1bdad108d8e8233643256812b8e94c6524a418a17641f586a"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/polo-shirt.glb",
+					"filename": "polo-shirt.glb",
+					"slug": "polo-shirt",
+					"title": "Polo Shirt",
+					"kind": "model",
+					"dims": "0.85 × 0.27 × 0.74 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/polo-shirt.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#polo-shirt",
+					"credit": "\"Polo Shirt\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1778200,
+					"tris": 53656,
+					"verts": 28724,
+					"nodes": [
+						"Polo_Shirt"
+					],
+					"materials": [
+						"Pique_Green",
+						"Pique_Green_In",
+						"Rib_Green",
+						"Button_Cream"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "4bdc7704ddb0a221dd3f78c6298dbc527519fc2a9e08505bd6446c3c3365eb5b"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/rugby-shirt.glb",
+					"filename": "rugby-shirt.glb",
+					"slug": "rugby-shirt",
+					"title": "Rugby Shirt",
+					"kind": "model",
+					"dims": "0.98 × 0.27 × 0.79 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/rugby-shirt.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#rugby-shirt",
+					"credit": "\"Rugby Shirt\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1636516,
+					"tris": 53963,
+					"verts": 29096,
+					"nodes": [
+						"Rugby_Shirt"
+					],
+					"materials": [
+						"Button_White",
+						"Rugby",
+						"Rugby_In",
+						"Twill_White",
+						"Rib_Navy"
+					],
+					"images": 7,
+					"animations": 0,
+					"sha256": "3a0208c5d5c2cd4b6016f769106730dafd6284c2a5ee31085f4e5f99d907f979"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/sports-jersey.glb",
+					"filename": "sports-jersey.glb",
+					"slug": "sports-jersey",
+					"title": "Sports Jersey",
+					"kind": "model",
+					"dims": "0.89 × 0.27 × 0.74 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/sports-jersey.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#sports-jersey",
+					"credit": "\"Sports Jersey\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1521892,
+					"tris": 44864,
+					"verts": 24265,
+					"nodes": [
+						"Sports_Jersey"
+					],
+					"materials": [
+						"Mesh_Red",
+						"Mesh_Red_In",
+						"Trim_White",
+						"Trim_Navy"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "48e3d086deef10e6eb1a210621ad6d0cb0ee15da418186132e28d4cf3377c0ec"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/striped-long-sleeve-tee.glb",
+					"filename": "striped-long-sleeve-tee.glb",
+					"slug": "striped-long-sleeve-tee",
+					"title": "Striped Long Sleeve Tee",
+					"kind": "model",
+					"dims": "0.93 × 0.27 × 0.70 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/striped-long-sleeve-tee.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#striped-long-sleeve-tee",
+					"credit": "\"Striped Long Sleeve Tee\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1249604,
+					"tris": 44864,
+					"verts": 23570,
+					"nodes": [
+						"Striped_Long_Sleeve_Tee"
+					],
+					"materials": [
+						"Breton",
+						"Breton_In"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "5dafab973d7fa8c15b4f0d359fc041fc943dd58a0c511a6e4d1750e3e005c000"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/sweater.glb",
+					"filename": "sweater.glb",
+					"slug": "sweater",
+					"title": "Sweater",
+					"kind": "model",
+					"dims": "0.98 × 0.27 × 0.72 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/sweater.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#sweater",
+					"credit": "\"Sweater\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1582476,
+					"tris": 44864,
+					"verts": 23894,
+					"nodes": [
+						"Sweater"
+					],
+					"materials": [
+						"Cable_Cream",
+						"Knit_Cream_In",
+						"Rib_Cream"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "cc510ef97c371cd4c782c003ae515e78d42d36f7f97999c79c338f6f8096fa29"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/t-shirt.glb",
+					"filename": "t-shirt.glb",
+					"slug": "t-shirt",
+					"title": "T-Shirt",
+					"kind": "model",
+					"dims": "0.85 × 0.27 × 0.72 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/t-shirt.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#t-shirt",
+					"credit": "\"T-Shirt\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1489312,
+					"tris": 44864,
+					"verts": 23683,
+					"nodes": [
+						"T_Shirt"
+					],
+					"materials": [
+						"Tee_Blue",
+						"Tee_Blue_In",
+						"Rib_Blue"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "5d40e47451a9ec82314d3e7a979c49e10d42253698f2d608520a87548e4ae38a"
+				},
+				{
+					"file": "res://assets/models/vinish/shirts-and-tops/turtleneck.glb",
+					"filename": "turtleneck.glb",
+					"slug": "turtleneck",
+					"title": "Turtleneck",
+					"kind": "model",
+					"dims": "0.96 × 0.27 × 0.83 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/shirts-and-tops/turtleneck.glb",
+					"page_url": "https://vinish.dev/free-3d-models/shirts-and-tops#turtleneck",
+					"credit": "\"Turtleneck\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1489960,
+					"tris": 44864,
+					"verts": 23716,
+					"nodes": [
+						"Turtleneck"
+					],
+					"materials": [
+						"Rib_Black",
+						"Rib_Black_In"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "cf7c2a8e1fa5775b7d54f582dd873bc4fc1b29d31ecf459e562734e46d24989d"
+				}
+			]
+		},
+		"suits-and-uniforms": {
+			"title": "Suits and Uniforms",
+			"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms",
+			"archive_url": "",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/suits-and-uniforms/chef-uniform.glb",
+					"filename": "chef-uniform.glb",
+					"slug": "chef-uniform",
+					"title": "Chef Uniform",
+					"kind": "model",
+					"dims": "1.00 × 0.31 × 1.90 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/suits-and-uniforms/chef-uniform.glb",
+					"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms#chef-uniform",
+					"credit": "\"Chef Uniform\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2425072,
+					"tris": 78991,
+					"verts": 45226,
+					"nodes": [
+						"Chef_Uniform"
+					],
+					"materials": [
+						"Chef_White",
+						"Chef_In",
+						"Check",
+						"Check_In",
+						"Knot_White",
+						"Pipe_Black",
+						"Button_White"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "6c4833d5d8765b58cc72d6dbde4122aa113fab4f2f2a007ee99ae0e5f2a4555a"
+				},
+				{
+					"file": "res://assets/models/vinish/suits-and-uniforms/double-breasted-pinstripe-suit.glb",
+					"filename": "double-breasted-pinstripe-suit.glb",
+					"slug": "double-breasted-pinstripe-suit",
+					"title": "Double Breasted Pinstripe Suit",
+					"kind": "model",
+					"dims": "1.00 × 0.31 × 1.51 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/suits-and-uniforms/double-breasted-pinstripe-suit.glb",
+					"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms#double-breasted-pinstripe-suit",
+					"credit": "\"Double Breasted Pinstripe Suit\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2890972,
+					"tris": 99061,
+					"verts": 56180,
+					"nodes": [
+						"Double_Breasted_Pinstripe_Suit"
+					],
+					"materials": [
+						"Pin_Grey",
+						"PinT_Grey",
+						"Pin_In",
+						"Shirt_White",
+						"Shirt_In",
+						"Shirt_Blue",
+						"Shirt_Blue_In",
+						"Tie_Navy",
+						"Button_Horn"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "efe48b6c610bb6a019ba122ebb56a1ac85712c1535bff4683c9c63a4bc420860"
+				},
+				{
+					"file": "res://assets/models/vinish/suits-and-uniforms/firefighter-turnout-gear.glb",
+					"filename": "firefighter-turnout-gear.glb",
+					"slug": "firefighter-turnout-gear",
+					"title": "Firefighter Turnout Gear",
+					"kind": "model",
+					"dims": "1.03 × 0.37 × 1.55 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/suits-and-uniforms/firefighter-turnout-gear.glb",
+					"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms#firefighter-turnout-gear",
+					"credit": "\"Firefighter Turnout Gear\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3367936,
+					"tris": 102966,
+					"verts": 58832,
+					"nodes": [
+						"Firefighter_Turnout_Gear"
+					],
+					"materials": [
+						"Fire_Tan",
+						"Fire_In",
+						"Fire_Dark",
+						"Reflect_Yellow",
+						"Reflect_Silver",
+						"Hook_Steel"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "66a81b4a4dc90a51d88e86c925ce0e7361f3b8d6863bdd430cdd650a00668582"
+				},
+				{
+					"file": "res://assets/models/vinish/suits-and-uniforms/marching-band-uniform.glb",
+					"filename": "marching-band-uniform.glb",
+					"slug": "marching-band-uniform",
+					"title": "Marching Band Uniform",
+					"kind": "model",
+					"dims": "0.98 × 0.32 × 1.53 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/suits-and-uniforms/marching-band-uniform.glb",
+					"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms#marching-band-uniform",
+					"credit": "\"Marching Band Uniform\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2744324,
+					"tris": 81093,
+					"verts": 46094,
+					"nodes": [
+						"Marching_Band_Uniform"
+					],
+					"materials": [
+						"Trouser_Black",
+						"Trouser_In",
+						"Band_Red",
+						"Band_In",
+						"Gold_Cloth",
+						"Braid_Gold",
+						"Belt_White",
+						"Button_Black",
+						"Button_Gold"
+					],
+					"images": 8,
+					"animations": 0,
+					"sha256": "b85ba76e31876640b4bd14dcc00dcef47d62d6a27c6f8b63b66c7e91a8c11211"
+				},
+				{
+					"file": "res://assets/models/vinish/suits-and-uniforms/mechanic-coveralls.glb",
+					"filename": "mechanic-coveralls.glb",
+					"slug": "mechanic-coveralls",
+					"title": "Mechanic Coveralls",
+					"kind": "model",
+					"dims": "0.99 × 0.31 × 1.51 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/suits-and-uniforms/mechanic-coveralls.glb",
+					"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms#mechanic-coveralls",
+					"credit": "\"Mechanic Coveralls\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2632780,
+					"tris": 80309,
+					"verts": 44431,
+					"nodes": [
+						"Mechanic_Coveralls"
+					],
+					"materials": [
+						"Cover_Blue",
+						"Cover_In",
+						"Patch_White",
+						"Zip_Teeth",
+						"Zip_Pull",
+						"Button_Black"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "bcbe58601e59c9e3bd43f39e4723a68b312e2888d489f2d806fa6753e5abd048"
+				},
+				{
+					"file": "res://assets/models/vinish/suits-and-uniforms/pilot-uniform.glb",
+					"filename": "pilot-uniform.glb",
+					"slug": "pilot-uniform",
+					"title": "Pilot Uniform",
+					"kind": "model",
+					"dims": "0.99 × 0.31 × 1.73 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/suits-and-uniforms/pilot-uniform.glb",
+					"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms#pilot-uniform",
+					"credit": "\"Pilot Uniform\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3947612,
+					"tris": 118906,
+					"verts": 67171,
+					"nodes": [
+						"Pilot_Uniform"
+					],
+					"materials": [
+						"Shirt_White",
+						"Shirt_In",
+						"Tie_Black",
+						"Braid_Gold",
+						"Button_Black",
+						"Button_Gold",
+						"Cap_Navy",
+						"Cap_In",
+						"Visor_Black",
+						"Cord_Gold"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "e8d1d03d5b930d25eb80e62c914f86812f179f524ced8210c20da98c3fa2c216"
+				},
+				{
+					"file": "res://assets/models/vinish/suits-and-uniforms/school-uniform.glb",
+					"filename": "school-uniform.glb",
+					"slug": "school-uniform",
+					"title": "School Uniform",
+					"kind": "model",
+					"dims": "0.97 × 0.35 × 1.05 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/suits-and-uniforms/school-uniform.glb",
+					"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms#school-uniform",
+					"credit": "\"School Uniform\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2744124,
+					"tris": 80084,
+					"verts": 45136,
+					"nodes": [
+						"School_Uniform"
+					],
+					"materials": [
+						"Shirt_White",
+						"Shirt_In",
+						"Tie_Stripe",
+						"School_Green",
+						"School_In",
+						"Skirt_Grey",
+						"Skirt_In",
+						"Button_Gold"
+					],
+					"images": 9,
+					"animations": 0,
+					"sha256": "0825db37becd2278424da1e9e64c3173c99690264025a90c262d4d88c2f69422"
+				},
+				{
+					"file": "res://assets/models/vinish/suits-and-uniforms/security-guard-uniform.glb",
+					"filename": "security-guard-uniform.glb",
+					"slug": "security-guard-uniform",
+					"title": "Security Guard Uniform",
+					"kind": "model",
+					"dims": "0.81 × 0.28 × 1.51 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/suits-and-uniforms/security-guard-uniform.glb",
+					"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms#security-guard-uniform",
+					"credit": "\"Security Guard Uniform\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 2911996,
+					"tris": 87307,
+					"verts": 49292,
+					"nodes": [
+						"Security_Guard_Uniform"
+					],
+					"materials": [
+						"Guard_Blue",
+						"Guard_In",
+						"Tie_Navy",
+						"Trouser_Black",
+						"Trouser_In",
+						"Belt_Black",
+						"Buckle_Steel",
+						"Button_Black",
+						"Button_White"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "0c132ca3690fc5fbea40fdc3a4377e596c4a589f7d812e88827d27a84fe7fadf"
+				},
+				{
+					"file": "res://assets/models/vinish/suits-and-uniforms/two-piece-business-suit.glb",
+					"filename": "two-piece-business-suit.glb",
+					"slug": "two-piece-business-suit",
+					"title": "Two Piece Business Suit",
+					"kind": "model",
+					"dims": "0.99 × 0.31 × 1.51 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/suits-and-uniforms/two-piece-business-suit.glb",
+					"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms#two-piece-business-suit",
+					"credit": "\"Two Piece Business Suit\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3323016,
+					"tris": 98679,
+					"verts": 55512,
+					"nodes": [
+						"Two_Piece_Business_Suit"
+					],
+					"materials": [
+						"Suit_Navy",
+						"Suit_Navy_In",
+						"Shirt_White",
+						"Shirt_In",
+						"Tie_Red",
+						"Button_Black"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "0776dc961a7216793231913d1764b3009ee7807bc77797ff7f8aa2d47d2c253c"
+				},
+				{
+					"file": "res://assets/models/vinish/suits-and-uniforms/waiter-uniform.glb",
+					"filename": "waiter-uniform.glb",
+					"slug": "waiter-uniform",
+					"title": "Waiter Uniform",
+					"kind": "model",
+					"dims": "0.98 × 0.30 × 1.52 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/suits-and-uniforms/waiter-uniform.glb",
+					"page_url": "https://vinish.dev/free-3d-models/suits-and-uniforms#waiter-uniform",
+					"credit": "\"Waiter Uniform\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 3304796,
+					"tris": 99822,
+					"verts": 55878,
+					"nodes": [
+						"Waiter_Uniform"
+					],
+					"materials": [
+						"Shirt_White",
+						"Shirt_In",
+						"Trouser_Black",
+						"Trouser_In",
+						"Vest_Black",
+						"Vest_Back",
+						"Bow_Black",
+						"Button_Black",
+						"Button_White"
+					],
+					"images": 6,
+					"animations": 0,
+					"sha256": "ba013e122797bbc1129b854a1bca400999002f76390221e76e005ee037c85a34"
+				}
+			]
+		},
+		"dresses": {
+			"title": "Dresses",
+			"page_url": "https://vinish.dev/free-3d-models/dresses",
+			"archive_url": "",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/dresses/boho-maxi-dress.glb",
+					"filename": "boho-maxi-dress.glb",
+					"slug": "boho-maxi-dress",
+					"title": "Boho Maxi Dress",
+					"kind": "model",
+					"dims": "0.76 × 0.61 × 1.50 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/boho-maxi-dress.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#boho-maxi-dress",
+					"credit": "\"Boho Maxi Dress\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1622828,
+					"tris": 48210,
+					"verts": 32902,
+					"nodes": [
+						"Boho_Maxi_Dress"
+					],
+					"materials": [
+						"Boho",
+						"Boho_In"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "e43a3f33f59e11df3a8eb7c58f105a48dd44b92711886a4a5993aa7b73314d7a"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/floral-sundress.glb",
+					"filename": "floral-sundress.glb",
+					"slug": "floral-sundress",
+					"title": "Floral Sundress",
+					"kind": "model",
+					"dims": "0.89 × 0.71 × 0.97 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/floral-sundress.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#floral-sundress",
+					"credit": "\"Floral Sundress\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 924424,
+					"tris": 29798,
+					"verts": 18276,
+					"nodes": [
+						"Floral_Sundress"
+					],
+					"materials": [
+						"Floral",
+						"Floral_In"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "f0edc2ac58f20fc51c45c5e629dd917ad78624a3f39b9cc045d368bc9adddc9b"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/knit-sweater-dress.glb",
+					"filename": "knit-sweater-dress.glb",
+					"slug": "knit-sweater-dress",
+					"title": "Knit Sweater Dress",
+					"kind": "model",
+					"dims": "0.65 × 0.29 × 0.90 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/knit-sweater-dress.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#knit-sweater-dress",
+					"credit": "\"Knit Sweater Dress\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1443032,
+					"tris": 41881,
+					"verts": 23110,
+					"nodes": [
+						"Knit_Sweater_Dress"
+					],
+					"materials": [
+						"Knit_Grey",
+						"Knit_Grey_In"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "fdc084933f1a5d9b4b64cf579931c215d98fce91e4c018eb932968dd480b6274"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/little-black-dress.glb",
+					"filename": "little-black-dress.glb",
+					"slug": "little-black-dress",
+					"title": "Little Black Dress",
+					"kind": "model",
+					"dims": "0.40 × 0.27 × 0.97 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/little-black-dress.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#little-black-dress",
+					"credit": "\"Little Black Dress\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 969128,
+					"tris": 27861,
+					"verts": 15580,
+					"nodes": [
+						"Little_Black_Dress"
+					],
+					"materials": [
+						"Crepe_Black",
+						"Crepe_Black_In"
+					],
+					"images": 4,
+					"animations": 0,
+					"sha256": "8121c9103faef9903b0ca4f07076aeed63be75fcbfb70a1ae59df7f10b0d884a"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/mermaid-gown.glb",
+					"filename": "mermaid-gown.glb",
+					"slug": "mermaid-gown",
+					"title": "Mermaid Gown",
+					"kind": "model",
+					"dims": "0.91 × 1.04 × 1.27 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/mermaid-gown.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#mermaid-gown",
+					"credit": "\"Mermaid Gown\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1367032,
+					"tris": 48216,
+					"verts": 26347,
+					"nodes": [
+						"Mermaid_Gown"
+					],
+					"materials": [
+						"Sequin_Emerald",
+						"Emerald_In"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "81b88815529b254f256f4936149b87d312ae36758599356260c49dcc02bb212f"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/polka-dot-swing-dress.glb",
+					"filename": "polka-dot-swing-dress.glb",
+					"slug": "polka-dot-swing-dress",
+					"title": "Polka Dot Swing Dress",
+					"kind": "model",
+					"dims": "0.96 × 0.77 × 0.95 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/polka-dot-swing-dress.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#polka-dot-swing-dress",
+					"credit": "\"Polka Dot Swing Dress\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 849496,
+					"tris": 28721,
+					"verts": 16633,
+					"nodes": [
+						"Polka_Dot_Swing_Dress"
+					],
+					"materials": [
+						"Dots_Red",
+						"Dots_In",
+						"Belt_Black",
+						"Gold"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "e1efc15b48ab856ecb3e698c8b24889d213b462b0b1cd0225adc54c4effb92cd"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/red-evening-gown.glb",
+					"filename": "red-evening-gown.glb",
+					"slug": "red-evening-gown",
+					"title": "Red Evening Gown",
+					"kind": "model",
+					"dims": "0.83 × 0.94 × 1.29 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/red-evening-gown.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#red-evening-gown",
+					"credit": "\"Red Evening Gown\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1376892,
+					"tris": 42034,
+					"verts": 23008,
+					"nodes": [
+						"Red_Evening_Gown"
+					],
+					"materials": [
+						"Satin_Red",
+						"Satin_Red_In"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "4b7db37d90b1b183a6f0ff91cf4dcf1d9ab8331aab889d0e67ad342fbd4be95d"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/satin-slip-dress.glb",
+					"filename": "satin-slip-dress.glb",
+					"slug": "satin-slip-dress",
+					"title": "Satin Slip Dress",
+					"kind": "model",
+					"dims": "0.41 × 0.27 × 1.17 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/satin-slip-dress.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#satin-slip-dress",
+					"credit": "\"Satin Slip Dress\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1125164,
+					"tris": 32124,
+					"verts": 19002,
+					"nodes": [
+						"Satin_Slip_Dress"
+					],
+					"materials": [
+						"Satin_Champagne",
+						"Satin_Champagne_In"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "070463771baa18e74efb56356818b78dd526574f7337f1679e7c4a1ca9f90606"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/shirt-dress.glb",
+					"filename": "shirt-dress.glb",
+					"slug": "shirt-dress",
+					"title": "Shirt Dress",
+					"kind": "model",
+					"dims": "0.63 × 0.32 × 0.95 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/shirt-dress.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#shirt-dress",
+					"credit": "\"Shirt Dress\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1112924,
+					"tris": 38249,
+					"verts": 21856,
+					"nodes": [
+						"Shirt_Dress"
+					],
+					"materials": [
+						"Stripe_Blue",
+						"Shirting_In",
+						"Belt_Tan",
+						"Gold",
+						"Button_Dark"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "a14ec2165001d31e50ed966799104194ffd5e440c991c96ff3a3b4541dc4e1f0"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/tulle-ball-gown.glb",
+					"filename": "tulle-ball-gown.glb",
+					"slug": "tulle-ball-gown",
+					"title": "Tulle Ball Gown",
+					"kind": "model",
+					"dims": "1.52 × 1.50 × 1.46 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/tulle-ball-gown.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#tulle-ball-gown",
+					"credit": "\"Tulle Ball Gown\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1519516,
+					"tris": 42856,
+					"verts": 25388,
+					"nodes": [
+						"Tulle_Ball_Gown"
+					],
+					"materials": [
+						"Tulle_Lilac",
+						"Tulle_Lilac_In"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "8754405ea5fd1a0572d3c3bc4387aa9a2834fa759235a15b5bd2d5768c553258"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/wedding-gown.glb",
+					"filename": "wedding-gown.glb",
+					"slug": "wedding-gown",
+					"title": "Wedding Gown",
+					"kind": "model",
+					"dims": "1.55 × 1.95 × 1.30 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/wedding-gown.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#wedding-gown",
+					"credit": "\"Wedding Gown\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1735748,
+					"tris": 52274,
+					"verts": 29807,
+					"nodes": [
+						"Wedding_Gown"
+					],
+					"materials": [
+						"Lace_White",
+						"Satin_Ivory",
+						"Satin_Ivory_In"
+					],
+					"images": 3,
+					"animations": 0,
+					"sha256": "407827fdb0a1ebfdf9b37e92fa4a1e883d2751bc26514376de0018bf00048540"
+				},
+				{
+					"file": "res://assets/models/vinish/dresses/wrap-dress.glb",
+					"filename": "wrap-dress.glb",
+					"slug": "wrap-dress",
+					"title": "Wrap Dress",
+					"kind": "model",
+					"dims": "0.62 × 0.33 × 0.97 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/dresses/wrap-dress.glb",
+					"page_url": "https://vinish.dev/free-3d-models/dresses#wrap-dress",
+					"credit": "\"Wrap Dress\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 1365840,
+					"tris": 38910,
+					"verts": 22729,
+					"nodes": [
+						"Wrap_Dress"
+					],
+					"materials": [
+						"Jersey_Green",
+						"Jersey_Green_In"
+					],
+					"images": 2,
+					"animations": 0,
+					"sha256": "aae380985105c5531ecde468790d554005530ff16f628d76b81d6cb117a0aafe"
+				}
+			]
 		}
 	}
 }

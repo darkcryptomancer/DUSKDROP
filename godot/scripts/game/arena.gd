@@ -2332,8 +2332,8 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	var pad_buttons := {
 		"jump": JOY_BUTTON_A,
 		"crouch_pad": JOY_BUTTON_B,
-		"reload": JOY_BUTTON_X,
-		"interact": JOY_BUTTON_Y,
+		"reload": JOY_BUTTON_DPAD_DOWN,
+		"interact": JOY_BUTTON_X,
 		"tactical_sprint": JOY_BUTTON_LEFT_STICK,
 		"scoreboard": JOY_BUTTON_BACK,
 		"tactical_map": JOY_BUTTON_RIGHT_STICK,
@@ -2341,7 +2341,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 		"weapon_2": JOY_BUTTON_DPAD_RIGHT,
 		"throw_grenade": JOY_BUTTON_RIGHT_SHOULDER,
 		"throw_tactical": JOY_BUTTON_DPAD_LEFT,
-		"weapon_next": JOY_BUTTON_DPAD_DOWN,
+		"weapon_next": JOY_BUTTON_Y,
 		"weapon_prev": JOY_BUTTON_LEFT_SHOULDER,
 		"pause": JOY_BUTTON_START,
 		"ui_accept": JOY_BUTTON_A,
@@ -2398,7 +2398,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	if moved < 1.5:
 		fails.append("déplacement insuffisant : %.2f m" % moved)
 
-	# 2b) Visée ADS centrée : œilleton point rouge sur l'axe caméra, FOV réduit
+	# 2b) Visée ADS centrée sur la mire/l'optique du modèle (réticule procédural retiré), FOV réduit
 	Input.action_press("aim")
 	for i in range(40):
 		await get_tree().physics_frame
@@ -2412,11 +2412,11 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	var ads_ok := player.ads and ads_dist < 0.02 \
 		and absf(sight_cam.x) < 0.012 and absf(sight_cam.y) < 0.012 \
 		and absf(ads_fov - float(player.weapon["ads_fov"])) < 1.0 \
-		and player._optic != null and player._optic.get_node_or_null("RedDot") != null
+		and player._optic == null
 	Input.action_release("aim")
 	for i in range(6):
 		await get_tree().physics_frame
-	print("[SMOKE] ADS : œilleton cam=(%.3f, %.3f, %.3f), FOV=%.1f (cible %.1f)" % [
+	print("[SMOKE] ADS : ligne de mire cam=(%.3f, %.3f, %.3f), FOV=%.1f (cible %.1f)" % [
 		sight_cam.x, sight_cam.y, sight_cam.z, ads_fov, float(player.weapon["ads_fov"])])
 	if not ads_ok:
 		fails.append("visée ADS incorrecte (écart=%.3f,%.3f FOV=%.1f)" % [sight_cam.x, sight_cam.y, ads_fov])
@@ -2637,8 +2637,8 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 			missing_assets.append("%s:model" % str(wid))
 		if not ResourceLoader.exists(str(wdef.get("shot_sound", ""))):
 			missing_assets.append("%s:sound" % str(wid))
-	var catalog_ok := ws_all.size() == 41 and missing_assets.is_empty()
-	print("[SMOKE] Catalogue : %d armes (attendu 41), manquants=%s" % [ws_all.size(), str(missing_assets)])
+	var catalog_ok := ws_all.size() == 31 and missing_assets.is_empty()
+	print("[SMOKE] Catalogue : %d armes (attendu 31), manquants=%s" % [ws_all.size(), str(missing_assets)])
 	if not catalog_ok:
 		fails.append("catalogue d'armes incomplet (%d) ou assets manquants %s" % [ws_all.size(), str(missing_assets)])
 	_open_shop()
@@ -2680,15 +2680,11 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	player.mag = int(player.weapon["mag_size"])
 	player.reserve = int(player.weapon["reserve_ammo"])
 	player.reload_timer = 0.0
-	# Changement d'arme manette Croix bas (suivante) / L1 (précédente)
-	_send_pad_button(JOY_BUTTON_DPAD_DOWN, true)
-	await get_tree().physics_frame
-	_send_pad_button(JOY_BUTTON_DPAD_DOWN, false)
+	# Changement d'arme manette Y (suivante) / LB (précédente)
+	await _tap_pad_button(JOY_BUTTON_Y)
 	await get_tree().physics_frame
 	var rb_ok := str(player.weapon.get("id", "")) == "usp" and player.active_slot == "secondary"
-	_send_pad_button(JOY_BUTTON_LEFT_SHOULDER, true)
-	await get_tree().physics_frame
-	_send_pad_button(JOY_BUTTON_LEFT_SHOULDER, false)
+	await _tap_pad_button(JOY_BUTTON_LEFT_SHOULDER)
 	await get_tree().physics_frame
 	var lb_ok := str(player.weapon.get("id", "")) == "ar_m4a1" and player.active_slot == "primary"
 	print("[SMOKE] Boutique : ouverte=%s g18auto=%s mp5=%s awp=%s secondaire=%s principal=%s infini=%s fini=%s fermée=%s R1=%s L1=%s" % [
@@ -2786,7 +2782,7 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	if pad_max_y - pad_y < 0.7:
 		fails.append("saut manette (A) trop faible : %.2f m" % (pad_max_y - pad_y))
 
-	# 8) Manette : RT = tir, X = rechargement
+	# 8) Manette : RT = tir, Croix bas = rechargement
 	var pad_mag0 := player.mag
 	_send_pad_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	for i in range(12):
@@ -2796,15 +2792,15 @@ func _run_smoke_test(arena_meta: Dictionary) -> void:
 	print("[SMOKE] Manette RT (tir) : munitions %d -> %d" % [pad_mag0, player.mag])
 	if player.mag >= pad_mag0:
 		fails.append("tir manette (RT) sans effet (mag=%d)" % player.mag)
-	_send_pad_button(JOY_BUTTON_X, true)
+	_send_pad_button(JOY_BUTTON_DPAD_DOWN, true)
 	for i in range(2):
 		await get_tree().physics_frame
-	_send_pad_button(JOY_BUTTON_X, false)
+	_send_pad_button(JOY_BUTTON_DPAD_DOWN, false)
 	await get_tree().physics_frame
 	var pad_reload := player.reload_timer > 0.0
-	print("[SMOKE] Manette X (rechargement) : déclenché=%s" % str(pad_reload))
+	print("[SMOKE] Manette Croix bas (rechargement) : déclenché=%s" % str(pad_reload))
 	if not pad_reload:
-		fails.append("rechargement manette (X) non déclenché")
+		fails.append("rechargement manette (Croix bas) non déclenché")
 
 	# 9) Manette : B = accroupi (bascule)
 	for i in range(120):

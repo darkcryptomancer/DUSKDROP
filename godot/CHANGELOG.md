@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.14.0 — 2027-01-01
+- Armes dedoublonnees (31), reticule procedural retire (ADS sur mire/lunette du modele), sn_700 visee mire, manette Y=arme/X=shop/Croix bas=recharger/RB=grenade, 12 packs vetements/accessoires/EPI/casques/tenues Vinish (142 GLB, total 210 GLB/18 packs)
+
 ## v0.13.0 — 2027-01-01
 - Lot 2 cloture armes : les 41 armes passent en modeles Vinish (37 uniques + variantes), renommages coherents, 50 anciens GLB Guns50 supprimes, docs/credits
 

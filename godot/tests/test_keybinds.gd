@@ -176,9 +176,11 @@ func _run() -> void:
 	_check(_has_pad_button("throw_tactical", JOY_BUTTON_DPAD_LEFT)
 		and _has_key("throw_tactical", KEY_H),
 		"défauts throw_tactical (H + Croix gauche) absents")
-	_check(_has_pad_button("weapon_next", JOY_BUTTON_DPAD_DOWN)
+	_check(_has_pad_button("weapon_next", JOY_BUTTON_Y)
 		and _has_pad_button("weapon_prev", JOY_BUTTON_LEFT_SHOULDER),
-		"défauts weapon_next/prev (Croix bas/LB) absents")
+		"défauts weapon_next/prev (Y/LB) absents")
+	_check(_has_pad_button("interact", JOY_BUTTON_X) and _has_pad_button("reload", JOY_BUTTON_DPAD_DOWN),
+		"défauts interact/reload manette (X / Croix bas) absents")
 	_check(_has_key("pause", KEY_ESCAPE) and _has_pad_button("pause", JOY_BUTTON_START),
 		"défauts pause (Échap + Start) absents")
 	var ui_actions := ["ui_accept", "ui_cancel", "ui_up", "ui_down", "ui_left", "ui_right"]
@@ -229,7 +231,7 @@ func _run() -> void:
 	res = KeybindSettings.try_bind("crouch", "kb", _key(KEY_R))
 	_check(str(res.get("error", "")) == "conflict" and str(res.get("conflict", "")) == "reload",
 		"conflit touche R (reload) non détecté : %s" % str(res))
-	_check(_has_key("reload", KEY_R) and _has_pad_button("reload", JOY_BUTTON_X)
+	_check(_has_key("reload", KEY_R) and _has_pad_button("reload", JOY_BUTTON_DPAD_DOWN)
 		and _has_key("crouch", KEY_C) and _has_mouse("shoot", MOUSE_BUTTON_LEFT),
 		"les conflits ont altéré les actions existantes")
 	_check(str(KeybindSettings.try_bind("inconnu", "kb", _key(KEY_K)).get("error", "")) == "unknown",
@@ -246,13 +248,13 @@ func _run() -> void:
 	# 5) Capture souris / bouton manette / axe manette
 	res = KeybindSettings.try_bind("interact", "kb", _mouse(MOUSE_BUTTON_MIDDLE))
 	_check(bool(res.get("ok", false)) and _has_mouse("interact", MOUSE_BUTTON_MIDDLE)
-		and not _has_key("interact", KEY_F) and _has_pad_button("interact", JOY_BUTTON_Y),
-		"remap souris interact (clic molette, F retiré, Y conservé) incorrect")
+		and not _has_key("interact", KEY_F) and _has_pad_button("interact", JOY_BUTTON_X),
+		"remap souris interact (clic molette, F retiré, X conservé) incorrect")
 	_check(KeybindSettings.binding_text("interact").contains(_tr("BIND_MOUSE_MIDDLE")),
 		"binding_text(interact) sans clic molette : '%s'" % KeybindSettings.binding_text("interact"))
 	res = KeybindSettings.try_bind("reload", "pad", _pad_btn(JOY_BUTTON_GUIDE))
 	_check(bool(res.get("ok", false)) and _has_pad_button("reload", JOY_BUTTON_GUIDE)
-		and not _has_pad_button("reload", JOY_BUTTON_X) and _has_key("reload", KEY_R),
+		and not _has_pad_button("reload", JOY_BUTTON_DPAD_DOWN) and _has_key("reload", KEY_R),
 		"remap bouton manette reload (Croix gauche, X retiré, R conservé) incorrect")
 	res = KeybindSettings.try_bind("aim", "pad", _pad_axis(JOY_AXIS_RIGHT_X, 0.7))
 	_check(bool(res.get("ok", false)) and _has_pad_axis("aim", JOY_AXIS_RIGHT_X, true)
@@ -295,10 +297,10 @@ func _run() -> void:
 		"surcharges non rechargées depuis settings.cfg")
 	_check(_has_key("jump", KEY_T) and not _has_key("jump", KEY_SPACE) and _has_pad_button("jump", JOY_BUTTON_A),
 		"boot : jump T + A attendu")
-	_check(_has_pad_button("reload", JOY_BUTTON_GUIDE) and not _has_pad_button("reload", JOY_BUTTON_X)
+	_check(_has_pad_button("reload", JOY_BUTTON_GUIDE) and not _has_pad_button("reload", JOY_BUTTON_DPAD_DOWN)
 		and _has_key("reload", KEY_R), "boot : reload bouton pad + R attendu")
 	_check(_has_mouse("interact", MOUSE_BUTTON_MIDDLE) and not _has_key("interact", KEY_F)
-		and _has_pad_button("interact", JOY_BUTTON_Y), "boot : interact clic molette + Y attendu")
+		and _has_pad_button("interact", JOY_BUTTON_X), "boot : interact clic molette + X attendu")
 	_check(_has_pad_axis("aim", JOY_AXIS_RIGHT_X, true) and _has_mouse("aim", MOUSE_BUTTON_RIGHT),
 		"boot : aim RS → + clic droit attendu")
 	_check(_has_pad_button("shoot", JOY_BUTTON_MISC1) and _has_mouse("shoot", MOUSE_BUTTON_LEFT),
@@ -323,8 +325,8 @@ func _run() -> void:
 	# 7) Réinitialisation globale des touches
 	KeybindSettings.reset_defaults()
 	_check(_has_key("jump", KEY_SPACE) and _has_pad_button("jump", JOY_BUTTON_A)
-		and _has_key("reload", KEY_R) and _has_pad_button("reload", JOY_BUTTON_X)
-		and _has_key("interact", KEY_F) and _has_pad_button("interact", JOY_BUTTON_Y)
+		and _has_key("reload", KEY_R) and _has_pad_button("reload", JOY_BUTTON_DPAD_DOWN)
+		and _has_key("interact", KEY_F) and _has_pad_button("interact", JOY_BUTTON_X)
 		and _has_mouse("shoot", MOUSE_BUTTON_LEFT) and _has_pad_axis("shoot", JOY_AXIS_TRIGGER_RIGHT, true)
 		and _has_key("crouch", KEY_CTRL),
 		"reset_defaults : défauts InputMap non restaurés")

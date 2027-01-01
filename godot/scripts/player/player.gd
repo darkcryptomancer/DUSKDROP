@@ -508,7 +508,8 @@ func _build_viewmodel() -> void:
 		# dans le dessus réel de l'arme pour qu'il soit toujours solidaire.
 		_sight_local = Vector3(preset_pos.x, best_top + 0.0515, best_z)
 		_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
-		_build_optic()
+		# Réticule/viseur procédural retiré de toutes les armes : la visée ADS
+		# s'aligne sur la mire / l'optique déjà présente sur le modèle.
 	else:
 		_sight_local = Vector3(preset_pos.x, _gun_top_y + 0.05, preset_pos.z + 0.06)
 		_ads_root = GUN_ROOT_ADS

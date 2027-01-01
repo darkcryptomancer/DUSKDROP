@@ -176,7 +176,7 @@ func _run() -> void:
 		if family == "revolver":
 			_check(reload_audio == "revolver_reload", "arme '%s' : revolver classé reload_pistol attendu" % wid)
 	_check(shotgun_count == 6, "6 fusils à pompe attendus pour shotgun_pump (%d)" % shotgun_count)
-	_check(sniper_count == 6, "6 snipers attendus pour bolt_cock (%d)" % sniper_count)
+	_check(sniper_count == 5, "5 snipers attendus pour bolt_cock (%d)" % sniper_count)
 	# Nouveaux sons génériques : 9 mm (pistolets/revolvers) et rechargement pompe (shotguns).
 	var handgun_9mm_count := 0
 	var pistol_shot_count := 0
@@ -213,9 +213,9 @@ func _run() -> void:
 				_check(str(w9.get("reload_audio", "")) == "pump_shotgun_reload"
 					and str(w9.get("reload_sound", "")).ends_with("pump_shotgun_reload.ogg"),
 					"arme '%s' : rechargement pompe pump_shotgun_reload.ogg attendu" % str(wid_9))
-	_check(handgun_9mm_count == 12, "12 armes 9 mm (pistolets/revolvers) attendues (%d)" % handgun_9mm_count)
+	_check(handgun_9mm_count == 10, "10 armes 9 mm (pistolets/revolvers) attendues (%d)" % handgun_9mm_count)
 	_check(pistol_shot_count == 7, "7 pistolets attendus pour pistol_shot (%d)" % pistol_shot_count)
-	_check(revolver_shot_count == 5, "5 revolvers attendus pour revolver_shot (%d)" % revolver_shot_count)
+	_check(revolver_shot_count == 3, "3 revolvers attendus pour revolver_shot (%d)" % revolver_shot_count)
 	_check(shotgun_reload_count == 4, "4 fusils à pompe attendus pour pump_shotgun_reload (%d)" % shotgun_reload_count)
 	for wid_break in ["sg_ithaca", "sg_sawedoff"]:
 		var wb: Dictionary = ws.get(wid_break, {})
@@ -237,7 +237,7 @@ func _run() -> void:
 		_check(str(wmp.get("shot_audio", "")) == "mp5_shot"
 			and str(wmp.get("shot_sound", "")).ends_with("mp5_shot.ogg"),
 			"arme '%s' : tir mp5_shot.ogg attendu" % wid_mp)
-	for wid_m4 in ["ar_m4a1", "ar_m16a1", "ar_m16a4"]:
+	for wid_m4 in ["ar_m4a1", "ar_m16a1"]:
 		var wm4: Dictionary = ws.get(wid_m4, {})
 		_check(str(wm4.get("reload_audio", "")) == "reload_m4a1_m16"
 			and str(wm4.get("reload_sound", "")).ends_with("reload_m4a1_m16.ogg"),
