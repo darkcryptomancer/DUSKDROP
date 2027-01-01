@@ -235,12 +235,20 @@ const TUNING_PATH := "res://data/viewmodel_tuning.json"
 func _default_tuning_raw() -> Dictionary:
 	return {
 		"schema": 1,
-		"_doc": "F5 recharge ce fichier pour l'arme en cours. F6 mode réglage souris (attraper une main, molette = profondeur), F7 sauvegarde. Sections hip / ads séparées par arme (wrist_r_offset, wrist_l_offset, hold_offset, arm_scale, arm_pitch/yaw/roll_deg) ; sight_offset / ads_sight_z / ads_fov dans ads. Offsets en mètres dans gun_root.",
+		"_doc": "F5 recharge ce fichier pour l'arme en cours. F6 mode réglage souris (glisser main ou arme, clic droit = rotation main seule ou arme, Ctrl+molette/O-P = ouvrir-fermer les doigts, molette = profondeur), F7 sauvegarde. Sections hip / ads séparées par arme : wrist_r_offset, wrist_l_offset, hold_offset, arm_scale, arm_pitch/yaw/roll_deg, hand_l/r_pitch/yaw/roll_deg, hand_l/r_open_deg, weapon_offset, weapon_pitch/yaw/roll_deg, weapon_scale ; sight_offset, ads_sight_z, ads_fov dans ads. Offsets en mètres, rotations en degrés, open positif = ouvrir la main, null = auto.",
 		"defaults": {
 			"arm_scale": 1.0,
 			"arm_pitch_deg": 0.0,
 			"arm_yaw_deg": 0.0,
 			"arm_roll_deg": 0.0,
+			"hand_l_pitch_deg": 0.0,
+			"hand_l_yaw_deg": 0.0,
+			"hand_l_roll_deg": 0.0,
+			"hand_l_open_deg": 0.0,
+			"hand_r_pitch_deg": 0.0,
+			"hand_r_yaw_deg": 0.0,
+			"hand_r_roll_deg": 0.0,
+			"hand_r_open_deg": 0.0,
 			"hold_offset": [0.0, 0.0, 0.0],
 			"wrist_r_offset": [0.0, 0.0, 0.0],
 			"wrist_l_offset": [0.0, 0.0, 0.0],
@@ -854,8 +862,10 @@ func _build_viewmodel() -> void:
 
 	# Bras et mains du personnage Casual Man en vue FPS (Arm_L / Arm_R seuls),
 	# animés avec les clips de combat (Rifle/Pistol Idle-Aim-Shoot-Reload).
-	# AABB réelle de l'arme dans gun_root -> repères poignets (poignée / garde-main).
-	var weapon_aabb := _combined_aabb(gun_root)
+	# AABB réelle de l'arme dans le repère LOCAL de gun_root (sans la transform
+	# de gun_root elle-même) -> repères poignets (poignée / garde-main) et
+	# repère ARME du tuner exprimés dans le même repère que les bras.
+	var weapon_aabb := _combined_aabb(gun_root, gun_root.transform.affine_inverse())
 	gun_arms = ViewmodelArms.new()
 	gun_arms.name = "ViewmodelArms"
 	gun_root.add_child(gun_arms)

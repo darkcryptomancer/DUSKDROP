@@ -79,8 +79,13 @@ corrections notées ici, **validation utilisateur**, puis code + tests (`test_vi
   (déplacement dans le plan écran, 1 px ≈ 0,4 mm à 35 cm) ; une cible et un trait pointillé
   montrent où la main est déposée. La main droite reste ancrée sur la poignée, la gauche sur la
   carcasse / garde-main (base : `Magazine` pour la poignée, `Fore_End` ou 60–66 % pour la carcasse).
+- **F1** : masque / affiche le panneau d'aide (compact, en haut à gauche) pour dégager toute la vue.
 - **Molette** : profondeur avant/arrière (2 mm par cran, **Maj** = 0,5 mm) sur la main survolée
   ou en cours de glisser.
+- **Ouvrir / fermer les doigts** : **Ctrl + molette** sur une main (ou en la glissant) = ouvrir
+  (molette haut) / fermer (molette bas) par pas de 4° (Maj = 1°), ou touches **O** (ouvrir) /
+  **P** (fermer) sur la main survolée / dernière sélectionnée. Valeur par main `hand_l_open_deg` /
+  `hand_r_open_deg` (+ = ouvrir, − = fermer, 0 = prise d'origine de l'animation).
 - **H** : bascule l'aperçu **hip / ADS** (avec repère central discret) pour régler aussi la visée.
 - **F5** : recharge `godot/data/viewmodel_tuning.json` pour l'arme en cours (sans relancer).
 - **F7** : sauvegarde les réglages de l'arme en cours dans `godot/data/viewmodel_tuning.json`
@@ -88,11 +93,23 @@ corrections notées ici, **validation utilisateur**, puis code + tests (`test_vi
 - **F6 / Échap** : quitte le mode réglage.
 - **Repère ARME (losange jaune)** : clic gauche + glisser = déplace l'arme **avec les mains
   attachées qui suivent** (offset caméra x/y, molette = profondeur z). `[` / `]` = échelle arme.
-- **Rotations** : clic droit + glisser sur une main = rotation des bras (lacet/tangage, Ctrl =
-  roulis) ; clic droit + glisser sur l'arme = rotation de l'arme + mains (lacet/tangage, Ctrl =
-  roulis). `Q` / `E` = roulis bras ±1° (Maj = ±0,1°). En ADS : **Alt + clic droit** = décalage
-  mire `sight_offset` x/y ; **Alt + molette** = recul œil `ads_sight_z` ; **Alt + Ctrl + molette**
-  = FOV ADS. Toutes ces valeurs sont sauvegardées par section hip/ADS.
+- **Rotations** : clic droit + glisser sur une main = rotation de **cette main seule** autour du
+  poignet (lacet/tangage, Ctrl = roulis ; le bras ne tourne pas), réglage `hand_l_pitch/yaw/roll_deg`
+  ou `hand_r_pitch/yaw/roll_deg` ; clic droit + glisser sur l'**ARME** = rotation gauche/droite
+  (lacet) et haut/bas (tangage) de l'arme avec les mains attachées, Ctrl = roulis
+  (`weapon_pitch/yaw/roll_deg`). `Q` / `E` = roulis ±1° (Maj = ±0,1°) de la main ciblée. En ADS :
+  **Alt + clic droit** = décalage mire `sight_offset` x/y ; **Alt + molette** = recul œil
+  `ads_sight_z` ; **Alt + Ctrl + molette** = FOV ADS. Toutes ces valeurs sont sauvegardées par
+  section hip/ADS.
+- **Manette en réglage** : LB/RB = cible (main gauche / main droite / arme), stick gauche =
+  déplacer, stick droit = tourner, croix haut/bas = profondeur, croix gauche/droite = roulis,
+  LT/RT = fermer/ouvrir les doigts (main), Y = hip/ADS, X = sauver, Back = recharger,
+  Start = quitter.
+- **Rotation de la main seule** : appliquée par un `SkeletonModifier3D` après l'animation, sur
+  l'os `LeftHand` / `RightHand` uniquement (et les os des doigts pour l'ouverture), jamais sur le
+  bras. **Repère ARME** : AABB de l'arme convertie dans le repère local de `gun_root` (elle
+  inclut maintenant correctement la transform de gun_root) → le losange jaune reste sur l'arme
+  en hip comme en ADS (il restait auparavant à la position hip).
 - **Pistolets / revolvers** : en **hip**, seule la main droite tient la poignée (bras gauche masqué) ;
   en **ADS**, les deux mains se rejoignent sur la poignée.
 - **Fusils** : en **hip**, main droite sur la poignée et main gauche sur la carcasse (visible, doigts
@@ -104,10 +121,14 @@ corrections notées ici, **validation utilisateur**, puis code + tests (`test_vi
   le bouton **COMMENCER** du splash ouvre directement ce lab (sans lobby) — pièce simple (sol, mur,
   matériaux unis simplifiés sans textures pour l'arme et les bras, liste d'armes cliquable à la souris, boutons Hip/ADS, Test FPS (T),
   Réglage F6, Sauver F7, Recharger F5, Menu principal. En test FPS : ZQSD/souris, clic gauche tir,
-  clic droit viser, R recharger, Tab/T/F1 retour au choix d'arme.
+  clic droit viser, R recharger, Tab/T/F1 ou Retour manette pour revenir au choix d'arme.
+  **Manette en aperçu** : croix haut/bas ou LB/RB = changer d'arme, Y = Hip/ADS, A = tester en
+  FPS, X = réglage F6, Start = menu principal ; stick gauche haut/bas = changer d'arme.
 - Structure JSON : `defaults` + `weapons.<id>.hip` / `weapons.<id>.ads` avec
   `wrist_r_offset`, `wrist_l_offset` (m, repère `gun_root`), `hold_offset`, `arm_scale`,
-  `arm_pitch_deg` / `arm_yaw_deg` / `arm_roll_deg` ; `sight_offset`, `ads_sight_z`, `ads_fov`
+  `arm_pitch_deg` / `arm_yaw_deg` / `arm_roll_deg`, `hand_l_pitch/yaw/roll_deg`,
+  `hand_r_pitch/yaw/roll_deg`, `hand_l_open_deg` / `hand_r_open_deg`, `weapon_offset`,
+  `weapon_pitch/yaw/roll_deg`, `weapon_scale` ; `sight_offset`, `ads_sight_z`, `ads_fov`
   sont lus dans la section `ads`.
 - Fichiers : `godot/scripts/ui/viewmodel_tuner.gd`, `godot/data/viewmodel_tuning.json`,
   `godot/scripts/player/viewmodel_arms.gd`, `godot/scripts/player/player.gd`,

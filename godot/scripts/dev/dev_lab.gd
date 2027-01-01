@@ -18,6 +18,7 @@ var _current_id := "ak47"
 var _ads := false
 var _preview_mode := true
 var _info_dirty := true
+var _pad_nav_cd := 0.0
 
 
 func _ready() -> void:
@@ -173,6 +174,18 @@ func _on_weapon_list_selected(idx: int) -> void:
 	_select_weapon(wid)
 
 
+func _cycle_weapon(dir: int) -> void:
+	if _list == null or _list.item_count == 0:
+		return
+	var idx := 0
+	for i in range(_list.item_count):
+		if str(_list.get_item_metadata(i)) == _current_id:
+			idx = i
+			break
+	idx = (idx + dir + _list.item_count) % _list.item_count
+	_select_weapon(str(_list.get_item_metadata(idx)))
+
+
 func _select_weapon(id: String) -> void:
 	if not GameSettings.weapons().has(id):
 		return
@@ -245,6 +258,28 @@ func _input(event: InputEvent) -> void:
 		if tuner.handle_input(event):
 			get_viewport().set_input_as_handled()
 			return
+	if event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			if _preview_mode:
+				match jb.button_index:
+					JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER:
+						_cycle_weapon(-1)
+					JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER:
+						_cycle_weapon(1)
+					JOY_BUTTON_Y:
+						_set_ads(not _ads)
+					JOY_BUTTON_A:
+						_set_test_mode(true)
+					JOY_BUTTON_X:
+						_open_tuner()
+					JOY_BUTTON_START:
+						ScreenFade.change_scene("res://scenes/main_menu.tscn")
+			else:
+				if jb.button_index == JOY_BUTTON_BACK or jb.button_index == JOY_BUTTON_START:
+					_set_test_mode(false)
+			get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var kev := event as InputEventKey
 		var kc := kev.keycode if kev.keycode != 0 else kev.physical_keycode
@@ -276,7 +311,7 @@ func _input(event: InputEvent) -> void:
 				return
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if player == null or tuner == null:
 		return
 	var ta := tuner.is_active()
@@ -285,6 +320,7 @@ func _process(_dt: float) -> void:
 	if _ui_layer != null:
 		_ui_layer.visible = (not ta) and _preview_mode
 	if _preview_mode and not ta:
+		_poll_pad_nav(dt)
 		if not player.tuning_mode:
 			player.set_tuning_mode(true)
 		if player.tuning_preview_ads != _ads:
@@ -297,6 +333,19 @@ func _process(_dt: float) -> void:
 		_update_info()
 
 
+func _poll_pad_nav(dt: float) -> void:
+	if _pad_nav_cd > 0.0:
+		_pad_nav_cd -= dt
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return
+	var ly := Input.get_joy_axis(int(pads[0]), JOY_AXIS_LEFT_Y)
+	if absf(ly) < 0.6 or _pad_nav_cd > 0.0:
+		return
+	_cycle_weapon(1 if ly > 0.0 else -1)
+	_pad_nav_cd = 0.25
+
+
 func _update_info() -> void:
 	if _info == null or player == null:
 		return
@@ -307,7 +356,8 @@ func _update_info() -> void:
 		s += "Mode aperçu — souris libre. Clique une arme dans la liste.\n"
 		s += "Armes simplifiées (matériaux unis, sans textures) pour un chargement rapide.\n"
 		s += "H : Hip / ADS · T : tester en FPS (ZQSD, clic gauche tirer, clic droit viser, R recharger)\n"
-		s += "F6 : réglage interactif (glisser mains/arme, clic droit rotations, molette profondeur, F7 sauve, F5 recharge)"
+		s += "Manette : croix/LB-RB = arme · Y = Hip/ADS · A = tester en FPS · X = réglage · Start = menu\n"
+		s += "F6 : réglage interactif (glisser mains/arme, clic droit rotation main seule ou arme, Ctrl+molette/O-P doigts, F7 sauve, F5 recharge)"
 	else:
-		s += "Mode test FPS — Tab / T / F1 : revenir au choix d'arme"
+		s += "Mode test FPS — ZQSD + souris ou sticks · Tab / T / F1 / Retour manette : revenir au choix d'arme"
 	_info.text = s

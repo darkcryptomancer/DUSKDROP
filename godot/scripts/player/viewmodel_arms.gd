@@ -9,6 +9,17 @@ const CASUAL_PATH := "res://assets/models/vinish/premium-heroes-and-creatures/ma
 const COMBAT_PATH := "res://assets/models/vinish/animation-library/a8-weapon-combat.glb"
 const LIB_NAME := "combat"
 
+class HandPoseModifier extends SkeletonModifier3D:
+	## Applique après l'animation : rotation du poignet (main seule, le bras
+	## reste en place) et ouverture/fermeture des doigts de chaque main.
+	var arms: ViewmodelArms
+
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		if sk != null and arms != null:
+			arms._apply_hand_pose_modifier(sk)
+
+
 static var _combat_library: AnimationLibrary
 static var _simple_arm_mat: StandardMaterial3D
 
@@ -34,6 +45,12 @@ var _arm_scale_mult := 1.0
 var _is_pistol := false
 var _arm_l_mesh: MeshInstance3D
 var _arm_r_mesh: MeshInstance3D
+var _hand_mod: HandPoseModifier
+# Réglage main seule (degrés) : rotation du poignet et ouverture des doigts.
+var _hand_l_rot_deg := Vector3.ZERO
+var _hand_r_rot_deg := Vector3.ZERO
+var _hand_l_open_deg := 0.0
+var _hand_r_open_deg := 0.0
 
 
 static func _simple_arm_material() -> StandardMaterial3D:
@@ -179,6 +196,11 @@ func setup(cat: String, preset_pos: Vector3, preset_len: float, gun_aabb: AABB, 
 					mi.set_surface_override_material(surf, _simple_arm_material())
 	add_child(man)
 	_skeleton = man.get_node_or_null("Armature/Skeleton3D") as Skeleton3D
+	if _skeleton != null:
+		_hand_mod = HandPoseModifier.new()
+		_hand_mod.name = "HandPoseModifier"
+		_hand_mod.arms = self
+		_skeleton.add_child(_hand_mod)
 	# Animation library de combat (même squelette 65 os).
 	_ap = man.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if _ap != null:
@@ -330,6 +352,18 @@ func apply_tuning(t: Dictionary) -> void:
 	_off_l = target_l - _base_wrist_l
 	last_target_r = target_r
 	last_target_l = target_l
+	# Main seule : rotation du poignet (axe gun_root : X = tangage, Y = lacet,
+	# Z = roulis) et ouverture des doigts (+ = ouvrir, - = fermer).
+	_hand_l_rot_deg = Vector3(
+		float(t.get("hand_l_pitch_deg", 0.0)),
+		float(t.get("hand_l_yaw_deg", 0.0)),
+		float(t.get("hand_l_roll_deg", 0.0)))
+	_hand_r_rot_deg = Vector3(
+		float(t.get("hand_r_pitch_deg", 0.0)),
+		float(t.get("hand_r_yaw_deg", 0.0)),
+		float(t.get("hand_r_roll_deg", 0.0)))
+	_hand_l_open_deg = clampf(float(t.get("hand_l_open_deg", 0.0)), -80.0, 120.0)
+	_hand_r_open_deg = clampf(float(t.get("hand_r_open_deg", 0.0)), -80.0, 120.0)
 	var pitch := deg_to_rad(float(t.get("arm_pitch_deg", 0.0)))
 	var yaw := deg_to_rad(float(t.get("arm_yaw_deg", 0.0)))
 	var roll := deg_to_rad(float(t.get("arm_roll_deg", 0.0)))
@@ -346,6 +380,55 @@ func apply_tuning(t: Dictionary) -> void:
 
 func get_hold_local() -> Vector3:
 	return (last_target_r + last_target_l) * 0.5
+
+
+## Appelé par HandPoseModifier après l'AnimationPlayer (à chaque frame) :
+## modifie uniquement les os de la main (poignet + doigts), jamais le bras.
+func _apply_hand_pose_modifier(sk: Skeleton3D) -> void:
+	if sk == null or not is_inside_tree():
+		return
+	_apply_hand_side_modifier(sk, "left", _hand_l_rot_deg, _hand_l_open_deg)
+	_apply_hand_side_modifier(sk, "right", _hand_r_rot_deg, _hand_r_open_deg)
+
+
+func _apply_hand_side_modifier(sk: Skeleton3D, side: String, rot_deg: Vector3, open_deg: float) -> void:
+	var hand_name := "LeftHand" if side == "left" else "RightHand"
+	var hi := sk.find_bone(hand_name)
+	if hi < 0:
+		return
+	if absf(rot_deg.x) > 0.001 or absf(rot_deg.y) > 0.001 or absf(rot_deg.z) > 0.001:
+		var gr := get_parent() as Node3D
+		if gr != null:
+			# Rotation demandée dans les axes du viewmodel (comme la caméra),
+			# convertie dans le repère du squelette autour du poignet.
+			var skel_to_gun := (gr.global_transform.basis.inverse() * sk.global_transform.basis).orthonormalized()
+			var r_gun := Basis.from_euler(Vector3(
+				deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), deg_to_rad(rot_deg.z)))
+			var r_skel := skel_to_gun.inverse() * r_gun * skel_to_gun
+			# Base parente du poignet en espace squelette (somme des poses).
+			var p_basis := Basis.IDENTITY
+			var chain: Array[int] = []
+			var p := sk.get_bone_parent(hi)
+			while p >= 0:
+				chain.append(p)
+				p = sk.get_bone_parent(p)
+			chain.reverse()
+			for bi in chain:
+				p_basis = p_basis * sk.get_bone_pose(bi).basis
+			var l := sk.get_bone_pose(hi)
+			var new_basis := p_basis.inverse() * r_skel * p_basis * l.basis
+			sk.set_bone_pose_rotation(hi, new_basis.orthonormalized().get_rotation_quaternion())
+	if absf(open_deg) > 0.001:
+		# Ouvre (+) ou ferme (-) les doigts autour de leur axe de pliure local Z
+		# (même axe que le curl de prise dans _apply_hand_grip_offsets).
+		var sign := 1.0 if side == "left" else -1.0
+		var q_open := Quaternion(Vector3(0.0, 0.0, 1.0), deg_to_rad(open_deg) * sign)
+		for i in range(sk.get_bone_count()):
+			var bn := sk.get_bone_name(i)
+			if not bn.begins_with(hand_name) or not _is_finger_bone(bn):
+				continue
+			var q := sk.get_bone_pose_rotation(i)
+			sk.set_bone_pose_rotation(i, (q * q_open).normalized())
 
 
 func get_wrist_offset(side: String) -> Vector3:

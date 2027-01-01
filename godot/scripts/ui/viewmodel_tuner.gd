@@ -1,10 +1,16 @@
 class_name ViewmodelTuner
 extends CanvasLayer
 ## Mode réglage viewmodel (dev) : F6 ouvre/ferme, F5 recharge le JSON,
-## F7 sauvegarde. Clic gauche + glisser sur une main ou sur le repère ARME =
-## déplacement direct (les mains restent attachées à l'arme) ; clic droit +
-## glisser = rotations ; molette = profondeur ; H = hip/ADS. Repères visuels
-## projetés à l'écran (cyan = main gauche, orange = main droite, jaune = arme).
+## F7 sauvegarde, F1 masque/affiche l'aide. Clic gauche + glisser sur une main
+## ou sur le repère ARME = déplacement direct (les mains restent attachées à
+## l'arme) ; clic droit + glisser sur une main = rotation de CETTE MAIN seule
+## (poignet, le bras ne bouge pas), sur l'ARME = rotation gauche/droite et
+## haut/bas de l'arme (mains attachées) ; Ctrl = roulis. Molette = profondeur ;
+## Ctrl + molette (ou O/P) = ouvrir/fermer les doigts de la main ciblée.
+## Manette : LB/RB cible, stick G déplacer, stick D tourner, croix haut/bas
+## profondeur, croix G/D roulis, LT/RT fermer/ouvrir, Y hip/ADS, X sauver,
+## Back recharger, Start quitter. Repères projetés à l'écran (cyan = main
+## gauche, orange = main droite, jaune = arme).
 
 const HIT_RADIUS := 85.0
 const WEAPON_RADIUS := 95.0
@@ -27,6 +33,8 @@ var _weapon_start_cam := Vector3.ZERO
 var _weapon_start_off := Vector3.ZERO
 var _rot_mode := ""
 var _last_mouse := Vector2.ZERO
+var _selected_side := "left"
+var _pad_target := "left"
 var _feedback := ""
 var _feedback_timer := 0.0
 
@@ -57,7 +65,7 @@ class TunerOverlay extends Control:
 			draw_line(c + Vector2(0.0, -22.0), c + Vector2(0.0, 22.0), Color(1.0, 1.0, 1.0, 0.45), 1.0, true)
 			draw_arc(c, 14.0, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, 0.35), 1.0, true)
 		var font := get_theme_default_font()
-		# Repère ARME (jaune) : déplace l'arme avec les mains attachées.
+		# Repère ARME (jaune) : déplace / pivote l'arme avec les mains attachées.
 		if weapon_visible:
 			var wcol := Color("#ffe066")
 			if weapon_hovered or dragging_weapon:
@@ -72,10 +80,10 @@ class TunerOverlay extends Control:
 				weapon_pos + Vector2(0.0, d), weapon_pos + Vector2(-d, 0.0),
 			]), Color(wcol.r, wcol.g, wcol.b, 0.9))
 			if font != null:
-				var wt := "ARME (glisser)" if not dragging_weapon else "ARME EN DÉPLACEMENT"
+				var wt := "ARME (glisser / clic D rot.)" if not dragging_weapon else "ARME EN DÉPLACEMENT"
 				var wc := wcol
 				wc.a = 0.95
-				draw_string(font, weapon_pos + Vector2(-90.0, -32.0), wt, HORIZONTAL_ALIGNMENT_CENTER, 180.0, 12, wc)
+				draw_string(font, weapon_pos + Vector2(-110.0, -32.0), wt, HORIZONTAL_ALIGNMENT_CENTER, 220.0, 12, wc)
 		# Repères mains
 		for side in ["left", "right"]:
 			var data: Dictionary = anchors.get(side, {})
@@ -129,24 +137,26 @@ func setup(p_player: Player, p_arena: Node) -> void:
 
 
 func _build_panel() -> void:
+	# Panneau compact en haut à gauche (ne recouvre plus la mire en ADS) ;
+	# F1 le masque complètement pour dégager toute la vue.
 	_panel = PanelContainer.new()
 	_panel.name = "TunerPanel"
-	_panel.position = Vector2(16.0, 230.0)
+	_panel.position = Vector2(12.0, 12.0)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(8.0 / 255.0, 12.0 / 255.0, 18.0 / 255.0, 0.92)
+	sb.bg_color = Color(8.0 / 255.0, 12.0 / 255.0, 18.0 / 255.0, 0.80)
 	sb.border_color = Color("#e5a93c")
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 12.0
-	sb.content_margin_right = 12.0
-	sb.content_margin_top = 10.0
-	sb.content_margin_bottom = 10.0
+	sb.content_margin_left = 9.0
+	sb.content_margin_right = 9.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
 	_panel.add_theme_stylebox_override("panel", sb)
 	_label = Label.new()
 	_label.name = "TunerLabel"
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_font_size_override("font_size", 12)
+	_label.add_theme_font_size_override("font_size", 11)
 	_label.add_theme_color_override("font_color", Color("#e8eef5"))
 	_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
 	_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -194,6 +204,7 @@ func _process(dt: float) -> void:
 		_feedback_timer -= dt
 		if _feedback_timer <= 0.0:
 			_feedback = ""
+	_poll_gamepad(dt)
 	_update_overlay()
 	_update_label()
 
@@ -229,7 +240,7 @@ func _update_overlay() -> void:
 	_overlay.weapon_visible = w_visible
 	_overlay.weapon_pos = w_pos
 	_overlay.dragging_weapon = _weapon_dragging
-	_overlay.weapon_hovered = _near_weapon(_last_mouse) and _near_hand(_last_mouse) == ""
+	_overlay.weapon_hovered = _pick_target(_last_mouse) == "weapon"
 	_overlay.queue_redraw()
 
 
@@ -254,38 +265,57 @@ func _num(key: String, fallback: float) -> float:
 func _add_num(key: String, delta: float) -> void:
 	if player == null:
 		return
-	player.set_viewmodel_tuning_value(key, _num(key, 0.0) + delta)
+	var nv := _num(key, 0.0) + delta
+	if key.ends_with("_open_deg"):
+		nv = clampf(nv, -80.0, 120.0)
+	elif key == "weapon_scale":
+		nv = clampf(nv, 0.25, 3.0)
+	player.set_viewmodel_tuning_value(key, nv)
+
+
+func _hand_prefix(side: String) -> String:
+	return "hand_l_" if side == "left" else "hand_r_"
+
+
+func _hand_open_key(side: String) -> String:
+	return "hand_l_open_deg" if side == "left" else "hand_r_open_deg"
+
+
+func _side_label(side: String) -> String:
+	return "gauche" if side == "left" else "droite"
 
 
 func _update_label() -> void:
 	if _label == null or player == null:
 		return
 	var wid := str(player.weapon.get("id", ""))
-	var wname := str(player.weapon.get("name", wid))
-	var mode := "ADS (H = hip)" if player.tuning_preview_ads else "HIP (H = ADS)"
-	var s := "MODE RÉGLAGE — %s (%s) — %s\n" % [wname, wid, mode]
-	s += "Clic gauche + glisser : main (cercle cyan/orange) ou ARME (losange jaune, mains attachées qui suivent).\n"
-	s += "Clic droit + glisser : rotation (sur une main = bras ; sur l'arme = arme) · Ctrl = roulis. Q/E : roulis bras ±1°.\n"
-	s += "Molette : profondeur (Maj = fin) · [ / ] : échelle arme · H : hip/ADS\n"
-	if player.tuning_preview_ads:
-		s += "ADS : Alt + clic droit = décalage mire (sight_offset x/y) · Alt + molette = recul œil (ads_sight_z) · Alt+Ctrl + molette = FOV\n"
-	s += "F5 recharger JSON · F7 sauvegarder (hip et ADS séparés) · F6 / Échap quitter\n"
-	var orr := _vec3(player.get_viewmodel_tuning_value("wrist_r_offset", null))
-	var orl := _vec3(player.get_viewmodel_tuning_value("wrist_l_offset", null))
+	var ads := player.tuning_preview_ads
+	var mode := "ADS" if ads else "HIP"
+	var s := "RÉGLAGE %s — %s · H=hip/ADS · F1=aide · F6=quitter\n" % [wid, mode]
+	s += "Clic G glisser : main ou ARME (mains attachées) · Clic D glisser : rotation main seule (Ctrl=roulis)\n"
+	s += "Clic D sur ARME : rotation gauche/droite + haut/bas (Ctrl=roulis) · Q/E : roulis main ciblée\n"
+	s += "Molette : profondeur · Ctrl+molette / O P : ouvrir-fermer les doigts · [ ] : échelle arme\n"
+	if ads:
+		s += "ADS : Alt+clic D = mire · Alt+molette = recul œil · Alt+Ctrl+molette = FOV\n"
+	s += "Manette : LB/RB cible · stick G déplacer · stick D tourner · LT/RT fermer/ouvrir les doigts\n"
+	s += "  croix haut/bas profondeur · croix G/D roulis · Y hip/ADS · X sauver · Back recharger · Start quitter\n"
+	var off_l := _vec3(player.get_viewmodel_tuning_value("wrist_l_offset", null))
+	var off_r := _vec3(player.get_viewmodel_tuning_value("wrist_r_offset", null))
+	s += "G off(%.3f,%.3f,%.3f) rot P%.0f Y%.0f R%.0f ouv %.0f°\n" % [
+		off_l.x, off_l.y, off_l.z,
+		_num("hand_l_pitch_deg", 0.0), _num("hand_l_yaw_deg", 0.0), _num("hand_l_roll_deg", 0.0),
+		_num("hand_l_open_deg", 0.0)]
+	s += "D off(%.3f,%.3f,%.3f) rot P%.0f Y%.0f R%.0f ouv %.0f°\n" % [
+		off_r.x, off_r.y, off_r.z,
+		_num("hand_r_pitch_deg", 0.0), _num("hand_r_yaw_deg", 0.0), _num("hand_r_roll_deg", 0.0),
+		_num("hand_r_open_deg", 0.0)]
 	var wo := _vec3(player.get_viewmodel_tuning_value("weapon_offset", null))
-	var sc_v: Variant = player.get_viewmodel_tuning_value("arm_scale", 1.0)
-	var sc_f := float(sc_v) if (sc_v is float or sc_v is int) else 1.0
-	var wsc := _num("weapon_scale", 1.0)
-	s += "Main D (%.4f, %.4f, %.4f) · Main G (%.4f, %.4f, %.4f) · éch. mains %.3f" % [
-		orr.x, orr.y, orr.z, orl.x, orl.y, orl.z, sc_f]
-	s += "\nArme off (%.3f, %.3f, %.3f) · rot P %.1f° Y %.1f° R %.1f° · éch. %.2f" % [
+	s += "Arme off(%.3f,%.3f,%.3f) rot P%.1f Y%.1f R%.1f éch %.2f" % [
 		wo.x, wo.y, wo.z, _num("weapon_pitch_deg", 0.0), _num("weapon_yaw_deg", 0.0),
-		_num("weapon_roll_deg", 0.0), wsc]
-	s += "\nBras rot P %.1f° Y %.1f° R %.1f°" % [
-		_num("arm_pitch_deg", 0.0), _num("arm_yaw_deg", 0.0), _num("arm_roll_deg", 0.0)]
-	if player.tuning_preview_ads:
+		_num("weapon_roll_deg", 0.0), _num("weapon_scale", 1.0)]
+	if ads:
 		var so := _vec3(player.get_viewmodel_tuning_value("sight_offset", null))
-		s += " · mire (%.4f, %.4f, %.4f) · ads_z %.3f · FOV %.1f" % [
+		s += "\nMire (%.3f, %.3f, %.3f) · œil %.3f · FOV %.1f" % [
 			so.x, so.y, so.z,
 			float(player.call("get_effective_ads_sight_z")),
 			float(player.call("get_effective_ads_fov"))]
@@ -332,6 +362,36 @@ func _near_weapon(pos: Vector2) -> bool:
 	return pos.distance_to(_overlay.weapon_pos) <= WEAPON_RADIUS
 
 
+## Cible la plus proche sous le curseur : main gauche, main droite ou arme
+## (évite que le repère ARME et un repère main qui se chevauchent se volent
+## le clic : on prend le plus proche).
+func _pick_target(pos: Vector2) -> String:
+	if _overlay == null:
+		return ""
+	var best := ""
+	var best_d := 1e9
+	for side in ["left", "right"]:
+		var data: Dictionary = _overlay.anchors.get(side, {})
+		if data.is_empty() or not bool(data.get("visible", false)):
+			continue
+		var d := pos.distance_to(data.get("pos", Vector2.ZERO) as Vector2)
+		if d <= HIT_RADIUS and d < best_d:
+			best_d = d
+			best = str(side)
+	if _overlay.weapon_visible:
+		var dw := pos.distance_to(_overlay.weapon_pos)
+		if dw <= WEAPON_RADIUS and dw < best_d:
+			best = "weapon"
+	return best
+
+
+func _target_hand() -> String:
+	var s := _near_hand(_last_mouse)
+	if s != "":
+		_selected_side = s
+	return _selected_side
+
+
 func _cursor_local_at_depth(mouse_pos: Vector2, depth: float) -> Vector3:
 	var cam := player.camera
 	if cam == null:
@@ -373,11 +433,13 @@ func _begin_drag(side: String, mouse_pos: Vector2) -> void:
 	var world: Vector3 = player.gun_root.global_transform * anchor_local
 	var depth: float = (cam.global_transform.affine_inverse() * world).z
 	_drag_side = side
+	_selected_side = side
+	_pad_target = side
 	_weapon_dragging = false
 	_drag_depth = depth
 	_drag_start_off = _current_offset(side)
 	_drag_start_cursor = _cursor_local_at_depth(mouse_pos, depth)
-	_feedback = "Main attrapée — déplace la souris (molette = profondeur, clic droit = rotation bras)"
+	_feedback = "Main attrapée — glisser = déplacer · clic droit = rotation main seule · Ctrl+molette = ouvrir/fermer"
 	_feedback_timer = 2.5
 
 
@@ -403,10 +465,11 @@ func _begin_weapon_drag(mouse_pos: Vector2) -> void:
 	var cl := inv * world
 	_weapon_dragging = true
 	_drag_side = ""
+	_pad_target = "weapon"
 	_weapon_depth = cl.z
 	_weapon_start_cam = _cursor_cam_local(mouse_pos, _weapon_depth)
 	_weapon_start_off = _vec3(player.get_viewmodel_tuning_value("weapon_offset", null))
-	_feedback = "Arme attrapée (mains attachées) — glisser = déplacer, molette = profondeur, clic droit = rotation"
+	_feedback = "Arme attrapée (mains attachées) — glisser = déplacer · clic droit = rotation arme · molette = profondeur"
 	_feedback_timer = 2.5
 
 
@@ -426,13 +489,22 @@ func _begin_rot_drag(mb: InputEventMouseButton) -> void:
 	if player.tuning_preview_ads and mb.alt_pressed:
 		_rot_mode = "sight"
 		_feedback = "Décalage mire ADS (sight_offset) — glisser"
-	elif _near_hand(mb.position) != "":
-		_rot_mode = "arms"
-		_feedback = "Rotation des bras — Ctrl = roulis"
-	else:
+		_feedback_timer = 2.2
+		return
+	var target := _pick_target(mb.position)
+	if target == "left" or target == "right":
+		_selected_side = target
+		_pad_target = target
+		_rot_mode = "hand_" + target
+		_feedback = "Rotation main %s uniquement — Ctrl = roulis (le bras ne bouge pas)" % _side_label(target)
+	elif target == "weapon":
+		_pad_target = "weapon"
 		_rot_mode = "weapon"
-		_feedback = "Rotation de l'arme (mains attachées) — Ctrl = roulis"
-	_feedback_timer = 2.0
+		_feedback = "Rotation de l'arme gauche/droite + haut/bas (mains attachées) — Ctrl = roulis"
+	else:
+		_rot_mode = ""
+		_feedback = "Clic droit sur une main (rotation main seule) ou sur ARME (rotation arme)"
+	_feedback_timer = 2.2
 
 
 func _apply_rotation_motion(mm: InputEventMouseMotion) -> void:
@@ -445,12 +517,113 @@ func _apply_rotation_motion(mm: InputEventMouseMotion) -> void:
 		player.set_viewmodel_tuning_value("sight_offset", [off.x, off.y, off.z])
 		return
 	var fine := 0.05 if mm.shift_pressed else 0.25
-	var prefix := "arm_" if _rot_mode == "arms" else "weapon_"
+	var prefix := "weapon_"
+	if _rot_mode.begins_with("hand_"):
+		prefix = _hand_prefix(_rot_mode.substr(5))
 	if mm.ctrl_pressed:
 		_add_num(prefix + "roll_deg", mm.relative.x * fine)
 	else:
 		_add_num(prefix + "yaw_deg", mm.relative.x * fine)
 		_add_num(prefix + "pitch_deg", mm.relative.y * fine)
+
+
+func _toggle_ads() -> void:
+	if player == null:
+		return
+	player.tuning_preview_ads = not player.tuning_preview_ads
+	_drag_side = ""
+	_weapon_dragging = false
+	_rot_mode = ""
+	_feedback = "Aperçu ADS (H = hip)" if player.tuning_preview_ads else "Aperçu hip (H = ADS)"
+	_feedback_timer = 1.6
+
+
+func _adjust_hand_open(side: String, delta: float) -> void:
+	if player == null or side == "":
+		return
+	_selected_side = side
+	_pad_target = side
+	_add_num(_hand_open_key(side), delta)
+	_feedback = "Main %s : ouverture %.0f° (+ = ouvrir)" % [
+		_side_label(side), _num(_hand_open_key(side), 0.0)]
+	_feedback_timer = 1.8
+
+
+func _do_reload() -> void:
+	var ok: bool = bool(player.call("reload_viewmodel_tuning"))
+	_feedback = "JSON rechargé" if ok else "JSON introuvable/invalide — valeurs par défaut"
+	_feedback_timer = 2.5
+
+
+func _do_save() -> void:
+	var ok: bool = bool(player.call("save_viewmodel_tuning"))
+	_feedback = "Sauvegardé dans data/viewmodel_tuning.json" if ok else "Échec sauvegarde"
+	_feedback_timer = 2.5
+
+
+func _cycle_pad_target(dir: int) -> void:
+	var order: Array = ["left", "right", "weapon"]
+	var i := order.find(_pad_target)
+	if i < 0:
+		i = 0
+	i = (i + dir + order.size()) % order.size()
+	_pad_target = str(order[i])
+	if _pad_target != "weapon":
+		_selected_side = _pad_target
+	_feedback = "Cible manette : %s" % ("main " + _side_label(_pad_target) if _pad_target != "weapon" else "arme")
+	_feedback_timer = 1.8
+
+
+func _pad_dead(v: float) -> float:
+	return 0.0 if absf(v) < 0.22 else v
+
+
+func _poll_gamepad(dt: float) -> void:
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return
+	var dev: int = pads[0]
+	var lx := _pad_dead(Input.get_joy_axis(dev, JOY_AXIS_LEFT_X))
+	var ly := _pad_dead(Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y))
+	var rx := _pad_dead(Input.get_joy_axis(dev, JOY_AXIS_RIGHT_X))
+	var ry := _pad_dead(Input.get_joy_axis(dev, JOY_AXIS_RIGHT_Y))
+	var lt := maxf(0.0, Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_LEFT) - 0.15)
+	var rt := maxf(0.0, Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_RIGHT) - 0.15)
+	var dpad_y := 0.0
+	if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_UP):
+		dpad_y += 1.0
+	if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_DOWN):
+		dpad_y -= 1.0
+	var dpad_x := 0.0
+	if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_LEFT):
+		dpad_x -= 1.0
+	if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_RIGHT):
+		dpad_x += 1.0
+	if lx == 0.0 and ly == 0.0 and rx == 0.0 and ry == 0.0 and lt <= 0.0 and rt <= 0.0 and dpad_x == 0.0 and dpad_y == 0.0:
+		return
+	if _pad_target == "weapon":
+		var wo := _vec3(player.get_viewmodel_tuning_value("weapon_offset", null))
+		wo.x = clampf(wo.x + lx * 0.35 * dt, -1.5, 1.5)
+		wo.y = clampf(wo.y - ly * 0.35 * dt, -1.5, 1.5)
+		wo.z = clampf(wo.z - dpad_y * 0.18 * dt, -1.5, 1.5)
+		player.set_viewmodel_tuning_value("weapon_offset", [wo.x, wo.y, wo.z])
+		_add_num("weapon_yaw_deg", rx * 75.0 * dt)
+		_add_num("weapon_pitch_deg", ry * 75.0 * dt)
+		_add_num("weapon_roll_deg", dpad_x * 60.0 * dt)
+	else:
+		var side := _pad_target
+		var off := _current_offset(side)
+		off.x = clampf(off.x + lx * 0.35 * dt, -0.6, 0.6)
+		off.y = clampf(off.y - ly * 0.35 * dt, -0.6, 0.6)
+		off.z = clampf(off.z - dpad_y * 0.18 * dt, -0.6, 0.6)
+		_set_offset(side, off)
+		var prefix := _hand_prefix(side)
+		_add_num(prefix + "yaw_deg", rx * 75.0 * dt)
+		_add_num(prefix + "pitch_deg", ry * 75.0 * dt)
+		_add_num(prefix + "roll_deg", dpad_x * 60.0 * dt)
+		if rt > 0.0 or lt > 0.0:
+			_selected_side = side
+			_add_num(_hand_open_key(side), (rt - lt) * 70.0 * dt)
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -464,40 +637,56 @@ func handle_input(event: InputEvent) -> bool:
 		var fine := 0.1 if kev.shift_pressed else 1.0
 		if kc == KEY_F6 or kc == KEY_ESCAPE:
 			close()
+		elif kc == KEY_F1:
+			_panel.visible = not _panel.visible
 		elif kc == KEY_F5:
-			var ok: bool = bool(player.call("reload_viewmodel_tuning"))
-			_feedback = "JSON rechargé" if ok else "JSON introuvable/invalide — valeurs par défaut"
-			_feedback_timer = 2.5
+			_do_reload()
 		elif kc == KEY_F7:
-			var ok: bool = bool(player.call("save_viewmodel_tuning"))
-			_feedback = "Sauvegardé dans data/viewmodel_tuning.json" if ok else "Échec sauvegarde"
-			_feedback_timer = 2.5
+			_do_save()
 		elif kc == KEY_H:
-			player.tuning_preview_ads = not player.tuning_preview_ads
-			_drag_side = ""
-			_weapon_dragging = false
-			_rot_mode = ""
-			_feedback = "Aperçu ADS (H = hip)" if player.tuning_preview_ads else "Aperçu hip (H = ADS)"
-			_feedback_timer = 1.6
+			_toggle_ads()
 		elif kc == KEY_Q:
-			_add_num("arm_roll_deg", -fine)
+			_add_num(_hand_prefix(_target_hand()) + "roll_deg", -fine)
 		elif kc == KEY_E:
-			_add_num("arm_roll_deg", fine)
+			_add_num(_hand_prefix(_target_hand()) + "roll_deg", fine)
+		elif kc == KEY_O:
+			_adjust_hand_open(_target_hand(), 4.0 * fine)
+		elif kc == KEY_P:
+			_adjust_hand_open(_target_hand(), -4.0 * fine)
 		elif kc == KEY_BRACKETLEFT:
 			_add_num("weapon_scale", -0.02 * fine)
 		elif kc == KEY_BRACKETRIGHT:
 			_add_num("weapon_scale", 0.02 * fine)
+		return true
+	if event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			match jb.button_index:
+				JOY_BUTTON_LEFT_SHOULDER:
+					_cycle_pad_target(-1)
+				JOY_BUTTON_RIGHT_SHOULDER:
+					_cycle_pad_target(1)
+				JOY_BUTTON_Y:
+					_toggle_ads()
+				JOY_BUTTON_X:
+					_do_save()
+				JOY_BUTTON_BACK:
+					_do_reload()
+				JOY_BUTTON_START:
+					close()
+		return true
+	if event is InputEventJoypadMotion:
 		return true
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			_last_mouse = mb.position
 			if mb.pressed:
-				var side := _near_hand(mb.position)
-				if side != "":
-					_begin_drag(side, mb.position)
-				elif _near_weapon(mb.position):
+				var target := _pick_target(mb.position)
+				if target == "weapon":
 					_begin_weapon_drag(mb.position)
+				elif target != "":
+					_begin_drag(target, mb.position)
 			else:
 				_drag_side = ""
 				_weapon_dragging = false
@@ -510,7 +699,8 @@ func handle_input(event: InputEvent) -> bool:
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_last_mouse = mb.position
 			var dir := -1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
-			var step := DEPTH_STEP * (0.25 if mb.shift_pressed else 1.0)
+			var fine_w := 0.25 if mb.shift_pressed else 1.0
+			var step := DEPTH_STEP * fine_w
 			if player.tuning_preview_ads and mb.alt_pressed:
 				if mb.ctrl_pressed:
 					var fov := float(player.call("get_effective_ads_fov"))
@@ -518,6 +708,15 @@ func handle_input(event: InputEvent) -> bool:
 				else:
 					var az := float(player.call("get_effective_ads_sight_z"))
 					player.set_viewmodel_tuning_value("ads_sight_z", az + dir * 0.004)
+			elif mb.ctrl_pressed:
+				var side_open := _drag_side
+				if side_open == "":
+					side_open = _near_hand(mb.position)
+				if side_open != "":
+					_adjust_hand_open(side_open, -dir * 4.0 * fine_w)
+				else:
+					_feedback = "Survolez une main pour ouvrir/fermer les doigts (Ctrl+molette ou O/P)"
+					_feedback_timer = 1.8
 			elif _weapon_dragging:
 				_weapon_depth += dir * step
 				_update_weapon_drag(mb.position)
@@ -525,10 +724,12 @@ func handle_input(event: InputEvent) -> bool:
 				_drag_depth += dir * step
 				_update_drag_to_cursor(mb.position)
 			else:
-				var side := _near_hand(mb.position)
-				if side != "":
-					_set_offset(side, _current_offset(side) + Vector3(0.0, 0.0, dir * step))
-				elif _near_weapon(mb.position):
+				var target := _pick_target(mb.position)
+				if target == "left" or target == "right":
+					_selected_side = target
+					_pad_target = target
+					_set_offset(target, _current_offset(target) + Vector3(0.0, 0.0, dir * step))
+				elif target == "weapon":
 					var wo := _vec3(player.get_viewmodel_tuning_value("weapon_offset", null))
 					wo.z += dir * step
 					player.set_viewmodel_tuning_value("weapon_offset", [wo.x, wo.y, wo.z])
