@@ -309,6 +309,7 @@ func _build_ui() -> void:
 	_add_btn(row2, "Sauver", _save_layout)
 	_add_btn(row2, "Recharger", _reload_layout)
 	_add_btn(row2, "Vider", _clear_all)
+	_add_btn(row2, "Quitter", _on_quit_pressed)
 
 	_status_lbl = Label.new()
 	_status_lbl.text = "Aucun objet sélectionné."
@@ -412,6 +413,13 @@ func _on_item_selected(idx: int) -> void:
 func _set_status(txt: String) -> void:
 	if _status_lbl != null:
 		_status_lbl.text = txt
+
+
+func _on_quit_pressed() -> void:
+	if _active:
+		if _placing_path != "":
+			_cancel_placing()
+		_leave()
 
 
 # ===========================================================================
@@ -575,6 +583,15 @@ func _update_selection_box() -> void:
 func _input(event: InputEvent) -> void:
 	if not _active:
 		return
+	# F8 quitte le mode Création même si la souris est capturée ou qu'un champ
+	# texte a le focus (l'éditeur reçoit _input avant arena : il doit traiter F8
+	# lui-même, sinon il marquerait l'événement handled et arena ne le verrait pas).
+	if event is InputEventKey and event.pressed and not event.echo:
+		var kf := event as InputEventKey
+		if kf.keycode == KEY_F8 or kf.physical_keycode == KEY_F8:
+			toggle()
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
@@ -631,8 +648,10 @@ func _input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				if _placing_path != "":
 					_cancel_placing()
-				else:
+				elif _selected_idx >= 0:
 					_select(-1)
+				else:
+					toggle()
 			KEY_R:
 				_rotate_selected()
 			KEY_T:

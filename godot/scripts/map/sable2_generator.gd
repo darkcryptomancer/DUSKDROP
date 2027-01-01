@@ -3634,8 +3634,16 @@ class ChunkBuilder:
 
 
 	func _finish_mm(mmi: MultiMeshInstance3D, mm: MultiMesh, packed: PackedFloat32Array, count: int) -> void:
+		# Les chunks sont en coordonnées monde (origine 0,0,0) : la boîte de
+		# culling du MultiMesh doit couvrir le chunk autour de son centre, sinon
+		# vitres/végétation/rochers disparaissent dès qu'on tourne ou avance.
+		var wh := float(layout.get("world_half", Sable2Generator.WORLD_HALF))
+		var cs := float(layout.get("chunk_size", Sable2Generator.CHUNK_SIZE))
+		var cc := Sable2Generator.chunk_center(cx, cz, wh, cs)
+		var box := AABB(Vector3(cc.x - 106.0, -14.0, cc.y - 106.0), Vector3(212.0, 150.0, 212.0))
 		mm.visible_instance_count = count
-		mm.custom_aabb = AABB(Vector3(-102.0, -6.0, -102.0), Vector3(204.0, 40.0, 204.0))
+		mm.custom_aabb = box
+		mmi.custom_aabb = box
 		mmi.multimesh = mm
 		mmi.set_meta("mm_xf", packed)
 		mmi.set_meta("mm_vis", count)
@@ -3879,7 +3887,6 @@ class ChunkBuilder:
 			mi.name = names[i]
 			mi.mesh = am2
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 250.0
 			static_root.add_child(mi)
 
 
@@ -3912,7 +3919,6 @@ class ChunkBuilder:
 			mi.name = names[i]
 			mi.mesh = am2
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 250.0
 			glb_root.add_child(mi)
 
 

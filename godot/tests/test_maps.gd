@@ -530,6 +530,28 @@ func _check_builder(cfg: Dictionary, _layout: Dictionary) -> void:
 	_check(meta.get("buy_stations") is Array and (meta.get("buy_stations") as Array) == builder.buy_stations,
 		"builder : meta.buy_stations n'est pas le tableau vivant")
 	_check(builder.loaded_chunk_count() == 9, "builder : %d chunks chargés au départ (9 attendu)" % builder.loaded_chunk_count())
+	# Anti-pop : aucune portée de visibilité < 900 m sur les meshes de chunk et
+	# AABB des MultiMesh (vitres/herbe/buissons/rochers) centrée sur le chunk.
+	var chk23 := builder.get_node_or_null("Chunk_2_3") as Node3D
+	var vis_ok := true
+	var mm_ok := true
+	if chk23 != null:
+		var cc23 := Sable2Generator.chunk_center(2, 3)
+		for n in chk23.find_children("*", "MeshInstance3D", true, false):
+			var m23 := n as MeshInstance3D
+			if m23.visibility_range_end > 0.0 and m23.visibility_range_end < 900.0:
+				vis_ok = false
+		for n in chk23.find_children("*", "MultiMeshInstance3D", true, false):
+			var mmi23 := n as MultiMeshInstance3D
+			if mmi23.multimesh == null:
+				continue
+			var ab := mmi23.custom_aabb
+			if ab.size == Vector3.ZERO:
+				ab = mmi23.multimesh.custom_aabb
+			if ab.size.x <= 0.0 or not ab.grow(1.0).has_point(Vector3(cc23.x, 0.0, cc23.y)):
+				mm_ok = false
+	_check(vis_ok, "builder : portée de visibilité < 900 m sur un mesh de chunk (pop)")
+	_check(mm_ok, "builder : AABB MultiMesh incorrecte (pop vitres/végétation)")
 	# Frontière de zone (pointillés rouges) + grille de repérage F9.
 	var zbound := builder.get_node_or_null("ZoneBoundary") as MeshInstance3D
 	_check(zbound != null and zbound.mesh != null and zbound.mesh.get_surface_count() > 0,

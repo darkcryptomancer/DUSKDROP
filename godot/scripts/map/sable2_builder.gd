@@ -490,7 +490,7 @@ func _build_world_landmarks() -> void:
 			var ang := float(i) / 6.0 * TAU
 			props.append([sign_p, _model_xf(sign_p, cos(ang) * 30.0, 0.0, sin(ang) * 30.0 + 100.0, ang, {})])
 	if not props.is_empty():
-		_add_world_batch("StreetSignals", props, false, 280.0)
+		_add_world_batch("StreetSignals", props, false, 0.0)
 
 
 func _model_xf(path: String, x: float, y: float, z: float, yaw: float, opts: Dictionary = {}) -> Transform3D:

@@ -712,6 +712,11 @@ skyline, brume) autour d'une **zone utile dense**. Budget figé dans `maps.json`
   - **Localisation** : identifiants de bâtiments (`HOT-03`, `ECO-12`…) en Label3D billboard
     au-dessus des toits, coordonnées `X / Z · CH x_z · POI` en permanence dans le HUD Sable II,
     grille au sol F9 (50 m + coordonnées 100 m).
+  - **Anti-pop** : suppression de `visibility_range_end` (250 m chunks statiques/GLB, 280 m
+    feux/panneaux) et `custom_aabb` des MultiMesh centrée sur le chunk (corrige vitres/herbe/
+    buissons/rochers qui disparaissaient en tournant ou en avançant) ; `F8` traité directement
+    par l'éditeur pour ressortir du mode Création (souris capturée ou champ focus), bouton
+    « Quitter » et `Échap` (quand rien n'est en main/sélectionné) ; vérifs `test_maps`.
   - **Mode Création (F8)** : `scripts/game/sable_editor.gd` — vol libre, palette (dont les 31 GLB
     Innerscene intégrés), **objet en main façon Icarus** (souris capturée = viser, WASD/Q/E =
     voler avec l'objet, clic gauche poser, clic droit/Échap reposer), **taille** normalisée par
@@ -927,3 +932,4 @@ reste capturée et la visée utilise le réticule existant (`crosshair.gd`).
 - Implémenter des succès
 - Cartes de visites aux couleurs des drapeaux des pays à ajouter en plus des cartes de visites avec image
 - Pour le terrain d'entrainement ajouter un texte des voix EN/FR avec TTSMP3 qui dit à peu près Bienvenue au terrain d'entrainement (et tu expliques en gros ce que peut faire le joueur mais pas trop long le texte)
+- Page de loading lobby quand on quitte les maps

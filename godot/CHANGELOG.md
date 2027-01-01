@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.11.2 — 2027-01-01
+- Anti-pop : suppression visibility_range_end 250 m et AABB MultiMesh centree sur le chunk ; F8/Quitter/Echap ressortent du mode Creation
+
 ## v0.11.1 — 2027-01-01
 - Mode Creation : objet en main facon Icarus (viser + voler avec l'objet), echelle par defaut normalisee, molette/curseur Taille 0,1-8x, modeles recentres
 

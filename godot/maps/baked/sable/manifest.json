@@ -8,7 +8,7 @@
   "chunk_size": 200.0,
   "chunks": {
     "0_0": {
-      "bytes": 2218091,
+      "bytes": 2218110,
       "file": "chunk_0_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -23,7 +23,7 @@
       "triangles": 49362
     },
     "0_1": {
-      "bytes": 2434978,
+      "bytes": 2434989,
       "file": "chunk_0_1.scn",
       "glb_props": 0,
       "glb_surf": 13,
@@ -38,7 +38,7 @@
       "triangles": 55466
     },
     "0_2": {
-      "bytes": 2491561,
+      "bytes": 2491580,
       "file": "chunk_0_2.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -53,7 +53,7 @@
       "triangles": 56502
     },
     "0_3": {
-      "bytes": 2694362,
+      "bytes": 2694365,
       "file": "chunk_0_3.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -68,7 +68,7 @@
       "triangles": 60806
     },
     "0_4": {
-      "bytes": 2187835,
+      "bytes": 2187854,
       "file": "chunk_0_4.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -83,7 +83,7 @@
       "triangles": 49560
     },
     "0_5": {
-      "bytes": 2350200,
+      "bytes": 2350211,
       "file": "chunk_0_5.scn",
       "glb_props": 0,
       "glb_surf": 13,
@@ -98,7 +98,7 @@
       "triangles": 52448
     },
     "1_0": {
-      "bytes": 2530775,
+      "bytes": 2530778,
       "file": "chunk_1_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -113,7 +113,7 @@
       "triangles": 58170
     },
     "1_1": {
-      "bytes": 3651429,
+      "bytes": 3651440,
       "file": "chunk_1_1.scn",
       "glb_props": 1,
       "glb_surf": 13,
@@ -128,7 +128,7 @@
       "triangles": 60084
     },
     "1_2": {
-      "bytes": 4491906,
+      "bytes": 4491917,
       "file": "chunk_1_2.scn",
       "glb_props": 1,
       "glb_surf": 26,
@@ -143,7 +143,7 @@
       "triangles": 72822
     },
     "1_3": {
-      "bytes": 3508767,
+      "bytes": 3508778,
       "file": "chunk_1_3.scn",
       "glb_props": 1,
       "glb_surf": 13,
@@ -158,7 +158,7 @@
       "triangles": 53790
     },
     "1_4": {
-      "bytes": 673885,
+      "bytes": 673896,
       "file": "chunk_1_4.scn",
       "glb_props": 0,
       "glb_surf": 7,
@@ -173,7 +173,7 @@
       "triangles": 18448
     },
     "1_5": {
-      "bytes": 2141539,
+      "bytes": 2141558,
       "file": "chunk_1_5.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -188,7 +188,7 @@
       "triangles": 48466
     },
     "2_0": {
-      "bytes": 2096876,
+      "bytes": 2096895,
       "file": "chunk_2_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -203,7 +203,7 @@
       "triangles": 48806
     },
     "2_1": {
-      "bytes": 4255878,
+      "bytes": 4255889,
       "file": "chunk_2_1.scn",
       "glb_props": 1,
       "glb_surf": 20,
@@ -218,7 +218,7 @@
       "triangles": 76116
     },
     "2_2": {
-      "bytes": 5842163,
+      "bytes": 5842174,
       "file": "chunk_2_2.scn",
       "glb_props": 1,
       "glb_surf": 13,
@@ -233,7 +233,7 @@
       "triangles": 81160
     },
     "2_3": {
-      "bytes": 6415167,
+      "bytes": 6415178,
       "file": "chunk_2_3.scn",
       "glb_props": 1,
       "glb_surf": 25,
@@ -248,7 +248,7 @@
       "triangles": 94466
     },
     "2_4": {
-      "bytes": 4990047,
+      "bytes": 4990058,
       "file": "chunk_2_4.scn",
       "glb_props": 1,
       "glb_surf": 13,
@@ -263,7 +263,7 @@
       "triangles": 70902
     },
     "2_5": {
-      "bytes": 2494611,
+      "bytes": 2494614,
       "file": "chunk_2_5.scn",
       "glb_props": 0,
       "glb_surf": 15,
@@ -278,7 +278,7 @@
       "triangles": 57548
     },
     "3_0": {
-      "bytes": 2386172,
+      "bytes": 2386183,
       "file": "chunk_3_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -293,7 +293,7 @@
       "triangles": 54272
     },
     "3_1": {
-      "bytes": 3941953,
+      "bytes": 3941964,
       "file": "chunk_3_1.scn",
       "glb_props": 1,
       "glb_surf": 27,
@@ -308,7 +308,7 @@
       "triangles": 60242
     },
     "3_2": {
-      "bytes": 5329220,
+      "bytes": 5329231,
       "file": "chunk_3_2.scn",
       "glb_props": 1,
       "glb_surf": 25,
@@ -323,7 +323,7 @@
       "triangles": 75960
     },
     "3_3": {
-      "bytes": 7963261,
+      "bytes": 7963272,
       "file": "chunk_3_3.scn",
       "glb_props": 1,
       "glb_surf": 32,
@@ -338,7 +338,7 @@
       "triangles": 117398
     },
     "3_4": {
-      "bytes": 3953404,
+      "bytes": 3953415,
       "file": "chunk_3_4.scn",
       "glb_props": 1,
       "glb_surf": 26,
@@ -353,7 +353,7 @@
       "triangles": 66188
     },
     "3_5": {
-      "bytes": 2295824,
+      "bytes": 2295843,
       "file": "chunk_3_5.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -368,7 +368,7 @@
       "triangles": 52572
     },
     "4_0": {
-      "bytes": 2248751,
+      "bytes": 2248770,
       "file": "chunk_4_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -383,7 +383,7 @@
       "triangles": 49956
     },
     "4_1": {
-      "bytes": 6044959,
+      "bytes": 6044970,
       "file": "chunk_4_1.scn",
       "glb_props": 1,
       "glb_surf": 33,
@@ -398,7 +398,7 @@
       "triangles": 83082
     },
     "4_2": {
-      "bytes": 5387328,
+      "bytes": 5387339,
       "file": "chunk_4_2.scn",
       "glb_props": 1,
       "glb_surf": 37,
@@ -413,7 +413,7 @@
       "triangles": 78402
     },
     "4_3": {
-      "bytes": 7272922,
+      "bytes": 7272933,
       "file": "chunk_4_3.scn",
       "glb_props": 1,
       "glb_surf": 32,
@@ -428,7 +428,7 @@
       "triangles": 109332
     },
     "4_4": {
-      "bytes": 5817291,
+      "bytes": 5817302,
       "file": "chunk_4_4.scn",
       "glb_props": 1,
       "glb_surf": 18,
@@ -443,7 +443,7 @@
       "triangles": 88586
     },
     "4_5": {
-      "bytes": 2121928,
+      "bytes": 2121939,
       "file": "chunk_4_5.scn",
       "glb_props": 0,
       "glb_surf": 13,
@@ -458,7 +458,7 @@
       "triangles": 49038
     },
     "5_0": {
-      "bytes": 2396467,
+      "bytes": 2396470,
       "file": "chunk_5_0.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -473,7 +473,7 @@
       "triangles": 55310
     },
     "5_1": {
-      "bytes": 2009511,
+      "bytes": 2009530,
       "file": "chunk_5_1.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -488,7 +488,7 @@
       "triangles": 45624
     },
     "5_2": {
-      "bytes": 2329240,
+      "bytes": 2329251,
       "file": "chunk_5_2.scn",
       "glb_props": 0,
       "glb_surf": 13,
@@ -503,7 +503,7 @@
       "triangles": 53374
     },
     "5_3": {
-      "bytes": 2301805,
+      "bytes": 2301824,
       "file": "chunk_5_3.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -518,7 +518,7 @@
       "triangles": 52558
     },
     "5_4": {
-      "bytes": 2511354,
+      "bytes": 2511357,
       "file": "chunk_5_4.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -533,7 +533,7 @@
       "triangles": 56596
     },
     "5_5": {
-      "bytes": 2227115,
+      "bytes": 2227134,
       "file": "chunk_5_5.scn",
       "glb_props": 0,
       "glb_surf": 14,
@@ -552,6 +552,6 @@
   "map": "sable",
   "over_budget": 0,
   "schema": 1,
-  "source_hash": "10ed79af47af0e9103ec8e83e02578fd3c7d5cf430c73ae4e9f0834f5beb4ff5",
-  "total_bytes": 126008575
+  "source_hash": "b152e506430b1604d77c17f61a6d19205ad3a27ff79d488caef00f4d429b8559",
+  "total_bytes": 126009011
 }

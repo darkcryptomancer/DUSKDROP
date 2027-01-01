@@ -520,6 +520,10 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
   (`tests/bench_sable.gd`) : 60 fps stables, ~843 draw calls et ~579 k primitives (9 chunks
   visibles/9), budgets par chunk respectés (max 117 398 tris, 97 nœuds, 91 surfaces, 1 GLB
   lourd, 6 lampes ; 0 chunk hors budget, 36 chunks ≈ 120 Mo, static ~725 Mo / vidéo ~1 Go).
+  **Anti-pop (0.11.2)** : suppression des `visibility_range_end = 250 m` sur les meshes de chunk
+  (statique + GLB) et des 280 m sur les feux/panneaux, et `custom_aabb` des MultiMesh
+  (vitres/herbe/buissons/rochers) recentrée sur le chunk en coordonnées monde (elle était centrée
+  sur l'origine) — vitres, plantes et objets ne disparaissent plus en tournant ou en avançant.
 - **Modules** : `scripts/map/sable2_generator.gd` (`Sable2Generator`, layout déterministe +
   `build_chunk`), `scripts/map/sable2_builder.gd` (`Sable2Builder extends ArenaBuilder` : relief
   + sol, voirie procédurale, passerelles, décor lointain, préchargement/streaming threadé
@@ -538,6 +542,8 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
   (objet en main ou sélectionné) ; modèles recentrés sur leur empreinte avec le pied à y=0
   (corrige les bus/ambulances enterrés). Sélection/glisser-déposer, R pivoter 15°, C ou Ctrl+D
   copier, Suppr supprimer, flèches décaler 1 m, PgUp/PgDn ±0,5 m, Ctrl+Z annuler.
+  **Sortie** : `F8` (ou bouton « Quitter », ou `Échap` quand rien n'est en main/sélectionné)
+  rend la souris et relance le jeu.
   Les objets placés sont des scènes GLB indépendantes (collision boîte
   automatique) ajoutées à la couche `EditedObjects` et **sauvegardées automatiquement** dans
   `user://sable_editor_layout.json` (rechargées au démarrage ; réutilisables pour intégrer les
