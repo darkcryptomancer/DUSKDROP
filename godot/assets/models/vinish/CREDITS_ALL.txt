@@ -1,0 +1,81 @@
+Vinish.dev 3D models used/vendored in DUSKDROP: LAST OPS PROTOCOL
+Author: vinish.dev - https://vinish.dev/free-3d-models/
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Full per-model manifest: res://data/vinish_assets.json
+This file lists every model (title, pack, credit line). If a model is modified
+(decimated, recoloured, merged...), add ", modified" after its credit line.
+
+== Weapons ==
+Source page: https://vinish.dev/free-3d-models/weapons
+  - "Assault Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Combat Knife" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Hand Grenade" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Pistol" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Pump Shotgun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Revolver" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Rocket Launcher" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Sci-Fi Blaster" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Sniper Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Submachine Gun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+== Handguns ==
+Source page: https://vinish.dev/free-3d-models/handguns
+  - "Compact Pistol" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Competition Pistol" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Derringer" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Flare Gun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Flintlock Pistol" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Leather Holster" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Machine Pistol" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Scoped Hunting Revolver" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Snub-Nose Revolver" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Steel Frame Pistol" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Target Pistol" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Western Revolver" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+== Shotguns and Submachine Guns ==
+Source page: https://vinish.dev/free-3d-models/shotguns-and-submachine-guns
+  - "Compact PDW" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Compact SMG" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Folding Stock SMG" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Magazine Shotgun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Micro SMG" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Over-Under Shotgun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Semi-Auto Shotgun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Short Coach Gun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Side-by-Side Shotgun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Suppressed SMG" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Tactical Pump Shotgun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Wooden Stock SMG" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+== Ammo, Scopes and Attachments ==
+Source page: https://vinish.dev/free-3d-models/ammo-scopes-and-attachments
+  - "Curved Rifle Magazine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Drum Magazine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Folding Bipod" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Holographic Sight" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Pistol Magazine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Prism Sight" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Red Dot Sight" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Rifle Scope" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Rifle Suppressor" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Shotgun Shell Bandolier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Vertical Foregrip" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Weapon Light" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+== Rifles ==
+Source page: https://vinish.dev/free-3d-models/rifles
+  - "Battle Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Bolt Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Break Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Bullpup Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Flintlock Long Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Lever Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Marksman Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Pump Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Scoped Hunting Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Survival Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Target Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Wooden Carbine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0

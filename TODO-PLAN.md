@@ -731,6 +731,7 @@ skyline, brume) autour d'une **zone utile dense**. Budget figé dans `maps.json`
     `arena -- --smoke` OK ; `bench_sable.gd` 60 fps ; `capture_sable.gd` (+ vues 18_zone_boundary,
     19_editor_mode) ; test éditeur headless (31 GLB Innerscene, GLB user:// via
     `GLTFDocument`, création/sérialisation/toggle).
+- **Migration 3D Vinish.dev — Lot 1 étape 1 (01/01/2027)** : plan godot/PLAN_MIGRATION_VINISH.md (commit 08f5dcf) ; 58 GLB Vinish vendorisés dans godot/assets/models/vinish/ (~16,2 Mo : weapons 10, handguns 12, shotguns-and-submachine-guns 12, ammo-scopes-and-attachments 12, rifles 12), LICENSE/CREDITS par pack + CREDITS_ALL.txt + manifeste data/vinish_assets.json, crédits ASSETS_CREDITS.md, 5 catégories « Vinish — … » ajoutées au mode Création F8 (58 items testés). Anciens GLB (Guns50/Innerscene/Quaternius) supprimés au fur et à mesure des remplacements validés ; Quaternius CC0 documenté comme secours ponctuel.
 - **3e passe qualité (01/01/2027, corrections après test utilisateur)** :
   - **Voirie** : réseau routier refait en procédural fusionné (chaussée asphalte sombre texturée
     8 m, trottoirs pavés clairs, bordures, marquages blancs/jaunes surélevés sans z-fighting,

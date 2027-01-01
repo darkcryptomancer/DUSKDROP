@@ -1251,6 +1251,27 @@ func _init_catalog() -> void:
 		if ResourceLoader.exists(p):
 			inner_items.append([_pretty_name(k), p])
 	_catalog.append({"cat": "Innerscene (GLB intégrés)", "items": inner_items})
+	# Vinish.dev : packs 3D vendorisés (manifeste res://data/vinish_assets.json).
+	var vmanifest := "res://data/vinish_assets.json"
+	if FileAccess.file_exists(vmanifest):
+		var vparsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(vmanifest))
+		if vparsed is Dictionary:
+			var vpacks: Dictionary = (vparsed as Dictionary).get("packs", {})
+			var vkeys: Array = vpacks.keys()
+			vkeys.sort()
+			for vk_v in vkeys:
+				var vk := str(vk_v)
+				var vpd: Dictionary = vpacks[vk_v]
+				var vitems: Array = []
+				for vi_v in (vpd.get("items", []) as Array):
+					if not (vi_v is Dictionary):
+						continue
+					var vid: Dictionary = vi_v
+					var vf := str(vid.get("file", ""))
+					if vf != "" and ResourceLoader.exists(vf):
+						vitems.append([str(vid.get("title", vk)), vf])
+				if not vitems.is_empty():
+					_catalog.append({"cat": "Vinish — %s (%d)" % [str(vpd.get("title", vk)), vitems.size()], "items": vitems})
 	# Bibliothèque utilisateur (GLB téléchargés / importés).
 	var lib_items: Array = []
 	for e_v in _library:

@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.11.3 — 2027-01-01
+- Lot 1 Vinish etape 1 : 58 GLB (weapons, handguns, shotguns/SMG, attachments, rifles) vendorises + manifeste + credits CC BY + catalogue mode Creation F8
+
 ## v0.11.2 — 2027-01-01
 - Anti-pop : suppression visibility_range_end 250 m et AABB MultiMesh centree sur le chunk ; F8/Quitter/Echap ressortent du mode Creation
 

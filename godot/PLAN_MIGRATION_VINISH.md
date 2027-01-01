@@ -2,9 +2,12 @@
 
 > **Statut** : document de cadrage (étape 1 validée le 01/01/2027, base projet v0.11.2).
 > **Décision utilisateur** : source principale unique pour les modèles 3D = **Vinish.dev**
-> (CC BY 4.0, un seul crédit à gérer), **Quaternius conservé en réserve CC0** (fallback,
-> comparaison, rollback — aucune suppression), nos géométries procédurales maison restent
-> notre propre code (bâtiments visitables, terrain heightfield, routes, mobilier).
+> (CC BY 4.0, un seul crédit à gérer). **Les anciens GLB (Guns50, Innerscene, Quaternius…)
+> sont supprimés au fur et à mesure qu'ils sont remplacés et validés** ; **Quaternius (CC0)
+> n'est plus conservé dans le dépôt** mais reste documenté comme bibliothèque CC0 mobilisable
+> ponctuellement pour un besoin spécifique (fallback documentaire, pas de stock local).
+> Nos géométries procédurales maison restent notre propre code (bâtiments visitables,
+> terrain heightfield, routes, mobilier).
 > Les modèles sont récupérés **au compte-gouttes** : l'agent liste ce dont il a besoin, et
 > l'utilisateur fournit l'URL de la page / du ZIP / du GLB à « pêcher ».
 
@@ -14,9 +17,11 @@
 
 1. **Une seule provenance tierce pour le 3D : Vinish.dev** (CC BY 4.0). Tous les GLB importés
    sont vendorisés localement dans le dépôt — **jamais de hotlink runtime**.
-2. **Quaternius reste de côté (CC0)** : fichiers conservés dans `assets/models/` (aucune
-   suppression), utilisés comme secours si un modèle Vinish manque, est trop lourd ou ne
-   convient pas visuellement ; ils restent crédités comme avant (CC0, pas d'obligation).
+2. **Suppression progressive des anciens GLB** : chaque pack/objet remplacé par Vinish est
+   supprimé du dépôt dès que le remplaçant est validé (captures + tests + bench). **Quaternius
+   (CC0)** suit la même règle : ses fichiers sont supprimés après remplacement, mais la
+   ressource reste **documentée** (`ASSETS_CREDITS.md` / ce plan) comme bibliothèque CC0 de
+   secours mobilisable ponctuellement pour un besoin spécifique (source : quaternius.com).
 3. **Licence CC BY 4.0** : crédit obligatoire par modèle utilisé, dans
    `ASSETS_CREDITS.md`, dans le manifeste d'assets et dans l'écran de crédits du jeu :
    `"Titre du modèle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0`.
@@ -24,7 +29,7 @@
    Conserver `LICENSE.txt` / `CREDITS.txt` de chaque pack dans le dossier vendorisé.
 4. **Aucune régression gameplay / perf** : chaque lot est validé par bake, tests headless,
    bench 60 fps, captures et test F8 avant de passer au lot suivant. Un ancien asset n'est
-   supprimé qu'après validation du remplaçant (et Quaternius n'est jamais supprimé).
+   supprimé qu'après validation du remplaçant (y compris les fichiers Quaternius remplacés).
 5. **Budget Sable II à respecter** : ≤ 160 nœuds, ≤ 120 000 tris, ≤ 10 GLB lourds,
    ≤ 10 lampes par chunk ; 36 chunks ; 60 fps en vue de jeu (~950 draw calls /
    ~620 k primitives actuellement, static ~725 Mo / vidéo ~1 Go).
@@ -142,12 +147,24 @@
 
 ## 4. Stratégie armes : remplacement des 41 armes actuelles
 
-Principe : **on garde les noms des anciennes armes quand l'apparence Vinish correspond** ;
-les modèles sans équivalent visuel sont **retirés** du roster (ou renommés), et les modèles
-Vinish sans ancien nom reçoivent un **nouveau nom**. Le roster cible est d'environ
-**29 armes** (toutes les armes Vinish uniques), soit **17 anciens noms conservés**
-(dont 1 renommé), **24 anciens retirés**, **12 nouveaux noms**. Validation visuelle
-(rendu/captures) avant de figer les noms.
+Principe validé : **noms inventés par défaut** (les modèles Vinish sont des designs
+génériques sans marque, donc des noms fictifs sont plus cohérents et évitent tout problème de
+marque), **ou conservation d'un ancien nom quand l'apparence correspond manifestement**.
+Si un ancien nom ne colle pas, on l'abandonne sans hésiter. Les **specs** (dégâts, cadence,
+chargeur, dispersion, recul, catégorie, audio) sont **estimées d'après l'archétype réel le
+plus proche** (pistolet compact, fusil d'assaut 5,56, fusil de précision verrou, fusil à
+pompe 12, PM 9 mm, etc.) et non copiées d'une marque. Validation visuelle (rendu/captures)
+avant de figer noms et stats.
+
+Le pack **`rifles` (12 modèles, ajouté au Lot 1)** permet en plus de couvrir les fusils et
+snipers : `bolt-action-rifle`, `scoped-hunting-rifle`, `lever-action-rifle`,
+`wooden-carbine`, `pump-action-rifle`, `bullpup-rifle`, `marksman-rifle`, `battle-rifle`,
+`flintlock-long-rifle`, `break-action-rifle`, `survival-rifle`, `target-rifle`
+(3 122–17 706 tris, 160–732 Ko). Le mapping §4.1 ci-dessous est donc **révisé à la hausse** :
+on peut conserver davantage d'anciens noms de fusils/snipers/bullpups (AUG/OTs-14 avec
+`bullpup-rifle`, Remington 700/M24/M40 avec `bolt-action`/`scoped-hunting`/`marksman`,
+etc.) ou inventer des noms — la décision finale se prendra sur captures. Roster cible
+révisé : **~41 armes Vinish** (29 + 12 fusils) avant validation.
 
 ### 4.1 Mapping proposé (à valider)
 | Catégorie | Ancien nom (id) | Modèle Vinish cible | Décision |
@@ -205,7 +222,17 @@ Vinish sans ancien nom reçoivent un **nouveau nom**. Le roster cible est d'envi
   `silenced_audio`, audio par arme (`audio.json` reste à 188 sons tant qu'on réutilise les
   sons existants), `test_data` / `test_audio_registry` / `arena --smoke`.
 
-### 4.2 Intégration first-person (viewmodel)
+### 4.2 Audio des armes (politique validée)
+- **On réutilise d'abord les sons déjà présents** dans data/audio.json (188 sons, 41 armes,
+  tirs, mécanismes, rechargements, variantes silenced_audio) en les mappant par **archétype** :
+  pistolet / pistolet automatique, revolver, fusil d'assaut, PM/PDW, fusil à pompe à pompe,
+  fusil à pompe semi-auto, sniper/bolt-action, lance-roquettes, grenade, couteau, silencieux.
+- Les armes sans équivalent sonore parfait (flare gun, flintlock/derringer, fusils à levier,
+  etc.) réutilisent le son le plus proche dans un premier temps ; **l'utilisateur pourra
+  fournir des sons supplémentaires plus tard** si un besoin précis manque (tirs, mécanismes,
+  rechargements). Aucun nouveau son n'est obligatoire pour le Lot 1/2.
+
+### 4.3 Intégration first-person (viewmodel)
 - Les GLB Vinish sont **statiques avec pièces mobiles par nœuds** (pas de squelette ni
   d'animations) : canon +Z, crosse vers le bas, échelle réelle.
 - Par arme : caler la position main/caméra (hip + ADS), le point de bouche, le guidon/viseur,
@@ -248,7 +275,8 @@ Vinish sans ancien nom reçoivent un **nouveau nom**. Le roster cible est d'envi
    réutilisés par catégorie).
 3. Captures de chaque arme pour valider les noms (tableau §4.1 ajusté si besoin).
 4. Mettre à jour tests (`test_data`, `test_audio_registry`, smoke) et docs/crédits.
-5. Anciens Guns50 archivés (pas supprimés) ; Quaternius conservé.
+5. Anciens Guns50 supprimés après validation des armes Vinish (les fichiers manifestes et
+   crédits sont conservés) ; Quaternius documenté comme secours CC0, fichiers remplacés supprimés.
 
 ### Lot 3 — Décor & props Sable II (Vague 2)
 1. Récupérer les packs prioritaires : `desert-town`, `war-zone`, `palms`,
@@ -256,7 +284,7 @@ Vinish sans ancien nom reçoivent un **nouveau nom**. Le roster cible est d'envi
    `kiosks-and-newsstands`, `hotel-room`, `rocks-and-terrain`, `trees-and-plants`.
 2. Remplacer progressivement les GLB Innerscene/Quaternius utilisés par Sable II
    (`maps.json glb_props`, `_add_*` du générateur, `_build_distant_terrain`) en gardant le
-   Quaternius en fallback.
+   Quaternius (secours CC0 documenté) en dernier recours, puis suppression des anciens GLB.
 3. Contrôler chaque modèle : tris, matériaux (fusion/alias), collision, échelle, ancrage
    au sol, budget chunk ; rebake 36 chunks + captures + bench.
 
@@ -278,8 +306,8 @@ Vinish sans ancien nom reçoivent un **nouveau nom**. Le roster cible est d'envi
    de Sable II / décor lointain.
 
 ### Lot 6 — Nettoyage & crédits finaux
-1. Archiver/supprimer les anciens assets remplacés **hors Quaternius** (conservé CC0) et
-   les doublons ; garder les originaux Vinish + licences.
+1. Supprimer les anciens assets remplacés (Guns50/Innerscene/Quaternius) et les doublons ;
+   garder les originaux Vinish + licences, et la note de ressource CC0 Quaternius.
 2. Finaliser `ASSETS_CREDITS.md`, l'écran de crédits en jeu, `MANIFEST`, `README`,
    `PLAN_MIGRATION.md`, `TODO-PLAN.md`, `0.PROJECT_MAP.md`, `data/README.md`.
 3. Bench final 60 fps, tests complets, version + commit + push.
@@ -334,7 +362,8 @@ Poly Haven (CC0) conservé ; Innerscene (CC0) tant qu'il en reste.
 - **Compteurs de tests** (41 armes / 188 sons) à mettre à jour quand le roster change.
 - **Site jeune / provenance** : vendoriser, hash, garder licences ; ne pas dépendre du site
   au runtime ; ne pas prendre des packs hors thème (fantasy, dinosaures, food…).
-- **Quaternius CC0** : ne jamais supprimer ; secours si un pack Vinish manque ou déçoit.
+- **Quaternius CC0** : fichiers supprimés au fur et à mesure des remplacements ; garder la
+  documentation (source + licence) pour y recourir ponctuellement si un pack Vinish manque.
 - **CC BY 4.0** : ne pas oublier le crédit « modifié » si décimation/recoloration/fusion.
 
 ---
@@ -348,3 +377,19 @@ Poly Haven (CC0) conservé ; Innerscene (CC0) tant qu'il en reste.
 5. Me dire s'il existe des packs dédiés **fusils d'assaut / fusils de précision /
    mitrailleuses / lance-roquettes & explosifs / armes de mêlée** (et leurs URLs) pour
    conserver plus de noms d'armes actuels.
+
+
+---
+
+## 9. Avancement
+- **Lot 0** : plan rédigé et poussé (`08f5dcf`).
+- **Lot 1 — étape 1 (01/01/2027)** : 58 GLB Vinish vendorisés dans `godot/assets/models/vinish/`
+  (~16,2 Mo) pour les 5 packs (`weapons` 10, `handguns` 12, `shotguns-and-submachine-guns` 12,
+  `ammo-scopes-and-attachments` 12, `rifles` 12), `LICENSE.txt`/`CREDITS.txt` par pack +
+  `CREDITS_ALL.txt` + `godot/data/vinish_assets.json`, crédits ajoutés dans `ASSETS_CREDITS.md`,
+  catégories « Vinish — <Pack> » ajoutées au mode Création F8 (import Godot OK, 58 `.import`).
+  Ajout du pack `rifles` (12) le même jour : 58 GLB au total, le roster cible passe à ~41 armes
+  Vinish (29 armes/accessoires + 12 fusils) ; noms inventés par défaut ou anciens noms si
+  l'apparence correspond, specs estimées par archétype réel, audio réutilisé par archétype
+  (sons existants, compléments possibles fournis plus tard par l'utilisateur). Prochaine étape : captures des
+  modèles + 5 armes pilotes first-person (Lot 1 étapes 2-4).
