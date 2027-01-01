@@ -84,10 +84,11 @@ func _run() -> void:
 		_check(str(w.get("id", "")) == wid, "weapons '%s' : champ id incohérent" % wid)
 		_check(str(w.get("name", "")) != "", "weapons '%s' : nom vide" % wid)
 		_check(str(w.get("desc", "")) != "", "weapons '%s' : description vide" % wid)
-		_check(str(w.get("model", "")).begins_with("res://assets/models/weapons/"),
-			"weapons '%s' : modèle hors res://assets/models/weapons/" % wid)
-		_check(ResourceLoader.exists(str(w.get("model", ""))),
-			"weapons '%s' : modèle introuvable %s" % [wid, str(w.get("model", ""))])
+		var model_path := str(w.get("model", ""))
+		_check(model_path.begins_with("res://assets/models/weapons/") or model_path.begins_with("res://assets/models/vinish/"),
+			"weapons '%s' : modèle hors assets/models/weapons ou vinish" % wid)
+		_check(ResourceLoader.exists(model_path),
+			"weapons '%s' : modèle introuvable %s" % [wid, model_path])
 		_check(typeof(w.get("price")) == TYPE_INT, "weapons '%s' : price non entier" % wid)
 		_check(typeof(w.get("mag_size")) == TYPE_INT, "weapons '%s' : mag_size non entier" % wid)
 		_check(typeof(w.get("reserve_ammo")) == TYPE_INT, "weapons '%s' : reserve_ammo non entier" % wid)
@@ -136,7 +137,7 @@ func _run() -> void:
 	# Valeurs de référence (fidélité du portage).
 	if ws.has("ar_m4a1"):
 		var m4: Dictionary = ws["ar_m4a1"]
-		_check(str(m4.get("model", "")).ends_with("q-guns50-assaultrifle2-1.glb"), "ar_m4a1 : GLB attendu assaultrifle2-1")
+		_check(str(m4.get("model", "")).ends_with("vinish/weapons/assault-rifle.glb"), "ar_m4a1 : GLB Vinish attendu (assault-rifle.glb)")
 		_check(str(m4.get("shot_sound", "")).ends_with("weapons/m4a1_shot.ogg"), "ar_m4a1 : son attendu weapons/m4a1_shot.ogg")
 		_check(int(m4.get("price", 0)) == 3100, "ar_m4a1 : prix attendu 3100")
 		_check(int(m4.get("mag_size", 0)) == 30, "ar_m4a1 : chargeur attendu 30")

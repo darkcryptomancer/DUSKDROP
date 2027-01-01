@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://6wqrl1a8q56f"
-path="res://.godot/imported/q-guns50-sniperrifle-3.glb-13122c6a808756232ce068fcea51b84d.scn"
+uid="uid://c3d5df6ivkwwf"
+path="res://.godot/imported/directional-mine.glb-8b9a345faec814de4beafc10fbeab4e3.scn"
 
 [deps]
 
-source_file="res://assets/models/weapons/q-guns50-sniperrifle-3.glb"
-dest_files=["res://.godot/imported/q-guns50-sniperrifle-3.glb-13122c6a808756232ce068fcea51b84d.scn"]
+source_file="res://assets/models/vinish/grenades-and-mines/directional-mine.glb"
+dest_files=["res://.godot/imported/directional-mine.glb-8b9a345faec814de4beafc10fbeab4e3.scn"]
 
 [params]
 

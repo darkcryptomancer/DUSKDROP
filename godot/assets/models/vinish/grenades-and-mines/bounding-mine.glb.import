@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://xuv8t7iljb3u"
-path="res://.godot/imported/flare_gun.glb-ec4f2d64e5c4c5214adb441f2151288e.scn"
+uid="uid://bx8ncw7ikic1e"
+path="res://.godot/imported/bounding-mine.glb-15f3632d13a3bdd6c6f1c5f4c425db72.scn"
 
 [deps]
 
-source_file="res://assets/models/props/explosives/flare_gun.glb"
-dest_files=["res://.godot/imported/flare_gun.glb-ec4f2d64e5c4c5214adb441f2151288e.scn"]
+source_file="res://assets/models/vinish/grenades-and-mines/bounding-mine.glb"
+dest_files=["res://.godot/imported/bounding-mine.glb-15f3632d13a3bdd6c6f1c5f4c425db72.scn"]
 
 [params]
 

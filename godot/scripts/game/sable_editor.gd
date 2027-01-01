@@ -373,6 +373,12 @@ func _build_ui() -> void:
 	_lib_status.add_theme_font_size_override("font_size", 10)
 	_lib_status.add_theme_color_override("font_color", Color("#9fe6a8"))
 	lvb.add_child(_lib_status)
+	var v_support := LinkButton.new()
+	v_support.name = "VinishSupportLink"
+	v_support.text = "Soutenir Vinish.dev — modèles 3D CC BY 4.0"
+	v_support.add_theme_font_size_override("font_size", 10)
+	v_support.pressed.connect(func(): OS.shell_open("https://vinish.dev/free-3d-models/"))
+	lvb.add_child(v_support)
 
 
 func _add_btn(parent: Node, text: String, cb: Callable) -> void:

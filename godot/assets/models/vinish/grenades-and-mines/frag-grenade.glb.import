@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cfxiiuqpdlmwc"
-path="res://.godot/imported/claymore.glb-62b574132d499b67e1d041ebdf17bf38.scn"
+uid="uid://ckugdoy258ksh"
+path="res://.godot/imported/frag-grenade.glb-0275f805fd8a0295fa4551e7148a8a84.scn"
 
 [deps]
 
-source_file="res://assets/models/props/explosives/claymore.glb"
-dest_files=["res://.godot/imported/claymore.glb-62b574132d499b67e1d041ebdf17bf38.scn"]
+source_file="res://assets/models/vinish/grenades-and-mines/frag-grenade.glb"
+dest_files=["res://.godot/imported/frag-grenade.glb-0275f805fd8a0295fa4551e7148a8a84.scn"]
 
 [params]
 

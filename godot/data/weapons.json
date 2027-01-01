@@ -220,7 +220,7 @@
       "id": "ar_m4a1",
       "name": "M4A1",
       "base": "rifle",
-      "model": "q-guns50-assaultrifle2-1.glb",
+      "model": "res://assets/models/vinish/weapons/assault-rifle.glb",
       "shot_audio": "m4a1_shot",
       "reload_audio": "reload_m4a1_m16",
       "stats": {
@@ -444,7 +444,7 @@
       "id": "uzi",
       "name": "MP9",
       "base": "smg",
-      "model": "q-guns50-submachinegun-1.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/compact-smg.glb",
       "shot_audio": "9mm_shot",
       "reload_audio": "9mm_reload",
       "stats": {
@@ -550,7 +550,7 @@
       "id": "shotgun",
       "name": "Mossberg 590",
       "base": "shotgun",
-      "model": "q-guns50-shotgun-3.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/tactical-pump-shotgun.glb",
       "shot_audio": "mossberg_590_shot",
       "stats": {
         "price": 2000,
@@ -679,7 +679,7 @@
       "id": "awp",
       "name": "AWP",
       "base": "sniper",
-      "model": "q-guns50-sniperrifle-3.glb",
+      "model": "res://assets/models/vinish/weapons/sniper-rifle.glb",
       "shot_audio": "awp_sniper_shot",
       "stats": {
         "price": 4750,
@@ -848,7 +848,7 @@
       "id": "usp",
       "name": "Makarov PM",
       "base": "pistol",
-      "model": "q-guns50-pistol-1.glb",
+      "model": "res://assets/models/vinish/handguns/compact-pistol.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 200,

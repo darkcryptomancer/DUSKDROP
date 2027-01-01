@@ -117,8 +117,23 @@ static func _finish_key(mesh_name: String, src: StandardMaterial3D) -> String:
 	return "metal"
 
 
-static func apply_weapon_materials(gun: Node3D, weapon_id: String) -> void:
+static func apply_weapon_materials(gun: Node3D, weapon_id: String, keep_textures: bool = false) -> void:
 	if gun == null:
+		return
+	if keep_textures:
+		# Modèles Vinish : on conserve les textures/PBR d'origine (acier, polymère,
+		# bois, lunettes...), on force juste le calque 2 et le filtrage anisotrope.
+		if gun is MeshInstance3D:
+			(gun as MeshInstance3D).layers = 2
+		for n in gun.find_children("*", "MeshInstance3D", true, false):
+			var vmi := n as MeshInstance3D
+			vmi.layers = 2
+			if vmi.mesh == null:
+				continue
+			for s in range(vmi.mesh.get_surface_count()):
+				var vm: Material = vmi.get_active_material(s)
+				if vm is BaseMaterial3D:
+					(vm as BaseMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		return
 	var finish_id := weapon_id
 	if not WEAPON_FINISHES.has(finish_id):

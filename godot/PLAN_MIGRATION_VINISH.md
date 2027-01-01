@@ -143,6 +143,24 @@
   (52 k–186 k tris), jardins, châteaux, moteurs, aquariums, etc. → uniquement avec LODs et
   après validation du budget.
 
+### 3.5 Vague 5 — Personnages, animations & vêtements (plus tard)
+- **`base-bodies`** : 12 corps riggés (6 hommes 94k tris / 3,0–3,1 Mo, 6 femmes 104k tris /
+  3,4 Mo), 65 os standard + doigts, T-pose, +Y, face +Z, 1,54–1,93 m, 4 clips de départ
+  (Idle, Walk, Run, Wave), skin + cheveux + sous-couche unie sur matériaux séparés.
+- **`animation-library`** : **143 clips** sur le même squelette 65 os, regroupés en 11 GLB
+  (~2,1–2,4 Mo chacun) : locomotion, idles, gestes, saut/escalade/échelle/vault, assis/couché,
+  actions, combat mains nues, **combat armé** (Pistol Idle/Aim/Shoot/Reload, Rifle
+  Idle/Aim/Shoot/Reload, épée/arc), sports, danse/émotions, action/mort/glissade.
+- **Vêtements** : les corps portent une sous-couche unie ; **oui, on peut les habiller** en
+  modélisant des vêtements sur le même squelette 65 os (poids de peau ≤ 4 par sommet), ou en
+  recoloriant la sous-couche. Les « dressed sets » sont annoncés « on the way » par Vinish
+  mais **aucun pack de vêtements prêt à télécharger n'existe encore** (à redemander plus tard).
+- **Utilité pour DUSKDROP** : très bonne base pour migrer plus tard les bots/personnages
+  (actuellement Quaternius CC0), le menu/lobby ou des PNJ ; les clips armes/course/échelle/
+  mort couvrent nos besoins. Contrainte : 94–104k tris par personnage = trop lourd pour
+  60 bots simultanés (≈ 6 M tris) → prévoir LOD/décimation, quelques variantes seulement, ou
+  garder Quaternius CC0 pour les bots en attendant. **Pas nécessaire pour le Lot 1/2 armes.**
+
 ---
 
 ## 4. Stratégie armes : remplacement des 41 armes actuelles
@@ -393,3 +411,28 @@ Poly Haven (CC0) conservé ; Innerscene (CC0) tant qu'il en reste.
   l'apparence correspond, specs estimées par archétype réel, audio réutilisé par archétype
   (sons existants, compléments possibles fournis plus tard par l'utilisateur). Prochaine étape : captures des
   modèles + 5 armes pilotes first-person (Lot 1 étapes 2-4).
+
+- **Lot 1 — étapes 2-4 (01/01/2027, v0.12.0)** :
+  - **5 armes pilotes Vinish en first-person** (mêmes ids/stats/sons en attendant le Lot 2) :
+    `ar_m4a1` → `weapons/assault-rifle.glb`, `awp` → `weapons/sniper-rifle.glb`,
+    `shotgun` → `shotguns-and-submachine-guns/tactical-pump-shotgun.glb`,
+    `uzi` → `shotguns-and-submachine-guns/compact-smg.glb`,
+    `usp` → `handguns/compact-pistol.glb`. Orientation +Z (rotation 180°), bouche +Z moyenne
+    des sommets avant (`_find_muzzle_local_z`), textures/PBR d'origine conservées
+    (`apply_weapon_materials(..., keep_textures=true)`), previews menu adaptées (profil +
+    lobby), `GameData` accepte les chemins `res://` absolus. Captures viewmodel validées
+    (M4A1, AWP, Mossberg 590, MP9, pistolet compact) + `arena --smoke` OK.
+  - **Grenades & mines Vinish** : pack `grenades-and-mines` (10 GLB) vendorisé → total
+    **68 GLB** ; `ExplosivesData` migré : `he`→frag-grenade, `frag`→pineapple-grenade,
+    `m24`→stick-grenade, `flash`→flashbang-grenade, `smoke`→smoke-grenade,
+    `mine`→anti-tank-mine, `claymore`→directional-mine, `flare`→handguns/flare-gun ;
+    restent CC0 (pas d'équivalent Vinish) : `molotov`, `c4`, `pipe_bomb`. Anciens GLB
+    remplacés supprimés (5 armes Guns50 + 8 explosifs/racine), Quaternius/Innerscene non
+    remplacés conservés pour l'instant.
+  - **Lien de soutien Vinish** : bouton lien « Soutenir Vinish.dev — modèles 3D CC BY 4.0 »
+    dans le lobby (bas) et dans le panneau Bibliothèque du mode Création F8, + lien dans
+    `ASSETS_CREDITS.md` et `CREDITS_ALL.txt`.
+  - **Veille personnages** : `base-bodies` (12 corps 65 os, 94–104k tris) + `animation-library`
+    (143 clips, 11 GLB) + vêtements possibles sur le même squelette (pas encore de pack
+    « dressed sets » téléchargeable) — documenté §3.5 pour une migration ultérieure des
+    personnages ; Quaternius CC0 conservé pour les bots en attendant.

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ce0ep8rvhu0kh"
-path="res://.godot/imported/grenade.glb-bf6159d8d2891c0fea8779e2f586c50b.scn"
+uid="uid://bpe0i37mkthbe"
+path="res://.godot/imported/smoke-grenade.glb-f3c79644e9533edbbeef8c858d9e566d.scn"
 
 [deps]
 
-source_file="res://assets/models/props/grenade.glb"
-dest_files=["res://.godot/imported/grenade.glb-bf6159d8d2891c0fea8779e2f586c50b.scn"]
+source_file="res://assets/models/vinish/grenades-and-mines/smoke-grenade.glb"
+dest_files=["res://.godot/imported/smoke-grenade.glb-f3c79644e9533edbbeef8c858d9e566d.scn"]
 
 [params]
 

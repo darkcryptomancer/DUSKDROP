@@ -23,7 +23,7 @@
 					"page_url": "https://vinish.dev/free-3d-models/weapons#assault-rifle",
 					"credit": "\"Assault Rifle\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
 					"modified": false,
-					"status": "vendorise",
+					"status": "integre_pilote",
 					"size_bytes": 631260,
 					"tris": 13447,
 					"verts": 11656,
@@ -274,7 +274,7 @@
 					"page_url": "https://vinish.dev/free-3d-models/weapons#sniper-rifle",
 					"credit": "\"Sniper Rifle\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
 					"modified": false,
-					"status": "vendorise",
+					"status": "integre_pilote",
 					"size_bytes": 495088,
 					"tris": 8564,
 					"verts": 8331,
@@ -351,7 +351,7 @@
 					"page_url": "https://vinish.dev/free-3d-models/handguns#compact-pistol",
 					"credit": "\"Compact Pistol\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
 					"modified": false,
-					"status": "vendorise",
+					"status": "integre_pilote",
 					"size_bytes": 342428,
 					"tris": 8906,
 					"verts": 5989,
@@ -451,7 +451,7 @@
 					"page_url": "https://vinish.dev/free-3d-models/handguns#flare-gun",
 					"credit": "\"Flare Gun\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
 					"modified": false,
-					"status": "vendorise",
+					"status": "integre_pilote",
 					"size_bytes": 105228,
 					"tris": 3392,
 					"verts": 3298,
@@ -777,7 +777,7 @@
 					"page_url": "https://vinish.dev/free-3d-models/shotguns-and-submachine-guns#compact-smg",
 					"credit": "\"Compact SMG\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
 					"modified": false,
-					"status": "vendorise",
+					"status": "integre_pilote",
 					"size_bytes": 199048,
 					"tris": 4074,
 					"verts": 3474,
@@ -1065,7 +1065,7 @@
 					"page_url": "https://vinish.dev/free-3d-models/shotguns-and-submachine-guns#tactical-pump-shotgun",
 					"credit": "\"Tactical Pump Shotgun\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
 					"modified": false,
-					"status": "vendorise",
+					"status": "integre_pilote",
 					"size_bytes": 373924,
 					"tris": 7455,
 					"verts": 7121,
@@ -1861,7 +1861,308 @@
 					"sha256": "fba19a8448e9daef2648cceb0f02934a7f09066900293c2d1c3bec7b00e5eed1"
 				}
 			]
+		},
+		"grenades-and-mines": {
+			"title": "Grenades and Mines",
+			"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines",
+			"archive_url": "",
+			"license": "CC BY 4.0",
+			"items": [
+				{
+					"file": "res://assets/models/vinish/grenades-and-mines/anti-tank-mine.glb",
+					"filename": "anti-tank-mine.glb",
+					"slug": "anti-tank-mine",
+					"title": "Anti-Tank Mine",
+					"kind": "model",
+					"dims": "0.35 × 0.31 × 0.10 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/grenades-and-mines/anti-tank-mine.glb",
+					"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines#anti-tank-mine",
+					"credit": "\"Anti-Tank Mine\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "integre_pilote",
+					"size_bytes": 107404,
+					"tris": 2976,
+					"verts": 3612,
+					"nodes": [
+						"Anti_Tank_Mine"
+					],
+					"materials": [
+						"Olive_Dark",
+						"Steel_Dark",
+						"Mine_Green"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "3ebfec1e52dcdcc64f3c3eedbcf55efb0968c1cda46e710d7972ee7c47fda0fc"
+				},
+				{
+					"file": "res://assets/models/vinish/grenades-and-mines/bounding-mine.glb",
+					"filename": "bounding-mine.glb",
+					"slug": "bounding-mine",
+					"title": "Bounding Mine",
+					"kind": "model",
+					"dims": "0.55 × 0.14 × 0.20 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/grenades-and-mines/bounding-mine.glb",
+					"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines#bounding-mine",
+					"credit": "\"Bounding Mine\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 72420,
+					"tris": 2416,
+					"verts": 2209,
+					"nodes": [
+						"Bounding_Mine"
+					],
+					"materials": [
+						"Olive",
+						"Olive_Dark",
+						"Steel",
+						"Brass",
+						"Wood_Dark",
+						"Wire"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "3fafe97f1034e9167d861085e96cefdf3e8a1b4d83ccf83e7f0a4f98965304b4"
+				},
+				{
+					"file": "res://assets/models/vinish/grenades-and-mines/directional-mine.glb",
+					"filename": "directional-mine.glb",
+					"slug": "directional-mine",
+					"title": "Directional Mine",
+					"kind": "model",
+					"dims": "0.47 × 0.43 × 0.20 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/grenades-and-mines/directional-mine.glb",
+					"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines#directional-mine",
+					"credit": "\"Directional Mine\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "integre_pilote",
+					"size_bytes": 54280,
+					"tris": 1868,
+					"verts": 1588,
+					"nodes": [
+						"Directional_Mine"
+					],
+					"materials": [
+						"Olive",
+						"Olive_Dark",
+						"Steel",
+						"Steel_Dark",
+						"Hole",
+						"Wire"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "12dadb6d57ca87979360cc4a22818cf593cd7d8d1914c09bcb27ab514457d2f7"
+				},
+				{
+					"file": "res://assets/models/vinish/grenades-and-mines/flashbang-grenade.glb",
+					"filename": "flashbang-grenade.glb",
+					"slug": "flashbang-grenade",
+					"title": "Flashbang Grenade",
+					"kind": "model",
+					"dims": "0.05 × 0.07 × 0.14 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/grenades-and-mines/flashbang-grenade.glb",
+					"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines#flashbang-grenade",
+					"credit": "\"Flashbang Grenade\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "integre_pilote",
+					"size_bytes": 126624,
+					"tris": 3085,
+					"verts": 4326,
+					"nodes": [
+						"Flashbang_Grenade"
+					],
+					"materials": [
+						"Steel",
+						"Steel_Dark",
+						"Spoon",
+						"Mine_Black",
+						"Hole"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "81ba72a8cab41b5602d8bb8b8bc6ed85f6b2fabc73bd053ace1ec27edb0ff70d"
+				},
+				{
+					"file": "res://assets/models/vinish/grenades-and-mines/frag-grenade.glb",
+					"filename": "frag-grenade.glb",
+					"slug": "frag-grenade",
+					"title": "Frag Grenade",
+					"kind": "model",
+					"dims": "0.06 × 0.08 × 0.11 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/grenades-and-mines/frag-grenade.glb",
+					"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines#frag-grenade",
+					"credit": "\"Frag Grenade\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "integre_pilote",
+					"size_bytes": 53580,
+					"tris": 1765,
+					"verts": 1614,
+					"nodes": [
+						"Frag_Grenade"
+					],
+					"materials": [
+						"Olive",
+						"Olive_Dark",
+						"Steel",
+						"Steel_Dark",
+						"Spoon"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "8625322a0784de499c65d99930138144a401c956f600ee2164458e7f3822b371"
+				},
+				{
+					"file": "res://assets/models/vinish/grenades-and-mines/grenade-crate.glb",
+					"filename": "grenade-crate.glb",
+					"slug": "grenade-crate",
+					"title": "Grenade Crate",
+					"kind": "model",
+					"dims": "0.54 × 0.37 × 0.51 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/grenades-and-mines/grenade-crate.glb",
+					"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines#grenade-crate",
+					"credit": "\"Grenade Crate\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 499984,
+					"tris": 16608,
+					"verts": 16384,
+					"nodes": [
+						"Grenade_Crate"
+					],
+					"materials": [
+						"Olive",
+						"Olive_Dark",
+						"Steel",
+						"Steel_Dark",
+						"Spoon",
+						"Wood",
+						"Wood_Dark",
+						"Crate_Olive",
+						"Rope"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "3d72aa010e654eb24e33e04dc92e81b3f54b1df14b6f32ebc0092a2347499322"
+				},
+				{
+					"file": "res://assets/models/vinish/grenades-and-mines/naval-contact-mine.glb",
+					"filename": "naval-contact-mine.glb",
+					"slug": "naval-contact-mine",
+					"title": "Naval Contact Mine",
+					"kind": "model",
+					"dims": "0.95 × 0.95 × 1.35 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/grenades-and-mines/naval-contact-mine.glb",
+					"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines#naval-contact-mine",
+					"credit": "\"Naval Contact Mine\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "vendorise",
+					"size_bytes": 266296,
+					"tris": 10204,
+					"verts": 8338,
+					"nodes": [
+						"Naval_Contact_Mine"
+					],
+					"materials": [
+						"Iron",
+						"Iron_Rust",
+						"Steel",
+						"Steel_Dark",
+						"Brass",
+						"Mine_Black"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "ba503f9709b5f90c502dcbdb89622b7bba511a36ad9d0423a72e2fb7b803760e"
+				},
+				{
+					"file": "res://assets/models/vinish/grenades-and-mines/pineapple-grenade.glb",
+					"filename": "pineapple-grenade.glb",
+					"slug": "pineapple-grenade",
+					"title": "Pineapple Grenade",
+					"kind": "model",
+					"dims": "0.06 × 0.08 × 0.11 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/grenades-and-mines/pineapple-grenade.glb",
+					"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines#pineapple-grenade",
+					"credit": "\"Pineapple Grenade\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "integre_pilote",
+					"size_bytes": 169112,
+					"tris": 3637,
+					"verts": 5988,
+					"nodes": [
+						"Pineapple_Grenade"
+					],
+					"materials": [
+						"Iron",
+						"Steel",
+						"Steel_Dark",
+						"Spoon"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "fcc2d75dc00fff4c9d7ef6f18c07c1b3adac84e1c2675456f84a34b523e2cf6f"
+				},
+				{
+					"file": "res://assets/models/vinish/grenades-and-mines/smoke-grenade.glb",
+					"filename": "smoke-grenade.glb",
+					"slug": "smoke-grenade",
+					"title": "Smoke Grenade",
+					"kind": "model",
+					"dims": "0.06 × 0.07 × 0.14 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/grenades-and-mines/smoke-grenade.glb",
+					"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines#smoke-grenade",
+					"credit": "\"Smoke Grenade\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "integre_pilote",
+					"size_bytes": 80044,
+					"tris": 2511,
+					"verts": 2500,
+					"nodes": [
+						"Smoke_Grenade"
+					],
+					"materials": [
+						"Smoke_Grey",
+						"Steel",
+						"Steel_Dark",
+						"Spoon",
+						"Paint_Violet",
+						"Hole"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "bd00d5f2dd8c196c3aad3dfdf677fe57420c02183c226a71be307e6beb1b2b85"
+				},
+				{
+					"file": "res://assets/models/vinish/grenades-and-mines/stick-grenade.glb",
+					"filename": "stick-grenade.glb",
+					"slug": "stick-grenade",
+					"title": "Stick Grenade",
+					"kind": "model",
+					"dims": "0.43 × 0.07 × 0.08 m (W × D × H)",
+					"source_url": "https://vinish-models.pages.dev/grenades-and-mines/stick-grenade.glb",
+					"page_url": "https://vinish.dev/free-3d-models/grenades-and-mines#stick-grenade",
+					"credit": "\"Stick Grenade\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+					"modified": false,
+					"status": "integre_pilote",
+					"size_bytes": 45552,
+					"tris": 1556,
+					"verts": 1362,
+					"nodes": [
+						"Stick_Grenade"
+					],
+					"materials": [
+						"Field_Grey",
+						"Steel",
+						"Steel_Dark",
+						"Wood"
+					],
+					"images": 0,
+					"animations": 0,
+					"sha256": "ca5ea3f94c1c44bce7f7aafaa2ed58ef0bef06d58a5b3c2b20bdc05f457e4a4a"
+				}
+			]
 		}
-	},
-	"editor_catalog": true
+	}
 }

@@ -3,6 +3,7 @@ Author: vinish.dev - https://vinish.dev/free-3d-models/
 License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 
+Support the author: https://vinish.dev/free-3d-models/
 Full per-model manifest: res://data/vinish_assets.json
 This file lists every model (title, pack, credit line). If a model is modified
 (decimated, recoloured, merged...), add ", modified" after its credit line.
@@ -50,6 +51,21 @@ Source page: https://vinish.dev/free-3d-models/shotguns-and-submachine-guns
   - "Tactical Pump Shotgun" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Wooden Stock SMG" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
+== Rifles ==
+Source page: https://vinish.dev/free-3d-models/rifles
+  - "Battle Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Bolt Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Break Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Bullpup Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Flintlock Long Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Lever Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Marksman Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Pump Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Scoped Hunting Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Survival Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Target Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Wooden Carbine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
 == Ammo, Scopes and Attachments ==
 Source page: https://vinish.dev/free-3d-models/ammo-scopes-and-attachments
   - "Curved Rifle Magazine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
@@ -65,17 +81,15 @@ Source page: https://vinish.dev/free-3d-models/ammo-scopes-and-attachments
   - "Vertical Foregrip" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
   - "Weapon Light" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
-== Rifles ==
-Source page: https://vinish.dev/free-3d-models/rifles
-  - "Battle Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Bolt Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Break Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Bullpup Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Flintlock Long Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Lever Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Marksman Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Pump Action Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Scoped Hunting Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Survival Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Target Rifle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
-  - "Wooden Carbine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+== Grenades and Mines ==
+Source page: https://vinish.dev/free-3d-models/grenades-and-mines
+  - "Anti-Tank Mine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Bounding Mine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Directional Mine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Flashbang Grenade" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Frag Grenade" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Grenade Crate" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Naval Contact Mine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Pineapple Grenade" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Smoke Grenade" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  - "Stick Grenade" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bomsnuo7wi0j6"
-path="res://.godot/imported/q-guns50-submachinegun-1.glb-5b0d9ab730e534e8063ba35fe2db39f5.scn"
+uid="uid://b8b2jikifslkf"
+path="res://.godot/imported/grenade-crate.glb-284c91bf21d2e4a1f74865d9e4241914.scn"
 
 [deps]
 
-source_file="res://assets/models/weapons/q-guns50-submachinegun-1.glb"
-dest_files=["res://.godot/imported/q-guns50-submachinegun-1.glb-5b0d9ab730e534e8063ba35fe2db39f5.scn"]
+source_file="res://assets/models/vinish/grenades-and-mines/grenade-crate.glb"
+dest_files=["res://.godot/imported/grenade-crate.glb-284c91bf21d2e4a1f74865d9e4241914.scn"]
 
 [params]
 

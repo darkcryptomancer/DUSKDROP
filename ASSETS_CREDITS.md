@@ -4,9 +4,9 @@ Tous les assets graphiques, sonores, musicaux et moteurs utilisés dans ce proje
 
 ## Modèles 3D Vinish.dev (CC BY 4.0 - Attribution obligatoire)
 
-Source : **Vinish.dev** - https://vinish.dev/free-3d-models/ (auteur : Vinish Kapoor / vinish.dev).
+Source : **Vinish.dev** - https://vinish.dev/free-3d-models/ (auteur : Vinish Kapoor / vinish.dev). **Lien de soutien / crédits : https://vinish.dev/free-3d-models/**
 Licence : **Creative Commons Attribution 4.0 International (CC BY 4.0)** - https://creativecommons.org/licenses/by/4.0/
-Les modèles sont vendorisés dans `godot/assets/models/vinish/<pack>/` ; chaque pack contient `LICENSE.txt` et `CREDITS.txt`, le manifeste complet est `godot/data/vinish_assets.json`, et la liste de crédits complète est `godot/assets/models/vinish/CREDITS_ALL.txt`.
+Modèles vendorisés dans `godot/assets/models/vinish/<pack>/` ; chaque pack contient `LICENSE.txt` et `CREDITS.txt`, le manifeste complet est `godot/data/vinish_assets.json`, et la liste de crédits complète est `godot/assets/models/vinish/CREDITS_ALL.txt`.
 Format de crédit par modèle : `"Titre" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0` (+ `, modifié` en cas de décimation/recoloration/fusion).
 
 | Pack | Modèles | Crédit (titres) |
@@ -14,11 +14,11 @@ Format de crédit par modèle : `"Titre" by vinish.dev (https://vinish.dev/free-
 | `weapons` (`assets/models/vinish/weapons/`) | 10 | "Assault Rifle", "Combat Knife", "Hand Grenade", "Pistol", "Pump Shotgun", "Revolver", "Rocket Launcher", "Sci-Fi Blaster", "Sniper Rifle", "Submachine Gun" |
 | `handguns` (`assets/models/vinish/handguns/`) | 12 | "Compact Pistol", "Competition Pistol", "Derringer", "Flare Gun", "Flintlock Pistol", "Leather Holster", "Machine Pistol", "Scoped Hunting Revolver", "Snub-Nose Revolver", "Steel Frame Pistol", "Target Pistol", "Western Revolver" |
 | `shotguns-and-submachine-guns` (`assets/models/vinish/shotguns-and-submachine-guns/`) | 12 | "Compact PDW", "Compact SMG", "Folding Stock SMG", "Magazine Shotgun", "Micro SMG", "Over-Under Shotgun", "Semi-Auto Shotgun", "Short Coach Gun", "Side-by-Side Shotgun", "Suppressed SMG", "Tactical Pump Shotgun", "Wooden Stock SMG" |
-| `ammo-scopes-and-attachments` (`assets/models/vinish/ammo-scopes-and-attachments/`) | 12 | "Curved Rifle Magazine", "Drum Magazine", "Folding Bipod", "Holographic Sight", "Pistol Magazine", "Prism Sight", "Red Dot Sight", "Rifle Scope", "Rifle Suppressor", "Shotgun Shell Bandolier", "Vertical Foregrip", "Weapon Light" |
 | `rifles` (`assets/models/vinish/rifles/`) | 12 | "Battle Rifle", "Bolt Action Rifle", "Break Action Rifle", "Bullpup Rifle", "Flintlock Long Rifle", "Lever Action Rifle", "Marksman Rifle", "Pump Action Rifle", "Scoped Hunting Rifle", "Survival Rifle", "Target Rifle", "Wooden Carbine" |
+| `ammo-scopes-and-attachments` (`assets/models/vinish/ammo-scopes-and-attachments/`) | 12 | "Curved Rifle Magazine", "Drum Magazine", "Folding Bipod", "Holographic Sight", "Pistol Magazine", "Prism Sight", "Red Dot Sight", "Rifle Scope", "Rifle Suppressor", "Shotgun Shell Bandolier", "Vertical Foregrip", "Weapon Light" |
+| `grenades-and-mines` (`assets/models/vinish/grenades-and-mines/`) | 10 | "Anti-Tank Mine", "Bounding Mine", "Directional Mine", "Flashbang Grenade", "Frag Grenade", "Grenade Crate", "Naval Contact Mine", "Pineapple Grenade", "Smoke Grenade", "Stick Grenade" |
 
-> Les anciens modèles 3D tiers (Quaternius, Innerscene, Guns50) sont retirés au fur et à mesure de leur remplacement par les modèles Vinish validés. **Quaternius (CC0)** reste documenté comme bibliothèque de secours CC0 mobilisable ponctuellement pour des besoins spécifiques (aucun fichier conservé après remplacement).
-
+> Les anciens modèles 3D tiers (Quaternius, Innerscene, Guns50) sont retirés au fur et à mesure de leur remplacement par les modèles Vinish validés. **Quaternius (CC0)** n'est plus conservé dans le dépôt mais reste documenté comme bibliothèque CC0 mobilisable ponctuellement pour des besoins spécifiques (source : quaternius.com). Les grenades/explosifs sans équivalent Vinish (molotov, C4, pipe bomb) restent en CC0 le temps d'un remplacement éventuel.
 
 ## Modèles 3D (CC0 1.0 — Domaine Public)
 Source : **Quaternius** via **Touhid-HZ/shooter-asset-library** — https://github.com/Touhid-HZ/shooter-asset-library

@@ -786,7 +786,11 @@ func _make_operator_weapon(weapon: Dictionary, target_len: float, barrel_left: b
 	wrapper.name = "OperatorWeapon"
 	var orient := Node3D.new()
 	# Canon vers la gauche (profil) ou vers la droite.
-	orient.rotation.y = PI if barrel_left else 0.0
+	if model_path.contains("/vinish/"):
+		# Vinish : canon +Z → rotation -90° (gauche) ou +90° (droite).
+		orient.rotation.y = -PI * 0.5 if barrel_left else PI * 0.5
+	else:
+		orient.rotation.y = PI if barrel_left else 0.0
 	var sc := target_len / max_dim
 	var holder := Node3D.new()
 	holder.scale = Vector3(sc, sc, sc)
@@ -1543,7 +1547,19 @@ func _build_body() -> void:
 	var hint_wrap := CenterContainer.new()
 	hint_wrap.custom_minimum_size = Vector2(0.0, 20.0)
 	_play_root.add_child(hint_wrap)
-	hint_wrap.add_child(_tr_label("LOBBY_HINTS", 8, Color(0.72, 0.78, 0.84, 0.85), _font_semi, HORIZONTAL_ALIGNMENT_CENTER))
+	var hint_row := HBoxContainer.new()
+	hint_row.add_theme_constant_override("separation", 16)
+	hint_wrap.add_child(hint_row)
+	hint_row.add_child(_tr_label("LOBBY_HINTS", 8, Color(0.72, 0.78, 0.84, 0.85), _font_semi, HORIZONTAL_ALIGNMENT_CENTER))
+	var vinish_link := LinkButton.new()
+	vinish_link.name = "VinishSupportLink"
+	vinish_link.text = "Soutenir Vinish.dev — modèles 3D CC BY 4.0"
+	vinish_link.focus_mode = Control.FOCUS_NONE
+	vinish_link.add_theme_font_size_override("font_size", 9)
+	vinish_link.add_theme_color_override("font_color", Color(1.0, 0.72, 0.3, 0.92))
+	vinish_link.add_theme_color_override("font_hover_color", Color(1.0, 0.86, 0.56, 1.0))
+	vinish_link.pressed.connect(func(): OS.shell_open("https://vinish.dev/free-3d-models/"))
+	hint_row.add_child(vinish_link)
 
 	# --- Sous-menus ---------------------------------------------------------
 	_sub_root = MarginContainer.new()
@@ -3222,7 +3238,14 @@ func _attach_weapon_model(pivot: Node3D, weapon: Dictionary) -> void:
 	centered.position = -raw.get_center()
 	centered.add_child(gun)
 	holder.add_child(centered)
-	pivot.add_child(holder)
+	if model_path.contains("/vinish/"):
+		# Profil : le canon +Z Vinish est tourné de +90° dans le pivot (pivot Y=PI).
+		var orient := Node3D.new()
+		orient.rotation.y = PI * 0.5
+		orient.add_child(holder)
+		pivot.add_child(orient)
+	else:
+		pivot.add_child(holder)
 	# Matériaux d'origine du GLB (bois/acier comme le rendu web), sans la finition
 	# orange du viewmodel de gameplay ; filtrage anisotrope pour un rendu net.
 	_set_preview_materials(gun)

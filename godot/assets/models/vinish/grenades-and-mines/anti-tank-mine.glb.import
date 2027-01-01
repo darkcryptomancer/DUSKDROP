@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bd2dtyhegmmqe"
-path="res://.godot/imported/frag_grenade.glb-d11408eb9e7fb09c4fee921cd33a95b6.scn"
+uid="uid://b7u5qblbpnp5d"
+path="res://.godot/imported/anti-tank-mine.glb-9dacedeb877f708b48e34dde29c8c175.scn"
 
 [deps]
 
-source_file="res://assets/models/props/explosives/frag_grenade.glb"
-dest_files=["res://.godot/imported/frag_grenade.glb-d11408eb9e7fb09c4fee921cd33a95b6.scn"]
+source_file="res://assets/models/vinish/grenades-and-mines/anti-tank-mine.glb"
+dest_files=["res://.godot/imported/anti-tank-mine.glb-9dacedeb877f708b48e34dde29c8c175.scn"]
 
 [params]
 

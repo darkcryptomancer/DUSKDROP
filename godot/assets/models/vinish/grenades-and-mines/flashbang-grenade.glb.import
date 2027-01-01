@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://5tfnogahrgwq"
-path="res://.godot/imported/at_mine.glb-bf2b00c68410686cd4c39daca368e30e.scn"
+uid="uid://cmsw3jfmnbe2a"
+path="res://.godot/imported/flashbang-grenade.glb-387aa7169ff929ef9c645c9f0ee5e687.scn"
 
 [deps]
 
-source_file="res://assets/models/props/explosives/at_mine.glb"
-dest_files=["res://.godot/imported/at_mine.glb-bf2b00c68410686cd4c39daca368e30e.scn"]
+source_file="res://assets/models/vinish/grenades-and-mines/flashbang-grenade.glb"
+dest_files=["res://.godot/imported/flashbang-grenade.glb-387aa7169ff929ef9c645c9f0ee5e687.scn"]
 
 [params]
 

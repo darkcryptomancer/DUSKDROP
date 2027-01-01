@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d4bdhotk2pofs"
-path="res://.godot/imported/flashbang.glb-05a5eba4f28563353d851600a797a83a.scn"
+uid="uid://dqabyr0lgktkk"
+path="res://.godot/imported/naval-contact-mine.glb-569b2003d8052f06e2d111f2eff62f70.scn"
 
 [deps]
 
-source_file="res://assets/models/props/explosives/flashbang.glb"
-dest_files=["res://.godot/imported/flashbang.glb-05a5eba4f28563353d851600a797a83a.scn"]
+source_file="res://assets/models/vinish/grenades-and-mines/naval-contact-mine.glb"
+dest_files=["res://.godot/imported/naval-contact-mine.glb-569b2003d8052f06e2d111f2eff62f70.scn"]
 
 [params]
 

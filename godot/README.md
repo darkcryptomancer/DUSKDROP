@@ -533,7 +533,9 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
 - **Mode Création / construction kit (F8, Sable II)** : `scripts/game/sable_editor.gd` (`SableEditor`)
   — caméra vol libre (WASD + Q/E, clic droit pour regarder, molette = vitesse), curseur visible,
   panneau palette à gauche (Bâtiments, Véhicules, Nature, Props & urbain, **Innerscene (31 GLB
-  intégrés)** lus depuis `maps.json`, **Bibliothèque GLB**). **Objet en main façon Icarus** : dès
+  intégrés)** lus depuis `maps.json`, **Vinish — Weapons / Handguns / Shotguns and Submachine Guns /
+  Rifles / Ammo, Scopes and Attachments / Grenades and Mines (68 GLB vendorisés, manifeste
+  `data/vinish_assets.json`)**, **Bibliothèque GLB**). **Objet en main façon Icarus** : dès
   qu'un objet de la palette est choisi, la souris est capturée et pivote la caméra, l'objet fantôme
   reste devant soi au centre de l'écran pendant qu'on vole avec WASD/Q/E ; clic gauche pose,
   clic droit/Échap repose l'objet et rend le curseur. **Taille** : échelle par défaut normalisée
@@ -565,6 +567,10 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
   (`arena.tscn -- --smoke` inchangé).
 - **Reste à raccorder (items 38/42/46)** : boucle Battle Royale complète (avion/parachute,
   60 bots, zone de gaz runtime, butin/armes au sol).
+
+## Modèles 3D Vinish.dev (CC BY 4.0)
+
+La bibliothèque 3D tierce migre progressivement vers **Vinish.dev** (CC BY 4.0, crédit obligatoire — voir `ASSETS_CREDITS.md`, `PLAN_MIGRATION_VINISH.md` et `data/vinish_assets.json`). Lien de soutien à l'auteur : https://vinish.dev/free-3d-models/ (bouton « Soutenir Vinish.dev » dans le lobby et le mode Création F8). Quaternius (CC0) n'est plus conservé dans le dépôt mais reste documenté comme bibliothèque CC0 de secours.
 
 ## Banque de modèles GLB CC0 — Innerscene
 

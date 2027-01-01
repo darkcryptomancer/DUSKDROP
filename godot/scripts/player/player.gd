@@ -440,6 +440,7 @@ func _build_viewmodel() -> void:
 	_gun_top_y = preset_pos.y + 0.07
 	_muzzle_local = preset_pos + Vector3(0.0, 0.0, -preset_len * 0.45)
 	var model_path: String = str(weapon.get("model", ""))
+	var is_vinish := model_path.contains("/vinish/")
 	if model_path != "" and ResourceLoader.exists(model_path):
 		var packed := load(model_path) as PackedScene
 		if packed != null:
@@ -451,25 +452,33 @@ func _build_viewmodel() -> void:
 					var s := preset_len / max_dim
 					_gun_top_y = preset_pos.y + raw.size.y * s * 0.5
 					var center := raw.get_center()
-					var muzzle_raw := _find_muzzle_local(gun, raw)
+					var muzzle_raw := _find_muzzle_local_z(gun, raw) if is_vinish else _find_muzzle_local(gun, raw)
 					var centered := Node3D.new()
 					centered.position = -center
 					centered.add_child(gun)
 					var orient := Node3D.new()
 					orient.name = "Orient"
-					orient.rotation.y = PI * 0.5
+					# Guns50 : canon +X → rotation +90° ; Vinish : canon +Z → rotation 180°.
+					orient.rotation.y = PI if is_vinish else PI * 0.5
 					orient.scale = Vector3(s, s, s)
 					orient.add_child(centered)
 					gun_wrap.add_child(orient)
 					_disable_shadow_cast(gun)
-					ViewmodelExtras.apply_weapon_materials(gun, str(weapon.get("id", "")))
+					ViewmodelExtras.apply_weapon_materials(gun, str(weapon.get("id", "")), is_vinish)
 					# Bouche du canon dans le repère de gun_root : rotation Y +90°
-					# de (muzzleRaw - centre), mise à l'échelle puis preset.
-					_muzzle_local = Vector3(
-						muzzle_raw.z - center.z,
-						muzzle_raw.y - center.y,
-						-(muzzle_raw.x - center.x)
-					) * s + preset_pos
+					# (Guns50, canon +X) ou 180° (Vinish, canon +Z).
+					if is_vinish:
+						_muzzle_local = Vector3(
+							-(muzzle_raw.x - center.x),
+							muzzle_raw.y - center.y,
+							-(muzzle_raw.z - center.z)
+						) * s + preset_pos
+					else:
+						_muzzle_local = Vector3(
+							muzzle_raw.z - center.z,
+							muzzle_raw.y - center.y,
+							-(muzzle_raw.x - center.x)
+						) * s + preset_pos
 				else:
 					gun.queue_free()
 
@@ -1156,6 +1165,35 @@ func _find_muzzle_local(root: Node3D, raw: AABB) -> Vector3:
 	if count > 0:
 		return sum / float(count)
 	return Vector3(max_x, raw.get_center().y, raw.get_center().z)
+
+
+## Équivalent de _find_muzzle_local pour les modèles Vinish orientés +Z
+## (canon vers +Z dans le repère GLB) : moyenne des sommets à l'extrémité +Z.
+func _find_muzzle_local_z(root: Node3D, raw: AABB) -> Vector3:
+	var tol: float = maxf(0.01, raw.size.z * 0.01)
+	var max_z := raw.position.z + raw.size.z
+	var sum := Vector3.ZERO
+	var count := 0
+	var stack: Array = [[root, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var n: Node = item[0]
+		var px: Transform3D = item[1]
+		var local := px
+		if n != root and n is Node3D:
+			local = px * (n as Node3D).transform
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			var faces: PackedVector3Array = (n as MeshInstance3D).mesh.get_faces()
+			for v in faces:
+				var pt: Vector3 = local * v
+				if pt.z >= max_z - tol:
+					sum += pt
+					count += 1
+		for child in n.get_children():
+			stack.append([child, local])
+	if count > 0:
+		return sum / float(count)
+	return Vector3(raw.get_center().x, raw.get_center().y, max_z)
 
 
 # ===========================================================================

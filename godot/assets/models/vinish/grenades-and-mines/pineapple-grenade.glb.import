@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://rwbp6a4g6ff7"
-path="res://.godot/imported/q-guns50-shotgun-3.glb-af1719cf3c326d09d7304c46d0a81a7a.scn"
+uid="uid://byb8xkbmcj1qd"
+path="res://.godot/imported/pineapple-grenade.glb-c5ce003d767cbfec3d45b61893754e04.scn"
 
 [deps]
 
-source_file="res://assets/models/weapons/q-guns50-shotgun-3.glb"
-dest_files=["res://.godot/imported/q-guns50-shotgun-3.glb-af1719cf3c326d09d7304c46d0a81a7a.scn"]
+source_file="res://assets/models/vinish/grenades-and-mines/pineapple-grenade.glb"
+dest_files=["res://.godot/imported/pineapple-grenade.glb-c5ce003d767cbfec3d45b61893754e04.scn"]
 
 [params]
 

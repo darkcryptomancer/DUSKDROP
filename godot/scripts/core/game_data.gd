@@ -246,7 +246,8 @@ static func _load_weapons() -> void:
 		w["family"] = base_id
 		w["desc"] = str(entry.get("desc", ""))
 		w["desc_en"] = str(entry.get("desc_en", w["desc"]))
-		w["model"] = WEAPONS_MODEL_DIR + str(entry.get("model", ""))
+		var model_raw := str(entry.get("model", ""))
+		w["model"] = model_raw if model_raw.begins_with("res://") else WEAPONS_MODEL_DIR + model_raw
 		var shot_audio := str(entry.get("shot_audio", ""))
 		if shot_audio != "" and not _audio_entries.has(shot_audio):
 			push_error("GameData: arme '%s' → son de tir '%s' introuvable" % [wid, shot_audio])
