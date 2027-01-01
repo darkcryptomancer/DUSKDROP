@@ -101,7 +101,10 @@ corrections notées ici, **validation utilisateur**, puis code + tests (`test_vi
   attachées qui suivent** (offset caméra x/y, molette = profondeur z). `[` / `]` = échelle arme.
 - **Rotations** : clic droit + glisser sur une main = rotation de **cette main seule** autour du
   poignet (le bras ne tourne pas) : **horizontal = paume vers le haut/bas** (pronation/supination
-  autour de l'axe de l'avant-bras, `hand_*_roll_deg`), **vertical = tangage** du poignet
+  autour de l'axe de l'avant-bras, `hand_*_roll_deg`) ; le roulis fait tourner l'**os de
+  l'avant-bras** (`ForeArm`) avec la main, donc le poignet ne se tord pas et ne se raccourcit pas.
+  **Par défaut, sur les fusils, la main gauche a la paume vers le haut** sous le garde-main (roulis
+  de base -90° intégré aux clips `Rifle`). **Vertical = tangage** du poignet
   (`hand_*_pitch_deg`), **Ctrl = lacet** gauche/droite (`hand_*_yaw_deg`). Clic droit + glisser
   sur l'**ARME** = rotation gauche/droite (lacet) et haut/bas (tangage) de l'arme avec les mains
   attachées, Ctrl = roulis (`weapon_pitch/yaw/roll_deg`). `Q` / `E` = paume haut/bas ±1°

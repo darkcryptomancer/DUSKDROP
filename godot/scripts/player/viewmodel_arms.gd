@@ -96,20 +96,19 @@ static func _is_finger_bone(bone: String) -> bool:
 
 
 ## Corrige la prise de main dans une copie d'animation :
-## - main gauche des fusils : roulis du poignet (+65° autour de l'axe de
-##   l'avant-bras) pour que la paume ne soit plus ouverte vers le haut mais
-##   enroulée vers la carcasse ;
+## - main gauche des fusils : paume vers le haut par défaut (soutien sous le
+##   garde-main) -> roulis de base de l'avant-bras (-90° autour de son axe X
+##   local), appliqué à l'os LeftForeArm pour que main + poignet tournent
+##   ensemble sans se tordre ;
 ## - doigts gauche/droite : léger curl supplémentaire pour fermer la prise.
 static func _apply_hand_grip_offsets(anim: Animation, clip_name: String) -> void:
 	var is_rifle := clip_name.begins_with("Rifle")
 	var is_pistol := clip_name.begins_with("Pistol")
 	if not (is_rifle or is_pistol):
 		return
-	# Main gauche : doigts plus fermés autour de la carcasse (pas de roulis
-	# de poignet, qui retournait la main à l'envers). Main droite inchangée
-	# (placement validé).
 	var q_curl_l := Quaternion(Vector3(0.0, 0.0, 1.0), deg_to_rad(-24.0))
 	var q_curl_r := Quaternion(Vector3(0.0, 0.0, 1.0), deg_to_rad(10.0))
+	var q_fore_roll := Quaternion(Vector3(1.0, 0.0, 0.0), deg_to_rad(-90.0))
 	for t in range(anim.get_track_count()):
 		if anim.track_get_type(t) != Animation.TYPE_ROTATION_3D:
 			continue
@@ -117,6 +116,15 @@ static func _apply_hand_grip_offsets(anim: Animation, clip_name: String) -> void
 		var cut := path.rfind(":")
 		var bone := path.substr(cut + 1) if cut >= 0 else ""
 		if bone == "":
+			continue
+		if is_rifle and bone == "LeftForeArm":
+			var fkeys := anim.track_get_key_count(t)
+			for fk in range(fkeys):
+				var fq_v: Variant = anim.track_get_key_value(t, fk)
+				if not (fq_v is Quaternion):
+					continue
+				var fq: Quaternion = fq_v as Quaternion
+				anim.track_set_key_value(t, fk, (fq * q_fore_roll).normalized())
 			continue
 		var is_finger_l := bone.begins_with("LeftHand") and _is_finger_bone(bone) and not bone.begins_with("LeftHandThumb")
 		var is_finger_r := bone.begins_with("RightHand") and _is_finger_bone(bone)
@@ -447,6 +455,42 @@ func _apply_hand_side_modifier(sk: Skeleton3D, side: String, rot_deg: Vector3, o
 			_arm_anchor_local_l = anchor_local
 		else:
 			_arm_anchor_local_r = anchor_local
+	var has_roll := absf(rot_deg.z) > 0.001
+	var has_py := absf(rot_deg.x) > 0.001 or absf(rot_deg.y) > 0.001
+	# Paume vers le haut/bas (pronation/supination) : on fait rouler
+	# l'AVANT-BRAS autour de son axe (coude -> poignet) ; la main suit
+	# rigidement, donc le poignet ne se tord pas et ne se raccourcit pas.
+	if has_roll and fi >= 0 and gr != null:
+		var axis := Vector3(0.0, 0.0, 1.0)
+		var ax := base_wrist - base_elbow
+		if ax.length() > 1e-5:
+			axis = ax.normalized()
+		var roll_rad := deg_to_rad(rot_deg.z)
+		if side == "right":
+			roll_rad = -roll_rad
+		var r_roll := Basis(axis, roll_rad)
+		var pf := _parent_skeleton_pose(sk, fi)
+		var lf := sk.get_bone_pose(fi)
+		var new_fore := pf.basis.inverse() * r_roll * pf.basis * lf.basis
+		sk.set_bone_pose_rotation(fi, new_fore.orthonormalized().get_rotation_quaternion())
+	# Tangage / lacet de la main autour du poignet (axes viewmodel).
+	if has_py and gr != null:
+		var skel_to_gun := (gr.global_transform.basis.inverse() * sk.global_transform.basis).orthonormalized()
+		var r_gun := Basis.from_euler(Vector3(
+			deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), 0.0))
+		var r_skel := skel_to_gun.inverse() * r_gun * skel_to_gun
+		var p_basis := Basis.IDENTITY
+		var chain: Array[int] = []
+		var p := sk.get_bone_parent(hi)
+		while p >= 0:
+			chain.append(p)
+			p = sk.get_bone_parent(p)
+		chain.reverse()
+		for bi in chain:
+			p_basis = p_basis * sk.get_bone_pose(bi).basis
+		var l := sk.get_bone_pose(hi)
+		var new_basis := p_basis.inverse() * r_skel * p_basis * l.basis
+		sk.set_bone_pose_rotation(hi, new_basis.orthonormalized().get_rotation_quaternion())
 	# Déplacement du bras : on translate l'os du bras et on compense le poignet
 	# (la main garde exactement sa place sur l'arme).
 	if arm_offset.length_squared() > 1e-10 and gr != null and ai >= 0:
@@ -459,45 +503,6 @@ func _apply_hand_side_modifier(sk: Skeleton3D, side: String, rot_deg: Vector3, o
 		var hand_pose := sk.get_bone_pose(hi)
 		hand_pose.origin = sk.get_bone_rest(hi).origin - p_hand.basis.inverse() * delta_skel
 		sk.set_bone_pose(hi, hand_pose)
-	var has_py := absf(rot_deg.x) > 0.001 or absf(rot_deg.y) > 0.001
-	var has_roll := absf(rot_deg.z) > 0.001
-	if has_py or has_roll:
-		if gr != null:
-			var r_skel := Basis.IDENTITY
-			if has_roll:
-				# Rotation de la paume vers le haut/bas (pronation/supination) :
-				# axe = avant-bras (coude -> poignet), dans le repère du squelette.
-				var axis := Vector3(0.0, 0.0, 1.0)
-				var ax := base_wrist - base_elbow
-				if ax.length() > 1e-5:
-					axis = ax.normalized()
-				var roll_rad := deg_to_rad(rot_deg.z)
-				# Sens miroir pour que « + » tourne la paume vers le haut des
-				# deux côtés (les deux mains sont symétriques).
-				if side == "right":
-					roll_rad = -roll_rad
-				r_skel = Basis(axis, roll_rad)
-			if has_py:
-				# Tangage / lacet dans les axes du viewmodel (comme la caméra),
-				# convertis dans le repère du squelette.
-				var skel_to_gun := (gr.global_transform.basis.inverse() * sk.global_transform.basis).orthonormalized()
-				var r_gun := Basis.from_euler(Vector3(
-					deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), 0.0))
-				var r_py := skel_to_gun.inverse() * r_gun * skel_to_gun
-				r_skel = r_py * r_skel
-			# Base parente du poignet en espace squelette (somme des poses).
-			var p_basis := Basis.IDENTITY
-			var chain: Array[int] = []
-			var p := sk.get_bone_parent(hi)
-			while p >= 0:
-				chain.append(p)
-				p = sk.get_bone_parent(p)
-			chain.reverse()
-			for bi in chain:
-				p_basis = p_basis * sk.get_bone_pose(bi).basis
-			var l := sk.get_bone_pose(hi)
-			var new_basis := p_basis.inverse() * r_skel * p_basis * l.basis
-			sk.set_bone_pose_rotation(hi, new_basis.orthonormalized().get_rotation_quaternion())
 	if absf(open_deg) > 0.001:
 		# Ouvre (+) ou ferme (-) les doigts autour de leur axe de pliure local Z
 		# (même axe que le curl de prise dans _apply_hand_grip_offsets).
