@@ -20,6 +20,19 @@ var _reload_clip := "combat/Rifle Reload"
 ## exposés pour les tests objectifs (tests/test_viewmodel_arms.gd).
 var last_target_r := Vector3.ZERO
 var last_target_l := Vector3.ZERO
+# Base de résolution des poignets (pour le réglage en direct + hot-reload JSON).
+var _base_wrist_r := Vector3.ZERO
+var _base_wrist_l := Vector3.ZERO
+var _clip_r := Vector3.ZERO
+var _clip_l := Vector3.ZERO
+var _base_rot := Basis.IDENTITY
+var _base_sc := 1.0
+var _off_r := Vector3.ZERO
+var _off_l := Vector3.ZERO
+var _arm_scale_mult := 1.0
+var _is_pistol := false
+var _arm_l_mesh: MeshInstance3D
+var _arm_r_mesh: MeshInstance3D
 
 
 static func _find_node3d(root: Node, name_lower: String) -> Node3D:
@@ -42,6 +55,48 @@ func _node_local_in_gun_root(node: Node3D) -> Vector3:
 	return gr.global_transform.affine_inverse() * node.global_position
 
 
+static func _is_finger_bone(bone: String) -> bool:
+	return bone.contains("HandIndex") or bone.contains("HandMiddle") \
+		or bone.contains("HandRing") or bone.contains("HandPinky") or bone.contains("HandThumb")
+
+
+## Corrige la prise de main dans une copie d'animation :
+## - main gauche des fusils : roulis du poignet (+65° autour de l'axe de
+##   l'avant-bras) pour que la paume ne soit plus ouverte vers le haut mais
+##   enroulée vers la carcasse ;
+## - doigts gauche/droite : léger curl supplémentaire pour fermer la prise.
+static func _apply_hand_grip_offsets(anim: Animation, clip_name: String) -> void:
+	var is_rifle := clip_name.begins_with("Rifle")
+	var is_pistol := clip_name.begins_with("Pistol")
+	if not (is_rifle or is_pistol):
+		return
+	# Main gauche : doigts plus fermés autour de la carcasse (pas de roulis
+	# de poignet, qui retournait la main à l'envers). Main droite inchangée
+	# (placement validé).
+	var q_curl_l := Quaternion(Vector3(0.0, 0.0, 1.0), deg_to_rad(-24.0))
+	var q_curl_r := Quaternion(Vector3(0.0, 0.0, 1.0), deg_to_rad(10.0))
+	for t in range(anim.get_track_count()):
+		if anim.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var path := str(anim.track_get_path(t))
+		var cut := path.rfind(":")
+		var bone := path.substr(cut + 1) if cut >= 0 else ""
+		if bone == "":
+			continue
+		var is_finger_l := bone.begins_with("LeftHand") and _is_finger_bone(bone) and not bone.begins_with("LeftHandThumb")
+		var is_finger_r := bone.begins_with("RightHand") and _is_finger_bone(bone)
+		if not (is_finger_l or is_finger_r):
+			continue
+		var keys := anim.track_get_key_count(t)
+		for k in range(keys):
+			var q_v: Variant = anim.track_get_key_value(t, k)
+			if not (q_v is Quaternion):
+				continue
+			var q: Quaternion = q_v as Quaternion
+			var nq := q * (q_curl_l if is_finger_l else q_curl_r)
+			anim.track_set_key_value(t, k, nq)
+
+
 static func _get_combat_library() -> AnimationLibrary:
 	if _combat_library == null:
 		if not ResourceLoader.exists(COMBAT_PATH):
@@ -54,7 +109,16 @@ static func _get_combat_library() -> AnimationLibrary:
 			return null
 		var src_ap := tmp.get_node_or_null("AnimationPlayer") as AnimationPlayer
 		if src_ap != null:
-			_combat_library = src_ap.get_animation_library("")
+			var src_lib := src_ap.get_animation_library("")
+			var out_lib := AnimationLibrary.new()
+			for an in src_lib.get_animation_list():
+				var src_anim := src_lib.get_animation(an)
+				if src_anim == null:
+					continue
+				var anim := src_anim.duplicate(true) as Animation
+				_apply_hand_grip_offsets(anim, str(an))
+				out_lib.add_animation(an, anim)
+			_combat_library = out_lib
 		tmp.queue_free()
 	return _combat_library
 
@@ -89,6 +153,10 @@ func setup(cat: String, preset_pos: Vector3, preset_len: float, gun_aabb: AABB, 
 		var mi := n as MeshInstance3D
 		var keep := mi.name == "Arm_L" or mi.name == "Arm_R"
 		mi.visible = keep
+		if mi.name == "Arm_L":
+			_arm_l_mesh = mi
+		elif mi.name == "Arm_R":
+			_arm_r_mesh = mi
 		if keep:
 			mi.layers = 2
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -105,6 +173,7 @@ func setup(cat: String, preset_pos: Vector3, preset_len: float, gun_aabb: AABB, 
 		_ap.animation_finished.connect(_on_anim_finished)
 
 	var is_pistol := cat == "pistol"
+	_is_pistol = is_pistol
 	_base_clip = "combat/Rifle Aim"
 	_shoot_clip = "combat/Rifle Shoot"
 	_reload_clip = "combat/Rifle Reload"
@@ -125,9 +194,11 @@ func setup(cat: String, preset_pos: Vector3, preset_len: float, gun_aabb: AABB, 
 	var target_l: Vector3
 	# Repères tirés du modèle lui-même quand ils existent : le nœud Magazine
 	# (pistolets : chargeur dans la poignée ; fusils : puits de chargeur) et le
-	# nœud Fore_End (fusils à pompe : garde-main/pompe).
-	var mag_node := _find_node3d(self, "magazine")
-	var fore_node := _find_node3d(self, "fore_end")
+	# nœud Fore_End (fusils à pompe : garde-main/pompe). Recherche dans l'arme
+	# (gun_root = parent), pas dans le rig des bras.
+	var weapon_root := get_parent()
+	var mag_node := _find_node3d(weapon_root, "magazine")
+	var fore_node := _find_node3d(weapon_root, "fore_end")
 	var mag_pos := _node_local_in_gun_root(mag_node) if mag_node != null else Vector3(1e9, 1e9, 1e9)
 	var fore_pos := _node_local_in_gun_root(fore_node) if fore_node != null else Vector3(1e9, 1e9, 1e9)
 	var is_bullpup := weapon_id.begins_with("bp_")
@@ -139,23 +210,28 @@ func setup(cat: String, preset_pos: Vector3, preset_len: float, gun_aabb: AABB, 
 		else:
 			target_r = Vector3(cx, by + bh * 0.30, rear_z - bl * 0.35)
 		target_l = target_r + Vector3(-bl * 0.05, bh * 0.02, bl * 0.08)
-	else:
-		var fore_frac := 0.60 if bl >= 0.70 else 0.78
-		# Fusil / PM : poignet droit sur la poignée, juste derrière le puits de
-		# chargeur (conventionnel) ou juste devant (bullpup, chargeur en arrière).
+	elif cat in ["rifle", "smg", "shotgun", "sniper"]:
+		# Fusils / PM / pompes / snipers :
+		# - main droite sur la POIGNÉE (juste derrière le puits de chargeur pour
+		#   un fusil classique, juste devant pour un bullpup dont le chargeur est
+		#   en arrière ; sinon 32 % depuis la crosse, partie basse de l'arme),
+		# - main gauche sur la CARCASSE / garde-main (nœud Fore_End pour une
+		#   pompe, sinon ~60 % depuis la crosse sur le milieu du boîtier).
 		if mag_pos.x < 1e8 and cat in ["rifle", "smg"]:
-			var grip_shift := 0.05 if not is_bullpup else -0.05
-			target_r = Vector3(mag_pos.x, by + bh * 0.30, mag_pos.z + grip_shift)
+			var grip_shift := 0.065 if not is_bullpup else -0.065
+			target_r = Vector3(cx, by + bh * 0.28, mag_pos.z + grip_shift)
 		else:
-			target_r = Vector3(cx, by + bh * 0.30, rear_z - bl * 0.30)
-		# Fusil à pompe : garde-main réel (nœud Fore_End) sinon fraction avant.
+			target_r = Vector3(cx, by + bh * 0.28, rear_z - bl * 0.32)
 		if fore_pos.x < 1e8:
-			target_l = Vector3(cx, by + bh * 0.54, fore_pos.z)
+			target_l = Vector3(cx, by + bh * 0.50, fore_pos.z)
 		else:
-			target_l = Vector3(cx, by + bh * 0.54, rear_z - bl * fore_frac)
-		if not (cat in ["rifle", "smg", "shotgun", "sniper"]):
-			target_r = Vector3(cx, by + bh * 0.30, rear_z - bl * 0.30)
-			target_l = Vector3(cx, by + bh * 0.50, rear_z - bl * 0.62)
+			var fore_frac := 0.62 if not is_bullpup else 0.66
+			if bl < 0.60:
+				fore_frac = 0.76
+			target_l = Vector3(cx, by + bh * 0.50, rear_z - bl * fore_frac)
+	else:
+		target_r = Vector3(cx, by + bh * 0.30, rear_z - bl * 0.30)
+		target_l = Vector3(cx, by + bh * 0.50, rear_z - bl * 0.62)
 	last_target_r = target_r
 	last_target_l = target_l
 
@@ -174,19 +250,139 @@ func setup(cat: String, preset_pos: Vector3, preset_len: float, gun_aabb: AABB, 
 			if li >= 0:
 				clip_l = _bone_global_origin(_skeleton, li)
 
-	# Rotation de base : personnage tourné vers -Z (canon de l'arme), puis
-	# rotation minimale alignant le vecteur poignet droit -> poignet gauche du
-	# clip sur le vecteur de prise de l'arme. Le poignet droit est posé
-	# exactement sur target_r (poignée), le gauche sur le garde-main.
+	# Orientation naturelle : personnage tourné vers -Z (canon de l'arme) sans
+	# twist ; les poignets du clip sont naturellement décalés (droit à droite
+	# et en arrière, gauche à gauche et en avant). On cale le **milieu des deux
+	# poignets** sur le milieu poignée / garde-main de l'arme : chaque main
+	# enveloppe alors l'arme de part et d'autre, sans paume retournée.
 	var b0 := Basis(Vector3.UP, PI)
-	var v0 := b0 * (clip_l - clip_r)
-	var vt := target_l - target_r
-	var rot := Basis(Quaternion(v0.normalized(), vt.normalized())) * b0
-	var sc := clampf(vt.length() / (clip_l - clip_r).length(), 0.78, 1.06)
+	var clip_mid := (clip_r + clip_l) * 0.5
+	var mid_rot := b0 * clip_mid
+	var sc := 0.90
 	if is_pistol:
-		sc = clampf(sc, 0.80, 0.95)
-	transform = Transform3D(rot.scaled(Vector3.ONE * sc), target_r - rot * (clip_r * sc))
+		sc = 0.88
+	else:
+		var z_sep := absf(target_r.z - target_l.z)
+		sc = clampf(z_sep / 0.222, 0.80, 1.05)
+	# Point de tenue : milieu poignée / garde-main, légèrement au-dessus du
+	# milieu des repères (les poignets sont au-dessus de la prise).
+	var hold := (target_r + target_l) * 0.5
+	if is_pistol:
+		hold = target_r + Vector3(0.0, bh * 0.02, 0.0)
+	else:
+		hold += Vector3(0.0, bh * 0.03, 0.0)
+	var base_t := Transform3D(b0.scaled(Vector3.ONE * sc), hold - mid_rot * sc)
+	# Cibles de poignets par défaut (repère gun_root) : point de départ du
+	# réglage souris ; les offsets JSON (wrist_r_offset / wrist_l_offset) s'y
+	# ajoutent.
+	_base_rot = b0
+	_base_sc = sc
+	_clip_r = clip_r
+	_clip_l = clip_l
+	_base_wrist_r = base_t * clip_r
+	_base_wrist_l = base_t * clip_l
+	_off_r = Vector3.ZERO
+	_off_l = Vector3.ZERO
+	apply_tuning({})
 	_play_base()
+
+
+static func _vec3_from(v: Variant) -> Vector3:
+	if v is Array and (v as Array).size() >= 3:
+		var a: Array = v as Array
+		return Vector3(float(a[0]), float(a[1]), float(a[2]))
+	if v is Vector3:
+		return v as Vector3
+	return Vector3.ZERO
+
+
+## Applique un réglage (fusion defaults + overrides arme) aux bras :
+## wrist_r_offset / wrist_l_offset (m, repère gun_root), arm_scale,
+## arm_pitch_deg / arm_yaw_deg / arm_roll_deg, hold_offset.
+## Résolution deux points : les poignets droit et gauche sont posés exactement
+## sur leurs cibles (quand arm_scale = 1), la main droite restant à droite et
+## en arrière de la gauche.
+func apply_tuning(t: Dictionary) -> void:
+	var scale_mult := float(t.get("arm_scale", 1.0))
+	if scale_mult <= 0.05:
+		scale_mult = 1.0
+	_arm_scale_mult = scale_mult
+	var hold_off := _vec3_from(t.get("hold_offset", null))
+	var target_r := _base_wrist_r + _vec3_from(t.get("wrist_r_offset", null)) + hold_off
+	var target_l := _base_wrist_l + _vec3_from(t.get("wrist_l_offset", null)) + hold_off
+	_off_r = target_r - _base_wrist_r
+	_off_l = target_l - _base_wrist_l
+	last_target_r = target_r
+	last_target_l = target_l
+	var pitch := deg_to_rad(float(t.get("arm_pitch_deg", 0.0)))
+	var yaw := deg_to_rad(float(t.get("arm_yaw_deg", 0.0)))
+	var roll := deg_to_rad(float(t.get("arm_roll_deg", 0.0)))
+	var base_rot := Basis.from_euler(Vector3(pitch, yaw, roll)) * _base_rot
+	var v_clip := _clip_l - _clip_r
+	var v0 := base_rot * v_clip
+	var vt := target_l - target_r
+	var rot := base_rot
+	if v0.length() > 1e-5 and vt.length() > 1e-5:
+		rot = Basis(Quaternion(v0.normalized(), vt.normalized())) * base_rot
+	var sc := clampf((vt.length() / maxf(1e-5, v_clip.length())) * scale_mult, 0.35, 1.8)
+	transform = Transform3D(rot.scaled(Vector3.ONE * sc), target_r - rot * (_clip_r * sc))
+
+
+func get_hold_local() -> Vector3:
+	return (last_target_r + last_target_l) * 0.5
+
+
+func get_wrist_offset(side: String) -> Vector3:
+	return _off_r if side == "right" else _off_l
+
+
+func get_arm_scale_mult() -> float:
+	return _arm_scale_mult
+
+
+## Pistolet : en hip seule la main droite tient la poignée (bras gauche masqué),
+## en ADS les deux mains se rejoignent sur la poignée.
+## Fusils : visibles en hip (droite sur poignée, gauche sur carcasse) ; en ADS
+## la main droite passe hors champ (masquée) et seule la main gauche reste
+## visible sous la carcasse.
+func set_arms_mode(aiming: bool) -> void:
+	if _is_pistol:
+		if _arm_l_mesh != null and is_instance_valid(_arm_l_mesh):
+			_arm_l_mesh.visible = aiming
+		if _arm_r_mesh != null and is_instance_valid(_arm_r_mesh):
+			_arm_r_mesh.visible = true
+	else:
+		if _arm_l_mesh != null and is_instance_valid(_arm_l_mesh):
+			_arm_l_mesh.visible = true
+		if _arm_r_mesh != null and is_instance_valid(_arm_r_mesh):
+			_arm_r_mesh.visible = not aiming
+
+
+func is_hand_visible(side: String) -> bool:
+	if side == "left" and _arm_l_mesh != null:
+		return _arm_l_mesh.visible
+	if side == "right" and _arm_r_mesh != null:
+		return _arm_r_mesh.visible
+	return true
+
+
+## Point d'ancrage visuel de la main (entre poignet et paume) dans gun_root.
+func get_hand_anchor_local(side: String) -> Vector3:
+	if _skeleton == null or not is_inside_tree():
+		return global_position
+	var wrist_name := "RightHand" if side == "right" else "LeftHand"
+	var palm_name := "RightHandMiddle1" if side == "right" else "LeftHandMiddle1"
+	var wi := _skeleton.find_bone(wrist_name)
+	var pi := _skeleton.find_bone(palm_name)
+	if wi < 0:
+		return last_target_r if side == "right" else last_target_l
+	var wpt := _bone_global_origin(_skeleton, wi)
+	var ppt := _bone_global_origin(_skeleton, pi) if pi >= 0 else wpt
+	var local_bone := wpt.lerp(ppt, 0.62)
+	var gr := get_parent() as Node3D
+	if gr == null:
+		return local_bone
+	return gr.global_transform.affine_inverse() * (_skeleton.global_transform * local_bone)
 
 
 func _play_clip(clip: String, blend: float, loop: bool) -> void:

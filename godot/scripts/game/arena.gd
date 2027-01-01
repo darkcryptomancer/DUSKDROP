@@ -43,6 +43,7 @@ var _coord_label: Label = null
 var _coord_timer := 0.0
 var _map_pois: Array = []
 var _editor: SableEditor = null
+var _viewmodel_tuner: ViewmodelTuner = null
 var _zone_alert_layer: CanvasLayer
 var _zone_vignette: TextureRect
 var _zone_alert_label: Label
@@ -155,6 +156,7 @@ func _ready() -> void:
 	if map_id == "sable":
 		_setup_zone_alert(arena_meta)
 		_setup_editor()
+	_setup_viewmodel_tuner()
 	_sync_equipment_hud()
 	if progressive:
 		loader.call("set_progress", 0.72, tr("LOAD_SFX"))
@@ -331,6 +333,13 @@ func _setup_editor() -> void:
 	_editor.name = "SableEditor"
 	add_child(_editor)
 	_editor.setup(self)
+
+
+func _setup_viewmodel_tuner() -> void:
+	_viewmodel_tuner = ViewmodelTuner.new()
+	_viewmodel_tuner.name = "ViewmodelTuner"
+	add_child(_viewmodel_tuner)
+	_viewmodel_tuner.setup(player, self)
 
 
 func _setup_hud(arena_meta: Dictionary) -> void:
@@ -1395,6 +1404,8 @@ func _make_menu_button(text: String, callback: Callable) -> Button:
 func _physics_process(dt: float) -> void:
 	if _editor != null and _editor.is_active():
 		return
+	if _viewmodel_tuner != null and _viewmodel_tuner.is_active():
+		return
 	if _is_paused or _shop_open or player == null or builder == null:
 		return
 	builder.update_doors(player.global_position, dt)
@@ -1412,8 +1423,22 @@ func _physics_process(dt: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Mode réglage viewmodel (F6) : souris libre, la main suit la souris.
+	if _viewmodel_tuner != null and _viewmodel_tuner.is_active():
+		if _viewmodel_tuner.handle_input(event):
+			get_viewport().set_input_as_handled()
+			return
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var tk := event as InputEventKey
+		var tkc := tk.keycode if tk.keycode != 0 else tk.physical_keycode
+		if tkc == KEY_F6 and not _is_paused and not _shop_open and player != null and player.alive \
+				and (_editor == null or not _editor.is_active()):
+			_viewmodel_tuner.open()
+			get_viewport().set_input_as_handled()
+			return
 	# F8 : mode création / construction kit en direct (Sable II).
 	# F9 : grille de repérage au sol (coordonnées X/Z) pour localiser un bug.
+	# F5 : hot-reload data/viewmodel_tuning.json pour l'arme en cours.
 	if event is InputEventKey and event.pressed and not event.echo:
 		var kev := event as InputEventKey
 		if kev.keycode == KEY_F8 or kev.physical_keycode == KEY_F8:
@@ -1422,6 +1447,14 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 		if _editor != null and _editor.is_active():
+			return
+		if kev.keycode == KEY_F5 or kev.physical_keycode == KEY_F5:
+			if player != null and player.has_method("reload_viewmodel_tuning"):
+				var ok: bool = bool(player.call("reload_viewmodel_tuning"))
+				if hud != null:
+					hud.show_banner("RÉGLAGES RECHARGÉS" if ok else "RÉGLAGES : ERREUR JSON",
+						str(player.weapon.get("id", "")), 1.2)
+			get_viewport().set_input_as_handled()
 			return
 		if kev.keycode == KEY_F9 or kev.physical_keycode == KEY_F9:
 			if builder != null and builder.has_method("toggle_debug_grid"):

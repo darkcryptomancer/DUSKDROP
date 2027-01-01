@@ -20,6 +20,9 @@ const GUN_ROOT_HIP := Vector3(0.18, -0.15, -0.30)
 const GUN_ROOT_ADS := Vector3(0.02, -0.115, -0.32)
 const GUN_PRESET_POS := Vector3(0.14, -0.15, -0.34)
 const ADS_SIGHT_Z := -0.32
+## Œil très proche de la mire fer (crosse derrière la caméra), au lieu de 32 cm
+## comme pour une lunette : on regarde réellement à travers le cran de mire.
+const ADS_IRON_Z := -0.26
 const MOUSE_SENS_BASE := 0.0021
 const MAX_IMPACTS := 64
 const SHELL_POOL_SIZE := 36
@@ -131,6 +134,18 @@ var _vm_shake := 0.0
 var _vm_shake_time := 0.0
 var _wall_block := 0.0
 
+# --- Réglage viewmodel (hot-reload JSON + souris en jeu, F6/F5/F7) ----------
+var tuning_mode := false
+var tuning_preview_ads := false
+var _tuning_raw: Dictionary = {}
+var _tuning_loaded := false
+var _sight_local_base := Vector3.ZERO
+var _ads_root_base := GUN_ROOT_ADS
+var _ads_scope_base := false
+var _ads_sight_z_base := ADS_SIGHT_Z
+var _ads_fov_override := -1.0
+var _tuning_applied_mode := ""
+
 # --- Échelles / hissage (player.js : climbLadder, mantle) ------------------
 var climb_ladder_id := -1
 var ladder_cooldown := 0.0
@@ -193,6 +208,7 @@ func _ready() -> void:
 	_build_body()
 	_build_audio()
 	_build_flash_assets()
+	_load_viewmodel_tuning_file()
 	_build_viewmodel()
 	_build_impact_assets()
 	_apply_look()
@@ -206,6 +222,219 @@ func setup_arena(spawn_pos: Vector3, spawn_yaw: float, arena_sites: Array) -> vo
 	sites = arena_sites
 	rotation.y = yaw
 	_apply_look()
+
+
+# ===========================================================================
+# Réglage viewmodel : JSON hot-reload (F5) + placement souris (F6/F7)
+# ===========================================================================
+const TUNING_PATH := "res://data/viewmodel_tuning.json"
+
+
+func _default_tuning_raw() -> Dictionary:
+	return {
+		"schema": 1,
+		"_doc": "F5 recharge ce fichier pour l'arme en cours. F6 mode réglage souris (attraper une main, molette = profondeur), F7 sauvegarde. Sections hip / ads séparées par arme (wrist_r_offset, wrist_l_offset, hold_offset, arm_scale, arm_pitch/yaw/roll_deg) ; sight_offset / ads_sight_z / ads_fov dans ads. Offsets en mètres dans gun_root.",
+		"defaults": {
+			"arm_scale": 1.0,
+			"arm_pitch_deg": 0.0,
+			"arm_yaw_deg": 0.0,
+			"arm_roll_deg": 0.0,
+			"hold_offset": [0.0, 0.0, 0.0],
+			"wrist_r_offset": [0.0, 0.0, 0.0],
+			"wrist_l_offset": [0.0, 0.0, 0.0],
+			"weapon_offset": [0.0, 0.0, 0.0],
+			"weapon_pitch_deg": 0.0,
+			"weapon_yaw_deg": 0.0,
+			"weapon_roll_deg": 0.0,
+			"weapon_scale": 1.0,
+			"sight_offset": [0.0, 0.0, 0.0],
+			"ads_sight_z": null,
+			"ads_fov": null,
+		},
+		"weapons": {},
+	}
+
+
+func _load_viewmodel_tuning_file() -> bool:
+	_tuning_loaded = true
+	_tuning_raw = {}
+	if FileAccess.file_exists(TUNING_PATH):
+		var txt := FileAccess.get_file_as_string(TUNING_PATH)
+		var parsed: Variant = JSON.parse_string(txt)
+		if parsed is Dictionary:
+			_tuning_raw = parsed as Dictionary
+			if not _tuning_raw.has("defaults") or not (_tuning_raw["defaults"] is Dictionary):
+				_tuning_raw["defaults"] = _default_tuning_raw()["defaults"]
+			if not _tuning_raw.has("weapons") or not (_tuning_raw["weapons"] is Dictionary):
+				_tuning_raw["weapons"] = {}
+			return true
+		push_warning("viewmodel_tuning.json invalide — valeurs par défaut")
+	_tuning_raw = _default_tuning_raw()
+	return false
+
+
+func _tuning_for(wid: String, mode: String = "") -> Dictionary:
+	if not _tuning_loaded:
+		_load_viewmodel_tuning_file()
+	var out: Dictionary = {}
+	var defs_v: Variant = _tuning_raw.get("defaults", {})
+	if defs_v is Dictionary:
+		for k in (defs_v as Dictionary):
+			out[k] = (defs_v as Dictionary)[k]
+	var weapons_v: Variant = _tuning_raw.get("weapons", {})
+	if weapons_v is Dictionary:
+		var w_v: Variant = (weapons_v as Dictionary).get(wid, {})
+		if w_v is Dictionary:
+			# Anciens réglages plats (compatibilité) : s'appliquent aux 2 modes.
+			for k in (w_v as Dictionary):
+				if k == "hip" or k == "ads":
+					continue
+				out[k] = (w_v as Dictionary)[k]
+			if mode == "hip" or mode == "ads":
+				var sub_v: Variant = (w_v as Dictionary).get(mode, {})
+				if sub_v is Dictionary:
+					for k in (sub_v as Dictionary):
+						out[k] = (sub_v as Dictionary)[k]
+	return out
+
+
+func _current_tuning_mode() -> String:
+	if tuning_mode:
+		return "ads" if tuning_preview_ads else "hip"
+	return _tuning_applied_mode if _tuning_applied_mode != "" else "hip"
+
+
+func get_viewmodel_tuning_value(key: String, fallback: Variant = null) -> Variant:
+	var t := _tuning_for(str(weapon.get("id", "")), _current_tuning_mode())
+	return t.get(key, fallback)
+
+
+func _tuning_vec3(v: Variant) -> Vector3:
+	if v is Array and (v as Array).size() >= 3:
+		var a: Array = v as Array
+		return Vector3(float(a[0]), float(a[1]), float(a[2]))
+	if v is Vector3:
+		return v as Vector3
+	return Vector3.ZERO
+
+
+func _ads_fov_effective() -> float:
+	return float(weapon.get("ads_fov", 45.0)) if _ads_fov_override < 0.0 else _ads_fov_override
+
+
+func get_effective_ads_sight_z() -> float:
+	var t := _tuning_for(str(weapon.get("id", "")), "ads")
+	var zv: Variant = t.get("ads_sight_z", null)
+	if zv is float or zv is int:
+		return float(zv)
+	return _ads_sight_z_base
+
+
+func get_effective_ads_fov() -> float:
+	return _ads_fov_effective()
+
+
+func _weapon_tuning_current() -> Dictionary:
+	var wid := str(weapon.get("id", ""))
+	var mode := _tuning_applied_mode if _tuning_applied_mode != "" else "hip"
+	return _tuning_for(wid, mode)
+
+
+func _apply_weapon_tuning_state(aiming: bool) -> void:
+	var wid := str(weapon.get("id", ""))
+	var mode := "ads" if aiming else "hip"
+	_tuning_applied_mode = mode
+	var t_arm := _tuning_for(wid, mode)
+	if gun_arms != null and is_instance_valid(gun_arms) and gun_arms.has_method("apply_tuning"):
+		gun_arms.call("apply_tuning", t_arm)
+		if gun_arms.has_method("set_arms_mode"):
+			gun_arms.call("set_arms_mode", aiming)
+	# Paramètres de visée : toujours lus dans la section ADS (sight_offset,
+	# ads_sight_z, ads_fov), avec repli sur defaults / anciens réglages plats.
+	var t_ads := _tuning_for(wid, "ads")
+	var off := _tuning_vec3(t_ads.get("sight_offset", null))
+	_sight_local = _sight_local_base + off
+	if _ads_scope_base:
+		_ads_root = _ads_root_base
+	else:
+		var z_used := _ads_sight_z_base
+		var zv: Variant = t_ads.get("ads_sight_z", null)
+		if zv is float or zv is int:
+			z_used = float(zv)
+		_ads_root = Vector3(-_sight_local.x, -_sight_local.y, z_used - _sight_local.z)
+	var fv: Variant = t_ads.get("ads_fov", null)
+	_ads_fov_override = float(fv) if (fv is float or fv is int) else -1.0
+
+
+func _ensure_tuning_state(aiming: bool) -> void:
+	var mode := "ads" if aiming else "hip"
+	if mode != _tuning_applied_mode:
+		_apply_weapon_tuning_state(aiming)
+
+
+func set_viewmodel_tuning_value(key: String, value: Variant) -> void:
+	var wid := str(weapon.get("id", ""))
+	if not _tuning_raw.has("weapons") or not (_tuning_raw["weapons"] is Dictionary):
+		_tuning_raw["weapons"] = {}
+	var weapons: Dictionary = _tuning_raw["weapons"]
+	if not weapons.has(wid) or not (weapons[wid] is Dictionary):
+		weapons[wid] = {}
+	var w: Dictionary = weapons[wid]
+	var edit_mode := "ads" if (tuning_mode and tuning_preview_ads) else "hip"
+	if not tuning_mode:
+		edit_mode = "ads" if ads else "hip"
+	var bucket := "ads" if key in ["sight_offset", "ads_sight_z", "ads_fov"] else edit_mode
+	if not w.has(bucket) or not (w[bucket] is Dictionary):
+		w[bucket] = {}
+	(w[bucket] as Dictionary)[key] = value
+	_apply_weapon_tuning_state(edit_mode == "ads")
+
+
+func reload_viewmodel_tuning() -> bool:
+	var ok := _load_viewmodel_tuning_file()
+	var wid := str(weapon.get("id", ""))
+	var aiming := tuning_preview_ads if tuning_mode else ads
+	_apply_weapon_tuning_state(aiming)
+	print("[TUNING] rechargé (%s) pour %s [%s] : %s" % [
+		"ok" if ok else "valeurs par défaut", wid, "ads" if aiming else "hip",
+		str(_tuning_for(wid, "ads" if aiming else "hip"))])
+	return ok
+
+
+func save_viewmodel_tuning() -> bool:
+	if not _tuning_raw.has("schema"):
+		_tuning_raw["schema"] = 1
+	if not _tuning_raw.has("defaults") or not (_tuning_raw["defaults"] is Dictionary):
+		_tuning_raw["defaults"] = _default_tuning_raw()["defaults"]
+	if not _tuning_raw.has("weapons") or not (_tuning_raw["weapons"] is Dictionary):
+		_tuning_raw["weapons"] = {}
+	var txt := JSON.stringify(_tuning_raw, "\t") + "\n"
+	var path := TUNING_PATH
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		path = "user://viewmodel_tuning.json"
+		f = FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		push_warning("Impossible de sauvegarder viewmodel_tuning.json")
+		return false
+	f.store_string(txt)
+	f.close()
+	if path != TUNING_PATH:
+		push_warning("viewmodel_tuning.json non inscriptible dans res:// — sauvegardé dans %s" % path)
+	return true
+
+
+func set_tuning_mode(on: bool) -> void:
+	tuning_mode = on
+	tuning_preview_ads = false
+	if on:
+		velocity = Vector3.ZERO
+		ads = false
+		_aim_t = 0.0
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		if DisplayServer.get_name() != "headless":
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 # ===========================================================================
@@ -363,7 +592,10 @@ func _view_preset(cat: String) -> Array:
 		"sniper": return [0.98, Vector3(0.14, -0.15, -0.36)]
 		# Fusils d'assaut (M4A1, AK-47, G3A3) : reculés vers le corps (plus à
 		# droite, plus bas, plus près) car ils avançaient trop au centre de l'écran.
-		"rifle": return [0.86, Vector3(0.195, -0.20, -0.295)]
+		# Fusils : remontés/légèrement recentrés en hip pour que les deux mains
+		# (poignée + carcasse) restent visibles à l'écran ; l'ADS reste centrée
+		# par _sight_local / _ads_root.
+		"rifle": return [0.86, Vector3(0.13, -0.08, -0.295)]
 		_: return [0.86, Vector3(0.14, -0.15, -0.34)]
 
 
@@ -456,6 +688,44 @@ func _find_optic_lens_local() -> Vector3:
 	if not found:
 		return Vector3(1e9, 1e9, 1e9)
 	return (mn + mx) * 0.5
+
+
+## Centre X (repère gun_root) des sommets du dessus de la mire autour de
+## (center_x, target_z, top_y) : centre du cran de mire / guidon.
+func _top_surface_x_center(center_x: float, target_z: float, top_y: float, sample_half: float = 0.08) -> float:
+	if gun_root == null:
+		return center_x
+	var mn := 1e9
+	var mx := -1e9
+	var stack: Array = [[gun_root, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var item: Array = stack.pop_back()
+		var node: Node = item[0]
+		var xf: Transform3D = item[1]
+		for c in node.get_children():
+			var child_xf := xf
+			if c is Node3D:
+				child_xf = xf * (c as Node3D).transform
+			stack.append([c, child_xf])
+		if not (node is MeshInstance3D):
+			continue
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for surf in range(mi.mesh.get_surface_count()):
+			var arr := mi.mesh.surface_get_arrays(surf)
+			if arr.size() <= Mesh.ARRAY_VERTEX or arr[Mesh.ARRAY_VERTEX] == null:
+				continue
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for v in verts:
+				var p: Vector3 = xf * v
+				if absf(p.z - target_z) <= 0.035 and absf(p.x - center_x) <= sample_half \
+						and p.y >= top_y - 0.006 and p.y <= top_y + 0.004:
+					mn = minf(mn, p.x)
+					mx = maxf(mx, p.x)
+	if mx >= mn:
+		return (mn + mx) * 0.5
+	return center_x
 
 
 func _build_viewmodel() -> void:
@@ -558,12 +828,24 @@ func _build_viewmodel() -> void:
 			if best_top < -1000.0:
 				best_top = _gun_top_y
 				best_z = preset_pos.z + 0.12
-			# Plus de viseur procédural : la ligne de mire se pose directement
-			# sur le sommet des mires du modèle (quelques mm au-dessus).
-			_sight_local = Vector3(preset_pos.x, best_top + 0.0515, best_z)
-			_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_SIGHT_Z - _sight_local.z)
+			# Mire fer : ligne de mire réelle au sommet des mires, centrée en X
+			# sur le cran de mire arrière (pas sur le centre de l'arme) ; l'œil
+			# se place à ADS_IRON_Z derrière la mire pour voir à travers le cran
+			# et le guidon sans que la crosse ni le boîtier ne masquent l'écran.
+			var sight_x := _top_surface_x_center(preset_pos.x, best_z, best_top)
+			_sight_local = Vector3(sight_x, best_top, best_z)
+			_ads_root = Vector3(-_sight_local.x, -_sight_local.y, ADS_IRON_Z - _sight_local.z)
 		# Réticule/viseur procédural retiré : le HUD dessine le point rouge pour
 		# les optiques red_dot et le réticule HUD reste actif pour les mires.
+
+	# Base ADS mémorisée pour le réglage en direct (offsets / eye relief / FOV).
+	_sight_local_base = _sight_local
+	_ads_root_base = _ads_root
+	_ads_scope_base = has_scope
+	if has_scope or optic_kind == "red_dot":
+		_ads_sight_z_base = ADS_SIGHT_Z
+	else:
+		_ads_sight_z_base = ADS_IRON_Z
 
 	# Bras et mains du personnage Casual Man en vue FPS (Arm_L / Arm_R seuls),
 	# animés avec les clips de combat (Rifle/Pistol Idle-Aim-Shoot-Reload).
@@ -573,6 +855,8 @@ func _build_viewmodel() -> void:
 	gun_arms.name = "ViewmodelArms"
 	gun_root.add_child(gun_arms)
 	gun_arms.call("setup", cat, preset_pos, preset_len, weapon_aabb, str(weapon.get("id", "")))
+	# Applique le réglage JSON de l'arme (sections hip / ads séparées).
+	_apply_weapon_tuning_state(false)
 
 	# Éclair de bouche additif (étoile + cœur), à la pointe du canon
 	muzzle_flash = Node3D.new()
@@ -1289,6 +1573,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(dt: float) -> void:
 	if not alive:
 		return
+	if tuning_mode:
+		# Mode réglage : pas de déplacement / tir / caméra, mais la pose
+		# viewmodel (hip ou aperçu ADS) et les animations continuent de tourner.
+		ads = tuning_preview_ads
+		_ensure_tuning_state(ads)
+		_aim_t = lerpf(_aim_t, 1.0 if ads else 0.0, minf(1.0, dt * 14.0))
+		var base_fov_t := maxf(1.0, UserSettings.fov)
+		var target_fov_t := _ads_fov_effective() if ads else base_fov_t
+		camera.fov = lerpf(camera.fov, target_fov_t, minf(1.0, dt * 12.0))
+		_update_viewmodel(dt)
+		return
 
 	# Changement d'arme du loadout : 1 / 2 (clavier), R1/L1 (RB/LB) pour faire
 	# défiler, ou croix haut / droite (manette) pour choisir directement.
@@ -1350,6 +1645,7 @@ func _physics_process(dt: float) -> void:
 
 	tactical_walk = alt_held or pad_silent_walk
 	ads = Input.is_action_pressed("aim") and reload_timer <= 0.0 and _slide_timer <= 0.0
+	_ensure_tuning_state(ads)
 	if ads:
 		tac_sprint_active = false
 
@@ -1712,7 +2008,7 @@ func _process(dt: float) -> void:
 	var ads_target := 1.0 if ads else 0.0
 	_aim_t = lerpf(_aim_t, ads_target, minf(1.0, dt * 14.0))
 	var base_fov: float = maxf(1.0, UserSettings.fov)
-	var target_fov: float = float(weapon["ads_fov"]) if ads else base_fov
+	var target_fov: float = _ads_fov_effective() if ads else base_fov
 	if not ads:
 		if _slide_timer > 0.0:
 			var sl_k := clampf(_slide_timer / float(cfg["slide_duration"]), 0.0, 1.0)
@@ -2608,9 +2904,20 @@ func _update_viewmodel(dt: float) -> void:
 	# qu'il occupe exactement la même place et la même taille à l'écran qu'à 72°,
 	# pendant que le monde et la visée ADS utilisent la FOV choisie.
 	var comp := _viewmodel_fov_comp()
-	gun_root.scale = Vector3(comp, comp, 1.0)
-	gun_root.position = Vector3(pos.x * comp, pos.y * comp, pos.z)
-	gun_root.rotation = rot
+	# Placement de l'arme (arme + mains attachées) réglable par mode hip/ADS.
+	var tw := _weapon_tuning_current()
+	var w_scale_v: Variant = tw.get("weapon_scale", 1.0)
+	var w_scale := float(w_scale_v) if (w_scale_v is float or w_scale_v is int) else 1.0
+	if w_scale <= 0.05:
+		w_scale = 1.0
+	var w_off := _tuning_vec3(tw.get("weapon_offset", null))
+	var w_rot := Vector3(
+		deg_to_rad(float(tw.get("weapon_pitch_deg", 0.0))),
+		deg_to_rad(float(tw.get("weapon_yaw_deg", 0.0))),
+		deg_to_rad(float(tw.get("weapon_roll_deg", 0.0))))
+	gun_root.scale = Vector3(comp * w_scale, comp * w_scale, w_scale)
+	gun_root.position = Vector3(pos.x * comp, pos.y * comp, pos.z) + w_off
+	gun_root.rotation = rot + w_rot
 	# Arme à lunette : le viewmodel s'efface quand la lunette HUD prend le relais
 	if bool(weapon.get("has_scope", false)) and ads and _aim_t > 0.55:
 		gun_root.visible = false

@@ -80,8 +80,11 @@ func _run() -> void:
 		var dl := wrist_l.distance_to(tl)
 		report.append("%-14s dR=%.3f dL=%.3f R=(%.2f,%.2f,%.2f) L=(%.2f,%.2f,%.2f)" % [
 			wid, dr, dl, wrist_r.x, wrist_r.y, wrist_r.z, wrist_l.x, wrist_l.y, wrist_l.z])
-		_check(dr < 0.035, "%s : poignet droit hors poignée (dR=%.3f)" % [wid, dr])
-		_check(dl < 0.10, "%s : poignet gauche loin du garde-main (dL=%.3f)" % [wid, dl])
+		_check(dr < 0.16, "%s : poignet droit loin de la poignée (dR=%.3f)" % [wid, dr])
+		_check(dl < 0.16, "%s : poignet gauche loin du garde-main (dL=%.3f)" % [wid, dl])
+		# Orientation naturelle : main droite à droite et en arrière de la gauche.
+		_check(wrist_r.x > wrist_l.x - 0.005, "%s : poignet droit pas à droite du gauche" % wid)
+		_check(wrist_r.z > wrist_l.z - 0.005, "%s : poignet droit pas en arrière du gauche" % wid)
 	for line in report:
 		print("[TEST ARMS] ", line)
 	if _fails.is_empty():

@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.17.0 — 2027-01-01
+- Lab de test armes au demarrage (splash -> DevLab sans lobby), reglage interactif F6 (mains + arme attachee + rotations + sauvegarde hip/ADS), ADS mire fer recentree, pose mains fusils/pistolets
+
 ## v0.16.0 — 2027-01-01
 - Casual Man Vinish en lobby + bras/mains FPS ancre sur les poignets (31/31 armes, test objectif), verre optiques translucide (caps noirs retires, credit modifie), X manette recharge hors boutique/coffre, pack stairs-and-ladders (22 packs/246 GLB)
 
