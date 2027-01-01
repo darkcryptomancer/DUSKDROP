@@ -34,6 +34,8 @@
     "desert_eagle_shot": { "path": "res://assets/sfx/weapons/desert_eagle_shot.ogg", "bus": "SFX", "category": "weapons", "loop": false },
     "detective_special_shot": { "path": "res://assets/sfx/weapons/detective_special_shot.ogg", "bus": "SFX", "category": "weapons", "loop": false },
     "en_back_inside_the_zone": { "path": "res://assets/sfx/VOICES/EN/en_back_inside_the_zone.ogg", "bus": "Voice", "category": "voice", "loop": false },
+
+    "en_return_to_the_combat_zone": { "path": "res://assets/sfx/VOICES/EN/en_return_to_the_combat_zone.ogg", "bus": "Voice", "category": "voice", "loop": false },
     "en_boom_boom_you_re_dead": { "path": "res://assets/sfx/VOICES/EN/en_boom_boom_you_re_dead.ogg", "bus": "Voice", "category": "voice", "loop": false },
     "en_c4_defused": { "path": "res://assets/sfx/VOICES/EN/en_c4_defused.ogg", "bus": "Voice", "category": "voice", "loop": false },
     "en_c4_destroyed": { "path": "res://assets/sfx/VOICES/EN/en_c4_destroyed.ogg", "bus": "Voice", "category": "voice", "loop": false },
@@ -84,6 +86,8 @@
     "fr_capturez_le_drapeau_adverse": { "path": "res://assets/sfx/VOICES/FR/fr_capturez_le_drapeau_adverse.ogg", "bus": "Voice", "category": "voice", "loop": false },
     "fr_cercle_final": { "path": "res://assets/sfx/VOICES/FR/fr_cercle_final.ogg", "bus": "Voice", "category": "voice", "loop": false },
     "fr_de_retour_dans_la_zone": { "path": "res://assets/sfx/VOICES/FR/fr_de_retour_dans_la_zone.ogg", "bus": "Voice", "category": "voice", "loop": false },
+
+    "fr_retournez_dans_la_zone_de_combat": { "path": "res://assets/sfx/VOICES/FR/fr_retournez_dans_la_zone_de_combat.ogg", "bus": "Voice", "category": "voice", "loop": false },
     "fr_defaite": { "path": "res://assets/sfx/VOICES/FR/fr_defaite.ogg", "bus": "Voice", "category": "voice", "loop": false },
     "fr_elimine": { "path": "res://assets/sfx/VOICES/FR/fr_elimine.ogg", "bus": "Voice", "category": "voice", "loop": false },
     "fr_ennemi_elimine": { "path": "res://assets/sfx/VOICES/FR/fr_ennemi_elimine.ogg", "bus": "Voice", "category": "voice", "loop": false },

@@ -89,6 +89,9 @@ func background_for_map(id: String) -> String:
 func _ready() -> void:
 	if has_meta("map_id"):
 		map_id = str(get_meta("map_id"))
+	else:
+		map_id = str(GameSettings.pending_map_id)
+	GameSettings.pending_map_id = "training"
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = false
@@ -333,7 +336,17 @@ func _start() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	set_progress(0.04, tr("LOAD_RESOURCES"))
-	var baked_packed := await _load_baked_map()
+	var baked_packed: PackedScene = null
+	if map_id == "sable":
+		# Sable II : chunks de 200 m chargés en 3 × 3 par Sable2Builder (bake
+		# res://maps/baked/sable/chunk_x_z.scn, repli génération à la volée).
+		var cfg: Dictionary = GameData.map_config("sable")
+		var has_manifest := not cfg.is_empty() and FileAccess.file_exists(Sable2Generator.manifest_path(cfg))
+		set_progress(0.28, tr("LOAD_BAKED_MAP"))
+		await get_tree().process_frame
+		set_progress(0.44, tr("LOAD_SABLE2") if has_manifest else tr("LOAD_SABLE2"))
+	else:
+		baked_packed = await _load_baked_map()
 	if not is_inside_tree():
 		return
 	set_progress(0.48, tr("LOAD_ARENA"))
@@ -345,6 +358,7 @@ func _start() -> void:
 		return
 	var arena := packed.instantiate()
 	arena.set_meta("loader", self)
+	arena.set_meta("map_id", map_id)
 	if baked_packed != null:
 		arena.set_meta("baked_scene", baked_packed)
 	set_progress(0.50, tr("LOAD_ARENA_PREP"))

@@ -6,8 +6,8 @@ extends Node3D
 
 const CLOUD_COUNT := 18
 const CLOUD_RANGE := 270.0
-const FLOCK_COUNT := 3
-const BIRDS_PER_FLOCK := 6
+const FLOCK_COUNT := 0
+const BIRDS_PER_FLOCK := 4
 
 
 class BirdFlap:
@@ -30,7 +30,7 @@ func _ready() -> void:
 # ===========================================================================
 # Nuages procéduraux
 # ===========================================================================
-func _make_cloud_texture(seed_v: int, w: int = 192, h: int = 96) -> ImageTexture:
+func _make_cloud_texture(seed_v: int, w: int = 256, h: int = 128) -> ImageTexture:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
 	# Grappe de bourrelets (cumulus) : centre, rayon x/y, poids
@@ -44,6 +44,7 @@ func _make_cloud_texture(seed_v: int, w: int = 192, h: int = 96) -> ImageTexture
 		var ry := rng.randf_range(0.13, 0.24) * (0.65 + 0.5 * sin(t * PI))
 		puffs.append([px, py, rx, ry, rng.randf_range(0.7, 1.0)])
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(1.0, 1.0, 1.0, 0.0))
 	for y in range(h):
 		var v := (float(y) + 0.5) / float(h)
 		for x in range(w):
@@ -84,7 +85,7 @@ func _build_clouds() -> void:
 		m.billboard_keep_scale = true
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		m.disable_receive_shadows = true
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 		_cloud_mats.append(m)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1.0, 0.5)
@@ -132,7 +133,7 @@ func _build_birds() -> void:
 	var wing_mesh := _make_wing_mesh()
 	var bird_mat := StandardMaterial3D.new()
 	bird_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bird_mat.albedo_color = Color("#1f242b")
+	bird_mat.albedo_color = Color("#39424d")
 	bird_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var body_mesh := BoxMesh.new()
 	body_mesh.size = Vector3(0.12, 0.10, 0.42)
@@ -172,7 +173,7 @@ func _build_birds() -> void:
 			wl.scale = Vector3(-1.0, 1.0, 1.0)
 			wl_node.add_child(wl)
 			bird.add_child(wl_node)
-			var sc := _rng.randf_range(1.25, 1.85)
+			var sc := _rng.randf_range(0.55, 0.85)
 			bird.scale = Vector3(sc, sc, sc)
 			flock.add_child(bird)
 			birds.append({
@@ -181,8 +182,8 @@ func _build_birds() -> void:
 			})
 		_flocks.append({
 			"node": flock, "birds": birds,
-			"radius": _rng.randf_range(65.0, 135.0),
-			"alt": _rng.randf_range(34.0, 62.0),
+			"radius": _rng.randf_range(85.0, 150.0),
+			"alt": _rng.randf_range(52.0, 82.0),
 			"angle": _rng.randf_range(0.0, TAU),
 			"speed": _rng.randf_range(0.055, 0.10) * (1.0 if f % 2 == 0 else -1.0),
 			"bob": _rng.randf_range(0.0, TAU),

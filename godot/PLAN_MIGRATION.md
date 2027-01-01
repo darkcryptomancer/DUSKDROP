@@ -171,6 +171,24 @@ navigation, sans encore de bots ni de boucle de partie.
 - **Validation** : chargement de la carte en headless sans erreur (< 10 s), comptage colliders/nœuds/portes,
   parcours scripté sol → toit → échelle → rampe → intérieur, chemin A* valide entre POI, 60 fps visé en vue de jeu,
   smoke du terrain d'entraînement toujours vert.
+- **État (01/01/2027) — première tranche Sable II livrée (item 46)** : échelle portée à **1200 × 1200 m**
+  (zone utile 1000 × 1000, 36 chunks de 200 m, 15 POI + oasis) via `data/maps.json`,
+  `scripts/map/sable2_generator.gd` et `scripts/map/sable2_builder.gd` ; bake par chunks
+  (`res://maps/baked/sable/chunk_x_z.scn` + `manifest.json`, `tools/bake_map.gd`), streaming threadé
+  3 × 3 avec déchargement, collisions trimesh par chunk, `NavigationRegion3D` connexe par POI, GLB
+  Innerscene intégrés (`assets/models/env/innerscene/`), 13 bâtiments visitables par POI (8–12 par POI,
+  1–4 étages, escaliers/échelles, portes/portes condamnées, vitres, coffres, stations d'achat).
+  Check C5 : `tests/test_maps.gd`. Reste pour clore la phase : boucle BR runtime (largage, bots,
+  zone de gaz, butin au sol) et les 3 autres cartes à la même échelle.
+- **Refonte visuelle & fluidité (01/01/2027)** : kit routier Innerscene (modules two-lane avec trottoirs
+  et marquages, carrefours fusionnés, passages piétons), ponts Innerscene (arche de pierre, passerelle
+  piétonne), décor lointain en anneaux de dunes/mesas/montagnes, textures CC0 Poly Haven
+  (`godot/assets/textures/sable/`), shader d'eau animé, façades détaillées et toits garnis, escaliers en
+  marches dégagés des murs, mobilier intérieur procédural cohérent, identité visuelle par POI
+  (aérodrome, port, village côtier, hôtel, marché, centre, caserne, hôpital, gare, ateliers,
+  observatoire…), alerte hors zone rouge + voix TTSMP3 FR/EN, correctif de l'artefact solaire noir
+  (`fill.sky_mode = LIGHT_ONLY`). Performance : fusion GLB + alias de matériaux, 5 chunks rendus sur 9,
+  instanciation étalée → 60 fps stables, 698 draw calls / 406 k primitives (`tests/bench_sable.gd`).
 
 ## Phase 4 — Combat, bots & butin `[ ]`
 

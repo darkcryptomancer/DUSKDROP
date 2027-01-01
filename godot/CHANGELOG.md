@@ -1,5 +1,11 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.10.0 — 2027-01-01
+- Sable II : refonte visuelle premium (routes Innerscene, ponts, textures CC0 Poly Haven, eau animée, escaliers en marches, mobilier, POI typés), alerte hors zone rouge + voix TTSMP3 FR/EN, correctif artefact ciel, fluidité (698 draw calls / 60 fps)
+
+## v0.9.0 — 2027-01-01
+- Sable II : carte Battle Royale 1200 m (15 POI, 36 chunks de 200 m, bake par chunks, streaming 3x3, GLB Innerscene, 60 bots / 25 binômes)
+
 ## v0.8.61 — 2026-12-31
 - Recul : suppression du plafond de 0,20 rad — la visée continue de monter tant que l'arme tire (limite physique ~1,30 rad), puis redescend après 0,20 s sans tir.
 

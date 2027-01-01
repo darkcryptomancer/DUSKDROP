@@ -635,6 +635,67 @@ skyline, brume) autour d'une **zone utile dense**. Budget figé dans `maps.json`
 - **Performance et validation** : mesurer temps de bake/chargement, nœuds, mémoire, draw
   calls et FPS (moniteur Godot) ; viser 60 fps avec 60 bots ; adapter `test_bake.gd` et
   `test_maps.gd` (C5) aux nouvelles dimensions/comptages et au chargement par chunks.
+**État (01/01/2027) — première tranche livrée (données + générateur + bake + streaming + intégration lobby).**
+- `godot/data/maps.json` : Sable II 1200 m / zone utile ±500 / chunks 200 m (6 × 6), 15 POI de 124–136 m
+  (2 chauds : aérodrome, vieille ville ; poids 1,0–1,6 ; 9–12 bâtiments), écart bord à bord voisins 64–76 m,
+  zone initiale r=455 centrée (20, −10) = 65 % de la zone utile (5 phases 50/32/280/2 → 18/14/10/20),
+  2 trajectoires d'avion couvrant 8 POI vérifiées, 15 spawns, 5 stations d'achat, 13 GLB Innerscene
+  (`glb_props`), `chunk_budget` {nodes 160, triangles 120 000, glb_props 10, lights 10}.
+- `godot/data/gameplay.json` : 60 bots / 25 binômes, largage (altitude 260, vitesse 46, demi-portée 600,
+  offset max 240, déploiement auto 42), zone 5 phases identique à `maps.json`.
+- `godot/scripts/map/sable2_generator.gd` + `sable2_builder.gd` : layout déterministe, bâtiments
+  visitables multi-étages générés en code (escaliers, échelles, portes automatiques/condamnées, vitres,
+  coffres aux étages, mobilier, lampes), fusion `SurfaceTool` par matériau, collisions trimesh
+  concrete/metal/wood, `NavigationRegion3D` connexe par POI, `MultiMeshInstance3D` rochers, GLB
+  Innerscene (véhicules/façades, colliders, `compress_glb.py --backup`), décor lointain non jouable,
+  streaming threadé 3 × 3 + déchargement, repli génération à la volée.
+- `godot/tools/bake_map.gd` : bake entraînement conservé + 36 chunks `res://maps/baked/sable/chunk_x_z.scn`
+  + `manifest.json` (hash sources, stats/budget ; 0 chunk hors budget, pire chunk 111 532 tris / 133 nœuds /
+  6 GLB / 10 lampes). Lobby : carte « SABLE II » sous ENTRAÎNEMENT (focus initial inchangé),
+  `loading.tscn` → `arena.gd` (`map_id = "sable"`, `Sable2Builder`, spawn hôtel, streaming en jeu).
+- Validation : `tests/test_maps.gd` (C5) OK, `tests/smoke_loading.gd` (entraînement + Sable II) OK,
+  `tests/test_data.gd` (60/25 + maps.json) OK, `arena.tscn -- --smoke`, `test_bake.gd`, `smoke_menu.gd`,
+  `test_audio_registry.gd` OK.
+- **Reste** : boucle Battle Royale runtime (avion/parachute, 60 bots, zone de gaz, butin au sol),
+  mesure FPS/draw calls en vue de jeu, portage des 3 autres cartes à 1000–1200 m, ajustement éventuel
+  des colliders/densités après essais visuels.
+
+**État (01/01/2027, 2e passe — refonte visuelle, fluidité, hors zone).**
+- **Fluidité** : GLB aplatis/fusionnés par matériau (1–2 MeshInstance multi-surfaces par chunk),
+  palette canonique (alias), ombres limitées aux murs/toits, 6 lampes/chunk (5 plus proches),
+  chunks diagonaux du 3×3 chargés mais masqués au-delà de 238 m, instanciation étalée (1 chunk/60 ms),
+  streaming sans reconstruction complète des tableaux. Mesures fenêtrées (`tests/bench_sable.gd`) :
+  60 fps stables, **698 draw calls / 406 k primitives** (avant : 1657 / 966 k), 5 chunks rendus sur 9.
+  Budgets chunks : max 98 050 tris, 100 nœuds, 80 surfaces, 1 GLB lourd, 6 lampes ; 36 chunks ≈ 73 Mo,
+  0 hors budget.
+- **Graphismes** : UV métriques + textures CC0 Poly Haven (`godot/assets/textures/sable/`), fenêtres
+  larges vitrées avec cadres/meneaux/volets, portes à hublot, escaliers en vraies marches (11 marches,
+  limons, main courante, collision lisse) dégagés des murs, trémie avec rebords, plafonds intérieurs,
+  toits en pente en tuiles ou terrasses garnies (édicule, château d'eau, AC, antenne, solaire), mobilier
+  procédural cohérent par pièce, éclairage ; **routes Innerscene** (`road_two_lane` 12 m avec trottoirs
+  et marquages sur 10 axes + 25 carrefours procéduraux + passages piétons), passerelle piétonne et pont
+  en arche Innerscene, feux/panneaux de rue, décor lointain en anneaux de dunes/mesas/montagnes ;
+  vocabulaire de POI dédié (piste/tour/avion à l'aérodrome, lagune/plage/ponton au village côtier,
+  conteneurs/grue au port, piscine à l'hôtel, étals de souk au marché, dôme/solaire à l'observatoire,
+  tour de guet/drapeau à la caserne, ambulances à l'hôpital, quais/bus à la gare, conteneurs/fûts/pneus
+  aux ateliers, etc.) ; station d'achat militaire procédurale (comptoir, auvent rayé, caisses, sacs de
+  sable, enseigne $).
+- **Eau** : shader animé temps réel (rides procédurales défilantes, couleurs profondeur/surface, écume,
+  spéculaire) pour la lagune, la piscine et l'oasis (plus de z-fighting).
+- **Hors zone** : alerte rouge pulsante + message « RETOURNEZ DANS LA ZONE DE COMBAT ! » / "RETURN TO
+  THE COMBAT ZONE!" + voix TTSMP3 FR/EN (`fr_retournez_dans_la_zone_de_combat.ogg`,
+  `en_return_to_the_combat_zone.ogg`) répétée tant qu'on est hors du cercle sûr.
+- **Corrections** : artefact noir dans le ciel (disque solaire de la lumière de contre-jour) supprimé via
+  `sky_mode = LIGHT_ONLY` ; nuages sans mipmaps incomplets ; fenêtres élargies ; échelles dégagées des
+  fenêtres ; toits garnis ; zones vides comblées (végétation, mobilier urbain, campements/ruines/
+  checkpoints dans les chunks hors POI).
+- **Validation** : `tools/bake_map.gd`, `tests/test_maps.gd` (C5), `test_data.gd`, `test_bake.gd`,
+  `smoke_loading.gd` (entraînement + Sable II), `smoke_menu.gd`, `test_audio_registry.gd`,
+  `arena.tscn -- --smoke` OK ; `tests/bench_sable.gd` (60 fps) et `tests/capture_sable.gd` (captures
+  visuelles) ajoutés.
+- **Reste** : boucle Battle Royale runtime (avion/parachute, 60 bots, zone de gaz runtime avec
+  dégâts, butin/armes au sol), portage des 3 autres cartes à 1000–1200 m, autres cartes à équiper
+  des mêmes assets.
 
 ## [ ] 38. Bots : 60 en solo, 25 binômes en Duo
 **Godot (phase 4/5).** Cible : **60 bots en BR solo** (au lieu de 30–40) et **25 binômes

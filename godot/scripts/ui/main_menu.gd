@@ -92,6 +92,7 @@ var _sub_content: VBoxContainer
 var _sub_scroll: ScrollContainer
 var _sub_back: Button
 var _training_button: Button
+var _sable_button: Button
 var _map_thumb_buttons: Dictionary = {}
 var _team_buttons: Dictionary = {}
 var _rotation_count_label: Label
@@ -1509,6 +1510,8 @@ func _build_body() -> void:
 
 	_training_button = _build_training_card()
 	left_bottom.add_child(_training_button)
+	_sable_button = _build_sable_card()
+	left_bottom.add_child(_sable_button)
 
 	var thumbs := HBoxContainer.new()
 	thumbs.name = "MapThumbs"
@@ -1679,6 +1682,88 @@ func _build_training_card() -> Button:
 	start_badge.add_child(go_box)
 	go_box.add_child(_tr_label("LOBBY_GAMEMODE_START", 11, Color("#1a1208"), _font_black, HORIZONTAL_ALIGNMENT_CENTER))
 	go_box.add_child(_tr_label("LOBBY_GAMEMODE_START_SUB", 6, Color("#3a2410"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER))
+	return btn
+
+
+## Carte de lancement de la grande carte Battle Royale Sable II (item 46) :
+## même style que la carte ENTRAÎNEMENT, focus initial inchangé sur celle-ci.
+func _build_sable_card() -> Button:
+	var btn := Button.new()
+	btn.name = "SableCard"
+	btn.focus_mode = Control.FOCUS_ALL
+	btn.custom_minimum_size = Vector2(360.0, 64.0)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.clip_contents = true
+	btn.add_theme_stylebox_override("normal", _sb(Color(0.05, 0.035, 0.02, 0.92), Color(1.0, 0.54, 0.16, 0.55), 2, 8))
+	btn.add_theme_stylebox_override("hover", _sb(Color(0.05, 0.035, 0.02, 0.92), COL_ACCENT, 2, 8))
+	btn.add_theme_stylebox_override("pressed", _sb(Color(0.08, 0.05, 0.03, 0.95), COL_ACCENT, 2, 8))
+	btn.add_theme_stylebox_override("focus", _focus_glow_sb(Color(0.07, 0.05, 0.03, 0.94), 8))
+	btn.pressed.connect(_on_sable_pressed)
+
+	var tex := TextureRect.new()
+	tex.name = "Thumb"
+	var sable_thumb := str((MAP_INFO.get("sable", {}) as Dictionary).get("thumb", ""))
+	if sable_thumb != "" and ResourceLoader.exists(sable_thumb):
+		tex.texture = load(sable_thumb) as Texture2D
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(tex)
+	tex.anchor_right = 1.0
+	tex.anchor_bottom = 1.0
+	tex.offset_left = 2.0
+	tex.offset_top = 2.0
+	tex.offset_right = -2.0
+	tex.offset_bottom = -2.0
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.03, 0.02, 0.01, 0.56)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(shade)
+	shade.anchor_right = 1.0
+	shade.anchor_bottom = 1.0
+	shade.offset_left = 2.0
+	shade.offset_top = 2.0
+	shade.offset_right = -2.0
+	shade.offset_bottom = -2.0
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", 6)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(margin)
+	margin.anchor_right = 1.0
+	margin.anchor_bottom = 1.0
+	margin.offset_left = 2.0
+	margin.offset_top = 2.0
+	margin.offset_right = -2.0
+	margin.offset_bottom = -2.0
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(row)
+	var text_box := VBoxContainer.new()
+	text_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_box.add_theme_constant_override("separation", 0)
+	text_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(text_box)
+	text_box.add_child(_tr_label("LOBBY_SABLE_KICKER", 7, COL_ACCENT_LIGHT, _font_bold))
+	text_box.add_child(_tr_label("LOBBY_SABLE_TITLE", 13, Color("#fff8f2"), _font_black))
+	text_box.add_child(_tr_label("LOBBY_SABLE_SUB", 7, Color("#c7d3de"), _font_bold))
+	var start_badge := _panel(Color("#ff8a2a"), Color("#ffb066"), 1, 5, 10.0, 5.0)
+	start_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	start_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(start_badge)
+	var go_box := VBoxContainer.new()
+	go_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	go_box.add_theme_constant_override("separation", 0)
+	go_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	start_badge.add_child(go_box)
+	go_box.add_child(_tr_label("LOBBY_SABLE_START", 11, Color("#1a1208"), _font_black, HORIZONTAL_ALIGNMENT_CENTER))
+	go_box.add_child(_tr_label("LOBBY_SABLE_START_SUB", 6, Color("#3a2410"), _font_bold, HORIZONTAL_ALIGNMENT_CENTER))
 	return btn
 
 
@@ -2124,7 +2209,12 @@ func _wire_top_nav_focus() -> void:
 			_profile_button.focus_neighbor_bottom = _profile_button.get_path_to(below_profile)
 	if _training_button != null:
 		_training_button.focus_neighbor_top = _training_button.get_path_to(_nav_buttons["play"])
-		_training_button.focus_neighbor_bottom = _training_button.get_path_to(_map_thumb_buttons["sable"])
+		if _sable_button != null and _active_tab == "play":
+			_training_button.focus_neighbor_bottom = _training_button.get_path_to(_sable_button)
+			_sable_button.focus_neighbor_top = _sable_button.get_path_to(_training_button)
+			_sable_button.focus_neighbor_bottom = _sable_button.get_path_to(_map_thumb_buttons["sable"])
+		else:
+			_training_button.focus_neighbor_bottom = _training_button.get_path_to(_map_thumb_buttons["sable"])
 	if _active_tab == "loadout":
 		_wire_loadout_focus()
 
@@ -3752,6 +3842,22 @@ func _on_training_pressed() -> void:
 	if _starting:
 		return
 	_starting = true
+	GameSettings.pending_map_id = "training"
 	if _training_button != null:
 		_training_button.disabled = true
+	if _sable_button != null:
+		_sable_button.disabled = true
+	ScreenFade.change_scene(LOADING_SCENE)
+
+
+## Lance la grande carte Battle Royale Sable II (item 46) via loading.tscn.
+func _on_sable_pressed() -> void:
+	if _starting:
+		return
+	_starting = true
+	GameSettings.pending_map_id = "sable"
+	if _training_button != null:
+		_training_button.disabled = true
+	if _sable_button != null:
+		_sable_button.disabled = true
 	ScreenFade.change_scene(LOADING_SCENE)

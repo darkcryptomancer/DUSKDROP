@@ -24,6 +24,10 @@ Source : **Quaternius** via **Touhid-HZ/shooter-asset-library** — https://gith
 - `assets/models/props/toon/` — **Quaternius Toon Shooter Game Kit** (32 modèles glTF, textures intégrées) : conteneurs, caisses, cartons, palettes, planches, sacs de sable, barrières, benne, lampadaire, cônes, barils, jerricans, bouteille de gaz, pneus, débris, épave, tank, structure toon, arbres toon, canalisations, château d'eau, sofa
 - Textures des kits Kenney d'origine (CC0 1.0, kenney.nl) placées dans les sous-dossiers `Textures/` correspondants.
 
+### Décoration Innerscene pour Sable II (CC0 1.0 — Domaine Public)
+Source : **Innerscene Free Parts Library** — https://www.innerscene.com/tools/library/3d-parts (licence CC0 / domaine public, conditions `/tools/library/terms`).
+- `assets/models/env/innerscene/` — 31 modèles GLB (façades/véhicules : `sedan.glb`, `suv.glb`, `pickup.glb`, `bus.glb`, `forklift.glb`, `construction_cabin.glb`, `two_storey_villa.glb`, `bungalow.glb`, `police_station.glb`, `office_building.glb` ; kit ville low-poly : `city_house.glb`, `city_car.glb`, `city_bus.glb`, `city_bus_stop.glb`, `city_tree.glb`, `city_palm.glb`, `grass_tuft.glb`, `gantry_crane.glb` ; kit routier : `road_two_lane.glb`, `road_sidewalk.glb`, `road_t_junction.glb`, `road_four_lane.glb`, `road_cobble.glb`, `road_crossing_lowpoly.glb`, `traffic_light.glb`, `street_name_sign.glb` ; ponts : `bridge_arch.glb`, `bridge_footbridge.glb` ; petit mobilier : `rock_cluster.glb`, `table.glb`, `potted_plant.glb`), textures embarquées recompressées en 512² JPEG par `godot/tools/compress_glb.py`. Détail des sources, triangles et clés `maps.json` : `godot/GLB_LIBRARY_INNERSCENE.md`. Utilisés comme décor de façade, rues, mobilier urbain et ponts sur Sable II (les intérieurs visitables restent générés en code).
+
 ### Environnement Quaternius — refonte des cartes (CC0 1.0 — Domaine Public)
 Source : **Quaternius** (quaternius.com), conversions GLB/WebP dans `assets/models/env/` (229 modèles) :
 - `assets/models/env/buildings/ultimate/` — **Ultimate Textured Buildings Pack** (déc. 2019, CC0) : 26 bâtiments finis déclinés en variantes de palettes (`__a/__b/__c/__d`) + pièces modulaires (`AC_Unit`, `AC_Unitx4`, `Balcony`, conduits, enseignes Bakery/Barbershop/Bookshop/Hardware/Pharmacy/Casino). Pack source récupéré via OpenGameArt (miroir du ZIP officiel) ; conversion Blender FBX → GLB avec atlas de palette 32×32 intégré en WebP ; métriques de façade générées dans `js/core/env-building-metrics.js`.
@@ -37,6 +41,8 @@ Source : **Quaternius** (quaternius.com), conversions GLB/WebP dans `assets/mode
 - Les anciens modèles `toon_*` (Toon Shooter Game Kit), `q_*` (Stylized Nature), `bld_*` (Kenney City Kit), voitures Kenney et palmiers/arbres/cactus ne sont plus chargés par le jeu : leurs clés sont redirigées vers les nouveaux modèles Quaternius dans `js/core/env-assets.js` et `js/core/assets.js`.
 
 ## Textures PBR 3D (CC0 1.0 — Domaine Public)
+- `godot/assets/textures/sable/` — **Poly Haven** (https://polyhaven.com/textures, CC0 1.0, téléchargées via l'API 1K JPG) : `clay_roof_tiles`, `clay_roof_tiles_02` (tuiles terre cuite), `wood_planks`, `oak_wood_planks` (planches), `plastered_stone_wall`, `damaged_plaster`, `painted_plaster_wall`, `concrete_block_wall` (murs enduits/pierre/blocs), `blue_metal_plate`, `rusty_metal_02` (métaux peints/rouillés), `cobblestone_floor_08` (pavés) + cartes de normales.
+- `godot/assets/textures/sable/water_ripple.png`, `water_normal.png` — textures d'eau procédurales générées pour le projet (CC0), utilisées par le shader animé de l'eau (lagune, piscine, oasis).
 Source : **Poly Haven** — https://polyhaven.com/textures
 - `assets/textures/wall_plaster.jpg` — *Beige Wall 001* (`beige_wall_001`)
 - `assets/textures/wall_sandstone.jpg` + `_normal.jpg` — *Sandstone Blocks 04* (`sandstone_blocks_04`)
@@ -89,3 +95,7 @@ Crédit : *Sound effects by vinish.dev (https://vinish.dev/free-sound-effects), 
 ## Moteur 3D
 - `vendor/three.module.min.js` — **Three.js v0.170.0** (https://threejs.org) — Licence : **MIT**
 - `vendor/three/examples/jsm/loaders/GLTFLoader.js`, `vendor/three/examples/jsm/utils/BufferGeometryUtils.js`, `vendor/three/examples/jsm/utils/SkeletonUtils.js` — **Three.js v0.170.0** — Licence : **MIT**
+
+
+## Voix TTSMP3 (annonceur)
+- `godot/assets/sfx/VOICES/FR/fr_retournez_dans_la_zone_de_combat.ogg` et `EN/en_return_to_the_combat_zone.ogg` — synthèse **TTSMP3** (voix Léa / Kimberly) générée pour l'alerte hors zone de Sable II, converties en OGG Vorbis (même méthode que les 78 répliques existantes, `tools/generate-voice-ttsmp3.mjs`). Déclarées dans `godot/data/audio.json`.

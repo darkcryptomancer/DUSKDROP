@@ -14,6 +14,9 @@ static var DROP_CONFIG: Dictionary = GameData.gameplay().get("drop", {})
 static var ZONE_CONFIG: Dictionary = GameData.gameplay().get("zone", {})
 static var PLAYER_MAX_HEALTH: float = float(GameData.gameplay().get("player_max_health", 100.0))
 static var VIEW_FOV: float = float(GameData.gameplay().get("view_fov", 72.0))
+## Carte demandée par le lobby pour le prochain chargement (loading.tscn) :
+## "training" (terrain d'entraînement, défaut) ou "sable" (Sable II, item 46).
+static var pending_map_id := "training"
 
 # Manette — constantes de visée / déplacement (js/core/gamepad.js, DuskdropGame.js)
 const GP_LOOK_SENS := 2.2

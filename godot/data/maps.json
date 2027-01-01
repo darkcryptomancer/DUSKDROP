@@ -1,0 +1,561 @@
+{
+  "schema": 1,
+  "comment": "Budgets et metadonnees des cartes jouables (items 1/46 TODO-PLAN). Sable II : carte 1200 m, zone utile 1000 m, 15 POI de 124-136 m, chunks 200 m.",
+  "maps": {
+    "sable": {
+      "id": "sable",
+      "name": "Sable II",
+      "name_key": "MAP_SABLE",
+      "seed": 20260226,
+      "dimensions": {
+        "size": 1200.0,
+        "playable_half": 500.0,
+        "chunk_size": 200.0,
+        "chunks_x": 6,
+        "chunks_z": 6
+      },
+      "chunk_budget": {
+        "nodes": 160,
+        "triangles": 120000,
+        "glb_props": 10,
+        "lights": 10
+      },
+      "zone": {
+        "center": {
+          "x": 20.0,
+          "z": -10.0
+        },
+        "start_radius": 455.0,
+        "area_ratio": 0.65,
+        "phases": [
+          {
+            "wait": 50.0,
+            "shrink": 32.0,
+            "radius": 280.0,
+            "dps": 2.0
+          },
+          {
+            "wait": 38.0,
+            "shrink": 28.0,
+            "radius": 160.0,
+            "dps": 4.0
+          },
+          {
+            "wait": 30.0,
+            "shrink": 24.0,
+            "radius": 80.0,
+            "dps": 7.0
+          },
+          {
+            "wait": 24.0,
+            "shrink": 18.0,
+            "radius": 32.0,
+            "dps": 12.0
+          },
+          {
+            "wait": 18.0,
+            "shrink": 14.0,
+            "radius": 10.0,
+            "dps": 20.0
+          }
+        ]
+      },
+      "flight_paths": [
+        {
+          "id": "route_sud",
+          "points": [
+            [
+              -560.0,
+              -100.0
+            ],
+            [
+              -300.0,
+              -100.0
+            ],
+            [
+              -100.0,
+              -100.0
+            ],
+            [
+              100.0,
+              -100.0
+            ],
+            [
+              300.0,
+              -100.0
+            ],
+            [
+              300.0,
+              100.0
+            ],
+            [
+              300.0,
+              300.0
+            ],
+            [
+              100.0,
+              300.0
+            ],
+            [
+              -100.0,
+              300.0
+            ],
+            [
+              -560.0,
+              300.0
+            ]
+          ],
+          "note": "Survole la rangee sud puis remonte par l est et repart par la rangee nord.",
+          "pois": [
+            "residentiel",
+            "vieille_ville",
+            "hopital",
+            "gare",
+            "ecoles",
+            "marche",
+            "palmiers",
+            "observatoire"
+          ]
+        },
+        {
+          "id": "route_est",
+          "points": [
+            [
+              100.0,
+              -560.0
+            ],
+            [
+              100.0,
+              -300.0
+            ],
+            [
+              100.0,
+              -100.0
+            ],
+            [
+              -100.0,
+              -100.0
+            ],
+            [
+              -100.0,
+              100.0
+            ],
+            [
+              100.0,
+              100.0
+            ],
+            [
+              100.0,
+              300.0
+            ],
+            [
+              300.0,
+              300.0
+            ],
+            [
+              300.0,
+              100.0
+            ],
+            [
+              590.0,
+              100.0
+            ]
+          ],
+          "note": "Zigzag central depuis le sud.",
+          "pois": [
+            "port",
+            "vieille_ville",
+            "hopital",
+            "hotel",
+            "centre",
+            "ecoles",
+            "palmiers",
+            "observatoire"
+          ]
+        }
+      ],
+      "pois": [
+        {
+          "id": "village_cotier",
+          "name": "Village Côtier",
+          "name_en": "Coastal Village",
+          "center": {
+            "x": -300.0,
+            "z": -300.0
+          },
+          "radius": 64.0,
+          "weight": 1.0,
+          "hot": false,
+          "buildings": 9,
+          "theme": "village"
+        },
+        {
+          "id": "aerodrome",
+          "name": "Aérodrome",
+          "name_en": "Airfield",
+          "center": {
+            "x": -100.0,
+            "z": -300.0
+          },
+          "radius": 68.0,
+          "weight": 1.5,
+          "hot": true,
+          "buildings": 12,
+          "theme": "airfield"
+        },
+        {
+          "id": "port",
+          "name": "Zone Portuaire",
+          "name_en": "Harbour Zone",
+          "center": {
+            "x": 100.0,
+            "z": -300.0
+          },
+          "radius": 64.0,
+          "weight": 1.2,
+          "hot": false,
+          "buildings": 11,
+          "theme": "port"
+        },
+        {
+          "id": "caserne",
+          "name": "Caserne",
+          "name_en": "Barracks",
+          "center": {
+            "x": 300.0,
+            "z": -300.0
+          },
+          "radius": 62.0,
+          "weight": 1.3,
+          "hot": false,
+          "buildings": 10,
+          "theme": "civic"
+        },
+        {
+          "id": "residentiel",
+          "name": "Quartier Résidentiel",
+          "name_en": "Residential District",
+          "center": {
+            "x": -300.0,
+            "z": -100.0
+          },
+          "radius": 64.0,
+          "weight": 1.0,
+          "hot": false,
+          "buildings": 10,
+          "theme": "residential"
+        },
+        {
+          "id": "vieille_ville",
+          "name": "Vieille Ville",
+          "name_en": "Old Town",
+          "center": {
+            "x": -100.0,
+            "z": -100.0
+          },
+          "radius": 68.0,
+          "weight": 1.6,
+          "hot": true,
+          "buildings": 12,
+          "theme": "oldtown"
+        },
+        {
+          "id": "hopital",
+          "name": "Hôpital",
+          "name_en": "Hospital",
+          "center": {
+            "x": 100.0,
+            "z": -100.0
+          },
+          "radius": 62.0,
+          "weight": 1.1,
+          "hot": false,
+          "buildings": 9,
+          "theme": "civic"
+        },
+        {
+          "id": "gare",
+          "name": "Gare Routière",
+          "name_en": "Bus Station",
+          "center": {
+            "x": 300.0,
+            "z": -100.0
+          },
+          "radius": 62.0,
+          "weight": 1.1,
+          "hot": false,
+          "buildings": 9,
+          "theme": "civic"
+        },
+        {
+          "id": "ateliers",
+          "name": "Ateliers",
+          "name_en": "Workshops",
+          "center": {
+            "x": -300.0,
+            "z": 100.0
+          },
+          "radius": 64.0,
+          "weight": 1.0,
+          "hot": false,
+          "buildings": 9,
+          "theme": "industrial"
+        },
+        {
+          "id": "hotel",
+          "name": "Hôtel Mirage",
+          "name_en": "Mirage Hotel",
+          "center": {
+            "x": -100.0,
+            "z": 100.0
+          },
+          "radius": 66.0,
+          "weight": 1.3,
+          "hot": false,
+          "buildings": 11,
+          "theme": "hotel"
+        },
+        {
+          "id": "centre",
+          "name": "Centre-ville",
+          "name_en": "Downtown",
+          "center": {
+            "x": 100.0,
+            "z": 100.0
+          },
+          "radius": 66.0,
+          "weight": 1.4,
+          "hot": false,
+          "buildings": 12,
+          "theme": "downtown"
+        },
+        {
+          "id": "ecoles",
+          "name": "Écoles",
+          "name_en": "School Campus",
+          "center": {
+            "x": 300.0,
+            "z": 100.0
+          },
+          "radius": 64.0,
+          "weight": 1.0,
+          "hot": false,
+          "buildings": 10,
+          "theme": "downtown"
+        },
+        {
+          "id": "marche",
+          "name": "Marché aux Épices",
+          "name_en": "Spice Market",
+          "center": {
+            "x": -100.0,
+            "z": 300.0
+          },
+          "radius": 64.0,
+          "weight": 1.1,
+          "hot": false,
+          "buildings": 10,
+          "theme": "market"
+        },
+        {
+          "id": "palmiers",
+          "name": "Résidence Palmiers",
+          "name_en": "Palm Residence",
+          "center": {
+            "x": 100.0,
+            "z": 300.0
+          },
+          "radius": 62.0,
+          "weight": 1.0,
+          "hot": false,
+          "buildings": 9,
+          "theme": "residential"
+        },
+        {
+          "id": "observatoire",
+          "name": "Observatoire",
+          "name_en": "Observatory",
+          "center": {
+            "x": 300.0,
+            "z": 300.0
+          },
+          "radius": 62.0,
+          "weight": 1.2,
+          "hot": false,
+          "buildings": 9,
+          "theme": "tech"
+        }
+      ],
+      "landmarks": [
+        {
+          "id": "oasis",
+          "name": "Oasis des Dunes",
+          "center": {
+            "x": -300.0,
+            "z": 300.0
+          },
+          "radius": 64.0
+        }
+      ],
+      "spawns": [
+        {
+          "poi": "hotel",
+          "x": -105.5,
+          "z": 105.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "vieille_ville",
+          "x": -105.5,
+          "z": -94.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "centre",
+          "x": 94.5,
+          "z": 105.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "marche",
+          "x": -105.5,
+          "z": 305.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "aerodrome",
+          "x": -105.5,
+          "z": -294.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "gare",
+          "x": 294.5,
+          "z": -94.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "hopital",
+          "x": 94.5,
+          "z": -94.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "caserne",
+          "x": 294.5,
+          "z": -294.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "port",
+          "x": 94.5,
+          "z": -294.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "village_cotier",
+          "x": -305.5,
+          "z": -294.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "residentiel",
+          "x": -305.5,
+          "z": -94.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "ateliers",
+          "x": -305.5,
+          "z": 105.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "ecoles",
+          "x": 294.5,
+          "z": 105.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "palmiers",
+          "x": 94.5,
+          "z": 305.5,
+          "yaw": 0.7854
+        },
+        {
+          "poi": "observatoire",
+          "x": 294.5,
+          "z": 305.5,
+          "yaw": 0.7854
+        }
+      ],
+      "buy_stations": [
+        {
+          "poi": "aerodrome",
+          "x": -96.2,
+          "z": -297.4,
+          "rot": -2.4
+        },
+        {
+          "poi": "vieille_ville",
+          "x": -96.0,
+          "z": -97.6,
+          "rot": -2.5
+        },
+        {
+          "poi": "hotel",
+          "x": -104.0,
+          "z": 102.6,
+          "rot": 2.5
+        },
+        {
+          "poi": "centre",
+          "x": 104.2,
+          "z": 97.8,
+          "rot": 2.4
+        },
+        {
+          "poi": "marche",
+          "x": -104.2,
+          "z": 297.6,
+          "rot": -0.7
+        }
+      ],
+      "glb_props": {
+        "sedan": "res://assets/models/env/innerscene/sedan.glb",
+        "suv": "res://assets/models/env/innerscene/suv.glb",
+        "pickup": "res://assets/models/env/innerscene/pickup.glb",
+        "bus": "res://assets/models/env/innerscene/bus.glb",
+        "forklift": "res://assets/models/env/innerscene/forklift.glb",
+        "rock_cluster": "res://assets/models/env/innerscene/rock_cluster.glb",
+        "potted_plant": "res://assets/models/env/innerscene/potted_plant.glb",
+        "table": "res://assets/models/env/innerscene/table.glb",
+        "construction_cabin": "res://assets/models/env/innerscene/construction_cabin.glb",
+        "two_storey_villa": "res://assets/models/env/innerscene/two_storey_villa.glb",
+        "bungalow": "res://assets/models/env/innerscene/bungalow.glb",
+        "police_station": "res://assets/models/env/innerscene/police_station.glb",
+        "office_building": "res://assets/models/env/innerscene/office_building.glb",
+        "city_bus_stop": "res://assets/models/env/innerscene/city_bus_stop.glb",
+        "city_house": "res://assets/models/env/innerscene/city_house.glb",
+        "city_car": "res://assets/models/env/innerscene/city_car.glb",
+        "city_bus": "res://assets/models/env/innerscene/city_bus.glb",
+        "city_tree": "res://assets/models/env/innerscene/city_tree.glb",
+        "city_palm": "res://assets/models/env/innerscene/city_palm.glb",
+        "grass_tuft": "res://assets/models/env/innerscene/grass_tuft.glb",
+        "gantry_crane": "res://assets/models/env/innerscene/gantry_crane.glb",
+        "road_two_lane": "res://assets/models/env/innerscene/road_two_lane.glb",
+        "road_sidewalk": "res://assets/models/env/innerscene/road_sidewalk.glb",
+        "road_t_junction": "res://assets/models/env/innerscene/road_t_junction.glb",
+        "road_four_lane": "res://assets/models/env/innerscene/road_four_lane.glb",
+        "road_cobble": "res://assets/models/env/innerscene/road_cobble.glb",
+        "road_crossing_lowpoly": "res://assets/models/env/innerscene/road_crossing_lowpoly.glb",
+        "traffic_light": "res://assets/models/env/innerscene/traffic_light.glb",
+        "street_name_sign": "res://assets/models/env/innerscene/street_name_sign.glb",
+        "bridge_arch": "res://assets/models/env/innerscene/bridge_arch.glb",
+        "bridge_footbridge": "res://assets/models/env/innerscene/bridge_footbridge.glb"
+      },
+      "baked_dir": "res://maps/baked/sable",
+      "chunk_files": "chunk_{x}_{z}.scn"
+    }
+  }
+}

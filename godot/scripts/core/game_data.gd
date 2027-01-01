@@ -9,6 +9,7 @@ const DATA_DIR := "res://data/"
 const WEAPONS_FILE := "weapons.json"
 const AUDIO_FILE := "audio.json"
 const GAMEPLAY_FILE := "gameplay.json"
+const MAPS_FILE := "maps.json"
 const WEAPONS_MODEL_DIR := "res://assets/models/weapons/"
 
 ## Bus audio attendus dans default_bus_layout.tres.
@@ -29,6 +30,8 @@ static var _silenced_audio: Dictionary = {}
 static var _weapons_loaded := false
 static var _gameplay_cache: Dictionary = {}
 static var _gameplay_loaded := false
+static var _maps_cache: Dictionary = {}
+static var _maps_loaded := false
 
 
 ## Vide les caches (tests uniquement).
@@ -42,6 +45,8 @@ static func reset_cache() -> void:
 	_weapons_loaded = false
 	_gameplay_cache.clear()
 	_gameplay_loaded = false
+	_maps_cache.clear()
+	_maps_loaded = false
 
 
 ## Lit et parse un fichier de godot/data/. Retourne null (avec push_error) si
@@ -348,3 +353,33 @@ static func _load_gameplay() -> void:
 static func gameplay() -> Dictionary:
 	_load_gameplay()
 	return _gameplay_cache
+
+
+# ---------------------------------------------------------------------------
+# Cartes jouables (maps.json) — budgets, POI, zone, trajectoires d'avion (item 46)
+# ---------------------------------------------------------------------------
+static func _load_maps() -> void:
+	if _maps_loaded:
+		return
+	_maps_loaded = true
+	var raw: Variant = read_json(MAPS_FILE)
+	if not (raw is Dictionary):
+		return
+	var maps_v: Variant = (raw as Dictionary).get("maps", {})
+	if maps_v is Dictionary:
+		_maps_cache = maps_v
+
+
+## Toutes les cartes déclarées dans maps.json (id -> configuration).
+static func maps() -> Dictionary:
+	_load_maps()
+	return _maps_cache
+
+
+## Configuration d'une carte ({} si inconnue).
+static func map_config(id: String) -> Dictionary:
+	_load_maps()
+	var entry_v: Variant = _maps_cache.get(id, {})
+	if entry_v is Dictionary:
+		return entry_v
+	return {}

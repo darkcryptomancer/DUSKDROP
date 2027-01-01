@@ -99,7 +99,7 @@ func _run() -> void:
 		_check(entries.has(aid) and str(entries[aid]["bus"]) == "Ambient", "ambiance '%s' : bus Ambient attendu" % aid)
 	_check(entries.has("joyful_crowd_cheering") and str(entries["joyful_crowd_cheering"]["bus"]) == "UI",
 		"son UI joyful_crowd_cheering : bus UI attendu")
-	_check(int(category_counts.get("voice", 0)) == 78, "voix : 78 entrées attendues (%d)" % int(category_counts.get("voice", 0)))
+	_check(int(category_counts.get("voice", 0)) == 80, "voix : 80 entrées attendues (%d)" % int(category_counts.get("voice", 0)))
 
 	# 5) Fichiers orphelins : tout .ogg de assets/sfx et assets/music doit être déclaré.
 	var audio_files: Array[String] = []

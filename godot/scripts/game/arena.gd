@@ -15,6 +15,7 @@ const DEBRIS_POOL_SIZE := 120
 
 var builder: ArenaBuilder
 var using_baked_scene := false
+var map_id := "training"
 var player: Player
 var hud: GameHud
 var pause_layer: CanvasLayer
@@ -37,6 +38,15 @@ var _sky_life: SkyLife
 var _shop_open := false
 var _near_shop := false
 var _lamp_timer := 0.0
+var _zone_alert_layer: CanvasLayer
+var _zone_vignette: TextureRect
+var _zone_alert_label: Label
+var _zone_voice: AudioStreamPlayer
+var _zone_outside := false
+var _zone_voice_cd := 0.0
+var _zone_pulse := 0.0
+var _zone_center := Vector2.ZERO
+var _zone_radius := 455.0
 var _hit_flash: MeshInstance3D
 var _hit_flash_mat: StandardMaterial3D
 var _hit_flash_life := 0.0
@@ -84,12 +94,16 @@ func _ready() -> void:
 	# de chargement reste affichée et reçoit la progression entre les étapes.
 	var loader: Node = get_meta("loader", null) if has_meta("loader") else null
 	var progressive := loader != null and is_instance_valid(loader)
+	if has_meta("map_id"):
+		map_id = str(get_meta("map_id"))
+	if map_id == "":
+		map_id = "training"
 	if progressive:
 		loader.call("set_progress", 0.06, tr("LOAD_ENV_INIT"))
 		await get_tree().process_frame
 	_setup_environment()
 	if progressive:
-		loader.call("set_progress", 0.12, tr("LOAD_SABLE"))
+		loader.call("set_progress", 0.12, tr("LOAD_SABLE2") if map_id == "sable" else tr("LOAD_SABLE"))
 		await get_tree().process_frame
 
 	builder = _create_builder()
@@ -124,6 +138,8 @@ func _ready() -> void:
 		loader.call("set_progress", 0.62, tr("LOAD_HUD"))
 		await get_tree().process_frame
 	_setup_hud(arena_meta)
+	if map_id == "sable":
+		_setup_zone_alert(arena_meta)
 	_sync_equipment_hud()
 	if progressive:
 		loader.call("set_progress", 0.72, tr("LOAD_SFX"))
@@ -149,13 +165,18 @@ func _ready() -> void:
 		await get_tree().process_frame
 		loader.call("finish")
 
-	if OS.get_cmdline_user_args().has("--smoke"):
+	if OS.get_cmdline_user_args().has("--smoke") and map_id == "training":
 		_run_smoke_test.call_deferred(arena_meta)
 
 
 ## Récupère l'arène pré-cuite si elle existe et correspond aux sources, sinon
 ## retombe sur la génération GDScript à la volée (source de vérité).
 func _create_builder() -> ArenaBuilder:
+	if map_id == "sable":
+		using_baked_scene = false
+		var sable_builder := Sable2Builder.new()
+		sable_builder.name = "Arena"
+		return sable_builder
 	var packed: PackedScene = null
 	if has_meta("baked_scene"):
 		packed = get_meta("baked_scene") as PackedScene
@@ -200,10 +221,11 @@ func _setup_environment() -> void:
 	env.ambient_light_color = Color("#bfd0e6")
 	env.ambient_light_energy = 0.44
 
-	# Brume sableuse (FogExp2 0xdcc8a4, densité 0.0019 côté web)
+	# Brume sableuse (FogExp2 0xdcc8a4, densité 0.0019 côté web) ; allégée sur
+	# Sable II (1200 m) pour laisser lire le décor lointain non jouable.
 	env.fog_enabled = true
 	env.fog_light_color = Color("#d8c6a6")
-	env.fog_density = 0.0020
+	env.fog_density = 0.0013 if map_id == "sable" else 0.0020
 	env.fog_sky_affect = 0.0
 
 	# ACES Filmic (comme la réf. web) avec exposition contenue : plus de murs ni
@@ -235,6 +257,8 @@ func _setup_environment() -> void:
 	fill.light_color = Color("#9bc2ea")
 	fill.light_energy = 0.17
 	fill.shadow_enabled = false
+	# N'apparaît pas comme un second disque solaire (noir) dans le ciel.
+	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(fill)
 	fill.look_at_from_position(Vector3(-40.0, 28.0, -32.0), Vector3.ZERO, Vector3.UP)
 
@@ -243,11 +267,17 @@ func _setup_environment() -> void:
 # Joueur, HUD, musique, pause
 # ===========================================================================
 func _spawn_player(arena_meta: Dictionary) -> void:
-	var ct_spawns: Array = arena_meta["spawns"]["CT"]
-	var spawn_pos: Vector3 = ct_spawns[1] if ct_spawns.size() > 1 else Vector3(0.0, 0.0, -45.0)
-	var dir := Vector3.ZERO - spawn_pos
-	dir.y = 0.0
-	var spawn_yaw := atan2(-dir.x, -dir.z)
+	var spawn_pos := Vector3(0.0, 0.0, -45.0)
+	var spawn_yaw := 0.0
+	if arena_meta.has("player_spawn"):
+		spawn_pos = arena_meta["player_spawn"]
+		spawn_yaw = float(arena_meta.get("player_yaw", 0.0))
+	else:
+		var ct_spawns: Array = arena_meta["spawns"]["CT"]
+		spawn_pos = ct_spawns[1] if ct_spawns.size() > 1 else Vector3(0.0, 0.0, -45.0)
+		var dir := Vector3.ZERO - spawn_pos
+		dir.y = 0.0
+		spawn_yaw = atan2(-dir.x, -dir.z)
 
 	player = Player.new()
 	player.name = "Player"
@@ -256,6 +286,8 @@ func _spawn_player(arena_meta: Dictionary) -> void:
 	player.loadout_override = ProfileStore.get_active_loadout()
 	add_child(player)
 	player.setup_arena(spawn_pos, spawn_yaw, arena_meta["sites"])
+	if map_id == "sable" and player.camera != null:
+		player.camera.far = 1500.0
 	_init_equipment_from_loadout()
 
 
@@ -815,9 +847,130 @@ func _process(dt: float) -> void:
 	if _lamp_timer <= 0.0 and builder != null and player != null:
 		_lamp_timer = 0.3
 		var pp := player.global_position
-		for l in builder.lamp_lights:
-			if is_instance_valid(l):
-				l.visible = l.global_position.distance_squared_to(pp) < 24.0 * 24.0
+		if map_id == "sable":
+			# Sable II : seules les 5 lampes les plus proches restent actives.
+			var scored: Array = []
+			for l in builder.lamp_lights:
+				if is_instance_valid(l):
+					scored.append([l.global_position.distance_squared_to(pp), l])
+			scored.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+			for i in range(scored.size()):
+				(scored[i][1] as OmniLight3D).visible = i < 5 and float(scored[i][0]) < 28.0 * 28.0
+		else:
+			for l in builder.lamp_lights:
+				if is_instance_valid(l):
+					l.visible = l.global_position.distance_squared_to(pp) < 24.0 * 24.0
+	if map_id == "sable":
+		_update_zone_alert(dt)
+		if _sky_life != null and player != null:
+			_sky_life.position = Vector3(player.global_position.x, 0.0, player.global_position.z)
+
+
+# ===========================================================================
+# Alerte de zone Sable II : hors du cercle sûr, bord rouge + message + voix
+# ===========================================================================
+func _setup_zone_alert(arena_meta: Dictionary) -> void:
+	var zone: Dictionary = arena_meta.get("zone", {})
+	var zc: Dictionary = zone.get("center", {})
+	_zone_center = Vector2(float(zc.get("x", 0.0)), float(zc.get("z", 0.0)))
+	_zone_radius = float(zone.get("start_radius", 455.0))
+	_zone_alert_layer = CanvasLayer.new()
+	_zone_alert_layer.name = "ZoneAlert"
+	_zone_alert_layer.layer = 60
+	add_child(_zone_alert_layer)
+
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.5, 0.82, 1.0])
+	grad.colors = PackedColorArray([
+		Color(1.0, 0.05, 0.03, 0.0), Color(1.0, 0.05, 0.03, 0.04),
+		Color(1.0, 0.06, 0.04, 0.34), Color(1.0, 0.05, 0.03, 0.72),
+	])
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.width = 256
+	gt.height = 256
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 1.0)
+	_zone_vignette = TextureRect.new()
+	_zone_vignette.name = "ZoneVignette"
+	_zone_vignette.texture = gt
+	_zone_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_zone_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	_zone_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone_vignette.visible = false
+	_zone_alert_layer.add_child(_zone_vignette)
+	_zone_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	_zone_alert_label = Label.new()
+	_zone_alert_label.name = "ZoneWarning"
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Impact", "Arial Black", "Segoe UI", "Noto Sans", "sans-serif"])
+	font.font_weight = 900
+	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	_zone_alert_label.add_theme_font_override("font", font)
+	_zone_alert_label.add_theme_font_size_override("font_size", 34)
+	_zone_alert_label.add_theme_color_override("font_color", Color("#ff463a"))
+	_zone_alert_label.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.02, 0.92))
+	_zone_alert_label.add_theme_constant_override("outline_size", 10)
+	_zone_alert_label.text = tr("ZONE_RETURN_WARNING")
+	_zone_alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_zone_alert_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_zone_alert_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone_alert_label.visible = false
+	_zone_alert_layer.add_child(_zone_alert_label)
+	_zone_alert_label.anchor_left = 0.0
+	_zone_alert_label.anchor_right = 1.0
+	_zone_alert_label.anchor_top = 0.0
+	_zone_alert_label.anchor_bottom = 0.0
+	_zone_alert_label.offset_left = 0.0
+	_zone_alert_label.offset_right = 0.0
+	_zone_alert_label.offset_top = 118.0
+	_zone_alert_label.offset_bottom = 178.0
+
+	_zone_voice = AudioStreamPlayer.new()
+	_zone_voice.name = "ZoneVoice"
+	_zone_voice.volume_db = -1.5
+	_zone_voice.max_polyphony = 1
+	GameData.apply_bus(_zone_voice, "Voice")
+	add_child(_zone_voice)
+
+
+func _play_zone_voice() -> void:
+	if _zone_voice == null:
+		return
+	var locale := TranslationServer.get_locale()
+	var id := "fr_retournez_dans_la_zone_de_combat" if locale.begins_with("fr") else "en_return_to_the_combat_zone"
+	var st := GameData.load_audio(id)
+	if st == null:
+		return
+	_zone_voice.stream = st
+	_zone_voice.play()
+	_zone_voice_cd = maxf(4.5, st.get_length() + 1.6)
+
+
+func _update_zone_alert(dt: float) -> void:
+	if _zone_alert_layer == null or player == null or not is_instance_valid(player):
+		return
+	var dist := Vector2(player.global_position.x - _zone_center.x, player.global_position.z - _zone_center.y).length()
+	var outside := dist > _zone_radius
+	if outside:
+		if not _zone_outside:
+			_zone_outside = true
+			_zone_voice_cd = 0.0
+		_zone_voice_cd -= dt
+		if _zone_voice_cd <= 0.0:
+			_play_zone_voice()
+	else:
+		_zone_outside = false
+	_zone_pulse += dt
+	_zone_vignette.visible = outside
+	_zone_alert_label.visible = outside
+	if outside:
+		var pulse := absf(sin(_zone_pulse * 3.2))
+		_zone_alert_label.modulate = Color(1.0, 0.36, 0.30, 0.55 + 0.45 * pulse)
+		_zone_vignette.modulate.a = 0.68 + 0.32 * pulse
+		_zone_alert_label.text = tr("ZONE_RETURN_WARNING")
 
 
 # ===========================================================================
@@ -1168,6 +1321,8 @@ func _physics_process(dt: float) -> void:
 	if _is_paused or _shop_open or player == null or builder == null:
 		return
 	builder.update_doors(player.global_position, dt)
+	if builder.has_method("stream_to"):
+		builder.call("stream_to", player.global_position)
 	_update_shop_prompt()
 	_grenade_cooldown = maxf(0.0, _grenade_cooldown - dt)
 	_tactical_cooldown = maxf(0.0, _tactical_cooldown - dt)

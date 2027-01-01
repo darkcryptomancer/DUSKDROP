@@ -41,7 +41,7 @@ func _run() -> void:
 	GameData.reset_cache()
 
 	# 1) Les trois fichiers existent, sont du JSON valide et versionné.
-	for fname in ["audio.json", "weapons.json", "gameplay.json"]:
+	for fname in ["audio.json", "weapons.json", "gameplay.json", "maps.json"]:
 		var raw: Variant = GameData.read_json(fname)
 		_check(raw is Dictionary, "%s illisible ou JSON invalide" % fname)
 		if raw is Dictionary:
@@ -205,8 +205,8 @@ func _run() -> void:
 			"tac_sprint_player_restart", "tac_sprint_bot_restart", "tac_sprint_bot_speed_mult",
 			"crouch_speed", "ladder_speed", "health_regen_delay", "health_regen_rate"]:
 		_check(game.has(key), "gameplay : clé game.%s manquante" % key)
-	_check(int(game.get("br_bot_count", 0)) == 30, "gameplay : br_bot_count attendu 30")
-	_check(int(game.get("duo_teams", 0)) == 15, "gameplay : duo_teams attendu 15")
+	_check(int(game.get("br_bot_count", 0)) == 60, "gameplay : br_bot_count attendu 60 (item 38)")
+	_check(int(game.get("duo_teams", 0)) == 25, "gameplay : duo_teams attendu 25 (item 38)")
 	_check(int(game.get("br_start_money", 0)) == 3000, "gameplay : br_start_money attendu 3000")
 	_check(typeof(game.get("br_start_money")) == TYPE_INT, "gameplay : br_start_money non entier")
 	_check(typeof(game.get("run_speed")) == TYPE_FLOAT, "gameplay : run_speed non flottant")
@@ -231,8 +231,30 @@ func _run() -> void:
 	_check(is_equal_approx(GameSettings.VIEW_FOV, float(gp.get("view_fov", 0.0))), "GameSettings.VIEW_FOV incohérent")
 	_check(is_equal_approx(GameSettings.PLAYER_MAX_HEALTH, float(gp.get("player_max_health", 0.0))), "GameSettings.PLAYER_MAX_HEALTH incohérent")
 
+	# 8) Cartes (maps.json) : lecture GameData, identifiants uniques, budget Sable II.
+	var maps: Dictionary = GameData.maps()
+	_check(not maps.is_empty(), "maps.json : aucune carte chargée")
+	var sable: Dictionary = GameData.map_config("sable")
+	_check(not sable.is_empty(), "maps.json : carte 'sable' absente")
+	_check(str(sable.get("id", "")) == "sable" and str(sable.get("name", "")) == "Sable II",
+		"maps.json : id/nom de Sable II incohérents")
+	var mdim: Dictionary = sable.get("dimensions", {})
+	_check(is_equal_approx(float(mdim.get("size", 0.0)), 1200.0), "maps.json : taille Sable II attendue 1200 m")
+	_check(float(mdim.get("playable_half", 0.0)) >= 500.0, "maps.json : zone utile Sable II < 1000 m")
+	var budget: Dictionary = sable.get("chunk_budget", {})
+	for key in ["nodes", "triangles", "glb_props", "lights"]:
+		_check(int(budget.get(key, 0)) > 0, "maps.json : chunk_budget.%s manquant" % key)
+	var gp_phases: Array = zone.get("phases", [])
+	_check(gp_phases.size() == 5, "gameplay : zone.phases = %d (5 attendu)" % gp_phases.size())
+	_check(float(zone.get("start_radius", 0.0)) <= 500.0 and float(zone.get("start_radius", 0.0)) >= 380.0,
+		"gameplay : start_radius hors zone utile")
+	_check(is_equal_approx(float(zone.get("start_radius", 0.0)), float((sable.get("zone", {}) as Dictionary).get("start_radius", -1.0))),
+		"maps.json / gameplay.json : start_radius de zone incohérent")
+	_check(int(game.get("br_bot_count", 0)) == 60 and int(game.get("duo_teams", 0)) == 25,
+		"gameplay : cible 60 bots / 25 binômes attendue")
+
 	if _fails.is_empty():
-		print("[TEST DATA] OK — %d sons, %d armes, %d phases de zone" % [entries.size(), ws.size(), phases.size()])
+		print("[TEST DATA] OK — %d sons, %d armes, %d phases de zone, %d cartes" % [entries.size(), ws.size(), phases.size(), maps.size()])
 		quit(0)
 	else:
 		for f in _fails:

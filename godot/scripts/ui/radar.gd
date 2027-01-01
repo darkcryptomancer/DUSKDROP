@@ -92,8 +92,18 @@ func _draw() -> void:
 
 	# Boutiques ($) : carrés verts
 	for st in buy_stations:
-		var bx := (float(st[0]) - px) * RADAR_SCALE
-		var bz := (float(st[2]) - pz) * RADAR_SCALE
+		var bx0 := 0.0
+		var bz0 := 0.0
+		if st is Dictionary:
+			bx0 = float((st as Dictionary).get("x", 0.0))
+			bz0 = float((st as Dictionary).get("z", 0.0))
+		elif st is Array and (st as Array).size() >= 2:
+			bx0 = float((st as Array)[0])
+			bz0 = float((st as Array)[2]) if (st as Array).size() > 2 else float((st as Array)[1])
+		else:
+			continue
+		var bx := (bx0 - px) * RADAR_SCALE
+		var bz := (bz0 - pz) * RADAR_SCALE
 		if Vector2(bx, bz).length() > 80.0:
 			continue
 		draw_rect(Rect2(bx - 4.0, bz - 4.0, 8.0, 8.0), COL_OK)

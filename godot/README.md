@@ -47,11 +47,22 @@ Au premier lancement, si `godot/.godot/imported` est absent, le lanceur exécute
 # Réglages utilisateur (sensibilité souris/manette, zones mortes, panneau pause) -> "[TEST SETTINGS] OK", code 0
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_settings.gd
 
-# Bake de la carte Sable II (génère res://maps/baked/sable_training.scn) -> "[BAKE] ...", code 0
+# Bake des cartes (génère res://maps/baked/sable_training.scn et les 36 chunks Sable II
+# res://maps/baked/sable/chunk_x_z.scn + manifest.json) -> "[BAKE] ...", code 0
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tools/bake_map.gd
 
 # Test du bake + pools recyclés (item 2) -> "[TEST BAKE] OK", code 0
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_bake.gd
+
+# Carte Sable II (item 46, check C5) : données POI/zone/trajectoires, budgets des
+# 36 chunks, navigation connexe, streaming 3×3 et spawn au sol -> "[TEST MAPS] OK", code 0
+& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_maps.gd
+
+# Mesure de performance Sable II (fenêtré, FPS/draw calls/primitives) -> "[BENCH] ..."
+& 'D:\Godot_v4.5.1-stable_win64.exe' --path godot --resolution 1280x720 -s res://tests/bench_sable.gd
+
+# Captures visuelles Sable II (fenêtré) -> user://sable_shots/*.png
+& 'D:\Godot_v4.5.1-stable_win64.exe' --path godot --resolution 1280x720 -s res://tests/capture_sable.gd
 
 # Menu principal sans affichage (20 images puis sortie)
 & 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot --quit-after 20
@@ -434,9 +445,82 @@ comme le jeu web. `MapMaterials` et `ArenaBuilder` sont des classes globales (`c
   (1 par cible, maillage/matériau partagés), flash et chiffres de dégâts (6). `test_bake.gd` vérifie
   que le nombre de nœuds reste stable après des centaines de tirs/casses/impacts.
 
+## Carte Battle Royale Sable II (item 46)
+
+Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15 POI** de
+124–136 m (grille 4 × 4 moins une case, oasis en (−300, 300)) + **36 chunks de 200 m**
+(grille 6 × 6). Budget figé dans `godot/data/maps.json` (`dimensions`, `chunk_budget`,
+`zone`, `flight_paths`, `pois`, `landmarks`, `spawns`, `buy_stations`, `glb_props`) ;
+`godot/data/gameplay.json` porte 60 bots / 25 binômes, le largage et les 5 phases de zone.
+
+- **Rendu & contenu (refonte du 01/01/2027)** : textures UV métriques et jeu de textures CC0
+  Poly Haven (`assets/textures/sable/` : tuiles terre cuite, bardage/planches, plâtre, pierre,
+  métal rouillé, pavés) en plus des textures existantes ; façades détaillées (fenêtres larges
+  vitrées, cadres + meneaux + volets, appuis/linteaux, encadrements de portes, pilastres,
+  corniches, bandes d'étage, descentes d'eau, climatiseurs, auvents rayés, enseignes) ;
+  toits en pente en tuiles (pignons, faîtage, cheminée) ou toits-terrasses garnis (acrotère,
+  édicule d'accès, château d'eau, climatiseurs, conduits, antenne, panneaux solaires, caisses) ;
+  escaliers **en marches** (11 marches + limons + main courante, collision lisse invisible) et
+  dégagés des murs, trémie avec rebords bois, plafonds intérieurs ; mobilier intérieur
+  procédural disposé par pièce (lit, armoire, table, chaises, canapé, TV, cuisine, comptoir,
+  rayonnages, frigo, plantes, tapis, bureau) sans chevauchement ; vitres interactives
+  (cassables) + vitrage fusionné.
+- **Identité des POI** : aérodrome (piste balisée + aire béton + tour de contrôle + avion cargo
+  `military-cargo-plane` + tentes/sacs de sable/citernes/manche à air), port (grue procédurale,
+  quais, conteneurs empilés, bus/fourgons), village côtier (lagune animée, plage, ponton,
+  barques, parasols, palmiers), hôtel (piscine, terrasse, transats, parasols), marché/vieille
+  ville (étals de souk : auvents rayés, tapis, jarres, épices), centre-ville (monument, bus,
+  taxis, abribus), caserne (tour de guet, tentes, drapeau, sacs de sable), hôpital (ambulances,
+  auvent croix rouge), gare (quais/auvents, bus), ateliers (conteneurs, pneus, fûts, palettes,
+  tuyaux), observatoire (dôme + télescope, panneaux solaires, antennes), quartiers résidentiels
+  (maisons à toit de tuiles, jardins, haies, palmiers, voitures). Oasis : bassin, roseaux,
+  ruines, colonnes, campement.
+- **Monde & routes Innerscene** : réseau routier constitué de modules `road_two_lane.glb`
+  (chaussée 8 m + trottoirs 1,85 m + bordures peintes) sur 5 axes N-S et 5 axes E-O
+  (x/z = ±432, ±216, 0) + 25 carrefours procéduraux fusionnés (passages piétons), passerelle
+  piétonne `bridge_footbridge.glb` au-dessus de l'avenue centrale, pont en arche de pierre
+  `bridge_arch.glb` au-dessus du périphérique sud, feux tricolores et panneaux de rue
+  Innerscene. Décor lointain : anneaux de dunes, mesas et montagnes procéduraux + affleurements
+  rocheux (au lieu de simples boîtes). Le long des routes : lampadaires, palmiers, buissons,
+  véhicules.
+- **Eau animée** : shader `Sable2Generator.WATER_SHADER_CODE` (ShaderMaterial temps réel :
+  deux textures de rides procédurales `water_ripple.png` / `water_normal.png` défilant en
+  UV monde, couleurs profond→surface, écume, spéculaire) pour la lagune du village, la piscine
+  de l'hôtel et le bassin de l'oasis.
+- **Hors zone** : dès que le joueur quitte le cercle sûr (`zone` de `maps.json`, rayon 455
+  centré (20, −10)), bord d'écran rouge pulsant + message **« RETOURNEZ DANS LA ZONE DE
+  COMBAT ! » / "RETURN TO THE COMBAT ZONE!"** et annonce vocale TTSMP3 FR/EN
+  (`fr_retournez_dans_la_zone_de_combat.ogg` / `en_return_to_the_combat_zone.ogg`,
+  `audio.json`), répétée toutes les ~5 s tant qu'on reste dehors.
+- **Performance** : modèles GLB aplatis et fusionnés par matériau dans 1–2 `MeshInstance3D`
+  multi-surfaces par chunk (plus de sous-scènes à dizaines de maillages), palette canonique
+  (alias de matériaux), ombres limitées aux murs/toits, 6 lampes par chunk (5 plus proches
+  actives), chunks diagonaux du 3 × 3 chargés mais masqués (rayon de rendu 238 m), une
+  instanciation de chunk toutes les 60 ms (pas de micro-freeze au streaming), caméra à
+  1500 m, brume adaptée. Mesures (`tests/bench_sable.gd`) : 60 fps stables, ~700 draw calls
+  et ~406 k primitives (contre 1657 draw calls / 966 k avant optimisation), budgets par chunk
+  respectés (max 98 050 tris, 100 nœuds, 80 surfaces, 1 GLB lourd, 6 lampes ; 0 chunk hors
+  budget, 36 chunks ≈ 73 Mo).
+- **Modules** : `scripts/map/sable2_generator.gd` (`Sable2Generator`, layout déterministe +
+  `build_chunk`), `scripts/map/sable2_builder.gd` (`Sable2Builder extends ArenaBuilder` : sol,
+  routes Innerscene, carrefours, ponts, décor lointain, streaming threadé 3 × 3, visibilité,
+  tableaux runtime), `tools/bake_map.gd` (bake entraînement + 36 chunks
+  `res://maps/baked/sable/chunk_x_z.scn` + `manifest.json`), `tests/test_maps.gd` (C5),
+  `tests/bench_sable.gd`, `tests/capture_sable.gd`.
+- **Lancement** : lobby → carte **SABLE II** (sous la carte ENTRAÎNEMENT, focus initial
+  inchangé) → `loading.tscn` (`GameSettings.pending_map_id`) → `arena.gd` (`map_id = "sable"`,
+  `Sable2Builder`, spawn hôtel, streaming dans `_physics_process`, alerte hors zone,
+  stations/coffres interactifs). Le terrain d'entraînement 96 × 96 reste le banc d'essai FPS
+  (`arena.tscn -- --smoke` inchangé).
+- **Reste à raccorder (items 38/42/46)** : boucle Battle Royale complète (avion/parachute,
+  60 bots, zone de gaz runtime, butin/armes au sol).
+
 ## Banque de modèles GLB CC0 — Innerscene
 
 Ressource externe documentée dans [`GLB_LIBRARY_INNERSCENE.md`](GLB_LIBRARY_INNERSCENE.md) :
 bibliothèque de pièces 3D en domaine public (https://www.innerscene.com/tools/library/3d-parts/format/glb) —
 éclairage, architecture/résidentiel (maisons Tudor, cottages, villas…), nature & chemins, véhicules,
-mobilier, électricité, hardware. Outil de compression des textures GLB : `godot/tools/compress_glb.py`.
+mobilier, électricité, hardware. 32 modèles sont intégrés sous `assets/models/env/innerscene/` (façades, kit ville low-poly,
+kit routier avec marquages et trottoirs, ponts, mobilier urbain, nature, véhicules — voir le
+tableau et la méthode de téléchargement dans le document). Outil de compression des textures
+GLB : `godot/tools/compress_glb.py`.

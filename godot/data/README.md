@@ -8,8 +8,9 @@ Source de vérité des données **tabulaires** du portage Godot (item 1 de
 | :--- | :--- | :--- |
 | `weapons.json` | 7 bases de famille + 41 armes du catalogue + loadout de départ + correspondance silencieux | ✅ |
 | `audio.json` | registre de tous les sons (178 entrées : 41 armes, objets, impacts, déplacements, 78 voix FR/EN, 3 musiques, ambiances, UI) | ✅ |
-| `gameplay.json` | `game` (BR solo 30 bots / Duo 15 binômes), `drop`, `zone`, vie et FOV joueur | ✅ |
-| `attachments.json`, `skins.json`, `loot.json`, `maps.json` | à créer quand les systèmes correspondants arrivent (phase 3/6) | ⏳ |
+| `gameplay.json` | `game` (BR solo 60 bots / Duo 25 binômes, item 38), `drop`, `zone` (5 phases, rayon initial 455), vie et FOV joueur | ✅ |
+| `maps.json` | budgets et métadonnées des cartes jouables : `maps.sable` (Sable II 1200 m, zone utile ±500, 36 chunks de 200 m, 15 POI, zone, trajectoires, spawns, stations d'achat, GLB Innerscene) | ✅ |
+| `attachments.json`, `skins.json`, `loot.json` | à créer quand les systèmes correspondants arrivent (phase 3/6) | ⏳ |
 
 ## Conventions
 
@@ -202,3 +203,30 @@ d'objets/impacts/déplacements.
   (respectivement phase 3 et item 7).
 - Sauvegardes joueur (`user://profile.json`, `user://settings.cfg`) : items 6, 7,
   28, 30, 32.
+
+## Grande carte Sable II — `maps.json` (item 46)
+
+`GameData.maps()` / `GameData.map_config("sable")` chargent `maps.json` (cache statique, remis à
+zéro par `GameData.reset_cache()`). `maps.sable` porte tout le budget de la carte :
+
+| Clé | Contenu |
+| :--- | :--- |
+| `dimensions` | `size` 1200 m, `playable_half` 500, `chunk_size` 200, `chunks_x/z` 6 (±600 m) |
+| `chunk_budget` | `nodes` 160 (hors descendants GLB), `triangles` 120000 (GLB inclus), `glb_props` 10, `lights` 10 |
+| `zone` | centre (20, −10), `start_radius` 455 (65 % de la zone utile), 5 `phases` wait/shrink/radius/dps (identique à `gameplay.json`) |
+| `flight_paths` | 2 trajectoires (`route_sud`, `route_est`), 8 POI chacune, entrée/sortie hors zone utile |
+| `pois` | 15 POI (grille 4×4 moins une case, oasis à (−300, 300)) : `id`, `name`/`name_en`, `center`, `radius` 62–68, `weight` 1,0–1,6, `hot` (aérodrome, vieille ville), `buildings` 9–12, `theme` |
+| `landmarks` | oasis des dunes (−300, 300) |
+| `spawns` | 15 points de largage/stationnement (1 par POI) ; le premier (hôtel) est le spawn joueur |
+| `buy_stations` | 5 stations d'achat (aérodrome, vieille ville, hôtel, centre-ville, marché) |
+| `glb_props` | clé → `res://assets/models/env/innerscene/*.glb` (31 modèles : façades, kit ville, kit routier, ponts, mobilier urbain, nature, véhicules) |
+| `baked_dir`, `chunk_files` | `res://maps/baked/sable`, `chunk_{x}_{z}.scn` |
+
+Le générateur `scripts/map/sable2_generator.gd` dérive le layout déterministe de ces données
+(8–12 bâtiments par POI, tous dans le chunk centré sur le POI) et `scripts/map/sable2_builder.gd`
+les charge en 3 × 3 autour du joueur. `tools/bake_map.gd` écrit les 36 chunks + `manifest.json`
+(hash des sources et stats/budget par chunk).
+
+Tests : `tests/test_data.gd` (C2/C3/C4 + `maps.json`) et `tests/test_maps.gd` (C5 : dimensions,
+POI/écarts, zone, trajectoires, budgets des chunks, collisions, navigation connexe, streaming 3×3,
+portes/vitres/coffres, spawn au sol).
