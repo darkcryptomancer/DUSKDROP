@@ -570,7 +570,7 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
 
 ## Modèles 3D Vinish.dev (CC BY 4.0)
 
-La bibliothèque 3D tierce migre progressivement vers **Vinish.dev** (CC BY 4.0, crédit obligatoire — voir `ASSETS_CREDITS.md`, `PLAN_MIGRATION_VINISH.md` et `data/vinish_assets.json`). Lien de soutien à l'auteur : https://vinish.dev/free-3d-models/ (bouton « Soutenir Vinish.dev » dans le lobby et le mode Création F8). Quaternius (CC0) n'est plus conservé dans le dépôt mais reste documenté comme bibliothèque CC0 de secours.
+La bibliothèque 3D tierce migre progressivement vers **Vinish.dev** (les 41 armes du jeu utilisent déjà les modèles Vinish) (CC BY 4.0, crédit obligatoire — voir `ASSETS_CREDITS.md`, `PLAN_MIGRATION_VINISH.md` et `data/vinish_assets.json`). Lien de soutien à l'auteur : https://vinish.dev/free-3d-models/ (bouton « Soutenir Vinish.dev » dans le lobby et le mode Création F8). Quaternius (CC0) n'est plus conservé dans le dépôt mais reste documenté comme bibliothèque CC0 de secours.
 
 ## Banque de modèles GLB CC0 — Innerscene
 

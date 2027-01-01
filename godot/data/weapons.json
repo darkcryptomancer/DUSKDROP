@@ -200,7 +200,7 @@
       "id": "ak47",
       "name": "AK-47",
       "base": "rifle",
-      "model": "q-guns50-assaultrifle-2.glb",
+      "model": "res://assets/models/vinish/rifles/battle-rifle.glb",
       "shot_audio": "ak_47_shot",
       "stats": {
         "price": 2700,
@@ -241,7 +241,7 @@
       "id": "ar_aks74u",
       "name": "AKS-47",
       "base": "rifle",
-      "model": "q-guns50-assaultrifle-4.glb",
+      "model": "res://assets/models/vinish/rifles/wooden-carbine.glb",
       "shot_audio": "aks_74u_shot",
       "stats": {
         "price": 2300,
@@ -261,7 +261,7 @@
       "id": "ar_g3a3",
       "name": "PP-19 Vityaz",
       "base": "rifle",
-      "model": "q-guns50-assaultrifle-1.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/compact-pdw.glb",
       "shot_audio": "g3a3_shot",
       "stats": {
         "price": 3300,
@@ -283,7 +283,7 @@
       "id": "ar_fal",
       "name": "AK-74M",
       "base": "rifle",
-      "model": "q-guns50-assaultrifle-5.glb",
+      "model": "res://assets/models/vinish/rifles/battle-rifle.glb",
       "shot_audio": "fal_shot",
       "stats": {
         "price": 3400,
@@ -305,7 +305,7 @@
       "id": "ar_m16a1",
       "name": "AK Draco",
       "base": "rifle",
-      "model": "q-guns50-assaultrifle-3.glb",
+      "model": "res://assets/models/vinish/rifles/survival-rifle.glb",
       "shot_audio": "m16a1_shot",
       "reload_audio": "reload_m4a1_m16",
       "stats": {
@@ -327,7 +327,7 @@
       "id": "ar_m16a4",
       "name": "M4A1 SOPMOD",
       "base": "rifle",
-      "model": "q-guns50-assaultrifle2-2.glb",
+      "model": "res://assets/models/vinish/weapons/assault-rifle.glb",
       "shot_audio": "m16a4_shot",
       "reload_audio": "reload_m4a1_m16",
       "stats": {
@@ -347,7 +347,7 @@
       "id": "ar_mk18",
       "name": "M4 CQB",
       "base": "rifle",
-      "model": "q-guns50-assaultrifle2-4.glb",
+      "model": "res://assets/models/vinish/weapons/assault-rifle.glb",
       "shot_audio": "mk18_shot",
       "stats": {
         "price": 2600,
@@ -367,7 +367,7 @@
       "id": "ar_xm177",
       "name": "M4 Patriot",
       "base": "rifle",
-      "model": "q-guns50-assaultrifle2-3.glb",
+      "model": "res://assets/models/vinish/weapons/assault-rifle.glb",
       "shot_audio": "xm177_shot",
       "stats": {
         "price": 2500,
@@ -387,7 +387,7 @@
       "id": "bp_aug_a1",
       "name": "AUG 9 mm",
       "base": "bullpup",
-      "model": "q-guns50-bullpup-1.glb",
+      "model": "res://assets/models/vinish/rifles/bullpup-rifle.glb",
       "shot_audio": "aug_a1_shot",
       "stats": {
         "price": 3000,
@@ -405,7 +405,7 @@
       "id": "bp_aug_a3",
       "name": "AUG 9 mm CQB",
       "base": "bullpup",
-      "model": "q-guns50-bullpup-2.glb",
+      "model": "res://assets/models/vinish/rifles/bullpup-rifle.glb",
       "shot_audio": "aug_a3_shot",
       "stats": {
         "price": 3200,
@@ -424,7 +424,7 @@
       "id": "bp_tavor",
       "name": "OTs-14 Groza",
       "base": "bullpup",
-      "model": "q-guns50-bullpup-3.glb",
+      "model": "res://assets/models/vinish/rifles/bullpup-rifle.glb",
       "shot_audio": "tavor_21_shot",
       "stats": {
         "price": 3000,
@@ -465,7 +465,7 @@
       "id": "smg_mp9",
       "name": "MP7",
       "base": "smg",
-      "model": "q-guns50-submachinegun-3.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/compact-pdw.glb",
       "shot_audio": "mp9_shot",
       "stats": {
         "price": 1400,
@@ -483,9 +483,9 @@
     },
     {
       "id": "smg_mat49",
-      "name": "MP5K",
+      "name": "Micro SMG",
       "base": "smg",
-      "model": "q-guns50-submachinegun-4.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/micro-smg.glb",
       "shot_audio": "mp5_shot",
       "reload_audio": "reload_mp5",
       "stats": {
@@ -501,14 +501,14 @@
         "recoil_pitch": 0.013,
         "recoil_yaw": 0.009
       },
-      "desc": "Version compacte du MP5, taillée pour les affrontements rapprochés : 24 dégâts par balle, cadence d’environ 705 coups/min, chargeur de 30 cartouches et portée de 100 m. Excellente précision à courte distance.",
-      "desc_en": "Compact version of the MP5, made for close-quarters fights: 24 damage per round, about 705 rpm rate of fire, 30-round magazine and 100 m range. Excellent accuracy at short distance."
+      "desc": "Micro pistolet-mitrailleur très compact à chargeur dans la poignée, idéal en arme de secours rapide. Ses balles infligent 24 dégâts avec un chargeur de 30 cartouches.",
+      "desc_en": "Tiny micro submachine gun with a grip-fed magazine, ideal as a fast backup weapon. Its rounds deal 24 damage with a 30-round magazine."
     },
     {
       "id": "smg_ump45",
       "name": "UMP-45",
       "base": "smg",
-      "model": "q-guns50-submachinegun-2.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/folding-stock-smg.glb",
       "shot_audio": "ump_45_shot",
       "stats": {
         "price": 1800,
@@ -528,9 +528,9 @@
     },
     {
       "id": "mp5",
-      "name": "APC9 Pro",
+      "name": "MP5SD",
       "base": "smg",
-      "model": "q-guns50-submachinegun-5.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/suppressed-smg.glb",
       "shot_audio": "mp5_shot",
       "reload_audio": "reload_mp5",
       "stats": {
@@ -543,8 +543,8 @@
         "recoil_pitch": 0.012,
         "recoil_yaw": 0.008
       },
-      "desc": "Pistolet-mitrailleur moderne et maniable : 22 dégâts par balle, chargeur de 30 cartouches, cadence de 750 coups/min et portée de 95 m. Rechargement rapide et très bonne mobilité de 98 %.",
-      "desc_en": "Modern, nimble submachine gun: 22 damage per round, 30-round magazine, 750 rpm rate of fire and 95 m range. Quick reload and very good 98% mobility."
+      "desc": "Pistolet-mitrailleur compact équipé d'un gros modérateur de son, précis et discret à courte portée. Ses balles infligent 22 dégâts avec un chargeur de 30 cartouches.",
+      "desc_en": "Compact submachine gun fitted with a thick suppressor, accurate and quiet at close range. Its rounds deal 22 damage with a 30-round magazine."
     },
     {
       "id": "shotgun",
@@ -565,9 +565,9 @@
     },
     {
       "id": "sg_870",
-      "name": "Remington 870",
+      "name": "Fusil semi-auto",
       "base": "shotgun",
-      "model": "q-guns50-shotgun-2.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/semi-auto-shotgun.glb",
       "shot_audio": "remington_870_shot",
       "stats": {
         "price": 1900,
@@ -581,14 +581,14 @@
         "recoil_pitch": 0.052,
         "recoil_yaw": 0.021
       },
-      "desc": "Fusil à pompe classique et fiable : 8 plombs à 16 dégâts, 5 cartouches en charge, réserve de 20 et portée de 46 m. Sa cadence mesurée impose de viser juste au corps à corps.",
-      "desc_en": "Classic, reliable pump-action shotgun: 8 pellets at 16 damage, 5 shells loaded, 20 in reserve and 46 m range. Its measured rate of fire demands accurate shots at close range."
+      "desc": "Fusil à pompe semi-automatique de chasse, fiable et équilibré, efficace à courte et moyenne portée. Ses plombs infligent 16 dégâts par projectile avec un chargeur de 6 cartouches.",
+      "desc_en": "Reliable semi-automatic hunting shotgun, balanced and effective at short to medium range. Its pellets deal 16 damage each with a 6-shell capacity."
     },
     {
       "id": "sg_1897",
-      "name": "Winchester 1897",
+      "name": "Fusil à deux coups",
       "base": "shotgun",
-      "model": "q-guns50-shotgun-1.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/side-by-side-shotgun.glb",
       "shot_audio": "winchester_1897_shot",
       "stats": {
         "price": 1800,
@@ -602,14 +602,14 @@
         "recoil_pitch": 0.048,
         "recoil_yaw": 0.022
       },
-      "desc": "Fusil à pompe historique à répétition : 8 plombs à 14 dégâts, chargeur de 5 cartouches et cadence de 86 coups/min, la plus rapide des fusils à pompe, pour une portée de 42 m. Idéal dans les espaces serrés.",
-      "desc_en": "Historic repeating pump shotgun: 8 pellets at 14 damage, 5-shell magazine and an 86 rpm rate of fire, the fastest among pump guns, for 42 m range. Ideal in tight spaces."
+      "desc": "Fusil de chasse classique à deux canons juxtaposés et crosse en noyer, lent à recharger mais dévastateur au corps à corps. Ses plombs infligent 14 dégâts par projectile.",
+      "desc_en": "Classic side-by-side hunting shotgun with a walnut stock, slow to reload but devastating up close. Its pellets deal 14 damage each."
     },
     {
       "id": "sg_ithaca",
-      "name": "Baikal IZH-18",
+      "name": "Fusil superposé",
       "base": "shotgun",
-      "model": "q-guns50-shotgun-4.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/over-under-shotgun.glb",
       "shot_audio": "ithaca_37_shot",
       "reload_audio": "shotgun_pump",
       "stats": {
@@ -626,14 +626,14 @@
         "recoil_pitch": 0.058,
         "recoil_yaw": 0.022
       },
-      "desc": "Fusil à un coup de calibre 12 : une seule cartouche chargée, 8 plombs à 15 dégâts et 24 cartouches en réserve. Sa portée de 50 m et son rechargement de 2,6 s en font une arme de dernier recours précise.",
-      "desc_en": "Single-shot 12-gauge shotgun: only one shell loaded, 8 pellets at 15 damage and 24 shells in reserve. Its 50 m range and 2.6 s reload make it a precise weapon of last resort."
+      "desc": "Fusil de chasse à canons superposés et bande ventilée, précis et élégant pour les tirs tendus. Ses plombs infligent 15 dégâts par projectile avec une cadence posée.",
+      "desc_en": "Over-under hunting shotgun with a vented rib, accurate and elegant for longer shots. Its pellets deal 15 damage each at a measured pace."
     },
     {
       "id": "sg_sawedoff",
       "name": "Canon scié",
       "base": "shotgun",
-      "model": "q-guns50-shotgun-sawedoff.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/short-coach-gun.glb",
       "shot_audio": "sawedoff_shot",
       "reload_audio": "shotgun_pump",
       "stats": {
@@ -656,9 +656,9 @@
     },
     {
       "id": "sg_shortstock",
-      "name": "Mossberg Shockwave",
+      "name": "Fusil à chargeur",
       "base": "shotgun",
-      "model": "q-guns50-shotgun-shortstock.glb",
+      "model": "res://assets/models/vinish/shotguns-and-submachine-guns/magazine-shotgun.glb",
       "shot_audio": "mossberg_500_shotgun",
       "stats": {
         "price": 1950,
@@ -672,8 +672,8 @@
         "recoil_pitch": 0.06,
         "recoil_yaw": 0.028
       },
-      "desc": "Fusil à pompe compact sans crosse, pensé pour le combat en espace réduit : 8 plombs à 15 dégâts, 5 cartouches, portée de 44 m. Maniabilité correcte et bonne cadence pour un fusil à pompe.",
-      "desc_en": "Compact stockless pump shotgun designed for tight-space combat: 8 pellets at 15 damage, 5 shells, 44 m range. Decent handling and a good rate of fire for a pump gun."
+      "desc": "Fusil de combat tactique à chargeur amovible, garde-main octogonal et crosse réglable, conçu pour enchaîner les tirs rapidement. Ses plombs infligent 15 dégâts par projectile.",
+      "desc_en": "Tactical box-magazine combat shotgun with an octagonal handguard and adjustable stock, built for fast follow-up shots. Its pellets deal 15 damage each."
     },
     {
       "id": "awp",
@@ -697,7 +697,7 @@
       "id": "sn_700",
       "name": "Remington 700",
       "base": "sniper",
-      "model": "q-guns50-sniperrifle-1.glb",
+      "model": "res://assets/models/vinish/rifles/bolt-action-rifle.glb",
       "shot_audio": "remington_700_sniper_shot",
       "stats": {
         "price": 4300,
@@ -717,7 +717,7 @@
       "id": "sn_awm",
       "name": "McMillan TAC-50",
       "base": "sniper",
-      "model": "q-guns50-sniperrifle-5.glb",
+      "model": "res://assets/models/vinish/rifles/scoped-hunting-rifle.glb",
       "shot_audio": "awm_sniper_shot",
       "stats": {
         "price": 5000,
@@ -737,7 +737,7 @@
       "id": "sn_m24",
       "name": "M24",
       "base": "sniper",
-      "model": "q-guns50-sniperrifle-2.glb",
+      "model": "res://assets/models/vinish/rifles/marksman-rifle.glb",
       "shot_audio": "m24_sniper_shot",
       "stats": {
         "price": 4400,
@@ -756,7 +756,7 @@
       "id": "sn_svd",
       "name": "M40",
       "base": "sniper",
-      "model": "q-guns50-sniperrifle-6.glb",
+      "model": "res://assets/models/vinish/rifles/target-rifle.glb",
       "shot_audio": "svd_sniper_shot",
       "stats": {
         "price": 3800,
@@ -779,7 +779,7 @@
       "id": "sn_m82",
       "name": "M2010 ESR",
       "base": "sniper",
-      "model": "q-guns50-sniperrifle-4.glb",
+      "model": "res://assets/models/vinish/rifles/marksman-rifle.glb",
       "shot_audio": "barrett_m82_sniper_shot",
       "stats": {
         "price": 5600,
@@ -799,9 +799,9 @@
     },
     {
       "id": "glock",
-      "name": "Walther PPK",
+      "name": "Derringer",
       "base": "pistol",
-      "model": "q-guns50-pistol-2.glb",
+      "model": "res://assets/models/vinish/handguns/derringer.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 200,
@@ -815,14 +815,14 @@
         "recoil_pitch": 0.016,
         "recoil_yaw": 0.008
       },
-      "desc": "Pistolet semi-automatique compact et fiable : 23 dégâts par balle, chargeur de 17 cartouches, cadence d’environ 414 coups/min et rechargement rapide de 1,7 s. Idéal en arme de secours.",
-      "desc_en": "Compact, reliable semi-automatic pistol: 23 damage per round, 17-round magazine, about 414 rpm rate of fire and a quick 1.7 s reload. Ideal as a backup weapon."
+      "desc": "Petit pistolet derringer à deux coups, compact et discret, pensé pour les situations désespérées à courte portée. Ses balles infligent 23 dégâts avec un chargeur de 12 cartouches pour une portée utile de 120 m.",
+      "desc_en": "Compact two-shot derringer pistol, discreet and built for desperate close-range moments. Its rounds deal 23 damage with a 12-round magazine and an effective range of 120 m."
     },
     {
       "id": "pistol_g18",
       "name": "Glock 18",
       "base": "pistol",
-      "model": "q-guns50-pistol-5.glb",
+      "model": "res://assets/models/vinish/handguns/machine-pistol.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 650,
@@ -864,9 +864,9 @@
     },
     {
       "id": "pistol_g19",
-      "name": "Walther P22",
+      "name": "Pistolet à silex",
       "base": "pistol",
-      "model": "q-guns50-pistol-5.glb",
+      "model": "res://assets/models/vinish/handguns/flintlock-pistol.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 250,
@@ -880,14 +880,14 @@
         "recoil_pitch": 0.012,
         "recoil_yaw": 0.006
       },
-      "desc": "Pistolet léger et vif : 22 dégâts par balle, cadence d’environ 430 coups/min, chargeur de 15 cartouches et rechargement rapide de 1,6 s. Facile à dégainer et maniable dans les espaces réduits.",
-      "desc_en": "Light, lively pistol: 22 damage per round, about 430 rpm rate of fire, 15-round magazine and a quick 1.6 s reload. Easy to draw and handy in tight spaces."
+      "desc": "Pistolet ancien à silex et crosse en bois, apprécié des collectionneurs et redoutable à très courte portée. Ses balles infligent 22 dégâts avec un chargeur de 12 cartouches pour une portée utile de 120 m.",
+      "desc_en": "Old flintlock pistol with a wooden stock, prized by collectors and deadly at very close range. Its rounds deal 22 damage with a 12-round magazine and an effective range of 120 m."
     },
     {
       "id": "pistol_m1911",
       "name": "M1911",
       "base": "pistol",
-      "model": "q-guns50-pistol-3.glb",
+      "model": "res://assets/models/vinish/handguns/steel-frame-pistol.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 500,
@@ -908,7 +908,7 @@
       "id": "pistol_p226",
       "name": "P226",
       "base": "pistol",
-      "model": "q-guns50-pistol-4.glb",
+      "model": "res://assets/models/vinish/handguns/target-pistol.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 450,
@@ -928,7 +928,7 @@
       "id": "deagle",
       "name": "Desert Eagle",
       "base": "pistol",
-      "model": "q-guns50-pistol-6.glb",
+      "model": "res://assets/models/vinish/handguns/competition-pistol.glb",
       "shot_audio": "pistol_shot",
       "stats": {
         "price": 700,
@@ -954,7 +954,7 @@
       "id": "rev_python",
       "name": "Colt Python",
       "base": "revolver",
-      "model": "q-guns50-revolver-1.glb",
+      "model": "res://assets/models/vinish/handguns/western-revolver.glb",
       "shot_audio": "revolver_shot",
       "stats": {
         "price": 900,
@@ -970,7 +970,7 @@
       "id": "rev_anaconda",
       "name": "Colt Anaconda",
       "base": "revolver",
-      "model": "q-guns50-revolver-3.glb",
+      "model": "res://assets/models/vinish/handguns/scoped-hunting-revolver.glb",
       "shot_audio": "revolver_shot",
       "stats": {
         "price": 1000,
@@ -989,7 +989,7 @@
       "id": "rev_m629",
       "name": "Model 629",
       "base": "revolver",
-      "model": "q-guns50-revolver-2.glb",
+      "model": "res://assets/models/vinish/handguns/scoped-hunting-revolver.glb",
       "shot_audio": "revolver_shot",
       "stats": {
         "price": 950,
@@ -1007,7 +1007,7 @@
       "id": "rev_detective",
       "name": "Detective Special",
       "base": "revolver",
-      "model": "q-guns50-revolver-4.glb",
+      "model": "res://assets/models/vinish/handguns/snub-nose-revolver.glb",
       "shot_audio": "revolver_shot",
       "stats": {
         "price": 600,
@@ -1028,7 +1028,7 @@
       "id": "rev_peacemaker",
       "name": "Peacemaker",
       "base": "revolver",
-      "model": "q-guns50-revolver-5.glb",
+      "model": "res://assets/models/vinish/handguns/western-revolver.glb",
       "shot_audio": "revolver_shot",
       "stats": {
         "price": 850,

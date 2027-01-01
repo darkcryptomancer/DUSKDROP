@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.13.0 — 2027-01-01
+- Lot 2 cloture armes : les 41 armes passent en modeles Vinish (37 uniques + variantes), renommages coherents, 50 anciens GLB Guns50 supprimes, docs/credits
+
 ## v0.12.0 — 2027-01-01
 - Lot 1 Vinish etapes 2-4 : 5 armes pilotes first-person (M4A1/AWP/Mossberg/MP9/pistolet) + grenades/mines Vinish (ExplosivesData) + suppression anciens GLB + lien de soutien Vinish
 

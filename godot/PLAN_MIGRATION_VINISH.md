@@ -436,3 +436,29 @@ Poly Haven (CC0) conservé ; Innerscene (CC0) tant qu'il en reste.
     (143 clips, 11 GLB) + vêtements possibles sur le même squelette (pas encore de pack
     « dressed sets » téléchargeable) — documenté §3.5 pour une migration ultérieure des
     personnages ; Quaternius CC0 conservé pour les bots en attendant.
+
+- **Lot 2 — clôture armes (01/01/2027, v0.13.0)** : les **41 emplacements d'armes** utilisent
+  désormais tous un modèle **Vinish** (37 modèles uniques + variantes réutilisées pour les
+  familles M4/AK/ bullpup/revolvers) — plus aucun GLB Guns50 dans `assets/models/weapons/`
+  (50 fichiers supprimés : 36 armes + 14 accessoires). IDs/stats/sons/loadouts/tests conservés
+  pour la compatibilité ; renommages pour coller à l'apparence : `glock` → Derringer,
+  `pistol_g19` → Pistolet à silex, `sg_870` → Fusil semi-auto, `sg_1897` → Fusil à deux coups,
+  `sg_ithaca` → Fusil superposé, `sg_shortstock` → Fusil à chargeur, `mp5` → MP5SD,
+  `smg_mat49` → Micro SMG. Mapping principal : AK/battle-rifle, AKS/wooden-carbine,
+  Vityaz/compact-pdw, Draco/survival-rifle, M4/assault-rifle, bullpups/bullpup-rifle,
+  SMG (compact-smg, compact-pdw, micro-smg, folding-stock-smg, suppressed-smg), shotguns
+  (tactical-pump, semi-auto, side-by-side, over-under, short-coach, magazine), snipers
+  (sniper-rifle, bolt-action, scoped-hunting, marksman, target), pistoles (compact, steel-frame,
+  competition, target, machine, derringer, flintlock), revolvers (snub-nose, western,
+  scoped-hunting). Les 12 accessoires Vinish sont vendorisés mais le système d'accessoires
+  reste « bientôt » (pas de montage physique). Tests complets OK.
+### 3.6 Vague 6 — Drones (demande d'info, plus tard)
+- Pack **`premium-drones`** : 10 drones (folding camera, fast racing, parcel delivery, crop
+  spraying, search & rescue, fixed-wing survey, underwater, heavy lift, light show, tiny
+  indoor), **18 173–54 472 tris**, 1,5–5,1 Mo, **3 LODs** (scène 0, LOD1, LOD2), collisions
+  convexes par partie, clips d'animation (rotors, décollage, vol, atterrissage, pince/caméra…),
+  matériaux sans skin/bones → nodes only, mètres, +Y, face +Z, CC BY 4.0.
+- **Vue caméra façon Warzone** : faisable en Godot (caméra embarquée du drone, bascule
+  caméra joueur/drone, overlay HUD type flux vidéo, batterie/portée, marqueur, sortie/rappel).
+  À planifier comme lot dédié (gameplay + contrôles + HUD) après les lots en cours ; modèle
+  conseillé : Folding Camera Drone (25 607 tris) ou Tiny Indoor / Search & Rescue.
