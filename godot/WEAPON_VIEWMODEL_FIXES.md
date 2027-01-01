@@ -102,7 +102,7 @@ corrections notées ici, **validation utilisateur**, puis code + tests (`test_vi
   (`ADS_IRON_Z = -0.26`), crosse derrière la caméra, éléments avant visibles.
 - **Lab de test des armes** (`scenes/dev_lab.tscn`, script `scripts/dev/dev_lab.gd`) :
   le bouton **COMMENCER** du splash ouvre directement ce lab (sans lobby) — pièce simple (sol, mur,
-  quelques blocs), liste d'armes cliquable à la souris, boutons Hip/ADS, Test FPS (T),
+  matériaux unis simplifiés sans textures pour l'arme et les bras, liste d'armes cliquable à la souris, boutons Hip/ADS, Test FPS (T),
   Réglage F6, Sauver F7, Recharger F5, Menu principal. En test FPS : ZQSD/souris, clic gauche tir,
   clic droit viser, R recharger, Tab/T/F1 retour au choix d'arme.
 - Structure JSON : `defaults` + `weapons.<id>.hip` / `weapons.<id>.ads` avec

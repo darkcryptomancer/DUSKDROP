@@ -13,6 +13,7 @@ extends RefCounted
 # ===========================================================================
 static var _wm_cache: Dictionary = {}
 static var _optic_glass_cache: StandardMaterial3D
+static var _simple_weapon_cache: StandardMaterial3D
 
 
 static func _is_optic_glass_material(mat: Material) -> bool:
@@ -36,6 +37,47 @@ static func _optic_glass_material() -> StandardMaterial3D:
 		g.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_optic_glass_cache = g
 	return _optic_glass_cache
+
+
+## Version allégée pour le lab de réglage : un seul matériau uni sans texture
+## ni normal map sur toute l'arme (le premier rendu 3D compile beaucoup moins
+## de shaders). Le verre d'optique reste translucide et garde un nom détectable
+## par l'alignement ADS (_find_optic_lens_local).
+static func apply_simplified_weapon_materials(gun: Node3D) -> void:
+	if gun == null:
+		return
+	var flat := _simple_weapon_material()
+	if gun is MeshInstance3D:
+		var root_mi := gun as MeshInstance3D
+		root_mi.layers = 2
+		_override_surfaces_simple(root_mi, flat)
+	for n in gun.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		mi.layers = 2
+		_override_surfaces_simple(mi, flat)
+
+
+static func _override_surfaces_simple(mi: MeshInstance3D, flat: StandardMaterial3D) -> void:
+	if mi.mesh == null:
+		return
+	for surf in range(mi.mesh.get_surface_count()):
+		var cur: Material = mi.get_active_material(surf)
+		if _is_optic_glass_material(cur):
+			mi.set_surface_override_material(surf, _optic_glass_material())
+		else:
+			mi.set_surface_override_material(surf, flat)
+
+
+static func _simple_weapon_material() -> StandardMaterial3D:
+	if _simple_weapon_cache == null:
+		var m := StandardMaterial3D.new()
+		m.resource_name = "Lab_Simple_Weapon"
+		m.albedo_color = Color(0.40, 0.43, 0.47)
+		m.metallic = 0.0
+		m.roughness = 0.62
+		_simple_weapon_cache = m
+	return _simple_weapon_cache
+
 
 # Finitions par arme pour coller aux vraies références : [couleur, metallic, roughness]
 # pour chaque matériau du GLB (wood = mobilier/crosse, black = polymère, darkmetal, metal).

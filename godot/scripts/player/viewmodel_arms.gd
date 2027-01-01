@@ -10,6 +10,7 @@ const COMBAT_PATH := "res://assets/models/vinish/animation-library/a8-weapon-com
 const LIB_NAME := "combat"
 
 static var _combat_library: AnimationLibrary
+static var _simple_arm_mat: StandardMaterial3D
 
 var _ap: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -33,6 +34,17 @@ var _arm_scale_mult := 1.0
 var _is_pistol := false
 var _arm_l_mesh: MeshInstance3D
 var _arm_r_mesh: MeshInstance3D
+
+
+static func _simple_arm_material() -> StandardMaterial3D:
+	if _simple_arm_mat == null:
+		var m := StandardMaterial3D.new()
+		m.resource_name = "Lab_Simple_Skin"
+		m.albedo_color = Color(0.72, 0.55, 0.44)
+		m.metallic = 0.0
+		m.roughness = 0.72
+		_simple_arm_mat = m
+	return _simple_arm_mat
 
 
 static func _find_node3d(root: Node, name_lower: String) -> Node3D:
@@ -138,7 +150,7 @@ static func _bone_global_origin(sk: Skeleton3D, bi: int) -> Vector3:
 
 ## Construit les bras pour une arme et les place dans le repère de gun_root.
 ## catégorie, preset d'arme, AABB réelle de l'arme dans gun_root, id d'arme.
-func setup(cat: String, preset_pos: Vector3, preset_len: float, gun_aabb: AABB, weapon_id := "") -> void:
+func setup(cat: String, preset_pos: Vector3, preset_len: float, gun_aabb: AABB, weapon_id := "", simplified := false) -> void:
 	if not ResourceLoader.exists(CASUAL_PATH):
 		return
 	var packed := load(CASUAL_PATH) as PackedScene
@@ -161,6 +173,10 @@ func setup(cat: String, preset_pos: Vector3, preset_len: float, gun_aabb: AABB, 
 			mi.layers = 2
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.extra_cull_margin = 4.0
+			if simplified and mi.mesh != null:
+				# Lab : peau unie sans textures (même gain de compilation shaders).
+				for surf in range(mi.mesh.get_surface_count()):
+					mi.set_surface_override_material(surf, _simple_arm_material())
 	add_child(man)
 	_skeleton = man.get_node_or_null("Armature/Skeleton3D") as Skeleton3D
 	# Animation library de combat (même squelette 65 os).

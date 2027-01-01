@@ -137,6 +137,8 @@ var _wall_block := 0.0
 # --- Réglage viewmodel (hot-reload JSON + souris en jeu, F6/F5/F7) ----------
 var tuning_mode := false
 var tuning_preview_ads := false
+## Lab de réglage : matériaux unis sans textures (arme + bras), démarrage rapide.
+var simple_viewmodel := false
 var _tuning_raw: Dictionary = {}
 var _tuning_loaded := false
 var _sight_local_base := Vector3.ZERO
@@ -778,7 +780,10 @@ func _build_viewmodel() -> void:
 					orient.add_child(centered)
 					gun_wrap.add_child(orient)
 					_disable_shadow_cast(gun)
-					ViewmodelExtras.apply_weapon_materials(gun, str(weapon.get("id", "")), is_vinish)
+					if simple_viewmodel:
+						ViewmodelExtras.apply_simplified_weapon_materials(gun)
+					else:
+						ViewmodelExtras.apply_weapon_materials(gun, str(weapon.get("id", "")), is_vinish)
 					# Bouche du canon dans le repère de gun_root : rotation Y +90°
 					# (Guns50, canon +X) ou 180° (Vinish, canon +Z).
 					if is_vinish:
@@ -854,7 +859,7 @@ func _build_viewmodel() -> void:
 	gun_arms = ViewmodelArms.new()
 	gun_arms.name = "ViewmodelArms"
 	gun_root.add_child(gun_arms)
-	gun_arms.call("setup", cat, preset_pos, preset_len, weapon_aabb, str(weapon.get("id", "")))
+	gun_arms.call("setup", cat, preset_pos, preset_len, weapon_aabb, str(weapon.get("id", "")), simple_viewmodel)
 	# Applique le réglage JSON de l'arme (sections hip / ads séparées).
 	_apply_weapon_tuning_state(false)
 

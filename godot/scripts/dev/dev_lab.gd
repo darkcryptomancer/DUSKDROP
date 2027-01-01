@@ -26,6 +26,7 @@ func _ready() -> void:
 	_build_room()
 	player = Player.new()
 	player.name = "Player"
+	player.simple_viewmodel = true
 	player.loadout_override = {"primary": _current_id, "secondary": "usp"}
 	add_child(player)
 	player.setup_arena(Vector3(0.0, 0.05, 0.0), 0.0, [])
@@ -304,6 +305,7 @@ func _update_info() -> void:
 	var s := "%s (%s)\n" % [wname, wid]
 	if _preview_mode:
 		s += "Mode aperçu — souris libre. Clique une arme dans la liste.\n"
+		s += "Armes simplifiées (matériaux unis, sans textures) pour un chargement rapide.\n"
 		s += "H : Hip / ADS · T : tester en FPS (ZQSD, clic gauche tirer, clic droit viser, R recharger)\n"
 		s += "F6 : réglage interactif (glisser mains/arme, clic droit rotations, molette profondeur, F7 sauve, F5 recharge)"
 	else:
