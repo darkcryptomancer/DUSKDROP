@@ -51,6 +51,12 @@ var _hand_l_rot_deg := Vector3.ZERO
 var _hand_r_rot_deg := Vector3.ZERO
 var _hand_l_open_deg := 0.0
 var _hand_r_open_deg := 0.0
+# Déplacement du bras (gauche/droite, haut/bas, avant/arrière) dans gun_root :
+# le bras bouge, la main reste ancrée sur l'arme (compensée sur l'os du poignet).
+var _arm_l_offset := Vector3.ZERO
+var _arm_r_offset := Vector3.ZERO
+var _arm_anchor_local_l := Vector3.ZERO
+var _arm_anchor_local_r := Vector3.ZERO
 
 
 static func _simple_arm_material() -> StandardMaterial3D:
@@ -364,6 +370,8 @@ func apply_tuning(t: Dictionary) -> void:
 		float(t.get("hand_r_roll_deg", 0.0)))
 	_hand_l_open_deg = clampf(float(t.get("hand_l_open_deg", 0.0)), -80.0, 120.0)
 	_hand_r_open_deg = clampf(float(t.get("hand_r_open_deg", 0.0)), -80.0, 120.0)
+	_arm_l_offset = _vec3_from(t.get("arm_l_offset", null))
+	_arm_r_offset = _vec3_from(t.get("arm_r_offset", null))
 	var pitch := deg_to_rad(float(t.get("arm_pitch_deg", 0.0)))
 	var yaw := deg_to_rad(float(t.get("arm_yaw_deg", 0.0)))
 	var roll := deg_to_rad(float(t.get("arm_roll_deg", 0.0)))
@@ -383,37 +391,86 @@ func get_hold_local() -> Vector3:
 
 
 ## Appelé par HandPoseModifier après l'AnimationPlayer (à chaque frame) :
-## modifie uniquement les os de la main (poignet + doigts), jamais le bras.
+## modifie le bras (déplacement), la main (poignet + doigts) et compense le
+## poignet quand le bras est déplacé pour que la main reste sur l'arme.
 func _apply_hand_pose_modifier(sk: Skeleton3D) -> void:
 	if sk == null or not is_inside_tree():
 		return
-	_apply_hand_side_modifier(sk, "left", _hand_l_rot_deg, _hand_l_open_deg)
-	_apply_hand_side_modifier(sk, "right", _hand_r_rot_deg, _hand_r_open_deg)
+	_apply_hand_side_modifier(sk, "left", _hand_l_rot_deg, _hand_l_open_deg, _arm_l_offset)
+	_apply_hand_side_modifier(sk, "right", _hand_r_rot_deg, _hand_r_open_deg, _arm_r_offset)
 
 
-func _apply_hand_side_modifier(sk: Skeleton3D, side: String, rot_deg: Vector3, open_deg: float) -> void:
+## Transform de la chaîne parente d'un os en espace squelette (sans l'os).
+func _parent_skeleton_pose(sk: Skeleton3D, bi: int) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var chain: Array[int] = []
+	var p := sk.get_bone_parent(bi)
+	while p >= 0:
+		chain.append(p)
+		p = sk.get_bone_parent(p)
+	chain.reverse()
+	for idx in chain:
+		xf = xf * sk.get_bone_pose(idx)
+	return xf
+
+
+func _apply_hand_side_modifier(sk: Skeleton3D, side: String, rot_deg: Vector3, open_deg: float,
+		arm_offset: Vector3) -> void:
 	var hand_name := "LeftHand" if side == "left" else "RightHand"
+	var fore_name := "LeftForeArm" if side == "left" else "RightForeArm"
+	var arm_name := "LeftArm" if side == "left" else "RightArm"
 	var hi := sk.find_bone(hand_name)
 	if hi < 0:
 		return
+	var fi := sk.find_bone(fore_name)
+	var ai := sk.find_bone(arm_name)
+	var gr := get_parent() as Node3D
+	# Les animations de combat ne keyent pas les positions des bras/mains :
+	# on repart chaque frame des origines de repos pour éviter toute accumulation.
+	if ai >= 0:
+		var ap0 := sk.get_bone_pose(ai)
+		if ap0.origin != sk.get_bone_rest(ai).origin:
+			ap0.origin = sk.get_bone_rest(ai).origin
+			sk.set_bone_pose(ai, ap0)
+	var hp0 := sk.get_bone_pose(hi)
+	if hp0.origin != sk.get_bone_rest(hi).origin:
+		hp0.origin = sk.get_bone_rest(hi).origin
+		sk.set_bone_pose(hi, hp0)
+	# Repère de base (avant déplacement du bras) pour le marqueur BRAS et
+	# l'axe de roulis de la paume (coude -> poignet).
+	var base_wrist := _bone_global_origin(sk, hi)
+	var base_elbow := _bone_global_origin(sk, fi) if fi >= 0 else base_wrist
+	if gr != null:
+		var anchor_bone := base_elbow.lerp(base_wrist, 0.55)
+		var anchor_local := gr.global_transform.affine_inverse() * (sk.global_transform * anchor_bone)
+		if side == "left":
+			_arm_anchor_local_l = anchor_local
+		else:
+			_arm_anchor_local_r = anchor_local
+	# Déplacement du bras : on translate l'os du bras et on compense le poignet
+	# (la main garde exactement sa place sur l'arme).
+	if arm_offset.length_squared() > 1e-10 and gr != null and ai >= 0:
+		var delta_skel := sk.global_transform.basis.inverse() * gr.global_transform.basis * arm_offset
+		var p_arm := _parent_skeleton_pose(sk, ai)
+		var arm_pose := sk.get_bone_pose(ai)
+		arm_pose.origin = sk.get_bone_rest(ai).origin + p_arm.basis.inverse() * delta_skel
+		sk.set_bone_pose(ai, arm_pose)
+		var p_hand := _parent_skeleton_pose(sk, hi)
+		var hand_pose := sk.get_bone_pose(hi)
+		hand_pose.origin = sk.get_bone_rest(hi).origin - p_hand.basis.inverse() * delta_skel
+		sk.set_bone_pose(hi, hand_pose)
 	var has_py := absf(rot_deg.x) > 0.001 or absf(rot_deg.y) > 0.001
 	var has_roll := absf(rot_deg.z) > 0.001
 	if has_py or has_roll:
-		var gr := get_parent() as Node3D
 		if gr != null:
 			var r_skel := Basis.IDENTITY
 			if has_roll:
 				# Rotation de la paume vers le haut/bas (pronation/supination) :
 				# axe = avant-bras (coude -> poignet), dans le repère du squelette.
-				var fore_name := "LeftForeArm" if side == "left" else "RightForeArm"
-				var fi := sk.find_bone(fore_name)
 				var axis := Vector3(0.0, 0.0, 1.0)
-				if fi >= 0:
-					var wrist_pos := _bone_global_origin(sk, hi)
-					var elbow_pos := _bone_global_origin(sk, fi)
-					var ax := wrist_pos - elbow_pos
-					if ax.length() > 1e-5:
-						axis = ax.normalized()
+				var ax := base_wrist - base_elbow
+				if ax.length() > 1e-5:
+					axis = ax.normalized()
 				var roll_rad := deg_to_rad(rot_deg.z)
 				# Sens miroir pour que « + » tourne la paume vers le haut des
 				# deux côtés (les deux mains sont symétriques).
@@ -452,6 +509,16 @@ func _apply_hand_side_modifier(sk: Skeleton3D, side: String, rot_deg: Vector3, o
 				continue
 			var q := sk.get_bone_pose_rotation(i)
 			sk.set_bone_pose_rotation(i, (q * q_open).normalized())
+
+
+## Point d'ancrage du bras (milieu de l'avant-bras) dans gun_root, suit le
+## déplacement arm_l_offset / arm_r_offset.
+func get_arm_anchor_local(side: String) -> Vector3:
+	var base := _arm_anchor_local_r if side == "right" else _arm_anchor_local_l
+	var off := _arm_r_offset if side == "right" else _arm_l_offset
+	if base == Vector3.ZERO:
+		base = last_target_r if side == "right" else last_target_l
+	return base + off
 
 
 func get_wrist_offset(side: String) -> Vector3:

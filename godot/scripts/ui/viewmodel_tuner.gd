@@ -1,18 +1,21 @@
 class_name ViewmodelTuner
 extends CanvasLayer
 ## Mode réglage viewmodel (dev) : F6 ouvre/ferme, F5 recharge le JSON,
-## F7 sauvegarde, F1 masque/affiche l'aide. Clic gauche + glisser sur une main
-## ou sur le repère ARME = déplacement direct (les mains restent attachées à
-## l'arme) ; clic droit + glisser sur une main = rotation de CETTE MAIN seule
-## (poignet, le bras ne bouge pas), sur l'ARME = rotation gauche/droite et
-## haut/bas de l'arme (mains attachées) ; Ctrl = roulis. Molette = profondeur ;
-## Ctrl + molette (ou O/P) = ouvrir/fermer les doigts de la main ciblée.
-## Manette : LB/RB cible, stick G déplacer, stick D tourner, croix haut/bas
-## profondeur, croix G/D roulis, LT/RT fermer/ouvrir, Y hip/ADS, X sauver,
-## Back recharger, Start quitter. Repères projetés à l'écran (cyan = main
-## gauche, orange = main droite, jaune = arme).
+## F7 sauvegarde, F1 masque/affiche l'aide. Clic gauche + glisser sur une main,
+## sur un repère BRAS ou sur le repère ARME = déplacement direct (le bras bouge
+## sans déplacer la main, les mains restent attachées à l'arme) ; clic droit +
+## glisser sur une main = rotation de CETTE MAIN seule (poignet, le bras ne
+## bouge pas), sur l'ARME = rotation gauche/droite et haut/bas de l'arme
+## (mains attachées) ; Ctrl = lacet main / roulis arme. Molette = profondeur ;
+## Ctrl + molette (ou touches 1/2 main gauche, 3/4 main droite, O/P main
+## ciblée) = ouvrir/fermer les doigts. Manette : LB/RB cible, stick G
+## déplacer, stick D paume haut/bas + tangage, croix haut/bas profondeur,
+## croix G/D lacet, LT/RT fermer/ouvrir, Y hip/ADS, X sauver, Back recharger,
+## Start quitter. Repères projetés à l'écran : cyan = main gauche, orange =
+## main droite, vert = bras gauche, violet = bras droit, jaune = arme.
 
 const HIT_RADIUS := 85.0
+const ARM_RADIUS := 70.0
 const WEAPON_RADIUS := 95.0
 const DEPTH_STEP := 0.002
 
@@ -31,6 +34,10 @@ var _weapon_dragging := false
 var _weapon_depth := 0.0
 var _weapon_start_cam := Vector3.ZERO
 var _weapon_start_off := Vector3.ZERO
+var _arm_dragging_side := ""
+var _arm_drag_depth := 0.0
+var _arm_drag_start_cursor := Vector3.ZERO
+var _arm_drag_start_off := Vector3.ZERO
 var _rot_mode := ""
 var _last_mouse := Vector2.ZERO
 var _selected_side := "left"
@@ -42,6 +49,8 @@ var _feedback_timer := 0.0
 class TunerOverlay extends Control:
 	var tuner
 	var anchors: Dictionary = {}
+	var arm_anchors: Dictionary = {}
+	var arm_dragging_side := ""
 	var mouse_pos := Vector2.ZERO
 	var dragging_side := ""
 	var ads_preview := false
@@ -107,15 +116,43 @@ class TunerOverlay extends Control:
 				draw_string(font, pos + Vector2(-80.0, 58.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 160.0, 13, tcol)
 				if side == dragging_side:
 					draw_string(font, pos + Vector2(-80.0, -42.0), "EN DÉPLACEMENT", HORIZONTAL_ALIGNMENT_CENTER, 160.0, 11, tcol)
+		# Repères BRAS (vert = gauche, violet = droit) : déplace le bras
+		# gauche/droite + haut/bas ; la main reste ancrée sur l'arme.
+		for side in ["left", "right"]:
+			var adata: Dictionary = arm_anchors.get(side, {})
+			if adata.is_empty() or not bool(adata.get("visible", false)):
+				continue
+			var apos: Vector2 = adata.get("pos", Vector2.ZERO)
+			var acol := Color("#6dff9c") if side == "left" else Color("#d09cff")
+			var ahover: bool = str(side) == arm_dragging_side or mouse_pos.distance_to(apos) <= ARM_RADIUS
+			if ahover:
+				acol = acol.lightened(0.2)
+			draw_circle(apos, 30.0, Color(acol.r, acol.g, acol.b, 0.10))
+			draw_arc(apos, 19.0, 0.0, TAU, 32, Color(0.0, 0.0, 0.0, 0.65), 5.0, true)
+			draw_arc(apos, 19.0, 0.0, TAU, 32, acol, 2.2, true)
+			# Petites flèches gauche/droite + haut/bas
+			draw_line(apos + Vector2(-10.0, 0.0), apos + Vector2(10.0, 0.0), acol, 1.8, true)
+			draw_line(apos + Vector2(0.0, -10.0), apos + Vector2(0.0, 10.0), acol, 1.8, true)
+			if font != null:
+				var atxt := "BRAS G" if side == "left" else "BRAS D"
+				var atcol := acol
+				atcol.a = 0.95
+				draw_string(font, apos + Vector2(-60.0, 38.0), atxt, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 11, atcol)
 		# Cible sous la souris pendant un glisser
-		if dragging_side != "" or dragging_weapon:
+		if dragging_side != "" or dragging_weapon or arm_dragging_side != "":
 			var mc := Color("#ffe066") if dragging_weapon else (Color("#58d7ff") if dragging_side == "left" else Color("#ffb454"))
+			if arm_dragging_side != "":
+				mc = Color("#6dff9c") if arm_dragging_side == "left" else Color("#d09cff")
 			draw_arc(mouse_pos, 20.0, 0.0, TAU, 32, Color(0.0, 0.0, 0.0, 0.65), 5.0, true)
 			draw_arc(mouse_pos, 20.0, 0.0, TAU, 32, mc, 2.5, true)
 			draw_line(mouse_pos + Vector2(-12.0, 0.0), mouse_pos + Vector2(12.0, 0.0), mc, 2.0, true)
 			draw_line(mouse_pos + Vector2(0.0, -12.0), mouse_pos + Vector2(0.0, 12.0), mc, 2.0, true)
 			if dragging_weapon and weapon_visible:
 				draw_dashed_line(weapon_pos, mouse_pos, Color(mc.r, mc.g, mc.b, 0.55), 1.5, 8.0, true)
+			elif arm_dragging_side != "":
+				var adata_d: Dictionary = arm_anchors.get(arm_dragging_side, {})
+				if not adata_d.is_empty() and bool(adata_d.get("visible", false)):
+					draw_dashed_line(adata_d.get("pos", Vector2.ZERO) as Vector2, mouse_pos, Color(mc.r, mc.g, mc.b, 0.55), 1.5, 8.0, true)
 			elif dragging_side != "":
 				var data_d: Dictionary = anchors.get(dragging_side, {})
 				if not data_d.is_empty() and bool(data_d.get("visible", false)):
@@ -176,6 +213,7 @@ func open() -> void:
 	visible = true
 	_drag_side = ""
 	_weapon_dragging = false
+	_arm_dragging_side = ""
 	_rot_mode = ""
 	_feedback = ""
 	_feedback_timer = 0.0
@@ -191,6 +229,7 @@ func close() -> void:
 	_active = false
 	_drag_side = ""
 	_weapon_dragging = false
+	_arm_dragging_side = ""
 	_rot_mode = ""
 	visible = false
 	if player != null and is_instance_valid(player):
@@ -215,12 +254,14 @@ func _update_overlay() -> void:
 	var cam := player.camera
 	var arms := player.gun_arms
 	var out: Dictionary = {}
+	var arm_out: Dictionary = {}
 	var w_visible := false
 	var w_pos := Vector2.ZERO
 	if cam != null and arms != null and is_instance_valid(arms):
 		for side in ["left", "right"]:
 			if arms.has_method("is_hand_visible") and not bool(arms.call("is_hand_visible", side)):
 				out[side] = {"visible": false, "pos": Vector2.ZERO}
+				arm_out[side] = {"visible": false, "pos": Vector2.ZERO}
 				continue
 			var loc: Vector3 = arms.call("get_hand_anchor_local", side)
 			var world: Vector3 = player.gun_root.global_transform * loc
@@ -228,12 +269,20 @@ func _update_overlay() -> void:
 				out[side] = {"visible": false, "pos": Vector2.ZERO}
 			else:
 				out[side] = {"visible": true, "pos": cam.unproject_position(world)}
+			var aloc: Vector3 = arms.call("get_arm_anchor_local", side)
+			var aworld: Vector3 = player.gun_root.global_transform * aloc
+			if cam.is_position_behind(aworld):
+				arm_out[side] = {"visible": false, "pos": Vector2.ZERO}
+			else:
+				arm_out[side] = {"visible": true, "pos": cam.unproject_position(aworld)}
 		var hold_local: Vector3 = arms.call("get_hold_local")
 		var w_world: Vector3 = player.gun_root.global_transform * hold_local
 		if not cam.is_position_behind(w_world):
 			w_visible = true
 			w_pos = cam.unproject_position(w_world)
 	_overlay.anchors = out
+	_overlay.arm_anchors = arm_out
+	_overlay.arm_dragging_side = _arm_dragging_side
 	_overlay.mouse_pos = _last_mouse
 	_overlay.dragging_side = _drag_side
 	_overlay.ads_preview = player.tuning_preview_ads
@@ -292,13 +341,14 @@ func _update_label() -> void:
 	var ads := player.tuning_preview_ads
 	var mode := "ADS" if ads else "HIP"
 	var s := "RÉGLAGE %s — %s · H=hip/ADS · F1=aide · F6=quitter\n" % [wid, mode]
-	s += "Clic G glisser : main ou ARME (mains attachées) · Clic D glisser : rotation main seule\n"
-	s += "  main : horizontal = paume vers le haut/bas · vertical = tangage · Ctrl = lacet (gauche/droite)\n"
-	s += "  ARME : horizontal = gauche/droite · vertical = haut/bas · Ctrl = roulis · Q/E = paume ±1°\n"
-	s += "Molette : profondeur · Ctrl+molette / O P : ouvrir-fermer les doigts · [ ] : échelle arme\n"
+	s += "Clic G glisser : main, BRAS (vert/violet, la main reste sur l'arme) ou ARME · Clic D : rotation\n"
+	s += "  main : horizontal = paume haut/bas · vertical = tangage · Ctrl = lacet · Q/E = paume ±1°\n"
+	s += "  ARME : horizontal = gauche/droite · vertical = haut/bas · Ctrl = roulis\n"
+	s += "Ouvrir/fermer doigts : 1/2 main gauche · 3/4 main droite · Ctrl+molette sur une main · O/P ciblée\n"
+	s += "Molette : profondeur · Maj = fin · [ ] : échelle arme\n"
 	if ads:
 		s += "ADS : Alt+clic D = mire · Alt+molette = recul œil · Alt+Ctrl+molette = FOV\n"
-	s += "Manette : LB/RB cible · stick G déplacer · stick D paume haut/bas + tangage · LT/RT doigts\n"
+	s += "Manette : LB/RB cible (mains, bras, arme) · stick G déplacer · stick D paume/tangage · LT/RT doigts\n"
 	s += "  croix haut/bas profondeur · croix G/D lacet (main) / roulis (arme) · Y hip/ADS · X sauver · Back recharger · Start quitter\n"
 	var off_l := _vec3(player.get_viewmodel_tuning_value("wrist_l_offset", null))
 	var off_r := _vec3(player.get_viewmodel_tuning_value("wrist_r_offset", null))
@@ -310,6 +360,10 @@ func _update_label() -> void:
 		off_r.x, off_r.y, off_r.z,
 		_num("hand_r_pitch_deg", 0.0), _num("hand_r_yaw_deg", 0.0), _num("hand_r_roll_deg", 0.0),
 		_num("hand_r_open_deg", 0.0)]
+	var aoff_l := _vec3(player.get_viewmodel_tuning_value("arm_l_offset", null))
+	var aoff_r := _vec3(player.get_viewmodel_tuning_value("arm_r_offset", null))
+	s += "Bras G off(%.3f,%.3f,%.3f) · Bras D off(%.3f,%.3f,%.3f)\n" % [
+		aoff_l.x, aoff_l.y, aoff_l.z, aoff_r.x, aoff_r.y, aoff_r.z]
 	var wo := _vec3(player.get_viewmodel_tuning_value("weapon_offset", null))
 	s += "Arme off(%.3f,%.3f,%.3f) rot P%.1f Y%.1f R%.1f éch %.2f" % [
 		wo.x, wo.y, wo.z, _num("weapon_pitch_deg", 0.0), _num("weapon_yaw_deg", 0.0),
@@ -341,6 +395,22 @@ func _set_offset(side: String, off: Vector3) -> void:
 	player.set_viewmodel_tuning_value(_offset_key(side), [off.x, off.y, off.z])
 
 
+func _arm_offset_key(side: String) -> String:
+	return "arm_r_offset" if side == "right" else "arm_l_offset"
+
+
+func _current_arm_offset(side: String) -> Vector3:
+	if player == null:
+		return Vector3.ZERO
+	return _vec3(player.get_viewmodel_tuning_value(_arm_offset_key(side), null))
+
+
+func _set_arm_offset(side: String, off: Vector3) -> void:
+	if player == null:
+		return
+	player.set_viewmodel_tuning_value(_arm_offset_key(side), [off.x, off.y, off.z])
+
+
 func _near_hand(pos: Vector2) -> String:
 	if _overlay == null:
 		return ""
@@ -363,8 +433,8 @@ func _near_weapon(pos: Vector2) -> bool:
 	return pos.distance_to(_overlay.weapon_pos) <= WEAPON_RADIUS
 
 
-## Cible la plus proche sous le curseur : main gauche, main droite ou arme
-## (évite que le repère ARME et un repère main qui se chevauchent se volent
+## Cible la plus proche sous le curseur : main gauche/droite, bras
+## gauche/droit ou arme (évite que des repères qui se chevauchent se volent
 ## le clic : on prend le plus proche).
 func _pick_target(pos: Vector2) -> String:
 	if _overlay == null:
@@ -373,12 +443,17 @@ func _pick_target(pos: Vector2) -> String:
 	var best_d := 1e9
 	for side in ["left", "right"]:
 		var data: Dictionary = _overlay.anchors.get(side, {})
-		if data.is_empty() or not bool(data.get("visible", false)):
-			continue
-		var d := pos.distance_to(data.get("pos", Vector2.ZERO) as Vector2)
-		if d <= HIT_RADIUS and d < best_d:
-			best_d = d
-			best = str(side)
+		if not data.is_empty() and bool(data.get("visible", false)):
+			var d := pos.distance_to(data.get("pos", Vector2.ZERO) as Vector2)
+			if d <= HIT_RADIUS and d < best_d:
+				best_d = d
+				best = str(side)
+		var adata: Dictionary = _overlay.arm_anchors.get(side, {})
+		if not adata.is_empty() and bool(adata.get("visible", false)):
+			var da := pos.distance_to(adata.get("pos", Vector2.ZERO) as Vector2)
+			if da <= ARM_RADIUS and da < best_d:
+				best_d = da
+				best = "arm_" + str(side)
 	if _overlay.weapon_visible:
 		var dw := pos.distance_to(_overlay.weapon_pos)
 		if dw <= WEAPON_RADIUS and dw < best_d:
@@ -437,6 +512,7 @@ func _begin_drag(side: String, mouse_pos: Vector2) -> void:
 	_selected_side = side
 	_pad_target = side
 	_weapon_dragging = false
+	_arm_dragging_side = ""
 	_drag_depth = depth
 	_drag_start_off = _current_offset(side)
 	_drag_start_cursor = _cursor_local_at_depth(mouse_pos, depth)
@@ -455,6 +531,36 @@ func _update_drag_to_cursor(mouse_pos: Vector2) -> void:
 	_set_offset(_drag_side, off)
 
 
+func _begin_arm_drag(side: String, mouse_pos: Vector2) -> void:
+	var arms := player.gun_arms
+	var cam := player.camera
+	if arms == null or not is_instance_valid(arms) or cam == null:
+		return
+	var anchor_local: Vector3 = arms.call("get_arm_anchor_local", side)
+	var world: Vector3 = player.gun_root.global_transform * anchor_local
+	var depth: float = (cam.global_transform.affine_inverse() * world).z
+	_arm_dragging_side = side
+	_drag_side = ""
+	_weapon_dragging = false
+	_pad_target = "arm_" + side
+	_arm_drag_depth = depth
+	_arm_drag_start_off = _current_arm_offset(side)
+	_arm_drag_start_cursor = _cursor_local_at_depth(mouse_pos, depth)
+	_feedback = "Bras %s attrapé — glisser gauche/droite + haut/bas (la main reste sur l'arme)" % _side_label(side)
+	_feedback_timer = 2.5
+
+
+func _update_arm_drag(mouse_pos: Vector2) -> void:
+	if _arm_dragging_side == "":
+		return
+	var c := _cursor_local_at_depth(mouse_pos, _arm_drag_depth)
+	var off := _arm_drag_start_off + (c - _arm_drag_start_cursor)
+	off.x = clampf(off.x, -0.6, 0.6)
+	off.y = clampf(off.y, -0.6, 0.6)
+	off.z = clampf(off.z, -0.6, 0.6)
+	_set_arm_offset(_arm_dragging_side, off)
+
+
 func _begin_weapon_drag(mouse_pos: Vector2) -> void:
 	var arms := player.gun_arms
 	var cam := player.camera
@@ -466,6 +572,7 @@ func _begin_weapon_drag(mouse_pos: Vector2) -> void:
 	var cl := inv * world
 	_weapon_dragging = true
 	_drag_side = ""
+	_arm_dragging_side = ""
 	_pad_target = "weapon"
 	_weapon_depth = cl.z
 	_weapon_start_cam = _cursor_cam_local(mouse_pos, _weapon_depth)
@@ -498,6 +605,9 @@ func _begin_rot_drag(mb: InputEventMouseButton) -> void:
 		_pad_target = target
 		_rot_mode = "hand_" + target
 		_feedback = "Rotation main %s uniquement (paume haut/bas) — Ctrl = lacet (le bras ne bouge pas)" % _side_label(target)
+	elif target.begins_with("arm_"):
+		_rot_mode = ""
+		_feedback = "Bras : clic gauche + glisser pour le déplacer (gauche/droite, haut/bas) — la main reste sur l'arme"
 	elif target == "weapon":
 		_pad_target = "weapon"
 		_rot_mode = "weapon"
@@ -542,6 +652,7 @@ func _toggle_ads() -> void:
 	player.tuning_preview_ads = not player.tuning_preview_ads
 	_drag_side = ""
 	_weapon_dragging = false
+	_arm_dragging_side = ""
 	_rot_mode = ""
 	_feedback = "Aperçu ADS (H = hip)" if player.tuning_preview_ads else "Aperçu hip (H = ADS)"
 	_feedback_timer = 1.6
@@ -571,15 +682,20 @@ func _do_save() -> void:
 
 
 func _cycle_pad_target(dir: int) -> void:
-	var order: Array = ["left", "right", "weapon"]
+	var order: Array = ["left", "right", "arm_left", "arm_right", "weapon"]
 	var i := order.find(_pad_target)
 	if i < 0:
 		i = 0
 	i = (i + dir + order.size()) % order.size()
 	_pad_target = str(order[i])
-	if _pad_target != "weapon":
+	if _pad_target == "left" or _pad_target == "right":
 		_selected_side = _pad_target
-	_feedback = "Cible manette : %s" % ("main " + _side_label(_pad_target) if _pad_target != "weapon" else "arme")
+	if _pad_target == "weapon":
+		_feedback = "Cible manette : arme"
+	elif _pad_target.begins_with("arm_"):
+		_feedback = "Cible manette : bras %s" % _side_label(_pad_target.substr(4))
+	else:
+		_feedback = "Cible manette : main %s" % _side_label(_pad_target)
 	_feedback_timer = 1.8
 
 
@@ -619,6 +735,13 @@ func _poll_gamepad(dt: float) -> void:
 		_add_num("weapon_yaw_deg", rx * 75.0 * dt)
 		_add_num("weapon_pitch_deg", ry * 75.0 * dt)
 		_add_num("weapon_roll_deg", dpad_x * 60.0 * dt)
+	elif _pad_target.begins_with("arm_"):
+		var aside := _pad_target.substr(4)
+		var aoff := _current_arm_offset(aside)
+		aoff.x = clampf(aoff.x + lx * 0.35 * dt, -0.6, 0.6)
+		aoff.y = clampf(aoff.y - ly * 0.35 * dt, -0.6, 0.6)
+		aoff.z = clampf(aoff.z - dpad_y * 0.18 * dt, -0.6, 0.6)
+		_set_arm_offset(aside, aoff)
 	else:
 		var side := _pad_target
 		var off := _current_offset(side)
@@ -660,6 +783,14 @@ func handle_input(event: InputEvent) -> bool:
 		elif kc == KEY_E:
 			var side_e := _target_hand()
 			_add_num(_hand_prefix(side_e) + "roll_deg", fine)
+		elif kc == KEY_1:
+			_adjust_hand_open("left", 4.0 * fine)
+		elif kc == KEY_2:
+			_adjust_hand_open("left", -4.0 * fine)
+		elif kc == KEY_3:
+			_adjust_hand_open("right", 4.0 * fine)
+		elif kc == KEY_4:
+			_adjust_hand_open("right", -4.0 * fine)
 		elif kc == KEY_O:
 			_adjust_hand_open(_target_hand(), 4.0 * fine)
 		elif kc == KEY_P:
@@ -696,11 +827,14 @@ func handle_input(event: InputEvent) -> bool:
 				var target := _pick_target(mb.position)
 				if target == "weapon":
 					_begin_weapon_drag(mb.position)
+				elif target.begins_with("arm_"):
+					_begin_arm_drag(target.substr(4), mb.position)
 				elif target != "":
 					_begin_drag(target, mb.position)
 			else:
 				_drag_side = ""
 				_weapon_dragging = false
+				_arm_dragging_side = ""
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_last_mouse = mb.position
 			if mb.pressed:
@@ -726,20 +860,27 @@ func handle_input(event: InputEvent) -> bool:
 				if side_open != "":
 					_adjust_hand_open(side_open, -dir * 4.0 * fine_w)
 				else:
-					_feedback = "Survolez une main pour ouvrir/fermer les doigts (Ctrl+molette ou O/P)"
-					_feedback_timer = 1.8
+					_feedback = "Survolez une main pour ouvrir/fermer les doigts (Ctrl+molette, ou 1/2 main gauche, 3/4 main droite)"
+					_feedback_timer = 2.0
 			elif _weapon_dragging:
 				_weapon_depth += dir * step
 				_update_weapon_drag(mb.position)
 			elif _drag_side != "":
 				_drag_depth += dir * step
 				_update_drag_to_cursor(mb.position)
+			elif _arm_dragging_side != "":
+				_set_arm_offset(_arm_dragging_side,
+					_current_arm_offset(_arm_dragging_side) + Vector3(0.0, 0.0, dir * step))
+				_arm_drag_start_off = _current_arm_offset(_arm_dragging_side)
 			else:
 				var target := _pick_target(mb.position)
 				if target == "left" or target == "right":
 					_selected_side = target
 					_pad_target = target
 					_set_offset(target, _current_offset(target) + Vector3(0.0, 0.0, dir * step))
+				elif target.begins_with("arm_"):
+					var aside := target.substr(4)
+					_set_arm_offset(aside, _current_arm_offset(aside) + Vector3(0.0, 0.0, dir * step))
 				elif target == "weapon":
 					var wo := _vec3(player.get_viewmodel_tuning_value("weapon_offset", null))
 					wo.z += dir * step
@@ -752,6 +893,8 @@ func handle_input(event: InputEvent) -> bool:
 			_update_drag_to_cursor(mm.position)
 		elif _weapon_dragging:
 			_update_weapon_drag(mm.position)
+		elif _arm_dragging_side != "":
+			_update_arm_drag(mm.position)
 		elif _rot_mode != "":
 			_apply_rotation_motion(mm)
 		return true
