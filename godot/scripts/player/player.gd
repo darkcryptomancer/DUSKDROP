@@ -549,6 +549,10 @@ func _build_viewmodel() -> void:
 	_bolt_node = null
 	# Lunette 3D procédurale retirée : les modèles AWP / SVD ont déjà la leur.
 	# (Le scope HUD reste actif en ADS pour ces deux armes.)
+	# Tout le viewmodel (arme GLB + viseur + éclair) sur le calque 2 : les
+	# lumières dédiées (cull_mask 2) n'éclairent que lui, pas le décor.
+	for n in gun_root.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).layers = 2
 	# Éclairage dédié au viewmodel : reflets spéculaires et contre-jour façon vitrine.
 	_build_viewmodel_lights()
 
@@ -557,29 +561,42 @@ func _build_viewmodel() -> void:
 ## lumière clé chaude au-dessus du boîtier et un contre-jour froid vers le
 ## canon, masqués au calque 2 pour ne pas éclairer le décor. Ils donnent aux
 ## finitions métal/polymère des reflets spéculaires nets sur les arêtes.
+## SpotLight3D et non DirectionalLight3D : en Compatibility (Godot 4.5), le
+## light_cull_mask d'une DirectionalLight3D est ignoré et ces lumières
+## éclairaient toute la scène (murs et comptoirs blancs écrasés).
 func _build_viewmodel_lights() -> void:
 	if gun_root == null:
 		return
 	# Lumière clé : vient du haut, légèrement derrière l'épaule droite, et
 	# éclaire le dessus de l'arme (arêtes du boîtier, rail, crosse).
-	var key := DirectionalLight3D.new()
+	var key := SpotLight3D.new()
 	key.name = "ViewModelKeyLight"
-	var key_dir := Vector3(-0.32, -1.0, -0.42).normalized()
-	key.transform = Transform3D(Basis.looking_at(key_dir, Vector3.UP), Vector3.ZERO)
+	key.transform = Transform3D(
+		Basis.looking_at(Vector3(-0.32, -1.0, -0.42).normalized(), Vector3.UP),
+		Vector3(0.48, 0.66, -0.34))
 	key.light_color = Color(1.0, 0.95, 0.86)
-	key.light_energy = 0.85
+	key.light_energy = 0.70
 	key.light_specular = 1.5
+	key.spot_range = 2.6
+	key.spot_angle = 48.0
+	key.spot_angle_attenuation = 0.8
+	key.spot_attenuation = 1.0
 	key.shadow_enabled = false
 	key.light_cull_mask = 2
 	gun_root.add_child(key)
 	# Contre-jour froid venant de l'avant-gauche : lèche les arêtes face caméra.
-	var rim := DirectionalLight3D.new()
+	var rim := SpotLight3D.new()
 	rim.name = "ViewModelRimLight"
-	var rim_dir := Vector3(0.55, -0.45, 1.0).normalized()
-	rim.transform = Transform3D(Basis.looking_at(rim_dir, Vector3.UP), Vector3.ZERO)
+	rim.transform = Transform3D(
+		Basis.looking_at(Vector3(0.55, -0.45, 1.0).normalized(), Vector3.UP),
+		Vector3(-0.20, 0.13, -1.43))
 	rim.light_color = Color(0.70, 0.83, 1.0)
-	rim.light_energy = 0.55
+	rim.light_energy = 0.42
 	rim.light_specular = 1.8
+	rim.spot_range = 3.0
+	rim.spot_angle = 52.0
+	rim.spot_angle_attenuation = 0.8
+	rim.spot_attenuation = 1.0
 	rim.shadow_enabled = false
 	rim.light_cull_mask = 2
 	gun_root.add_child(rim)

@@ -96,6 +96,13 @@ func _ready() -> void:
 	builder.add_to_group("arena_builder")
 	add_child(builder)
 	var arena_meta := builder.build_sable()
+	# La scène pré-cuite ne conserve pas les surcharges de matériaux posées sur
+	# les nœuds internes des GLB (comptoir militaire) : on les réapplique ici.
+	# Le comptoir est un wrapper frère des BuyStation (pas leur enfant).
+	if using_baked_scene:
+		for n in builder.find_children("*", "Node3D", true, false):
+			if str(n.name).to_lower().contains("shop service counter"):
+				builder.call("_militaryize_shop", n)
 	builder.glass_broken.connect(_on_glass_broken)
 	builder.target_knocked.connect(_on_target_knocked)
 	builder.breakable_destroyed.connect(_on_breakable_destroyed)
@@ -176,30 +183,33 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#2a5f9e")
-	sky_mat.sky_horizon_color = Color("#d8c7a3")
-	sky_mat.ground_horizon_color = Color("#e6b87f")
-	sky_mat.ground_bottom_color = Color("#a68964")
-	sky_mat.sun_angle_max = 8.0
-	sky_mat.sun_curve = 0.08
+	sky_mat.sky_top_color = Color("#4676ac")
+	sky_mat.sky_horizon_color = Color("#e3d8c4")
+	sky_mat.ground_horizon_color = Color("#d9c3a0")
+	sky_mat.ground_bottom_color = Color("#9c8c72")
+	sky_mat.sky_curve = 0.30
+	sky_mat.ground_curve = 0.06
+	sky_mat.sun_angle_max = 10.0
+	sky_mat.sun_curve = 0.12
 	sky.sky_material = sky_mat
 	env.sky = sky
 
-	# Lumière ambiante chaude (0.52 côté web) : garde les intérieurs lisibles
-	# sans brûler les façades exposées au soleil (réglage après retours visuels).
+	# Lumière ambiante de ciel (plus neutre que le soleil) : garde les intérieurs
+	# et les zones d'ombre lisibles sans jaunir ni brûler les façades exposées.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#fff1dc")
-	env.ambient_light_energy = 0.32
+	env.ambient_light_color = Color("#bfd0e6")
+	env.ambient_light_energy = 0.44
 
 	# Brume sableuse (FogExp2 0xdcc8a4, densité 0.0019 côté web)
 	env.fog_enabled = true
-	env.fog_light_color = Color("#dcc8a4")
-	env.fog_density = 0.0015
+	env.fog_light_color = Color("#d8c6a6")
+	env.fog_density = 0.0020
 	env.fog_sky_affect = 0.0
 
-	# ACES Filmic (comme la réf. web) avec exposition contenue : plus de murs blancs
+	# ACES Filmic (comme la réf. web) avec exposition contenue : plus de murs ni
+	# de comptoirs blancs écrasés.
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.84
+	env.tonemap_exposure = 0.92
 	env.tonemap_white = 1.0
 
 	var world_env := WorldEnvironment.new()
@@ -210,8 +220,8 @@ func _setup_environment() -> void:
 	# Soleil : DirectionalLight depuis (48, 70, 32) vers l'origine, ombres portées
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.light_color = Color("#fff0d0")
-	sun.light_energy = 0.72
+	sun.light_color = Color("#fff4e2")
+	sun.light_energy = 0.36
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 110.0
@@ -223,7 +233,7 @@ func _setup_environment() -> void:
 	var fill := DirectionalLight3D.new()
 	fill.name = "Fill"
 	fill.light_color = Color("#9bc2ea")
-	fill.light_energy = 0.20
+	fill.light_energy = 0.17
 	fill.shadow_enabled = false
 	add_child(fill)
 	fill.look_at_from_position(Vector3(-40.0, 28.0, -32.0), Vector3.ZERO, Vector3.UP)
