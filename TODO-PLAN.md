@@ -801,6 +801,6 @@ reste capturée et la visée utilise le réticule existant (`crosshair.gd`).
   (GIF kill, `index.html`, `serve.py`) sont remplacés par les checks M1–M6 ci-dessus.
 
 # Ajout Utilisateur
-- Insister par un texte quelque part que c'est le premier jeu battle royale en 100% solo non multijoueur pour le fun
 - Implémenter des succès
-- Cartes de visites aux couleurs des drapeaux des pays
+- Cartes de visites aux couleurs des drapeaux des pays à ajouter en plus des cartes de visites avec image
+- Pour le terrain d'entrainement ajouter un texte des voix EN/FR avec TTSMP3 qui dit à peu près Bienvenue au terrain d'entrainement (et tu expliques en gros ce que peut faire le joueur mais pas trop long le texte)
