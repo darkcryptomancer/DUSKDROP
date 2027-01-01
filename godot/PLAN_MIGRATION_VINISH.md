@@ -1,0 +1,350 @@
+# Plan de migration 3D → Vinish.dev
+
+> **Statut** : document de cadrage (étape 1 validée le 01/01/2027, base projet v0.11.2).
+> **Décision utilisateur** : source principale unique pour les modèles 3D = **Vinish.dev**
+> (CC BY 4.0, un seul crédit à gérer), **Quaternius conservé en réserve CC0** (fallback,
+> comparaison, rollback — aucune suppression), nos géométries procédurales maison restent
+> notre propre code (bâtiments visitables, terrain heightfield, routes, mobilier).
+> Les modèles sont récupérés **au compte-gouttes** : l'agent liste ce dont il a besoin, et
+> l'utilisateur fournit l'URL de la page / du ZIP / du GLB à « pêcher ».
+
+---
+
+## 1. Principes et règles
+
+1. **Une seule provenance tierce pour le 3D : Vinish.dev** (CC BY 4.0). Tous les GLB importés
+   sont vendorisés localement dans le dépôt — **jamais de hotlink runtime**.
+2. **Quaternius reste de côté (CC0)** : fichiers conservés dans `assets/models/` (aucune
+   suppression), utilisés comme secours si un modèle Vinish manque, est trop lourd ou ne
+   convient pas visuellement ; ils restent crédités comme avant (CC0, pas d'obligation).
+3. **Licence CC BY 4.0** : crédit obligatoire par modèle utilisé, dans
+   `ASSETS_CREDITS.md`, dans le manifeste d'assets et dans l'écran de crédits du jeu :
+   `"Titre du modèle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0`.
+   Si le modèle est modifié (décimation, recoloration, fusion…), ajouter `, modifié`.
+   Conserver `LICENSE.txt` / `CREDITS.txt` de chaque pack dans le dossier vendorisé.
+4. **Aucune régression gameplay / perf** : chaque lot est validé par bake, tests headless,
+   bench 60 fps, captures et test F8 avant de passer au lot suivant. Un ancien asset n'est
+   supprimé qu'après validation du remplaçant (et Quaternius n'est jamais supprimé).
+5. **Budget Sable II à respecter** : ≤ 160 nœuds, ≤ 120 000 tris, ≤ 10 GLB lourds,
+   ≤ 10 lampes par chunk ; 36 chunks ; 60 fps en vue de jeu (~950 draw calls /
+   ~620 k primitives actuellement, static ~725 Mo / vidéo ~1 Go).
+6. **Pas de scraping massif** : téléchargement manuel/ZIP d'un pack à la fois, à la demande,
+   après URL fournie par l'utilisateur.
+
+### Workflow « demande d'URL »
+1. L'agent écrit dans le lot en cours : *« Il me faut le pack X (ou le modèle Y) »*.
+2. L'utilisateur répond avec l'URL de la page Vinish (ou du ZIP / GLB direct).
+3. L'agent télécharge dans un dossier temporaire, inspecte (tris, matériaux, textures,
+   dimensions, orientation, pièces séparées, animations), vendorise le pack, met à jour le
+   manifeste + crédits, intègre, teste et rend compte.
+4. Si un pack n'existe pas encore chez Vinish, l'agent le signale et propose soit d'attendre,
+   soit d'utiliser un modèle existant, soit de garder le Quaternius/notre procédural en attendant.
+
+---
+
+## 2. État des lieux (base v0.11.2)
+
+### 2.1 Assets 3D actuels (426 GLB, ≈ 89,9 Mo)
+| Dossier | GLB | Taille | Origine / usage |
+| :--- | ---: | ---: | :--- |
+| `env/buildings` | 103 | 23,6 Mo | Quaternius/classiques (décor, `_add_classic_building`, `THEME_GLBS`) |
+| `props/kit` | 59 | 6,0 Mo | Quaternius |
+| `env/nature` | 56 | 3,7 Mo | Quaternius (palmiers, buissons, rochers, cactus) |
+| `env/interior` | 48 | 0,7 Mo | Quaternius (mobilier intérieur) |
+| `env/innerscene` | 31 | 10,6 Mo | Innerscene (kit ville/route/ponts, façades, `maps.json glb_props`) |
+| `env/vehicles` | 19 | 1,9 Mo | Quaternius (voitures, bus, ambulance, avion) |
+| `props/quat` | 19 | 25,4 Mo | Quaternius (gros props) |
+| `weapons` | 41 | 3,2 Mo | Guns50 (41 armes de `data/weapons.json`) |
+| `weapons/attachments` | 14 | 0,4 Mo | Guns50 (accessoires) |
+| `props/explosives` | 10 | 1,6 Mo | explosifs |
+| `props` + racine + autres | 26 | 12,8 Mo | Quaternius / divers |
+| Textures | — | — | Poly Haven CC0 (`assets/textures/sable/`, mipmaps) |
+
+### 2.2 Armes actuelles (`data/weapons.json`)
+- **41 armes** : 9 fusils, 3 bullpups, 5 PM, 6 fusils à pompe, 6 snipers, 7 pistolets,
+  5 revolvers ; chacune avec `id`, `name`, `base`, `model`, `shot_audio`, `stats`, `desc`.
+- 14 accessoires Guns50 (lunettes ×3, silencieux ×5, lampe, poignée, bipode, trépied,
+  crosse, baïonnette).
+- Système lié : loadout/starting_loadout, boutique, skins (recherche par noms de matériaux),
+  audio par arme, tests (`test_data`, `test_audio_registry` attendent 188 sons / 41 armes).
+
+### 2.3 Contraintes techniques
+- `Sable2Builder` : chunks de 200 m en 3×3, 9 visibles, terrain `HeightMapShape3D`
+  121×121 + `terrain_h` analytique, streaming threadé + préchargement 36 chunks.
+- `Sable2Generator` : GLB aplatis/fusionnés par matériau (`add_scene_model`), alias de
+  matériaux, collisions trimesh par surface, `MultiMesh` vitres/herbe/buissons/rochers avec
+  `mm_xf` en métadonnées (bake headless).
+- `SableEditor` (F8) : bibliothèque GLB runtime via `GLTFDocument`, catalogue Innerscene
+  intégré + bibliothèque `user://sable_library/`, sauvegarde `sable_editor_layout.json`.
+
+---
+
+## 3. Inventaire Vinish.dev (packs ciblés)
+
+### 3.1 Vague 1 — Armes & accessoires (priorité jeu)
+| Pack | Modèles | Poids | Tris / modèle | Remarques |
+| :--- | ---: | :--- | :--- | :--- |
+| `weapons` | 10 | 1,5 Mo (ZIP) | 1 094–13 447 | pistolet, revolver, fusil d'assaut, PM, pompe, sniper, lance-roquettes, grenade, couteau, blaster sci-fi ; pièces mobiles (`Slide`, `Magazine`, `Bolt`, `Pump`, `Rocket`…) |
+| `handguns` | 12 | ≈ 3,0 Mo | 2 190–14 250 | 5 pistolets, 3 revolvers, derringer, silex, flare gun, holster ; `Slide/Hammer/Cylinder/Bolt…` |
+| `shotguns-and-submachine-guns` | 12 | ≈ 4,2 Mo | 3 534–21 262 | 6 fusils (pump, side-by-side, over-under, coach gun, semi-auto, à chargeur) + 6 PM/PDW ; `Fore_End/Barrels/Hammer/Magazine/Stock…` |
+| `ammo-scopes-and-attachments` | 12 | ≈ 2,3 Mo | 3 494–17 844 | 4 viseurs, 3 chargeurs, silencieux, poignée avant, bipied, lampe, bandoulière ; pinces rail compatibles |
+| **Total** | **46** | **≈ 11 Mo** | 1 094–21 262 | **29 armes uniques** (doublons entre packs écartés) + 12 accessoires + 1 holster |
+
+- Tous : GLB 2.0 standard sans extension, textures JPEG/PNG embarquées, **canon vers +Z**,
+  taille réelle, **sans marque**, **CC BY 4.0**, crédit dans `asset.copyright`.
+- Doublons à ne pas compter deux fois : `weapons` fournit pistolet, revolver, PM et fusil à
+  pompe également présents dans `handguns` / `shotguns-and-submachine-guns` → on garde la
+  version du pack spécialisé, et on réserve les **6 modèles uniques** de `weapons` :
+  fusil d'assaut, sniper, lance-roquettes, grenade à main, couteau de combat, blaster sci-fi.
+- **À demander si ces packs existent** (Vinish ajoute des packs hors des 41 catégories) :
+  fusils d'assaut dédiés (AK/M4…), fusils de précision dédiés, mitrailleuses, explosifs /
+  lance-roquettes, mêlée. Ils permettraient de conserver davantage de noms d'armes actuels.
+
+### 3.2 Vague 2 — Décor Sable II (remplacement progressif Innerscene/Quaternius)
+| Pack | Modèles | Intérêt pour Sable II |
+| :--- | ---: | :--- |
+| `desert-town` | 12 | maisons adobe, tour à vent, porte de ville, arcade de marché, tour de guet, greniers, citerne, atelier de poterie, mur d'enceinte → POI marché/oldtown/village, arrière-plans |
+| `war-zone` | 10 | sacs de sable, mur anti-souffle, hérisson, barbelés, tour de guet, tente, obusier, ruine, filet, cratère → caserne, checkpoints, ruines |
+| `palms` | 12 | cocotier, dattier, royal, éventail, bananier, fougère, mangrove… → oasis, village côtier, hôtel |
+| `military-trucks-and-4x4s` | 12 | pick-up, camions bâchés, citerne, dépanneuse, ambulance de campagne, 8x8, buggy → dépôt militaire, aérodrome |
+| `airport-ground-vehicles` | 12 | tracteur bagages, pushback, escalier, avitailleur, crash tender → aérodrome |
+| `game-props` | 8 | caisses, barils, fûts, conteneur, barrière, palette, jerrican (couvercles/portes ouvrants) |
+| `street-props` | 20 | abribus, poubelles, panneaux, barrières, vélo, distributeur, food cart, poteau, panneau |
+| `kiosks-and-newsstands` | 12 | kiosques, stands de presse → centre-ville/marché |
+| `hotel-room` | 12 | lit king, chevet, bureau, minibar, bagagerie, armoire, TV, fauteuil, chariot, plateau thé |
+| `construction` | 15 | excavatrice, bulldozer, chargeuse, camions, grue à tour, chariot élévateur, rouleau, props |
+| `farm` | 13 | tracteur, grange, silo, éolienne, clôtures, ballots, abreuvoir, poulailler |
+| `rocks-and-terrain` | 12 | rochers, tas, dalles, falaise, arche, stack, mesa, île, cristaux, rochers neige, grotte |
+| `trees-and-plants` / `jungle` | 21 + 6 | chêne, pin, saule, épicéa, palmier, saguaro, buissons, haies, fleurs, champignons… |
+| `low-poly-cars` | 12 | berline, taxi, police, hatchback, rallye, SUV, pick-up, van, camion, bus |
+| `city-kit` | 10 | routes 16 m emboîtables, props de rue, 2 immeubles avec commerces |
+| `military-vehicles` | 4 | char, 8x8, 4x4, camion 6x6 (tourelles/roues animables) |
+| `aircraft` / `boats` | 7 + 13 | avions, hélico, drone ; speedboat, voilier, barque, chalutier, cargo, jet-ski… |
+
+### 3.3 Vague 3 — Terrain Maps (autres cartes / décor lointain)
+- **12 cartes**, 1 GLB chacune, **204 800 tris**, grille **321 × 321**, 1 matériau `Ground`
+  (2 JPEG embarqués), 900 m à 2 × 2 km, **sans arbres ni bâtiments**, bords non raccordables,
+  dalle de base, CC BY 4.0.
+- Exemples : `golden-dunes` (1 × 1 km, y 5,6–62,3 m), `table-mesa-desert` (1,3 km, y jusqu'à
+  170,8 m), `red-river-canyon`, `emerald-island` (+ mesh `Water`), `snow-peak-range`
+  (2 km, y jusqu'à 524 m), `northern-fjord`, `blue-glacier-bay`, `fire-mountain`,
+  `thousand-lakes`, `patchwork-farmland`, `race-track-valley`, `moon-crater-field`.
+- **Usage prévu** : nouvelles cartes (Atoll ↔ Emerald Island ; Neige ↔ Snow Peak / Fjord /
+  Glacier ; désert ↔ Table Mesa / Golden Dunes), ou extraction de heightmap 321×321 pour
+  notre système ; **pas** un remplacement direct de Sable II (pas de corridors/POI plats).
+
+### 3.4 Vague 4 — Packs « Premium » lourds (optionnels, seulement si besoin précis)
+- Bus & cars (138 k–337 k tris, 7,8–17,5 Mo, 3 LODs + collisions + animations), météo/ciel
+  (52 k–186 k tris), jardins, châteaux, moteurs, aquariums, etc. → uniquement avec LODs et
+  après validation du budget.
+
+---
+
+## 4. Stratégie armes : remplacement des 41 armes actuelles
+
+Principe : **on garde les noms des anciennes armes quand l'apparence Vinish correspond** ;
+les modèles sans équivalent visuel sont **retirés** du roster (ou renommés), et les modèles
+Vinish sans ancien nom reçoivent un **nouveau nom**. Le roster cible est d'environ
+**29 armes** (toutes les armes Vinish uniques), soit **17 anciens noms conservés**
+(dont 1 renommé), **24 anciens retirés**, **12 nouveaux noms**. Validation visuelle
+(rendu/captures) avant de figer les noms.
+
+### 4.1 Mapping proposé (à valider)
+| Catégorie | Ancien nom (id) | Modèle Vinish cible | Décision |
+| :--- | :--- | :--- | :--- |
+| Fusil | **M4A1** (`ar_m4a1`) | `weapons/assault-rifle` | conservé |
+| Fusil | AK-47, AKS-47, PP-19 Vityaz, AK-74M, AK Draco, M4A1 SOPMOD, M4 CQB, M4 Patriot | — | retirés (pas de modèle AK/carbine variante ; à réintroduire si pack fusils d'assaut dédié) |
+| Bullpup | AUG 9 mm, AUG 9 mm CQB, OTs-14 Groza | — | retirés (aucun bullpup Vinish) |
+| PM/PDW | **MP9** (`uzi`) | `shotguns-and-submachine-guns/compact-smg` | conservé |
+| PM/PDW | **MP7** (`smg_mp9`) | `compact-pdw` | conservé |
+| PM/PDW | **UMP-45** (`smg_ump45`) | `folding-stock-smg` | conservé |
+| PM/PDW | **MP5SD** (`smg_mat49`, ex-MP5K) | `suppressed-smg` | renommé (aspect supprimé) |
+| PM/PDW | APC9 Pro (`mp5`) | — | retiré |
+| PM/PDW | — | `micro-smg` | nouveau « Micro Uzi » |
+| PM/PDW | — | `wooden-stock-smg` | nouveau « Thompson » (ou SMG bois) |
+| Fusil à pompe | **Mossberg 590** (`shotgun`) | `tactical-pump-shotgun` | conservé |
+| Fusil à pompe | **Baikal IZH-18** (`sg_ithaca`) | `side-by-side-shotgun` | conservé (break-action, à valider) |
+| Fusil à pompe | **Canon scié** (`sg_sawedoff`) | `short-coach-gun` | conservé |
+| Fusil à pompe | Remington 870, Winchester 1897, Mossberg Shockwave | — | retirés |
+| Fusil à pompe | — | `over-under-shotgun` | nouveau « Fusil superposé » |
+| Fusil à pompe | — | `semi-auto-shotgun` | nouveau « Fusil semi-auto » |
+| Fusil à pompe | — | `magazine-shotgun` | nouveau « Fusil à chargeur » |
+| Sniper | **AWP** (`awp`) | `weapons/sniper-rifle` | conservé |
+| Sniper | Remington 700, McMillan TAC-50, M24, M40, M2010 ESR | — | retirés (variantes à réintroduire si pack snipers dédié) |
+| Pistolet | **Walther P22** (`pistol_g19`) | `handguns/compact-pistol` | conservé (option Walther PPK) |
+| Pistolet | **M1911** (`pistol_m1911`) | `steel-frame-pistol` | conservé |
+| Pistolet | **Desert Eagle** (`deagle`) | `competition-pistol` | conservé (gros pistolet argenté) |
+| Pistolet | **P226** (`pistol_p226`) | `target-pistol` | conservé (option Makarov PM) |
+| Pistolet | **Glock 18** (`pistol_g18`) | `machine-pistol` | conservé (automatique) |
+| Pistolet | Walther PPK (`glock`), Makarov PM (`usp`) | — | retirés (à réaffecter si tu préfères PPK/Makarov) |
+| Pistolet | — | `derringer` | nouveau « Derringer » |
+| Pistolet | — | `flintlock-pistol` | nouveau « Pistolet à silex » (oldtown/marché) |
+| Pistolet | — | `flare-gun` | nouveau « Pistolet de détresse » (signal/largage) |
+| Revolver | **Model 629** (`rev_m629`) | `scoped-hunting-revolver` | conservé |
+| Revolver | **Detective Special** (`rev_detective`) | `snub-nose-revolver` | conservé |
+| Revolver | **Peacemaker** (`rev_peacemaker`) | `western-revolver` | conservé |
+| Revolver | Colt Python, Colt Anaconda | — | retirés |
+| Lourd/mêlée | — | `rocket-launcher` | nouveau (selon système d'armes lourdes) |
+| Lourd/mêlée | — | `hand-grenade` | équipement (mappe le système grenade actuel) |
+| Lourd/mêlée | — | `combat-knife` | nouveau (mêlée) |
+| Lourd/mêlée | — | `sci-fi-blaster` | réservé événement/éditeur (hors thème Sable II) |
+| Prop | — | `leather-holster` | prop éditeur/armurerie |
+
+- Total cible : **29 armes** (2 fusils/snipers + 6 PM/PDW + 6 fusils à pompe + 8 pistolets
+  + 3 revolvers + 4 lourd/mêlée) + holster. Les armes « nouveau » peuvent être livrées en
+  éditeur/butin d'abord si le système de combat ne les gère pas encore (lance-roquettes,
+  mêlée, blaster).
+- **Accessoires** : les 14 Guns50 → 12 Vinish :
+  - lunettes `scope-1/2/3` → `rifle-scope`, `red-dot-sight`, `holographic-sight`, `prism-sight` ;
+  - silencieux `silencer-1/2/3/long/short` → `rifle-suppressor` (1 modèle, variantes = stats) ;
+  - `flashlight` → `weapon-light`, `grip` → `vertical-foregrip`, `bipod` → `folding-bipod` ;
+  - `bayonet` → intégré au couteau de combat / retiré ; `stock`, `tripod` → retirés ;
+  - nouveaux : `curved-rifle-magazine`, `pistol-magazine`, `drum-magazine`,
+    `shotgun-shell-bandolier` (props/butin, et visuels de chargeur si on les monte).
+- **Données à adapter** : `data/weapons.json` (roster, `starting_loadout`, `bases`),
+  `silenced_audio`, audio par arme (`audio.json` reste à 188 sons tant qu'on réutilise les
+  sons existants), `test_data` / `test_audio_registry` / `arena --smoke`.
+
+### 4.2 Intégration first-person (viewmodel)
+- Les GLB Vinish sont **statiques avec pièces mobiles par nœuds** (pas de squelette ni
+  d'animations) : canon +Z, crosse vers le bas, échelle réelle.
+- Par arme : caler la position main/caméra (hip + ADS), le point de bouche, le guidon/viseur,
+  la taille à l'écran ; piloter les nœuds pour les animations procédurales (recul, culasse
+  `Slide`/`Charging_Handle`/`Bolt`, chargeur `Magazine`, pompe `Fore_End`, barillet
+  `Cylinder`, `Hammer`, `Barrels` pour les fusils à verrou, `Rocket`).
+- Skins : le système actuel cible les noms de matériaux Guns50 ; ajouter les matériaux
+  Vinish (`Gun_Steel`, `Anodized_Black`, `Polymer_Black`, `Polymer_Tan`, `Rubber`,
+  `Gun_Dark`, `Lens`, `Dot_Red`…) à la table de correspondance des skins ou prévoir des
+  overrides par arme.
+- Guns50 (41 GLB + 14 attachments) et Quaternius sont **conservés** dans le dépôt pendant
+  toute la migration (rollback possible), puis déplacés/archivés seulement après validation.
+
+---
+
+## 5. Lots de migration (par étapes)
+
+### Lot 0 — Cadrage (ce document)
+- [x] Plan de migration Vinish + inventaire + mapping armes proposé + règles licence/CC0.
+
+### Lot 1 — Arsenal Vinish pilote (Vague 1)
+1. Récupérer les 4 packs d'armes/accessoires (URLs à fournir : `handguns`,
+   `shotguns-and-submachine-guns`, `ammo-scopes-and-attachments` ; `weapons` déjà connu :
+   `https://models.vinish.dev/weapons/weapons.zip`, 1,59 Mo) + signaler si des packs
+   dédiés « fusils d'assaut / snipers / mitrailleuses / explosifs / mêlée » existent.
+2. Vendoriser dans `godot/assets/models/vinish/<pack>/` + `LICENSE.txt` / `CREDITS.txt` /
+   aperçus, créer `godot/data/vinish_assets.json` (manifeste).
+3. Ajouter les 4 packs à la bibliothèque du **mode Création F8** (catégories « Vinish »)
+   pour test visuel live.
+4. Intégrer **5 armes pilotes** en first-person : `assault-rifle` (M4A1), `sniper-rifle`
+   (AWP), `tactical-pump-shotgun` (Mossberg 590), `compact-smg` (MP9), `compact-pistol`
+   (Walther P22/P22) + `red-dot-sight`/`rifle-scope` pour tester le montage.
+   Calibrer viewmodel/ADS/muzzle/animations par nœuds ; captures avant/après.
+5. Validation : `arena --smoke`, `test_data`, captures, 60 fps.
+
+### Lot 2 — Roster complet & renommage
+1. Intégrer les 29 armes + 12 accessoires + holster (vendorisés), créer/mettre à jour
+   `weapons.json` selon le mapping validé (noms conservés/renommés/nouveaux/retirés).
+2. Adapter le loadout, la boutique, les skins (matériaux Vinish) et l'audio (sons existants
+   réutilisés par catégorie).
+3. Captures de chaque arme pour valider les noms (tableau §4.1 ajusté si besoin).
+4. Mettre à jour tests (`test_data`, `test_audio_registry`, smoke) et docs/crédits.
+5. Anciens Guns50 archivés (pas supprimés) ; Quaternius conservé.
+
+### Lot 3 — Décor & props Sable II (Vague 2)
+1. Récupérer les packs prioritaires : `desert-town`, `war-zone`, `palms`,
+   `military-trucks-and-4x4s`, `airport-ground-vehicles`, `game-props`, `street-props`,
+   `kiosks-and-newsstands`, `hotel-room`, `rocks-and-terrain`, `trees-and-plants`.
+2. Remplacer progressivement les GLB Innerscene/Quaternius utilisés par Sable II
+   (`maps.json glb_props`, `_add_*` du générateur, `_build_distant_terrain`) en gardant le
+   Quaternius en fallback.
+3. Contrôler chaque modèle : tris, matériaux (fusion/alias), collision, échelle, ancrage
+   au sol, budget chunk ; rebake 36 chunks + captures + bench.
+
+### Lot 4 — Bâtiments / POI & éditeur
+1. Décision à valider : conserver nos bâtiments visitables procéduraux (recommandé) et
+   utiliser Vinish pour l'habillage/décor autour, ou adapter des coques Vinish en
+   extérieurs + intérieurs procéduraux (découpe d'ouvertures, escaliers, collisions).
+2. Enrichir le mode Création F8 : catalogue Vinish complet, catégories par pack, crédits
+   affichés, favoris ; sauvegarde inchangée (`sable_editor_layout.json`).
+3. Intégrer les éléments validés dans le générateur/bake.
+
+### Lot 5 — Terrains Vinish & autres cartes
+1. Récupérer `terrain-maps` (Golden Dunes, Table Mesa Desert, Emerald Island, Snow Peak
+   Range, Northern Fjord, Blue Glacier Bay…) et éventuellement d'autres packs.
+2. Prototyper **une carte séparée** (ex. désert Table Mesa/Golden Dunes ou Atoll Emerald
+   Island) : import GLB, conversion heightmap 321×321 → HeightMapShape3D, POI/routes à plat
+   générés par-dessus, streaming ; ne pas toucher Sable II tant que non validé.
+3. Option : ré-échantillonner une heightmap Vinish dans notre grille 10 m pour une variante
+   de Sable II / décor lointain.
+
+### Lot 6 — Nettoyage & crédits finaux
+1. Archiver/supprimer les anciens assets remplacés **hors Quaternius** (conservé CC0) et
+   les doublons ; garder les originaux Vinish + licences.
+2. Finaliser `ASSETS_CREDITS.md`, l'écran de crédits en jeu, `MANIFEST`, `README`,
+   `PLAN_MIGRATION.md`, `TODO-PLAN.md`, `0.PROJECT_MAP.md`, `data/README.md`.
+3. Bench final 60 fps, tests complets, version + commit + push.
+
+---
+
+## 6. Manifeste & crédits (modèle)
+
+`godot/data/vinish_assets.json` (exemple) :
+```json
+{
+  "schema": 1,
+  "license": "CC BY 4.0",
+  "source": "https://vinish.dev/free-3d-models/",
+  "packs": {
+    "weapons": {
+      "source_url": "https://vinish.dev/free-3d-models/weapons",
+      "archive": "https://models.vinish.dev/weapons/weapons.zip",
+      "downloaded": "2027-01-01",
+      "items": [
+        {
+          "file": "res://assets/models/vinish/weapons/assault-rifle.glb",
+          "title": "Assault Rifle",
+          "tris": 13447,
+          "bytes": 631260,
+          "parts": ["Rifle", "Magazine", "Charging_Handle"],
+          "sha256": "…",
+          "credit": "\"Assault Rifle\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+          "modified": false,
+          "status": "a_integrer"
+        }
+      ]
+    }
+  }
+}
+```
+Statuts : `telecharge` → `inspecte` → `vendorise` → `teste_f8` → `integre` → `valide`
+(ou `rejete` / `archive`).
+
+Crédits : section **Vinish.dev (CC BY 4.0)** dans `ASSETS_CREDITS.md` listant chaque modèle
+utilisé (titre + modifié le cas échéant) ; section **Quaternius (CC0)** conservée ;
+Poly Haven (CC0) conservé ; Innerscene (CC0) tant qu'il en reste.
+
+---
+
+## 7. Risques & points de vigilance
+- **Bâtiments Vinish monoblocs sans intérieurs** : ne pas casser la jouabilité (POI
+  visitables) ; notre générateur reste la base pour l'intérieur.
+- **Budget/perf** : 9 chunks visibles, ~1 Go vidéo ; chaque lot doit repasser le bench 60 fps
+  et les budgets chunks. Les packs « Premium » lourds sont hors budget par défaut.
+- **Skins/accessoires** liés aux matériaux Guns50 : table de correspondance à adapter.
+- **Compteurs de tests** (41 armes / 188 sons) à mettre à jour quand le roster change.
+- **Site jeune / provenance** : vendoriser, hash, garder licences ; ne pas dépendre du site
+  au runtime ; ne pas prendre des packs hors thème (fantasy, dinosaures, food…).
+- **Quaternius CC0** : ne jamais supprimer ; secours si un pack Vinish manque ou déçoit.
+- **CC BY 4.0** : ne pas oublier le crédit « modifié » si décimation/recoloration/fusion.
+
+---
+
+## 8. Prochaine action (dès validation de ce plan)
+**Lot 1, étape 1** — fournir les URLs/ZIP des packs :
+1. `handguns` — `https://vinish.dev/free-3d-models/handguns`
+2. `shotguns-and-submachine-guns` — `https://vinish.dev/free-3d-models/shotguns-and-submachine-guns`
+3. `ammo-scopes-and-attachments` — `https://vinish.dev/free-3d-models/ammo-scopes-and-attachments`
+4. `weapons` — déjà inspecté (`https://models.vinish.dev/weapons/weapons.zip`)
+5. Me dire s'il existe des packs dédiés **fusils d'assaut / fusils de précision /
+   mitrailleuses / lance-roquettes & explosifs / armes de mêlée** (et leurs URLs) pour
+   conserver plus de noms d'armes actuels.
