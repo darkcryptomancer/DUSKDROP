@@ -189,6 +189,15 @@ navigation, sans encore de bots ni de boucle de partie.
   observatoire…), alerte hors zone rouge + voix TTSMP3 FR/EN, correctif de l'artefact solaire noir
   (`fill.sky_mode = LIGHT_ONLY`). Performance : fusion GLB + alias de matériaux, 5 chunks rendus sur 9,
   instanciation étalée → 60 fps stables, 698 draw calls / 406 k primitives (`tests/bench_sable.gd`).
+- **3e passe qualité (01/01/2027)** : voirie entièrement procédurale fusionnée (asphalte sombre,
+  trottoirs pavés clairs, marquages surélevés, carrefours/passages piétons propres), relief
+  jouable `terrain_h` + heightfield (dunes jusqu'à ~8 m), parvis sable clair + places réduites,
+  couvert végétal MultiMesh densifié (métadonnées réappliquées au chargement), fenêtres
+  franchissables, pignons de toit fermés, escaliers descendables (trémie en fente + rampe),
+  véhicules Quaternius détaillés, tuyaux au sol, grue portuaire contreventée, mipmaps/anisotropie
+  sur les textures 3D (fin du scintillement), préchargement des 36 chunks pendant l'écran de
+  chargement. Mesures : 60 fps, 735 draw calls / 535 k primitives, 36 chunks ≈ 121 Mo, 0 hors
+  budget (`tests/bench_sable.gd`, `tests/capture_sable.gd`).
 
 ## Phase 4 — Combat, bots & butin `[ ]`
 

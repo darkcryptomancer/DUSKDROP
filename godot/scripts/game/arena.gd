@@ -125,6 +125,15 @@ func _ready() -> void:
 	_setup_equipment_fx()
 	_setup_hit_fx()
 	_setup_shop()
+	if map_id == "sable" and builder.has_method("prefetch_around"):
+		# Précharge en tâche de fond les 36 chunks pendant l'écran de chargement :
+		# le streaming en jeu ne fait plus d'E/S disque (supprime les micro-freezes).
+		if progressive:
+			loader.call("set_progress", 0.44, tr("LOAD_SABLE2"))
+			await get_tree().process_frame
+		builder.call("prefetch_around", arena_meta.get("player_spawn", Vector3.ZERO), 3)
+		await builder.call("prefetch_wait", 10.0)
+		await get_tree().process_frame
 	# Ciel vivant : nuages qui dérivent + volées d'oiseaux au loin
 	_sky_life = SkyLife.new()
 	_sky_life.name = "SkyLife"

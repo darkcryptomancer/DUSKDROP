@@ -145,7 +145,7 @@ Nouveaux modèles CC0 Innerscene téléchargés par la même méthode viewer (`/
 
 | Fichier | Source Innerscene | Tris | Taille | Usage Sable II |
 |---|---|---|---|---|
-| `road_two_lane.glb` | `two-lane-straight-road-with-markings-8d2ba089` | 108 | 138 Ko | modules routiers 12 m (8 m chaussée + trottoirs + bordures + marquages), 5 axes N-S / 5 axes E-O |
+| `road_two_lane.glb` | `two-lane-straight-road-with-markings-8d2ba089` | 108 | 138 Ko | réserve (voirie Sable II désormais procédurale fusionnée dans `Sable2Builder._build_world_roads`) |
 | `road_sidewalk.glb` | `sidewalk-with-curb-aeb8ffc0` | 48 | 70 Ko | réserve (trottoir 12 × 2 m avec bordure) |
 | `road_t_junction.glb` | `road-t-junction-83503898` | 2 924 | 227 Ko | réserve (T-junction 36 × 24 m) |
 | `road_four_lane.glb` | `four-lane-divided-road-c1283c58` | 48 | 108 Ko | réserve (route 4 voies 24 m) |
@@ -153,8 +153,8 @@ Nouveaux modèles CC0 Innerscene téléchargés par la même méthode viewer (`/
 | `road_crossing_lowpoly.glb` | `low-poly-city-road-crossing-fed0a00e` | 60 | 9 Ko | réserve (croisement low-poly) |
 | `traffic_light.glb` | `vertical-traffic-light-43d1737b` | 2 056 | 180 Ko | feux verticaux aux carrefours centraux (monde) |
 | `street_name_sign.glb` | `street-name-sign-0e9fbcae` | 412 | 127 Ko | panneaux de rue aux carrefours / place (monde) |
-| `bridge_arch.glb` | `arch-bridge-stone-719c9452` | 8 692 | 792 Ko | pont en arche de pierre (52,3 m) au-dessus du périphérique sud |
-| `bridge_footbridge.glb` | `pedestrian-footbridge-cee93ea7` | 14 104 | 1 029 Ko | passerelle piétonne (61,9 m) au-dessus de l'avenue centrale |
+| `bridge_arch.glb` | `arch-bridge-stone-719c9452` | 8 692 | 792 Ko | réserve (remplacé par deux passerelles piétonnes franchissables `bridge_footbridge.glb`) |
+| `bridge_footbridge.glb` | `pedestrian-footbridge-cee93ea7` | 14 104 | 1 029 Ko | deux passerelles piétonnes (61,9 m) au-dessus des avenues centrales, tablier + rampes colliders franchissables |
 | `city_bus_stop.glb` | `low-poly-city-bus-stop-9362e786` | 228 | 30 Ko | réserve (abribus low-poly ; version procédurale utilisée) |
 | `city_house.glb` | `low-poly-city-house-building-medium-30234432` | 296 | 40 Ko | décor de quartier (Innerscene city house, thèmes résidentiel / village / marché / hôtel / vieille ville) |
 | `city_car.glb` | `low-poly-city-car-6f062e21` | 456 | 46 Ko | réserve (voitures procédurales utilisées dans les chunks) |

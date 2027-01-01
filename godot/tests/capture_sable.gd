@@ -67,6 +67,8 @@ func _run() -> void:
 
 	await _shot("01_hotel_street", Vector3(-72.0, 7.5, 66.0), Vector3(-104.0, 4.0, 100.0))
 	await _shot("02_hotel_close", Vector3(-88.0, 2.2, 88.0), Vector3(-102.0, 3.0, 100.0))
+	await _shot("16_relief", Vector3(-345.0, 6.0, 40.0), Vector3(-300.0, 1.5, -20.0))
+	await _shot("17_road_east", Vector3(218.0, 2.2, 160.0), Vector3(216.0, 1.2, 120.0))
 	await _shot("03_airfield", Vector3(-70.0, 16.0, -270.0), Vector3(-90.0, 6.0, -330.0))
 	await _shot("04_runway_plane", Vector3(-60.0, 3.5, -226.0), Vector3(-72.0, 4.0, -216.0))
 	await _shot("05_village_coast", Vector3(-268.0, 7.0, -282.0), Vector3(-370.0, 0.5, -300.0))
@@ -98,13 +100,13 @@ func _run() -> void:
 			# IntÃ©rieur : depuis la faÃ§ade vers le fond de la piÃ¨ce (mobilier visible).
 			var pos_in := xf * Vector3(bw * 0.30, 1.7, bd * 0.30)
 			var look := xf * Vector3(-bw * 0.10, 1.05, -bd * 0.12)
-			await _shot("10_interior_hotel", pos_in, look, false)
+			await _shot("10_interior_hotel", pos_in, look, true)
 			# Escalier : cage Ã  gauche de la piÃ¨ce arriÃ¨re (marches bois/bÃ©ton).
 			var sx := -bw * 0.5 + 0.3 + 2.05
 			var z0 := -bd * 0.5 + 0.3 + 1.25
 			var stair_pos := xf * Vector3(sx + 2.4, 1.75, z0 + 3.6)
 			var stair_look := xf * Vector3(sx, 1.9, z0 + 1.6)
-			await _shot("11_stairs_hotel", stair_pos, stair_look, false)
+			await _shot("11_stairs_hotel", stair_pos, stair_look, true)
 			break
 		break
 	# Alerte hors zone : joueur tÃ©lÃ©portÃ© hors du cercle sÃ»r.

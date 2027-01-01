@@ -693,6 +693,35 @@ skyline, brume) autour d'une **zone utile dense**. Budget figé dans `maps.json`
   `smoke_loading.gd` (entraînement + Sable II), `smoke_menu.gd`, `test_audio_registry.gd`,
   `arena.tscn -- --smoke` OK ; `tests/bench_sable.gd` (60 fps) et `tests/capture_sable.gd` (captures
   visuelles) ajoutés.
+- **3e passe qualité (01/01/2027, corrections après test utilisateur)** :
+  - **Voirie** : réseau routier refait en procédural fusionné (chaussée asphalte sombre texturée
+    8 m, trottoirs pavés clairs, bordures, marquages blancs/jaunes surélevés sans z-fighting,
+    25 carrefours + passages piétons, coins trottoir ajustés) ; `roadAsphalt`/`roadPavement`
+    définis dans `METRIC_MATS` ; terrain creusé sous chaussée ; fini les modules routiers et
+    dalles blanches.
+  - **Relief & densité** : `Sable2Generator.terrain_h` (dunes/collines jouables jusqu'à ~8 m,
+    heightfield + `HeightMapShape3D`, à 0 sur routes/POI/oasis/bords), objets posés sur le
+    relief ; parvis sable clair + petite place centrale pavée au lieu des grandes dalles sombres ;
+    couvert végétal MultiMesh densifié (500 touffes, 90 buissons, 32 rochers/chunk — transforms
+    sérialisées en métadonnées et réappliquées par `Sable2Builder._apply_chunk_multimeshes`,
+    car le bake headless ne conserve pas les buffers MultiMesh), palmiers/buissons/cactus
+    renforcés autour des POI ; grue portuaire contreventée + conteneur suspendu ; rochers
+    lointains teintés grès.
+  - **Bâtiments** : fenêtres **franchissables** partout (allège 0,5 m / linteau 2,95 m, saut
+    possible), pignons de toit fermés (`_prism_gable`, vrais triangles de mur), escaliers
+    remontés **et descendus** (trémie en fente au-dessus de la volée haute, rampe collision
+    affleurante aux deux planchers), tuyaux industriels posés au sol (plus d'objets en l'air).
+  - **Véhicules** : SUV/taxi/fourgon/pick-up/police/bus/ambulance Quaternius détaillés à la
+    place des boîtes procédurales (repli procédural conservé).
+  - **Rendu & fluidité** : mipmaps + anisotropie activés sur les 59 textures 3D (fin du
+    scintillement du sable), préchargement des 36 chunks en tâche de fond pendant l'écran de
+    chargement (`prefetch_around` rayon 3 + `prefetch_wait`), streaming threadé réparé
+    (instanciation depuis `_preloaded`), visibilité recalculée tous les 2 m.
+  - **Mesures** : bake 36 chunks, 0 hors budget (max 116 318 tris, 102 nœuds, 97 surfaces, 1 GLB
+    lourd, 6 lampes ; ≈ 121 Mo) ; `tests/bench_sable.gd` : 60 fps, 735 draw calls, 535 k
+    primitives ; tests headless (`test_maps`, `test_data`, `test_bake`, `smoke_loading`,
+    `smoke_menu`, `test_audio_registry`, `arena --smoke`) et captures (`capture_sable.gd`,
+    nouvelles vues 16_relief / 17_road_east) OK.
 - **Reste** : boucle Battle Royale runtime (avion/parachute, 60 bots, zone de gaz runtime avec
   dégâts, butin/armes au sol), portage des 3 autres cartes à 1000–1200 m, autres cartes à équiper
   des mêmes assets.

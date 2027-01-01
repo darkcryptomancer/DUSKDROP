@@ -1,34 +1,42 @@
 class_name Sable2Builder
 extends ArenaBuilder
 ## Construit et streame la carte Battle Royale Sable II (item 46 TODO-PLAN) :
-## - monde 1200 m : sol sable texturé, réseau routier Innerscene (modules
-##   two-lane avec trottoirs + carrefours 4 voies + passages piétons), ponts
-##   (arche en pierre au-dessus du périphérique, passerelle piétonne), décor
-##   lointain non jouable (dunes, mesas, montagnes) ;
+## - monde 1200 m avec relief (heightfield + HeightMapShape3D), réseau routier
+##   procédural propre (chaussée 8 m + trottoirs + bordures + marquages +
+##   carrefours et passages piétons, 5 draw calls au total), passerelles
+##   piétonnes franchissables, décor lointain (dunes, mesas, montagnes) ;
 ## - chunks de 200 m (`res://maps/baked/sable/chunk_x_z.scn`) chargés en 3 × 3
-##   autour du joueur (threadé `ResourceLoader.load_threaded_request`), un
-##   chunk instancié par image, le reste déchargé ; repli générateur GDScript ;
-## - tableaux d'exécution reconstruits à partir de caches par chunk (aucune
-##   résolution de NodePath à chaque changement de chunk).
+##   autour du joueur, préchargés à l'avance (threadé, cache PackedScene 5 × 5)
+##   pour éviter les micro-freezes, 1 instance toutes les 2 images ;
+## - tableaux d'exécution reconstruits depuis des caches par chunk.
 
 const MAP_ID := "sable"
 const STREAM_RADIUS := 1
+const TERRAIN_HALF := 600.0
+const TERRAIN_STEP := 10.0
+const TERRAIN_N := 121
+const PREFETCH_RADIUS := 2
 
 var cfg: Dictionary = {}
 var layout: Dictionary = {}
 var buy_stations: Array = []
+var prefetch_enabled := true
 
-var _chunks: Dictionary = {}        # "x_z" -> Node3D
-var _chunk_data: Dictionary = {}    # "x_z" -> Dictionary (méta chunk_data)
-var _chunk_runtime: Dictionary = {} # "x_z" -> Dictionary (entrées résolues)
-var _pending: Dictionary = {}       # "x_z" -> String (chemin en chargement threadé)
-var _desired: Dictionary = {}       # "x_z" -> Vector2i
+var _chunks: Dictionary = {}
+var _chunk_data: Dictionary = {}
+var _chunk_runtime: Dictionary = {}
+var _pending: Dictionary = {}
+var _desired: Dictionary = {}
 var _cell := Vector2i(-99, -99)
 var _use_baked := false
 var _runtime_dirty := false
 var _world_colliders: Array = []
 var _stream_pos := Vector3.ZERO
+var _vis_pos := Vector3(99999.0, 0.0, 99999.0)
 var _instantiate_wait := 0
+var _preloaded: Dictionary = {}      # key -> PackedScene
+var _prefetch_pending: Dictionary = {}  # key -> path
+var _prefetch_cell := Vector2i(-99, -99)
 
 
 func build_sable() -> Dictionary:
@@ -72,7 +80,8 @@ func build_sable() -> Dictionary:
 	collision_body.name = "WorldCollision"
 	add_child(collision_body)
 
-	_build_world_ground()
+	_build_world_terrain()
+	_build_outer_ground()
 	_build_world_roads()
 	_build_world_landmarks()
 	_build_distant_terrain()
@@ -86,6 +95,8 @@ func build_sable() -> Dictionary:
 		var pair: Vector2i = _desired[key]
 		load_chunk_sync(pair.x, pair.y)
 	_rebuild_runtime()
+	if prefetch_enabled:
+		prefetch_around(sp_pos, PREFETCH_RADIUS)
 	meta["radar_walls"] = radar_walls
 	meta["buy_stations"] = buy_stations
 	return meta
@@ -97,20 +108,254 @@ func map_size() -> float:
 
 
 # ===========================================================================
-# Monde : sol, routes Innerscene, ponts, décor lointain
+# Monde : relief, sol, routes procédurales, ponts, décor lointain
 # ===========================================================================
-func _build_world_ground() -> void:
-	var ground_size := 2600.0
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(ground_size, ground_size)
+func _build_world_terrain() -> void:
+	var hs := PackedFloat32Array()
+	hs.resize(TERRAIN_N * TERRAIN_N)
+	var vh := PackedFloat32Array()
+	vh.resize(TERRAIN_N * TERRAIN_N)
+	for gz in range(TERRAIN_N):
+		for gx in range(TERRAIN_N):
+			var x := -TERRAIN_HALF + float(gx) * TERRAIN_STEP
+			var z := -TERRAIN_HALF + float(gz) * TERRAIN_STEP
+			var h := Sable2Generator.terrain_h(x, z)
+			hs[gz * TERRAIN_N + gx] = h
+			var hvis := h
+			# Creuse le sol visuel sous les chaussées (aucun z-fighting route/sol).
+			for c in Sable2Generator.ROAD_LINES:
+				if absf(x - float(c)) <= 7.2 or absf(z - float(c)) <= 7.2:
+					hvis = -0.32
+					break
+			vh[gz * TERRAIN_N + gx] = hvis
+	# Maillage visuel (normales lissées, UV métriques sable).
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for gz in range(TERRAIN_N):
+		for gx in range(TERRAIN_N):
+			var x := -TERRAIN_HALF + float(gx) * TERRAIN_STEP
+			var z := -TERRAIN_HALF + float(gz) * TERRAIN_STEP
+			var h := vh[gz * TERRAIN_N + gx]
+			var hl := vh[gz * TERRAIN_N + maxi(0, gx - 1)]
+			var hr := vh[gz * TERRAIN_N + mini(TERRAIN_N - 1, gx + 1)]
+			var hd := vh[maxi(0, gz - 1) * TERRAIN_N + gx]
+			var hu := vh[mini(TERRAIN_N - 1, gz + 1) * TERRAIN_N + gx]
+			var n := Vector3((hl - hr) / (2.0 * TERRAIN_STEP), 1.0, (hd - hu) / (2.0 * TERRAIN_STEP)).normalized()
+			st.set_normal(n)
+			st.set_uv(Vector2(x / 6.0, z / 6.0))
+			st.add_vertex(Vector3(x, h, z))
+	for gz in range(TERRAIN_N - 1):
+		for gx in range(TERRAIN_N - 1):
+			var a := gz * TERRAIN_N + gx
+			var b := a + 1
+			var c := a + TERRAIN_N + 1
+			var d := a + TERRAIN_N
+			# Triangles indexés ajoutés via add_index (SurfaceTool garde l'ordre ci-dessus).
+			st.add_index(a)
+			st.add_index(d)
+			st.add_index(c)
+			st.add_index(a)
+			st.add_index(c)
+			st.add_index(b)
+	var mesh := st.commit()
+	if mesh != null:
+		var mi := MeshInstance3D.new()
+		mi.name = "Terrain"
+		mi.mesh = mesh
+		mi.material_override = Sable2Generator.material_for("groundSand")
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+	# Collision : HeightMapShape3D (grille 10 m, échelle 10× en X/Z).
+	var shape := HeightMapShape3D.new()
+	shape.map_width = TERRAIN_N
+	shape.map_depth = TERRAIN_N
+	shape.map_data = hs
+	var cs := CollisionShape3D.new()
+	cs.name = "GroundHeight"
+	cs.shape = shape
+	cs.scale = Vector3(TERRAIN_STEP, 1.0, TERRAIN_STEP)
+	cs.set_meta("surface", "concrete")
+	collision_body.add_child(cs)
+	_world_colliders.append(cs)
+	collider_surfaces.append("concrete")
+
+
+func _build_outer_ground() -> void:
+	# Sol plat extérieur (4 bandes autour de ±600 m) : visuel + collision.
+	var parts: Array = []
+	parts.append(["groundSand", Vector3(0.0, -0.25, -1175.0), Vector3(3500.0, 0.5, 1150.0)])
+	parts.append(["groundSand", Vector3(0.0, -0.25, 1175.0), Vector3(3500.0, 0.5, 1150.0)])
+	parts.append(["groundSand", Vector3(-1175.0, -0.25, 0.0), Vector3(1150.0, 0.5, 1200.0)])
+	parts.append(["groundSand", Vector3(1175.0, -0.25, 0.0), Vector3(1150.0, 0.5, 1200.0)])
+	var mesh := Sable2Generator.build_parts_mesh(parts)
+	if mesh.get_surface_count() > 0:
+		var mi := MeshInstance3D.new()
+		mi.name = "OuterGround"
+		mi.mesh = mesh
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+	for c in [[0.0, -1175.0, 3500.0, 1150.0], [0.0, 1175.0, 3500.0, 1150.0], [-1175.0, 0.0, 1150.0, 1200.0], [1175.0, 0.0, 1150.0, 1200.0]]:
+		_add_world_box_collider("concrete", Vector3(float(c[0]), -1.0, float(c[1])), Vector3(float(c[2]), 2.0, float(c[3])))
+
+
+func _road_segments(lines: Array) -> Array:
+	var bounds: Array = [-Sable2Generator.WORLD_HALF]
+	for lc in lines:
+		bounds.append(float(lc) - 6.0)
+		bounds.append(float(lc) + 6.0)
+	bounds.append(Sable2Generator.WORLD_HALF)
+	bounds.sort()
+	var segs: Array = []
+	var i := 0
+	while i + 1 < bounds.size():
+		var a := float(bounds[i])
+		var b := float(bounds[i + 1])
+		if b - a > 1.0:
+			segs.append([a, b])
+		i += 2
+	return segs
+
+
+func _build_world_roads() -> void:
+	# Réseau routier procédural fusionné (1 MeshInstance, 5 surfaces) :
+	# chaussée 8 m, trottoirs 1,95 m surélevés, bordures, lignes de rive,
+	# pointillés centraux, carrefours 12 × 12 et passages piétons.
+	var lines: Array = Sable2Generator.ROAD_LINES
+	var segs := _road_segments(lines)
+	var parts: Array = []
+	var road_top := 0.04
+	var walk_top := 0.11
+	var asphalt_y := road_top - 0.17
+	var walk_y := walk_top - 0.21
+	for c_v in lines:
+		var c := float(c_v)
+		# Axe nord-sud (le long de Z).
+		for sg in segs:
+			var a := float(sg[0])
+			var b := float(sg[1])
+			var mid := (a + b) * 0.5
+			var L := b - a
+			parts.append(["roadAsphalt", Vector3(c, asphalt_y, mid), Vector3(8.0, 0.34, L)])
+			for sgn in [-1.0, 1.0]:
+				var sf: float = float(sgn)
+				parts.append(["roadPavement", Vector3(c + sf * 4.975, walk_y, mid), Vector3(1.95, 0.42, L)])
+				parts.append(["trim", Vector3(c + sf * 4.08, 0.13 - 0.15, mid), Vector3(0.16, 0.3, L)])
+				parts.append(["paintWhite", Vector3(c + sf * 3.6, road_top + 0.013, mid), Vector3(0.12, 0.012, L)])
+			var nd := maxi(1, int(L / 12.0))
+			for k in range(nd):
+				var zc := a + (float(k) + 0.5) * L / float(nd)
+				parts.append(["paintYellow", Vector3(c, road_top + 0.014, zc), Vector3(0.16, 0.012, 2.6)])
+		# Axe est-ouest (le long de X).
+		for sg in segs:
+			var a := float(sg[0])
+			var b := float(sg[1])
+			var mid := (a + b) * 0.5
+			var L := b - a
+			parts.append(["roadAsphalt", Vector3(mid, asphalt_y, c), Vector3(L, 0.34, 8.0)])
+			for sgn in [-1.0, 1.0]:
+				var sf: float = float(sgn)
+				parts.append(["roadPavement", Vector3(mid, walk_y, c + sf * 4.975), Vector3(L, 0.42, 1.95)])
+				parts.append(["trim", Vector3(mid, 0.13 - 0.15, c + sf * 4.08), Vector3(L, 0.3, 0.16)])
+				parts.append(["paintWhite", Vector3(mid, road_top + 0.013, c + sf * 3.6), Vector3(L, 0.012, 0.12)])
+			var nd := maxi(1, int(L / 12.0))
+			for k in range(nd):
+				var xc := a + (float(k) + 0.5) * L / float(nd)
+				parts.append(["paintYellow", Vector3(xc, road_top + 0.014, c), Vector3(2.6, 0.012, 0.16)])
+	# Carrefours : dalle asphalte, trottoirs d'angle, passages piétons.
+	for ix in lines:
+		for iz in lines:
+			var cx := float(ix)
+			var cz := float(iz)
+			parts.append(["roadAsphalt", Vector3(cx, asphalt_y, cz), Vector3(12.0, 0.34, 12.0)])
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					parts.append(["roadPavement", Vector3(cx + float(sx) * 5.02, walk_y, cz + float(sz) * 5.02), Vector3(1.95, 0.42, 1.95)])
+					parts.append(["trim", Vector3(cx + float(sx) * 6.0, 0.13 - 0.15, cz + float(sz) * 5.02), Vector3(0.16, 0.3, 1.95)])
+					parts.append(["trim", Vector3(cx + float(sx) * 5.02, 0.13 - 0.15, cz + float(sz) * 6.0), Vector3(1.95, 0.3, 0.16)])
+			for k in range(4):
+				var off := -2.1 + float(k) * 1.4
+				parts.append(["paintWhite", Vector3(cx + off, road_top + 0.014, cz + 4.5), Vector3(0.55, 0.012, 1.75)])
+				parts.append(["paintWhite", Vector3(cx + off, road_top + 0.014, cz - 4.5), Vector3(0.55, 0.012, 1.75)])
+				parts.append(["paintWhite", Vector3(cx + 4.5, road_top + 0.014, cz + off), Vector3(1.75, 0.012, 0.55)])
+				parts.append(["paintWhite", Vector3(cx - 4.5, road_top + 0.014, cz + off), Vector3(1.75, 0.012, 0.55)])
+	var mesh := Sable2Generator.build_parts_mesh(parts)
+	if mesh.get_surface_count() == 0:
+		return
 	var mi := MeshInstance3D.new()
-	mi.name = "Ground"
-	mi.mesh = plane
-	mi.material_override = MapMaterials.get_tex_mat("ground_sand_ph", 190, 190,
-		{"roughness": 0.96, "normal_scale": 0.72, "fallback": Color("#d8c39d"), "tint": Color("#d9c49e")})
+	mi.name = "Roads"
+	mi.mesh = mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	_add_collider(Vector3(0.0, -1.0, 0.0), Vector3(ground_size, 2.0, ground_size), Basis.IDENTITY, "concrete")
+
+
+func _add_world_oriented_collider(surface: String, center: Vector3, size: Vector3, basis: Basis) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var cs := CollisionShape3D.new()
+	cs.name = "WorldCol_%d" % _world_colliders.size()
+	cs.shape = shape
+	cs.transform = Transform3D(basis, center)
+	cs.set_meta("surface", surface)
+	collision_body.add_child(cs)
+	_world_colliders.append(cs)
+	collider_surfaces.append(surface)
+
+
+func _add_footbridge(bx: float, bz: float, along_x: bool) -> void:
+	var foot := "res://assets/models/env/innerscene/bridge_footbridge.glb"
+	if ResourceLoader.exists(foot):
+		var yaw := 0.0 if along_x else PI * 0.5
+		_add_world_batch("Footbridge_%d_%d" % [int(bx), int(bz)],
+			[[foot, _model_xf(foot, bx, 0.02, bz, yaw)]], true, 0.0)
+	var ry := Basis(Vector3.UP, 0.0 if along_x else PI * 0.5)
+	var base := Vector3(bx, 0.0, bz)
+	# Tablier (marche) + garde-corps.
+	_add_world_oriented_collider("concrete", base + ry * Vector3(0.0, 5.29, 0.0), Vector3(31.0, 0.26, 2.7), ry)
+	for sgn in [-1.0, 1.0]:
+		_add_world_oriented_collider("metal", base + ry * Vector3(0.0, 6.0, float(sgn) * 1.42), Vector3(31.0, 1.05, 0.12), ry)
+	# Rampes d'accès (escaliers du modèle) : pente douce 19° franchissable.
+	var run := 15.5
+	var rise := 5.42
+	var ang := atan2(rise, run)
+	var length := sqrt(run * run + rise * rise)
+	var th := 0.22
+	for sgn in [-1.0, 1.0]:
+		var sf: float = float(sgn)
+		var th_local := ang if sf < 0.0 else -ang
+		var bl := Basis(Vector3.BACK, th_local)
+		var mid := Vector3(sf * (15.5 + run * 0.5), rise * 0.5, 0.0)
+		var nrm := Basis(Vector3.BACK, th_local) * Vector3(0.0, 1.0, 0.0)
+		var center_l := mid - nrm * (th * 0.5)
+		_add_world_oriented_collider("concrete", base + ry * center_l, Vector3(length + 0.3, th, 2.6), ry * bl)
+
+
+func _build_world_landmarks() -> void:
+	# Deux passerelles piétonnes franchissables au-dessus des avenues centrales.
+	_add_footbridge(0.0, -100.0, true)
+	_add_footbridge(-100.0, 0.0, false)
+	# Feux et panneaux de rue aux abords des carrefours centraux.
+	var light := "res://assets/models/env/innerscene/traffic_light.glb"
+	var sign_p := "res://assets/models/env/innerscene/street_name_sign.glb"
+	var props: Array = []
+	if ResourceLoader.exists(light):
+		var ks := 0
+		for ix in [-216.0, 0.0, 216.0]:
+			for iz in [-216.0, 0.0, 216.0]:
+				if ix == 0.0 and iz == 0.0:
+					continue
+				props.append([light, _model_xf(light, float(ix) + 10.4, 0.0, float(iz) + 10.4, 2.4, {})])
+				props.append([light, _model_xf(light, float(ix) - 10.4, 0.0, float(iz) - 10.4, 3.6, {})])
+				ks += 1
+				if ks >= 6:
+					break
+			if ks >= 6:
+				break
+	if ResourceLoader.exists(sign_p):
+		for i in range(6):
+			var ang := float(i) / 6.0 * TAU
+			props.append([sign_p, _model_xf(sign_p, cos(ang) * 30.0, 0.0, sin(ang) * 30.0 + 100.0, ang, {})])
+	if not props.is_empty():
+		_add_world_batch("StreetSignals", props, false, 280.0)
 
 
 func _model_xf(path: String, x: float, y: float, z: float, yaw: float, opts: Dictionary = {}) -> Transform3D:
@@ -133,8 +378,6 @@ func _model_xf(path: String, x: float, y: float, z: float, yaw: float, opts: Dic
 	return world * norm
 
 
-## Fusionne une liste de modèles GLB ([chemin, Transform3D]) en un ArrayMesh
-## multi-surfaces (un matériau par surface) : 1 nœud, peu de draw calls.
 func _make_batch_mesh(items: Array) -> ArrayMesh:
 	var groups: Dictionary = {}
 	for it in items:
@@ -178,104 +421,6 @@ func _add_world_batch(batch_name: String, items: Array, cast_shadow: bool = fals
 	return mi
 
 
-func _build_world_roads() -> void:
-	# Modules routiers Innerscene 12 × 12 m (chaussée 8 m + trottoirs 1,85 m +
-	# bordures) ; carrefours 4 voies aux 25 intersections.
-	var road := "res://assets/models/env/innerscene/road_two_lane.glb"
-	var lines: Array = Sable2Generator.ROAD_LINES
-	var road_y := -0.08
-	var li := 0
-	for c in lines:
-		# Axe nord-sud (modules le long de Z).
-		var items_ns: Array = []
-		var zf := -600.0
-		while zf <= 600.0:
-			var near := false
-			for lc in lines:
-				if absf(zf - float(lc)) < 0.5:
-					near = true
-					break
-			if not near:
-				items_ns.append([road, _model_xf(road, float(c), road_y, zf, 0.0)])
-			zf += 12.0
-		_add_world_batch("RoadNS_%d" % li, items_ns, false, 950.0)
-		# Axe est-ouest (modules le long de X, rotation 90°).
-		var items_ew: Array = []
-		var xf2 := -600.0
-		while xf2 <= 600.0:
-			var near2 := false
-			for lc in lines:
-				if absf(xf2 - float(lc)) < 0.5:
-					near2 = true
-					break
-			if not near2:
-				items_ew.append([road, _model_xf(road, xf2, road_y, float(c), PI * 0.5)])
-			xf2 += 12.0
-		_add_world_batch("RoadEW_%d" % li, items_ew, false, 950.0)
-		li += 1
-	# Carrefours : dalles asphalte + trottoirs d'angle + passages piétons
-	# (fusionnés en un seul MeshInstance multi-surfaces, ~300 tris par croisement).
-	var parts: Array = []
-	for ix in lines:
-		for iz in lines:
-			var cx := float(ix)
-			var cz := float(iz)
-			parts.append(["asphalt", Vector3(cx, 0.015, cz), Vector3(12.25, 0.03, 12.25)])
-			for sx in [-4.95, 4.95]:
-				for sz in [-4.95, 4.95]:
-					parts.append(["sidewalk", Vector3(cx + sx, 0.085, cz + sz), Vector3(2.3, 0.17, 2.3)])
-			# Passages piétons (4 bandes par bras).
-			for k in range(4):
-				var off := -2.4 + float(k) * 1.6
-				parts.append(["paintWhite", Vector3(cx + off, 0.036, cz + 4.35), Vector3(0.56, 0.012, 1.9)])
-				parts.append(["paintWhite", Vector3(cx + off, 0.036, cz - 4.35), Vector3(0.56, 0.012, 1.9)])
-				parts.append(["paintWhite", Vector3(cx + 4.35, 0.036, cz + off), Vector3(1.9, 0.012, 0.56)])
-				parts.append(["paintWhite", Vector3(cx - 4.35, 0.036, cz + off), Vector3(1.9, 0.012, 0.56)])
-	var cmesh := Sable2Generator.build_parts_mesh(parts)
-	if cmesh.get_surface_count() > 0:
-		var cmi := MeshInstance3D.new()
-		cmi.name = "Crossings"
-		cmi.mesh = cmesh
-		cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(cmi)
-
-
-func _build_world_landmarks() -> void:
-	# Pont en arche de pierre (trois arches, 52,3 m) au-dessus du périphérique sud.
-	var arch := "res://assets/models/env/innerscene/bridge_arch.glb"
-	if ResourceLoader.exists(arch):
-		_add_world_batch("BridgeArch", [[arch, _model_xf(arch, -108.0, -1.2, 432.0, PI * 0.5)]], true, 0.0)
-		# Piles hors chaussée (sous les arches latérales) pour la collision.
-		for sgn in [-1.0, 1.0]:
-			_add_world_box_collider("concrete", Vector3(-108.0, 2.2, 432.0 + float(sgn) * 8.8), Vector3(10.4, 4.4, 3.4))
-	# Passerelle piétonne au-dessus de l'avenue centrale (vieille ville ↔ hôpital).
-	var foot := "res://assets/models/env/innerscene/bridge_footbridge.glb"
-	if ResourceLoader.exists(foot):
-		_add_world_batch("Footbridge", [[foot, _model_xf(foot, 0.0, 0.0, -100.0, 0.0)]], true, 0.0)
-	# Feux et panneaux de rue aux abords des carrefours centraux.
-	var light := "res://assets/models/env/innerscene/traffic_light.glb"
-	var sign_p := "res://assets/models/env/innerscene/street_name_sign.glb"
-	var props: Array = []
-	if ResourceLoader.exists(light):
-		var ks := 0
-		for ix in [-216.0, 0.0, 216.0]:
-			for iz in [-216.0, 0.0, 216.0]:
-				if ix == 0.0 and iz == 0.0:
-					continue
-				props.append([light, _model_xf(light, float(ix) + 10.6, -0.02, float(iz) + 10.6, 2.4, {})])
-				ks += 1
-				if ks >= 8:
-					break
-			if ks >= 8:
-				break
-	if ResourceLoader.exists(sign_p):
-		for i in range(6):
-			var ang := float(i) / 6.0 * TAU
-			props.append([sign_p, _model_xf(sign_p, cos(ang) * 30.0, -0.02, sin(ang) * 30.0 + 100.0, ang, {})])
-	if not props.is_empty():
-		_add_world_batch("StreetSignals", props, false, 280.0)
-
-
 func _add_world_box_collider(surface: String, center: Vector3, size: Vector3) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -291,23 +436,20 @@ func _add_world_box_collider(surface: String, center: Vector3, size: Vector3) ->
 
 func _terrain_height(ang: float, r: float, layer: int) -> float:
 	if layer == 0:
-		# Dunes basses (560 → 900 m).
-		var env := smoothstep(560.0, 660.0, r) * (1.0 - smoothstep(800.0, 940.0, r))
+		var env := smoothstep(600.0, 720.0, r) * (1.0 - smoothstep(880.0, 1020.0, r))
 		var n := 14.0 + 9.0 * sin(ang * 3.0 + 0.8) + 6.0 * sin(ang * 7.3 + 1.9) + 4.0 * sin(ang * 13.0 + r * 0.03)
 		return n * env
 	elif layer == 1:
-		# Mesas / falaises (880 → 1220 m).
 		var hmax := 48.0 + 32.0 * sin(ang * 2.0 + 0.4) + 22.0 * sin(ang * 5.0 + 1.1) + 12.0 * sin(ang * 9.0 + 2.2)
 		hmax = maxf(18.0, hmax)
-		var cliff := smoothstep(900.0, 960.0, r)
-		var plateau := 1.0 - smoothstep(1140.0, 1260.0, r) * 0.55
+		var cliff := smoothstep(960.0, 1030.0, r)
+		var plateau := 1.0 - smoothstep(1220.0, 1360.0, r) * 0.55
 		var ripple := 3.0 * sin(ang * 17.0 + r * 0.04) * cliff
-		return (hmax * cliff + 8.0 * smoothstep(880.0, 980.0, r)) * plateau + ripple
+		return (hmax * cliff + 8.0 * smoothstep(940.0, 1040.0, r)) * plateau + ripple
 	else:
-		# Montagnes lointaines (1180 → 1650 m).
 		var hfar := 85.0 + 42.0 * sin(ang * 2.4 + 1.7) + 26.0 * sin(ang * 6.1 + 0.3) + 14.0 * sin(ang * 11.0 + 2.8)
 		hfar = maxf(35.0, hfar)
-		var env2 := smoothstep(1180.0, 1370.0, r)
+		var env2 := smoothstep(1240.0, 1430.0, r)
 		return hfar * env2 + 18.0 * env2 * sin(ang * 15.0 + r * 0.02)
 
 
@@ -320,9 +462,7 @@ func _make_terrain_ring(ring_name: String, r0: float, r1: float, radials: int, l
 		var r := lerpf(r0, r1, float(ri) / float(radials))
 		for si in range(segs):
 			var ang := float(si) / float(segs) * TAU
-			var h := _terrain_height(ang, r, layer)
-			if ri == 0:
-				h = 0.0
+			var h := _terrain_height(ang, r, layer) + 0.45
 			var x := cos(ang) * r
 			var z := sin(ang) * r
 			verts.append(Vector3(x, h, z))
@@ -355,26 +495,28 @@ func _make_terrain_ring(ring_name: String, r0: float, r1: float, radials: int, l
 
 
 func _build_distant_terrain() -> void:
-	_make_terrain_ring("DistantDunes", 540.0, 950.0, 5, 0, "groundRocks", 16.0)
-	_make_terrain_ring("DistantMesas", 860.0, 1250.0, 7, 1, "terracottaDark", 7.0)
-	_make_terrain_ring("DistantPeaks", 1120.0, 1650.0, 6, 2, "groundSand", 24.0)
-	# Quelques reliefs éloignés supplémentaires (pics rocheux) pour la silhouette.
+	_make_terrain_ring("DistantDunes", 820.0, 1080.0, 4, 0, "groundRocks", 16.0)
+	_make_terrain_ring("DistantMesas", 980.0, 1380.0, 6, 1, "terracottaDark", 7.0)
+	_make_terrain_ring("DistantPeaks", 1220.0, 1780.0, 6, 2, "groundSand", 24.0)
 	var items: Array = []
 	var rock_path := "res://assets/models/env/nature/rock_4.glb"
 	if not ResourceLoader.exists(rock_path):
 		return
-	for i in range(14):
-		var ang := float(i) / 14.0 * TAU + 0.25
-		var dist := 680.0 + float(i % 3) * 90.0
+	for i in range(16):
+		var ang := float(i) / 16.0 * TAU + 0.25
+		var dist := 730.0 + float(i % 3) * 80.0
 		var x := cos(ang) * dist
 		var z := sin(ang) * dist
-		var h := 16.0 + float(i % 4) * 7.0
+		var h := 18.0 + float(i % 4) * 9.0
 		items.append([rock_path, _model_xf(rock_path, x, -2.0, z, ang * 1.7, {"height": h})])
-	_add_world_batch("DistantOutcrops", items, false, 0.0)
+	var mi := _add_world_batch("DistantOutcrops", items, false, 0.0)
+	if mi != null:
+		# Rochers lointains teintés grès (évite les blocs blancs surexposés).
+		mi.material_override = Sable2Generator.material_for("groundRocks")
 
 
 # ===========================================================================
-# Chunks : détection du bake, chargement / déchargement, streaming
+# Chunks : bake, préchargement, streaming, visibilité
 # ===========================================================================
 func _detect_baked() -> void:
 	_use_baked = false
@@ -412,21 +554,91 @@ func _fill_desired(cell: Vector2i) -> void:
 			_desired[Sable2Generator.chunk_key(nx, nz)] = Vector2i(nx, nz)
 
 
+## Précharge en tâche de fond les scènes des chunks autour de `pos` (rayon 2),
+## mises en cache dans `_preloaded` : le streaming ne fait plus d'E/S disque.
+func prefetch_around(pos: Vector3, radius: int = PREFETCH_RADIUS) -> void:
+	if not prefetch_enabled or not _use_baked:
+		return
+	var cell := Sable2Generator.chunk_of(pos.x, pos.z)
+	_prefetch_cell = cell
+	var grid := int((cfg.get("dimensions", {}) as Dictionary).get("chunks_x", 6))
+	var wanted := {}
+	for dz in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			var nx := cell.x + dx
+			var nz := cell.y + dz
+			if nx < 0 or nx >= grid or nz < 0 or nz >= grid:
+				continue
+			wanted[Sable2Generator.chunk_key(nx, nz)] = true
+	# Purge du cache hors zone préchargée (garde ~rayon+1).
+	for key in _preloaded.keys():
+		if not wanted.has(key):
+			var parts := str(key).split("_")
+			if parts.size() == 2 and maxi(absi(int(parts[0]) - cell.x), absi(int(parts[1]) - cell.y)) > radius + 1:
+				_preloaded.erase(key)
+	for key in wanted:
+		if _chunks.has(key) or _preloaded.has(key) or _prefetch_pending.has(key):
+			continue
+		var pair := str(key).split("_")
+		if pair.size() != 2:
+			continue
+		var path := Sable2Generator.chunk_scene_path(cfg, int(pair[0]), int(pair[1]))
+		if not ResourceLoader.exists(path):
+			continue
+		if ResourceLoader.load_threaded_request(path) == OK:
+			_prefetch_pending[key] = path
+
+
+func _poll_prefetch() -> void:
+	if _prefetch_pending.is_empty():
+		return
+	for key in _prefetch_pending.keys():
+		var path := str(_prefetch_pending[key])
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
+		_prefetch_pending.erase(key)
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+			if packed != null and not _preloaded.has(key):
+				_preloaded[key] = packed
+
+
+## Attend (en images) la fin du préchargement initial (appelé sous l'écran de chargement).
+func prefetch_wait(timeout: float = 4.0) -> void:
+	var t0 := Time.get_ticks_msec()
+	while (not _prefetch_pending.is_empty()) and Time.get_ticks_msec() - t0 < int(timeout * 1000.0):
+		_poll_prefetch()
+		await get_tree().process_frame
+	_poll_prefetch()
+
+
+func _take_scene(key: String) -> PackedScene:
+	if _preloaded.has(key):
+		var p: PackedScene = _preloaded[key]
+		_preloaded.erase(key)
+		return p
+	return null
+
+
 func load_chunk_sync(cx: int, cz: int) -> Node3D:
 	var key := Sable2Generator.chunk_key(cx, cz)
 	if _chunks.has(key):
 		return _chunks[key] as Node3D
 	var chunk: Node3D = null
-	var path := Sable2Generator.chunk_scene_path(cfg, cx, cz)
-	if _use_baked and ResourceLoader.exists(path):
-		var packed := load(path) as PackedScene
-		if packed != null:
-			chunk = packed.instantiate() as Node3D
+	var packed := _take_scene(key)
+	if packed == null and _use_baked:
+		var path := Sable2Generator.chunk_scene_path(cfg, cx, cz)
+		if ResourceLoader.exists(path):
+			packed = load(path) as PackedScene
+	if packed != null:
+		chunk = packed.instantiate() as Node3D
 	if chunk == null:
 		chunk = Sable2Generator.build_chunk(cfg, layout, cx, cz)
 	chunk.name = "Chunk_%d_%d" % [cx, cz]
 	add_child(chunk)
 	_register_chunk(key, chunk)
+	_vis_pos = Vector3(99999.0, 0.0, 99999.0)
 	return chunk
 
 
@@ -464,7 +676,30 @@ func pending_chunk_count() -> int:
 	return _pending.size()
 
 
+func _apply_chunk_multimeshes(chunk: Node3D) -> void:
+	# Le bake headless (renderer dummy) ne conserve pas les buffers MultiMesh :
+	# on réapplique les transformations sérialisées dans les métadonnées.
+	for n in chunk.find_children("*", "MultiMeshInstance3D", true, false):
+		var mmi := n as MultiMeshInstance3D
+		if mmi == null or not mmi.has_meta("mm_xf"):
+			continue
+		var raw: PackedFloat32Array = mmi.get_meta("mm_xf")
+		var count := int(mmi.get_meta("mm_vis", 0))
+		var mm := mmi.multimesh
+		if mm == null:
+			continue
+		var n_inst := mini(count, raw.size() / 12)
+		mm.visible_instance_count = n_inst
+		for i in range(n_inst):
+			var k := i * 12
+			var ba := Vector3(raw[k], raw[k + 1], raw[k + 2])
+			var bb := Vector3(raw[k + 3], raw[k + 4], raw[k + 5])
+			var bc := Vector3(raw[k + 6], raw[k + 7], raw[k + 8])
+			mm.set_instance_transform(i, Transform3D(Basis(ba, bb, bc), Vector3(raw[k + 9], raw[k + 10], raw[k + 11])))
+
+
 func _register_chunk(key: String, chunk: Node3D) -> void:
+	_apply_chunk_multimeshes(chunk)
 	_chunks[key] = chunk
 	var data: Dictionary = chunk.get_meta("chunk_data", {})
 	_chunk_data[key] = data
@@ -473,10 +708,10 @@ func _register_chunk(key: String, chunk: Node3D) -> void:
 	_update_chunk_visibility()
 
 
-## N'affiche que les chunks proches du joueur (rayon 238 m) : les chunks
-## diagonaux du 3 × 3 restent chargés (collisions, portes, tests) mais ne sont
-## plus rendus, ce qui divise par ~2 les draw calls et les triangles affichés.
 func _update_chunk_visibility() -> void:
+	if _vis_pos.distance_squared_to(_stream_pos) < 4.0:
+		return
+	_vis_pos = _stream_pos
 	var dims: Dictionary = cfg.get("dimensions", {})
 	var wh := float(dims.get("size", 1200.0)) * 0.5
 	var cs := float(dims.get("chunk_size", 200.0))
@@ -602,8 +837,6 @@ func _rebuild_runtime() -> void:
 	meta["buy_stations"] = buy_stations
 
 
-## Streaming du 3 × 3 autour de `pos` : décharge le reste, lance les
-## chargements threadés manquants (ou génère en synchrone si bake absent).
 func stream_to(pos: Vector3, force_sync: bool = false) -> void:
 	_stream_pos = pos
 	var cell := Sable2Generator.chunk_of(pos.x, pos.z)
@@ -619,12 +852,19 @@ func stream_to(pos: Vector3, force_sync: bool = false) -> void:
 				if is_instance_valid(ch):
 					ch.queue_free()
 				_runtime_dirty = true
+		prefetch_around(pos, PREFETCH_RADIUS)
 	for key in _desired:
 		if _chunks.has(key) or _pending.has(key):
 			continue
 		var pair: Vector2i = _desired[key]
+		if force_sync or not _use_baked:
+			load_chunk_sync(pair.x, pair.y)
+			continue
+		if _preloaded.has(key):
+			# Scène déjà en mémoire : instanciation immédiate étalée par _poll_pending.
+			continue
 		var path := Sable2Generator.chunk_scene_path(cfg, pair.x, pair.y)
-		if force_sync or not _use_baked or not ResourceLoader.exists(path):
+		if not ResourceLoader.exists(path):
 			load_chunk_sync(pair.x, pair.y)
 		elif ResourceLoader.load_threaded_request(path) == OK:
 			_pending[key] = path
@@ -637,39 +877,50 @@ func stream_to(pos: Vector3, force_sync: bool = false) -> void:
 func _poll_pending(_dt: float = 0.0) -> void:
 	if _instantiate_wait > 0:
 		_instantiate_wait -= 1
-	if _pending.is_empty():
-		return
-	var instantiated := 0
+	# 1) Récupère les chargements threadés terminés -> cache mémoire.
 	for key in _pending.keys():
 		var path := str(_pending[key])
-		var st := ResourceLoader.load_threaded_get_status(path)
-		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			continue
-		if st == ResourceLoader.THREAD_LOAD_LOADED:
-			if instantiated >= 1 or _instantiate_wait > 0:
-				continue  # étale les instanciations (au plus 1 chunk toutes les 2 images)
+		if path != "":
+			var st := ResourceLoader.load_threaded_get_status(path)
+			if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				continue
+			if st == ResourceLoader.THREAD_LOAD_LOADED:
+				var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+				if packed != null and not _preloaded.has(key):
+					_preloaded[key] = packed
 			_pending.erase(key)
-			instantiated += 1
-			_instantiate_wait = 1
-			var packed := ResourceLoader.load_threaded_get(path) as PackedScene
-			if packed != null and _desired.has(key) and not _chunks.has(key):
-				var chunk := packed.instantiate() as Node3D
+	# 2) Instancie au plus un chunk désiré par image (lisse les pics).
+	if _instantiate_wait > 0:
+		return
+	for key in _desired:
+		if _chunks.has(key) or _pending.has(key):
+			continue
+		if _preloaded.has(key):
+			var p2: PackedScene = _take_scene(key)
+			if p2 != null:
+				_instantiate_wait = 1
+				var pair: Vector2i = _desired[key]
+				var chunk := p2.instantiate() as Node3D
 				if chunk != null:
-					var pair: Vector2i = _desired[key]
 					chunk.name = "Chunk_%d_%d" % [pair.x, pair.y]
 					add_child(chunk)
 					_register_chunk(key, chunk)
-		else:
-			_pending.erase(key)
-			if _desired.has(key) and not _chunks.has(key):
-				var pair2: Vector2i = _desired[key]
-				load_chunk_sync(pair2.x, pair2.y)
-	if _runtime_dirty:
-		_rebuild_runtime()
+					_vis_pos = Vector3(99999.0, 0.0, 99999.0)
+				return
+		var pair2: Vector2i = _desired[key]
+		if _use_baked:
+			var path2 := Sable2Generator.chunk_scene_path(cfg, pair2.x, pair2.y)
+			if ResourceLoader.exists(path2) and ResourceLoader.load_threaded_request(path2) == OK:
+				_pending[key] = path2
+				continue
+		_instantiate_wait = 1
+		load_chunk_sync(pair2.x, pair2.y)
+		return
 
 
 func _process(dt: float) -> void:
 	super._process(dt)
+	_poll_prefetch()
 	_poll_pending(dt)
 	_update_chunk_visibility()
 
@@ -703,7 +954,6 @@ func get_collider_surface(shape_index: int, collider_body: Variant = null) -> St
 	return "concrete"
 
 
-## Comptage total des colliders de chunks (formes trimesh) pour les tests/budget.
 func chunk_collider_count() -> int:
 	var n := 0
 	for key in _chunks:

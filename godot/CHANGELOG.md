@@ -1,5 +1,8 @@
 # Changelog — DUSKDROP : LAST OPS PROTOCOL (Godot)
 
+## v0.10.1 — 2027-01-01
+- Sable II 3e passe qualite : voirie procédurale, relief jouable, fenêtres franchissables, toits à pignons, escaliers descendables, véhicules Quaternius, mipmaps (sable stable), préchargement des chunks et végétation MultiMesh
+
 ## v0.10.0 — 2027-01-01
 - Sable II : refonte visuelle premium (routes Innerscene, ponts, textures CC0 Poly Haven, eau animée, escaliers en marches, mobilier, POI typés), alerte hors zone rouge + voix TTSMP3 FR/EN, correctif artefact ciel, fluidité (698 draw calls / 60 fps)
 

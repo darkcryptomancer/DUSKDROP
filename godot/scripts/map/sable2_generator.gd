@@ -145,12 +145,14 @@ const METRIC_MATS := {
 	"floorWood": {"tex": "sable/wood_planks", "tile": 1.8, "opts": {"roughness": 0.8, "normal_scale": 0.7, "tint": Color("#d6b48c")}},
 	"floorOak": {"tex": "sable/oak_wood_planks", "tile": 1.8, "opts": {"roughness": 0.8, "normal_scale": 0.7}},
 	"floorConcrete": {"tex": "floor_concrete", "tile": 2.4, "opts": {"roughness": 0.9, "normal_scale": 0.75}},
-	"floorCobble": {"tex": "sable/cobblestone_floor_08", "tile": 3.4, "opts": {"roughness": 0.92, "normal_scale": 0.9, "tint": Color("#b9a88f")}},
+	"floorCobble": {"tex": "sable/cobblestone_floor_08", "tile": 3.0, "opts": {"roughness": 0.92, "normal_scale": 0.85, "tint": Color("#e6d8c2")}},
 	"floorSand": {"tex": "floor_sand", "tile": 2.6, "opts": {"roughness": 0.95, "normal_scale": 0.7}},
 	"woodPlanks": {"tex": "sable/wood_planks", "tile": 1.6, "opts": {"roughness": 0.84, "normal_scale": 0.7}},
 	"woodOak": {"tex": "sable/oak_wood_planks", "tile": 1.6, "opts": {"roughness": 0.82, "normal_scale": 0.7}},
 	"asphalt": {"tex": "road_asphalt", "tile": 2.4, "opts": {"roughness": 0.92, "normal_scale": 0.9}},
-	"sidewalk": {"tex": "sidewalk_pavers", "tile": 1.9, "opts": {"roughness": 0.9, "normal_scale": 0.8}},
+	"roadAsphalt": {"tex": "road_asphalt", "tile": 2.8, "opts": {"roughness": 0.93, "normal_scale": 0.9, "tint": Color("#d6d8da")}},
+	"roadPavement": {"tex": "sable/cobblestone_floor_08", "tile": 2.1, "opts": {"roughness": 0.9, "normal_scale": 0.8, "tint": Color("#efe4d2")}},
+	"sidewalk": {"tex": "sable/cobblestone_floor_08", "tile": 2.0, "opts": {"roughness": 0.9, "normal_scale": 0.8, "tint": Color("#e8dcc8")}},
 	"crate": {"tex": "crate_wood", "tile": 1.1, "opts": {"roughness": 0.84}},
 	"crateDark": {"tex": "crate_wood", "tile": 1.1, "opts": {"roughness": 0.88, "tint": Color("#bda282")}},
 	"metal": {"tex": "metal_plate", "tile": 1.6, "opts": {"roughness": 0.55, "metalness": 0.18, "tint": Color("#9aa3ab")}},
@@ -304,6 +306,17 @@ static func _water_material() -> ShaderMaterial:
 static func material_for(mat_key: String) -> Material:
 	if mat_key == "water" or mat_key == "waterDeep":
 		return _water_material()
+	if mat_key == "grassTuft":
+		if not _mat_cache.has("grassTuft"):
+			var gm := StandardMaterial3D.new()
+			gm.albedo_color = Color("#767b4d")
+			gm.roughness = 0.96
+			gm.metallic = 0.0
+			gm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			gm.vertex_color_use_as_albedo = false
+			gm.resource_name = "grassTuft"
+			_mat_cache["grassTuft"] = gm
+		return _mat_cache["grassTuft"]
 	var alias_guard := 0
 	while MAT_ALIAS.has(mat_key) and alias_guard < 4:
 		mat_key = str(MAT_ALIAS[mat_key])
@@ -355,6 +368,43 @@ static func casts_shadow(mat_key: String) -> bool:
 	if mat_key.begins_with("wall") or mat_key.begins_with("roof"):
 		return true
 	return SHADOW_MATS.has(mat_key)
+
+
+static var _terrain_flats: Array = []
+static var _terrain_ready := false
+
+
+static func _prepare_terrain(_chunks: Dictionary, pois: Array) -> void:
+	_terrain_flats.clear()
+	for p_v in pois:
+		var p: Dictionary = p_v
+		_terrain_flats.append([float(p["x"]), float(p["z"]), float(p["radius"]) + 26.0])
+	_terrain_flats.append([-300.0, 300.0, 70.0])  # oasis
+	_terrain_ready = true
+
+
+## Relief doux de la zone de jeu (0 dans les corridors routiers, les POI et
+## l'oasis ; dunes/herbes folles jusqu'à ~4 m ailleurs, + montées aux bords).
+static func terrain_h(x: float, z: float) -> float:
+	if not _terrain_ready:
+		return 0.0
+	if absf(x) > 596.0 or absf(z) > 596.0:
+		return 0.0
+	var m := 1.0
+	for c in ROAD_LINES:
+		m = minf(m, smoothstep(22.0, 46.0, absf(x - float(c))))
+		m = minf(m, smoothstep(22.0, 46.0, absf(z - float(c))))
+	for fc in _terrain_flats:
+		var dx := x - float(fc[0])
+		var dz := z - float(fc[1])
+		m = minf(m, smoothstep(float(fc[2]), float(fc[2]) + 22.0, sqrt(dx * dx + dz * dz)))
+	if m <= 0.0001:
+		return 0.0
+	var h := 3.2 + 2.8 * sin(x * 0.019 + 0.4) * cos(z * 0.015 + 1.1) + 1.5 * sin((x + z) * 0.034 + 0.7) + 1.1 * sin(x * 0.075 + z * 0.02 + 1.3) * sin(z * 0.06 - x * 0.015 + 0.4) + 0.4 * sin(x * 0.065) * sin(z * 0.058)
+	h = maxf(0.0, h)
+	var edge := smoothstep(470.0, 590.0, maxf(absf(x), absf(z)))
+	h += edge * 5.0
+	return h * m
 
 
 static func chunk_key(cx: int, cz: int) -> String:
@@ -507,6 +557,7 @@ static func compute_layout(cfg: Dictionary) -> Dictionary:
 			if dist <= 260.0:
 				graph.append({"a": str(pa["id"]), "b": str(pb["id"]), "dist": dist})
 
+	_prepare_terrain(chunks, pois_out)
 	return {
 		"seed": seed_v, "world_half": world_half, "chunk_size": chunk, "grid": grid,
 		"chunks": chunks, "pois": pois_out, "poi_graph": graph,
@@ -795,6 +846,32 @@ static func _radar_kind(mat_key: String) -> String:
 	if mat_key == "door":
 		return "door"
 	return "wall"
+
+
+static func grass_mesh() -> ArrayMesh:
+	if _mesh_cache.has("grass_mesh"):
+		return _mesh_cache["grass_mesh"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(2):
+		var ang := float(i) * PI * 0.5 + 0.4
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var side := Vector3(-sin(ang), 0.0, cos(ang)) * 0.19
+		var p0 := -side
+		var p1 := side
+		var top := Vector3(0.07 * (1.0 if i == 0 else -1.0), 0.54, 0.05)
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(0, 1))
+		st.add_vertex(p0)
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(1, 1))
+		st.add_vertex(p1)
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(0.5, 0))
+		st.add_vertex(top)
+	var m := st.commit()
+	_mesh_cache["grass_mesh"] = m
+	return m
 
 
 static func unit_box_arrays() -> Dictionary:
@@ -1090,6 +1167,7 @@ class ChunkBuilder:
 		_add_rocks(cc.x, cc.y, float(poi.get("radius", 0.0)), float(poi.get("x", cc.x)), float(poi.get("z", cc.y)))
 		if poi.is_empty() and landmark == "":
 			_scatter_wilderness(cc.x, cc.y)
+		_add_ground_cover(cc.x, cc.y)
 		_commit_static()
 		_commit_glb()
 		_commit_collision()
@@ -1133,7 +1211,7 @@ class ChunkBuilder:
 		var mat_res := Sable2Generator.material_for(mat_key)
 		var gkey := "%d|%d" % [mat_res.get_instance_id(), 1 if cast else 0]
 		if not groups.has(gkey):
-			groups[gkey] = {"mat": mat_res, "mat_key": mat_key, "cast": cast, "boxes": [], "cyls": []}
+			groups[gkey] = {"mat": mat_res, "mat_key": mat_key, "cast": cast, "boxes": [], "cyls": [], "raw": []}
 		(groups[gkey]["boxes"] as Array).append([xf, rot, Vector3(w, h, d), Sable2Generator.mat_tile(mat_key)])
 		var collide := bool(opts.get("collide", true))
 		if collide:
@@ -1174,7 +1252,7 @@ class ChunkBuilder:
 		var mat_res := Sable2Generator.material_for(mat_key)
 		var gkey := "%d|%d" % [mat_res.get_instance_id(), 1 if cast else 0]
 		if not groups.has(gkey):
-			groups[gkey] = {"mat": mat_res, "mat_key": mat_key, "cast": cast, "boxes": [], "cyls": []}
+			groups[gkey] = {"mat": mat_res, "mat_key": mat_key, "cast": cast, "boxes": [], "cyls": [], "raw": []}
 		(groups[gkey]["cyls"] as Array).append([xf, rot, radius, height, Sable2Generator.mat_tile(mat_key)])
 		if bool(opts.get("collide", false)):
 			var siz := Vector3(radius * 1.8, height, radius * 1.8)
@@ -1600,20 +1678,24 @@ class ChunkBuilder:
 			plaza_mat = "floorConcrete"
 		elif theme == "residential" or theme == "hotel":
 			plaza_mat = "groundBeach"
-		# Place centrale (une seule dalle, pas de recouvrement z-fight).
-		box(plaza_mat, px, 0.012, pz, 26.0, 0.02, 26.0, {"collide": false, "cast": false, "radar": false})
+		# Parvis sable clair (fondu avec le désert) + place centrale réduite.
+		box("groundSandLight", px, 0.02, pz, 34.0, 0.014, 34.0, {"collide": false, "cast": false, "radar": false})
+		box(plaza_mat, px, 0.036, pz, 13.0, 0.02, 13.0, {"collide": false, "cast": false, "radar": false})
+		for sx in [-1.0, 1.0]:
+			box("trim", px + float(sx) * 6.6, 0.03, pz, 0.22, 0.05, 13.2, {"collide": false, "cast": false, "radar": false})
+			box("trim", px, 0.03, pz + float(sx) * 6.6, 13.2, 0.05, 0.22, {"collide": false, "cast": false, "radar": false})
 		# Variations de sable très douces (teintes proches du sol, pas de rectangles sombres).
-		for i in range(8):
+		for i in range(6):
 			var ang := prng.randf() * TAU
-			var rr := prng.randf_range(16.0, radius + 16.0)
+			var rr := prng.randf_range(16.0, radius + 8.0)
 			var x := px + cos(ang) * rr
 			var z := pz + sin(ang) * rr
-			if absf(x - px) > 94.0 or absf(z - pz) > 94.0:
+			if absf(x - px) > 92.0 or absf(z - pz) > 92.0:
 				continue
 			var mat := "groundSandLight" if i % 2 == 0 else "groundSandMid"
-			var w := prng.randf_range(8.0, 18.0)
-			var dd := prng.randf_range(6.0, 12.0)
-			box(mat, x, 0.005 + float(i % 3) * 0.001, z, w, 0.008, dd, {"collide": false, "cast": false, "radar": false, "yaw": prng.randf() * PI})
+			var w := prng.randf_range(7.0, 15.0)
+			var dd := prng.randf_range(5.0, 10.0)
+			box(mat, x, 0.03 + float(i % 3) * 0.002, z, w, 0.012, dd, {"collide": false, "cast": false, "radar": false, "yaw": prng.randf() * PI})
 
 
 	func _build_theme_features(poi: Dictionary, prng: RandomNumberGenerator) -> void:
@@ -1665,42 +1747,53 @@ class ChunkBuilder:
 		cur_xf = prev
 
 
-	func _add_palm(x: float, z: float, height: float = 6.5) -> void:
+	func _add_palm(x: float, z: float, height: float = 6.5, base_y: float = 0.0) -> void:
 		var prev := cur_xf
 		cur_xf = Transform3D.IDENTITY
 		var path := "res://assets/models/env/nature/palmtree_1.glb"
-		if not add_scene_model(path, x, z, {"height": height, "yaw": float(int(absf(x + z * 2.0)) % 360) * 0.017, "collider": true, "surface": "wood", "col_scale": 0.28, "col_h": minf(3.2, height * 0.55), "radar": false, "cast_shadow": false}):
-			# Repli : palmier low-poly Innerscene.
-			add_scene_model("res://assets/models/env/innerscene/city_palm.glb", x, z, {"height": height, "yaw": 0.3, "collider": true, "surface": "wood", "col_scale": 0.3, "col_h": 2.5, "radar": false})
+		if not add_scene_model(path, x, z, {"height": height, "base_y": base_y, "yaw": float(int(absf(x + z * 2.0)) % 360) * 0.017, "collider": true, "surface": "wood", "col_scale": 0.28, "col_h": minf(3.2, height * 0.55), "radar": false, "cast_shadow": false}):
+			add_scene_model("res://assets/models/env/innerscene/city_palm.glb", x, z, {"height": height, "base_y": base_y, "yaw": 0.3, "collider": true, "surface": "wood", "col_scale": 0.3, "col_h": 2.5, "radar": false, "cast_shadow": false})
 		cur_xf = prev
-
-
-	func _add_bush(x: float, z: float) -> void:
+	func _add_bush(x: float, z: float, base_y: float = 0.0) -> void:
 		var path := "res://assets/models/env/nature/bush_2.glb"
-		add_scene_model(path, x, z, {"height": 1.1, "yaw": float(int(absf(x * 2.0 + z)) % 360) * 0.02, "cast_shadow": false})
-
-
-	func _add_cactus(x: float, z: float) -> void:
+		add_scene_model(path, x, z, {"height": 1.1, "base_y": base_y, "yaw": float(int(absf(x * 2.0 + z)) % 360) * 0.02, "cast_shadow": false})
+	func _add_cactus(x: float, z: float, base_y: float = 0.0) -> void:
 		var path := "res://assets/models/env/nature/cactus_1.glb"
-		add_scene_model(path, x, z, {"height": 1.7, "yaw": float(int(absf(x + z)) % 360) * 0.02, "cast_shadow": false})
-
-
-	func _add_grass(x: float, z: float) -> void:
-		add_scene_model("res://assets/models/env/innerscene/grass_tuft.glb", x, z, {"scale": 0.6, "yaw": float(int(absf(x * 5.0 + z)) % 360) * 0.02, "cast_shadow": false})
-
-
-	func _add_classic_building(x: float, z: float, yaw: float, kind: String, height: float = 8.0) -> void:
+		add_scene_model(path, x, z, {"height": 1.7, "base_y": base_y, "yaw": float(int(absf(x + z)) % 360) * 0.02, "cast_shadow": false})
+	func _add_grass(x: float, z: float, base_y: float = 0.0) -> void:
+		add_scene_model("res://assets/models/env/innerscene/grass_tuft.glb", x, z, {"scale": 0.6, "base_y": base_y, "yaw": float(int(absf(x * 5.0 + z)) % 360) * 0.02, "cast_shadow": false})
+	func _add_classic_building(x: float, z: float, yaw: float, kind: String, height: float = 8.0, base_y: float = 0.0) -> void:
 		var path := "res://assets/models/env/buildings/classic/classic_%s.glb" % kind
 		var prev := cur_xf
 		cur_xf = Transform3D.IDENTITY
-		if add_scene_model(path, x, z, {"height": height, "yaw": yaw, "collider": true, "surface": "concrete", "col_scale": 0.78}):
-			pass
+		add_scene_model(path, x, z, {"height": height, "yaw": yaw, "base_y": base_y, "collider": true, "surface": "concrete", "col_scale": 0.78})
 		cur_xf = prev
-
-
-	func _add_vehicle_quat(kind: String, x: float, z: float, yaw: float) -> void:
+	func _add_vehicle_quat(kind: String, x: float, z: float, yaw: float, base_y: float = 0.0) -> void:
 		var prev := cur_xf
-		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0.0, z))
+		cur_xf = Transform3D.IDENTITY
+		var specs := {
+			"suv": ["res://assets/models/env/vehicles/cars/suv.glb", PI * 0.5, 1.0, 1.55],
+			"taxi": ["res://assets/models/env/vehicles/cars/taxi.glb", PI * 0.5, 1.0, 1.45],
+			"van": ["res://assets/models/env/vehicles/cars/normal_car2.glb", PI * 0.5, 1.2, 1.55],
+			"pickup": ["res://assets/models/env/vehicles/cars/normal_car1.glb", PI * 0.5, 1.15, 1.55],
+			"police": ["res://assets/models/env/vehicles/cars/cop.glb", PI * 0.5, 1.05, 1.45],
+			"bus": ["res://assets/models/env/vehicles/transport/bus.glb", 0.0, 1.65, 2.7],
+			"school_bus": ["res://assets/models/env/vehicles/transport/school_bus.glb", 0.0, 1.55, 2.7],
+			"ambulance": ["res://assets/models/env/vehicles/transport/ambulance.glb", PI * 0.5, 0.9, 2.5],
+		}
+		var sp: Array = specs.get(kind, specs["suv"])
+		var path := str(sp[0])
+		var yaw_eff := yaw + float(sp[1])
+		var scale_v := float(sp[2])
+		var col_h := float(sp[3])
+		if ResourceLoader.exists(path):
+			if add_scene_model(path, x, z, {"scale": scale_v, "yaw": yaw_eff, "base_y": base_y,
+					"collider": true, "surface": "metal", "col_scale": 0.84, "col_h": col_h,
+					"cast_shadow": false, "radar": true}):
+				cur_xf = prev
+				return
+		# Repli procédural (si modèle absent).
+		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, base_y, z))
 		var body_mat := "paintWhite"
 		var length := 4.2
 		var width := 1.85
@@ -1718,38 +1811,18 @@ class ChunkBuilder:
 			width = 2.2
 			height = 1.5
 			cabin_h = 0.0
-		elif kind == "police":
-			body_mat = "paintWhite"
-			length = 4.6
 		elif kind == "taxi":
 			body_mat = "paintYellow"
-		elif kind == "suv":
-			body_mat = "paintRed" if int(absf(x * 3.0 + z)) % 2 == 0 else "paintBlue"
-		elif kind == "pickup":
-			body_mat = "paintBlue" if int(absf(x + z)) % 2 == 0 else "paintRed"
-		var wheel_y := 0.34
 		box(body_mat, 0.0, 0.32, 0.0, length, height, width, {"collide": true, "yaw": 0.0})
 		if cabin_h > 0.0:
 			var cab_len := length * 0.5 if kind not in ["bus", "van", "school_bus"] else length * 0.86
-			var cab_x := -length * 0.06 if kind not in ["bus", "van", "school_bus"] else 0.0
-			box(body_mat, cab_x, 0.32 + height, 0.0, cab_len, cabin_h, width * 0.86, {"collide": false, "yaw": 0.0})
-			box("windowGlass", cab_x, 0.32 + height + 0.1, 0.0, cab_len * 0.92, cabin_h * 0.62, width * 0.88, {"collide": false, "cast": false, "radar": false})
-		else:
-			box("windowGlass", length * 0.18, 0.32 + height - 0.02, 0.0, length * 0.24, 0.42, width * 0.9, {"collide": false, "cast": false, "radar": false})
-		# Roues + phares + pare-chocs.
+			box(body_mat, 0.0, 0.32 + height, 0.0, cab_len, cabin_h, width * 0.86, {"collide": false, "yaw": 0.0})
+			box("windowGlass", 0.0, 0.32 + height + 0.1, 0.0, cab_len * 0.92, cabin_h * 0.62, width * 0.88, {"collide": false, "cast": false, "radar": false})
 		for sx in [-length * 0.31, length * 0.31]:
 			for sz in [-width * 0.5, width * 0.5]:
-				cyl("black", sx, wheel_y - 0.32, sz, 0.34, 0.22, {"basis": Basis(Vector3.RIGHT, PI * 0.5), "collide": false, "cast": false, "radar": false})
-		box("metalDark", length * 0.5, 0.2, 0.0, 0.12, 0.22, width * 0.96, {"collide": false, "yaw": 0.0})
-		box("metalDark", -length * 0.5, 0.2, 0.0, 0.12, 0.22, width * 0.96, {"collide": false, "yaw": 0.0})
-		box("lampGlow", length * 0.5 + 0.02, 0.62, width * 0.32, 0.06, 0.14, 0.26, {"collide": false, "cast": false, "radar": false})
-		box("lampGlow", length * 0.5 + 0.02, 0.62, -width * 0.32, 0.06, 0.14, 0.26, {"collide": false, "cast": false, "radar": false})
-		box("paintRed", -length * 0.5 - 0.02, 0.62, width * 0.32, 0.06, 0.14, 0.24, {"collide": false, "yaw": 0.0})
-		box("paintRed", -length * 0.5 - 0.02, 0.62, -width * 0.32, 0.06, 0.14, 0.24, {"collide": false, "yaw": 0.0})
+				cyl("black", sx, 0.34 - 0.11, sz, 0.34, 0.22, {"basis": Basis(Vector3.RIGHT, PI * 0.5), "collide": false, "cast": false, "radar": false})
 		cur_xf = prev
 		radar.append({"x": x - length * 0.5, "z": z - width * 0.5, "w": length, "d": width, "kind": "crate"})
-
-
 	func _add_container(x: float, z: float, yaw: float, color: String, level: int = 0) -> void:
 		var prev := cur_xf
 		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0.0, z))
@@ -1767,9 +1840,9 @@ class ChunkBuilder:
 		occupied.append([x, z, 3.6])
 
 
-	func _add_sandbag_wall(x: float, z: float, yaw: float, length: float = 3.2, height: int = 2) -> void:
+	func _add_sandbag_wall(x: float, z: float, yaw: float, length: float = 3.2, height: int = 2, base_y: float = 0.0) -> void:
 		var prev := cur_xf
-		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0.0, z))
+		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, base_y, z))
 		var rows := height
 		for r in range(rows):
 			var n := int(length / 0.62)
@@ -1777,41 +1850,30 @@ class ChunkBuilder:
 				var off := (float(i) - float(n - 1) * 0.5) * 0.62 + (0.16 if r % 2 == 1 else 0.0)
 				box("sandbag", off, float(r) * 0.26, 0.0, 0.58, 0.27, 0.42, {"yaw": 0.06 * float(i % 3 - 1)})
 		cur_xf = prev
-
-
-	func _add_tent(x: float, z: float, yaw: float, length: float = 4.2, width: float = 3.0, hex: float = 2.2) -> void:
+	func _add_tent(x: float, z: float, yaw: float, length: float = 4.2, width: float = 3.0, hex: float = 2.2, base_y: float = 0.0) -> void:
 		var prev := cur_xf
-		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0.0, z))
+		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, base_y, z))
 		var mat := "olive"
-		# Toit en A (2 pans inclinés).
 		var pitch := atan2(hex, width * 0.5)
 		var slope := sqrt(hex * hex + width * width * 0.25)
 		box(mat, 0.0, 0.0, width * 0.25, length, 0.1, slope, {"pitch": -pitch, "yaw": 0.0, "collide": true})
 		box(mat, 0.0, 0.0, -width * 0.25, length, 0.1, slope, {"pitch": pitch, "yaw": 0.0, "collide": true})
-		# Pans arrière / avant (triangle approx).
 		box("oliveDark", length * 0.5 - 0.05, 0.0, 0.0, 0.1, hex * 0.55, width * 0.8, {"collide": true})
 		box("oliveDark", -length * 0.5 + 0.05, 0.0, 0.0, 0.1, hex * 0.55, width * 0.8, {"collide": true})
-		# Mât central + cordes.
 		box("woodDark", length * 0.5, 0.0, 0.0, 0.09, hex + 0.35, 0.09, {"collide": false, "radar": false})
 		box("woodDark", -length * 0.5, 0.0, 0.0, 0.09, hex + 0.35, 0.09, {"collide": false, "radar": false})
 		cur_xf = prev
 		occupied.append([x, z, maxf(length, width) * 0.55])
-
-
-	func _add_crate_stack(x: float, z: float, mat: String = "crate", count: int = 3) -> void:
+	func _add_crate_stack(x: float, z: float, mat: String = "crate", count: int = 3, base_y: float = 0.0) -> void:
 		for i in range(count):
 			var ox := float(i % 2) * 1.05 - 0.5
 			var oz := float(i / 2) * 1.05
-			box(mat, x + ox, 0.0, z + oz, 1.0, 1.0, 1.0, {"world": true, "yaw": 0.1 * float(i)})
-			box("woodDark", x + ox, 1.0, z + oz, 1.02, 0.06, 1.02, {"world": true, "yaw": 0.1 * float(i), "collide": false, "radar": false})
-
-
-	func _add_barrel_decor(x: float, z: float, color: String = "barrelRed") -> void:
-		cyl(color, x, 0.0, z, 0.42, 1.18, {"world": true, "collide": true, "radar": true})
-		cyl("metalDark", x, 0.22, z, 0.44, 0.06, {"world": true, "collide": false, "radar": false})
-		cyl("metalDark", x, 0.92, z, 0.44, 0.06, {"world": true, "collide": false, "radar": false})
-
-
+			box(mat, x + ox, base_y, z + oz, 1.0, 1.0, 1.0, {"world": true, "yaw": 0.1 * float(i)})
+			box("woodDark", x + ox, base_y + 1.0, z + oz, 1.02, 0.06, 1.02, {"world": true, "yaw": 0.1 * float(i), "collide": false, "radar": false})
+	func _add_barrel_decor(x: float, z: float, color: String = "barrelRed", base_y: float = 0.0) -> void:
+		cyl(color, x, base_y, z, 0.42, 1.18, {"world": true, "collide": true, "radar": true})
+		cyl("metalDark", x, base_y + 0.22, z, 0.44, 0.06, {"world": true, "collide": false, "radar": false})
+		cyl("metalDark", x, base_y + 0.92, z, 0.44, 0.06, {"world": true, "collide": false, "radar": false})
 	# --- thèmes -------------------------------------------------------------
 	func _build_airfield(poi: Dictionary, prng: RandomNumberGenerator) -> void:
 		var px := float(poi["x"])
@@ -1890,6 +1952,32 @@ class ChunkBuilder:
 		box("windowGlass", 8.0, 12.0, 0.0, 1.54, 0.6, 1.64, {"collide": false, "cast": false, "radar": false})
 		cyl("metalDark", 10.4, 10.4, 0.0, 0.04, 3.0, {"collide": false, "cast": false, "radar": false})
 		box("metalRust", 10.4, 9.9, 0.0, 0.45, 0.5, 0.45, {"collide": false, "cast": false, "radar": false})
+		# Contreventements en X sur les 4 faces + treillis de flèche.
+		for sx in [-4.2, 4.2]:
+			for k in range(3):
+				var ya := 1.0 + float(k) * 4.0
+				var yb := 5.0 + float(k) * 4.0
+				var bl := sqrt(6.4 * 6.4 + (yb - ya) * (yb - ya))
+				var angd := atan2(yb - ya, 6.4)
+				box("paintYellow", sx, (ya + yb) * 0.5, 0.0, 0.2, 0.2, bl, {"pitch": angd, "collide": false, "radar": false})
+				box("paintYellow", sx, (ya + yb) * 0.5, 0.0, 0.2, 0.2, bl, {"pitch": -angd, "collide": false, "radar": false})
+		for sz in [-3.2, 3.2]:
+			for k in range(3):
+				var ya2 := 1.0 + float(k) * 4.0
+				var yb2 := 5.0 + float(k) * 4.0
+				var bl2 := sqrt(8.4 * 8.4 + (yb2 - ya2) * (yb2 - ya2))
+				var angd2 := atan2(yb2 - ya2, 8.4)
+				box("paintYellow", 0.0, (ya2 + yb2) * 0.5, sz, bl2, 0.2, 0.2, {"roll": angd2, "collide": false, "radar": false})
+				box("paintYellow", 0.0, (ya2 + yb2) * 0.5, sz, bl2, 0.2, 0.2, {"roll": -angd2, "collide": false, "radar": false})
+		for k in range(5):
+			var bx2 := -2.5 + float(k) * 2.6
+			box("paintYellow", bx2, 12.7, 0.0, 0.14, 0.14, 2.4, {"pitch": 0.8, "collide": false, "radar": false})
+			box("paintYellow", bx2, 12.7, 0.0, 0.14, 0.14, 2.4, {"pitch": -0.8, "collide": false, "radar": false})
+		# Conteneur suspendu à la flèche.
+		box("metalBlue", 10.4, 6.2, 0.0, 2.6, 2.5, 6.0, {"collide": false, "radar": false})
+		for sx2 in [-0.9, 0.9]:
+			box("metalDark", 10.4 + sx2, 8.7, 2.4, 0.08, 1.2, 0.08, {"collide": false, "cast": false, "radar": false})
+			box("metalDark", 10.4 + sx2, 8.7, -2.4, 0.08, 1.2, 0.08, {"collide": false, "cast": false, "radar": false})
 		cur_xf = Transform3D.IDENTITY
 		occupied.append([px + 11.0, pz - 11.0, 8.0])
 		# Quai béton + conteneurs empilés dans les marges du chunk.
@@ -2187,8 +2275,10 @@ class ChunkBuilder:
 			box("woodDark", x, 0.24, z, 1.2, 0.1, 0.95, {"world": true, "yaw": 0.15})
 		# Tuyaux métalliques empilés.
 		for i in range(4):
-			cyl("metalRust", px - 62.0 + float(i % 3) * 0.0, 0.32 + float(i / 2) * 0.58, pz + 36.0 + float(i % 2) * 0.62, 0.3, 4.8,
-				{"world": true, "basis": Basis(Vector3.FORWARD, PI * 0.5), "collide": false, "radar": false})
+			var pipe_cy := 0.31 + float(i / 2) * 0.54
+			var pipe_b := Basis(Vector3.FORWARD, PI * 0.5)
+			cyl("metal", px - 62.0, pipe_cy, pz + 36.0 + float(i % 2) * 0.64, 0.3, 4.8,
+				{"world": true, "basis": pipe_b, "collide": false, "radar": false})
 
 
 	func _build_residential(poi: Dictionary, prng: RandomNumberGenerator) -> void:
@@ -2252,7 +2342,6 @@ class ChunkBuilder:
 			for _t in range(60):
 				var ang := prng.randf() * TAU
 				var rr := prng.randf_range(radius + 8.0, 88.0)
-				spot = Vector2(px + cos(ang) * rr, pz + sin(ang) * rr)
 				if _spot_free(spot.x, spot.y, 6.0):
 					ok = true
 					break
@@ -2270,28 +2359,6 @@ class ChunkBuilder:
 				occupied.append([spot.x, spot.y, 5.0])
 				placed += 1
 		# Véhicules légers (low-poly Innerscene : 456 tris) + un transport Quaternius.
-		var cars: Array = []
-		match theme:
-			"downtown", "hotel", "civic", "market":
-				cars = ["bus"]
-			_:
-				cars = ["suv"]
-		var car_count := 0
-		for i in range(cars.size()):
-			if car_count >= 1:
-				break
-			for _t in range(40):
-				var ang := prng.randf() * TAU
-				var rr := prng.randf_range(radius * 0.55, radius + 14.0)
-				var x := px + cos(ang) * rr
-				var z := pz + sin(ang) * rr
-				if not _spot_free(x, z, 3.2) or _on_road(x, z):
-					continue
-				cur_xf = Transform3D.IDENTITY
-				_add_vehicle_quat(str(cars[i]), x, z, ang + PI * 0.5 + prng.randf_range(-0.3, 0.3))
-				occupied.append([x, z, 3.0])
-				car_count += 1
-				break
 		# Abribus procédural sur la place (thèmes urbains).
 		if theme in ["downtown", "hotel", "civic", "residential"]:
 			for _t in range(30):
@@ -2317,9 +2384,9 @@ class ChunkBuilder:
 		var pz := float(poi["z"])
 		var radius := float(poi["radius"])
 		var theme := str(poi["theme"])
-		var palm_target := 4
+		var palm_target := 7
 		if theme in ["village", "hotel", "residential", "market", "oldtown"]:
-			palm_target = 6
+			palm_target = 10
 		var palms := 0
 		for _t in range(100):
 			if palms >= palm_target:
@@ -2333,9 +2400,9 @@ class ChunkBuilder:
 			_add_palm(x, z, 5.8 + prng.randf_range(0.0, 2.2))
 			occupied.append([x, z, 1.8])
 			palms += 1
-		for i in range(10):
+		for i in range(18):
 			var ang2 := prng.randf() * TAU
-			var rr2 := prng.randf_range(radius * 0.45, 93.0)
+			var rr2 := prng.randf_range(radius * 0.45, radius + 11.0)
 			var x2 := px + cos(ang2) * rr2
 			var z2 := pz + sin(ang2) * rr2
 			if not _spot_free(x2, z2, 1.0) or _on_road(x2, z2):
@@ -2515,15 +2582,15 @@ class ChunkBuilder:
 					for sgn in [-1.0, 1.0]:
 						var wx: float = float(sgn) * w * 0.31
 						if absf(wx) - 1.25 > door_w * 0.5 + 0.35:
-							front.append({"at": wx, "width": 2.35, "bottom": 0.85, "top": 2.6, "dress": true, "shutter": (sgn < 0.0)})
+							front.append({"at": wx, "width": 2.35, "bottom": 0.5, "top": 2.95, "dress": true, "shutter": (sgn < 0.0)})
 				if bool(bd.get("locked_back", false)):
 					back.append({"at": w * 0.18, "width": 1.7, "bottom": 0.0, "top": 2.3, "locked": true})
 				# Fenêtres arrière (hors colonne d'échelle).
 				if w >= 12.0 and absf(0.0 - ladder_at_x) > 1.85:
-					back.append({"at": 0.0, "width": 2.1, "bottom": 0.9, "top": 2.55})
+					back.append({"at": 0.0, "width": 2.1, "bottom": 0.5, "top": 2.95})
 				if d >= 9.5:
-					left.append({"at": 0.0, "width": 2.6, "bottom": 0.85, "top": 2.6})
-					right.append({"at": 0.0, "width": 2.6, "bottom": 0.85, "top": 2.6})
+					left.append({"at": 0.0, "width": 2.6, "bottom": 0.5, "top": 2.95})
+					right.append({"at": 0.0, "width": 2.6, "bottom": 0.5, "top": 2.95})
 			else:
 				var xs: Array = [-w * 0.25, w * 0.25]
 				if w >= 15.0:
@@ -2532,21 +2599,21 @@ class ChunkBuilder:
 					xs = [-w * 0.28, w * 0.28]
 				for wx_v in xs:
 					var wx2 := float(wx_v)
-					front.append({"at": wx2, "width": 2.3, "bottom": 0.9, "top": 2.65, "dress": true,
+					front.append({"at": wx2, "width": 2.3, "bottom": 0.5, "top": 2.95, "dress": true,
 						"shutter": (wx2 < 0.0), "balcony": (f == 1 and int(bd["index"]) % 2 == 0 and absf(wx2) > 2.0 and rng.randf() < 0.3)})
 				# Arrière : 1 à 2 fenêtres (hors colonne d'échelle).
 				var back_xs: Array = [0.0]
 				for wx3_v in back_xs:
 					var bx := float(wx3_v)
 					if absf(bx - ladder_at_x) > 1.9:
-						back.append({"at": bx, "width": 2.05, "bottom": 0.9, "top": 2.55, "dress": false})
+						back.append({"at": bx, "width": 2.05, "bottom": 0.5, "top": 2.95, "dress": false})
 				if d >= 9.5:
 					var zs: Array = [0.0]
 					if d >= 13.0 and arch in ["tower", "office", "manor", "hangar"]:
 						zs = [-d * 0.26, d * 0.26]
 					for sz_v in zs:
-						left.append({"at": float(sz_v), "width": 2.2, "bottom": 0.9, "top": 2.55})
-						right.append({"at": float(sz_v), "width": 2.2, "bottom": 0.9, "top": 2.55})
+						left.append({"at": float(sz_v), "width": 2.2, "bottom": 0.5, "top": 2.95})
+						right.append({"at": float(sz_v), "width": 2.2, "bottom": 0.5, "top": 2.95})
 			_wall_x(d * 0.5, by, w, fh, wall, front, "front", true)
 			_wall_x(-d * 0.5, by, w, fh, wall, back, "back", false)
 			_wall_z(-w * 0.5, by, d, fh, wall, left, "left", false)
@@ -2759,10 +2826,12 @@ class ChunkBuilder:
 		if not stairs:
 			box(floor_mat, 0.0, by - th, 0.0, x1 - x0, th, zz1 - zz0, slab)
 			return
-		var hx0 := clampf(sx - stair_w * 0.5 - 0.15, x0, x1)
-		var hx1 := clampf(sx + stair_w * 0.5 + 0.15, x0, x1)
-		var hz0 := clampf(z0 - 0.35, zz0, zz1)
-		var hz1 := clampf(z0 + run + 0.55, zz0, zz1)
+		# Trémie en fente au-dessus de la partie haute de la volée montante :
+		# le palier du bas (z0) reste plein pour démarrer la volée suivante.
+		var hx0 := clampf(sx - stair_w * 0.5 - 0.16, x0, x1)
+		var hx1 := clampf(sx + stair_w * 0.5 + 0.16, x0, x1)
+		var hz0 := clampf(z0 + run - 2.95, zz0, zz1)
+		var hz1 := clampf(z0 + run, zz0, zz1)
 		if hz0 > zz0 + 0.1:
 			box(floor_mat, 0.0, by - th, (zz0 + hz0) * 0.5, x1 - x0, th, hz0 - zz0, slab)
 		if zz1 > hz1 + 0.1:
@@ -2771,34 +2840,40 @@ class ChunkBuilder:
 			box(floor_mat, (x0 + hx0) * 0.5, by - th, (hz0 + hz1) * 0.5, hx0 - x0, th, hz1 - hz0, slab)
 		if x1 > hx1 + 0.1:
 			box(floor_mat, (hx1 + x1) * 0.5, by - th, (hz0 + hz1) * 0.5, x1 - hx1, th, hz1 - hz0, slab)
-		# Rebord de trémie.
-		box("woodDark", hx0 + 0.04, by, (hz0 + hz1) * 0.5, 0.08, 0.12, hz1 - hz0, {"collide": false, "cast": false, "radar": false})
-		box("woodDark", hx1 - 0.04, by, (hz0 + hz1) * 0.5, 0.08, 0.12, hz1 - hz0, {"collide": false, "cast": false, "radar": false})
-		box("woodDark", (hx0 + hx1) * 0.5, by, hz0 + 0.04, hx1 - hx0, 0.12, 0.08, {"collide": false, "cast": false, "radar": false})
-
-
+		# Rebord de la trémie.
+		box("woodDark", hx0 + 0.04, by, (hz0 + hz1) * 0.5, 0.08, 0.1, hz1 - hz0, {"collide": false, "cast": false, "radar": false})
+		box("woodDark", hx1 - 0.04, by, (hz0 + hz1) * 0.5, 0.08, 0.1, hz1 - hz0, {"collide": false, "cast": false, "radar": false})
+		box("woodDark", (hx0 + hx1) * 0.5, by, hz0 + 0.04, hx1 - hx0, 0.1, 0.08, {"collide": false, "cast": false, "radar": false})
 	func _stairs(fh: float, f: int, by: float, sx: float, stair_w: float, z0: float, run: float,
 			steps: int, mat: String) -> void:
 		var base := float(f - 1) * fh
 		var rise := fh / float(steps)
 		var step_run := run / float(steps)
+		# Marches visibles (1 boîte par marche, contremarche intégrée).
 		for i in range(steps):
 			var y := base + float(i) * rise
 			var z := z0 + (float(i) + 0.5) * step_run
-			box(mat, sx, y, z, stair_w, rise, step_run + 0.025, {"collide": false, "cast": false, "radar": false})
+			box(mat, sx, y, z, stair_w, rise, step_run + 0.03, {"collide": false, "cast": false, "radar": false})
+			box("woodDark" if mat != "metal" else "metalDark", sx, y + rise - 0.025, z + step_run * 0.5 - 0.02,
+				stair_w, 0.03, 0.06, {"collide": false, "cast": false, "radar": false})
 		var ang := atan2(fh, run)
 		var length := sqrt(run * run + fh * fh)
 		var side_mat := "woodDark" if mat != "metal" else "metalDark"
 		for side in [-1.0, 1.0]:
-			var lx: float = sx + float(side) * (stair_w * 0.5 + 0.04)
-			box(side_mat, lx, base + fh * 0.5 - 0.07, z0 + run * 0.5, 0.08, 0.26, length,
+			var lx: float = sx + float(side) * (stair_w * 0.5 + 0.05)
+			box(side_mat, lx, base + fh * 0.5 - 0.07, z0 + run * 0.5, 0.08, 0.3, length,
 				{"pitch": -ang, "collide": false, "cast": false, "radar": false})
-			box("metalDark", lx, base + fh * 0.5 + 0.86, z0 + run * 0.5, 0.05, 0.05, length,
+			box("metalDark", lx, base + fh * 0.5 + 0.88, z0 + run * 0.5, 0.05, 0.05, length,
 				{"pitch": -ang, "collide": false, "cast": false, "radar": false})
-			for k in [0.05, 0.95]:
-				box("metalDark", lx, base + fh * float(k), z0 + run * float(k), 0.05, 0.92, 0.05,
+			for k in [0.05, 0.5, 0.95]:
+				box("metalDark", lx, base + fh * float(k), z0 + run * float(k), 0.05, 0.94, 0.05,
 					{"collide": false, "cast": false, "radar": false})
-		col_box(sx, base + fh * 0.5 + 0.02 - 0.09, z0 + run * 0.5, stair_w + 0.12, 0.18, length,
+		# Collision lisse (rampe invisible) affleurant exactement les deux planchers.
+		var bottom_top := 0.07 if f == 1 else base
+		var mid_surface := (bottom_top + by) * 0.5
+		var th := 0.2
+		var cos_a := cos(ang)
+		col_box(sx, mid_surface - (th * 0.5) * cos_a - th * 0.5, z0 + run * 0.5, stair_w + 0.14, th, length,
 			{"pitch": -ang, "surface": "concrete"})
 	func _furnish_floor(bd: Dictionary, f: int, by: float, w: float, d: float, _fh: float,
 			z_part: float, part_open_x: float, sx: float, stair_w: float, z0: float, run: float,
@@ -3075,6 +3150,50 @@ class ChunkBuilder:
 		out_list.append([path, lx, lz, lyaw, opts])
 
 
+	func _prism_tri(raw: Array, base: Transform3D, rot: Basis, tile: float, p0: Vector3, p1: Vector3, p2: Vector3,
+			hint: Vector3) -> void:
+		var nl := (p1 - p0).cross(p2 - p0)
+		if nl.length_squared() < 1e-8:
+			return
+		if nl.dot(hint) < 0.0:
+			var tmp := p1
+			p1 = p2
+			p2 = tmp
+			nl = -nl
+		var nw := (rot * nl.normalized()).normalized()
+		raw.append([base * p0, base * p1, base * p2, nw,
+			Vector2(p0.z / tile, p0.y / tile), Vector2(p1.z / tile, p1.y / tile), Vector2(p2.z / tile, p2.y / tile)])
+
+
+	func _prism_gable(lx: float, by: float, half_d: float, rise: float, thickness: float, mat_key: String) -> void:
+		var cast := Sable2Generator.casts_shadow(mat_key)
+		var mat_res := Sable2Generator.material_for(mat_key)
+		var gkey := "%d|%d" % [mat_res.get_instance_id(), 1 if cast else 0]
+		if not groups.has(gkey):
+			groups[gkey] = {"mat": mat_res, "mat_key": mat_key, "cast": cast, "boxes": [], "cyls": [], "raw": []}
+		if not groups[gkey].has("raw"):
+			groups[gkey]["raw"] = []
+		var raw: Array = groups[gkey]["raw"]
+		var tile := Sable2Generator.mat_tile(mat_key)
+		var base := cur_xf
+		var rot := base.basis.orthonormalized()
+		var t := thickness * 0.5
+		var xl := lx - t
+		var xr := lx + t
+		var Al := Vector3(xl, by, -half_d)
+		var Bl := Vector3(xl, by, half_d)
+		var Cl := Vector3(xl, by + rise, 0.0)
+		var Ar := Vector3(xr, by, -half_d)
+		var Br := Vector3(xr, by, half_d)
+		var Cr := Vector3(xr, by + rise, 0.0)
+		_prism_tri(raw, base, rot, tile, Al, Bl, Cl, Vector3(-1, 0, 0))
+		_prism_tri(raw, base, rot, tile, Ar, Br, Cr, Vector3(1, 0, 0))
+		_prism_tri(raw, base, rot, tile, Bl, Br, Cr, Vector3(0, 0.5, 1))
+		_prism_tri(raw, base, rot, tile, Br, Cr, Cl, Vector3(0, 0.5, 1))
+		_prism_tri(raw, base, rot, tile, Al, Ar, Cr, Vector3(0, 0.5, -1))
+		_prism_tri(raw, base, rot, tile, Ar, Cl, Cr, Vector3(0, 0.5, -1))
+
+
 	func _gable_roof(w: float, d: float, top_h: float, rise: float, mat: String, metal: bool) -> void:
 		var ov := 0.55
 		var half_span := d * 0.5 + ov
@@ -3085,23 +3204,17 @@ class ChunkBuilder:
 			var sf: float = float(sgn)
 			box(mat, 0.0, top_h + rise * 0.5 - 0.11, sf * half_span * 0.5, w + ov * 2.0, 0.22, slope_len + 0.1,
 				{"pitch": sf * pitch, "collide": true, "radar": false})
-			# Sous-face / chevrons visibles depuis la rue.
 			box("woodDark" if not metal else "metalDark", 0.0, top_h - 0.08, sf * (half_span - 0.1), w + ov * 2.0, 0.13, 0.14,
 				{"collide": false, "cast": false, "radar": false})
-		# Faîtage + pignons.
+		# Faîtage + bardage de rive.
 		box(rid_mat, 0.0, top_h + rise - 0.06, 0.0, w + ov * 2.0 + 0.06, 0.14, 0.36, {"collide": false, "radar": false})
+		var wall_k := str(cur_bd.get("wall", "wallPlaster"))
 		for sgn in [-1.0, 1.0]:
-			var x: float = float(sgn) * (w * 0.5 - 0.12)
-			box(mat, x, top_h + rise * 0.5 - 0.05, half_span * 0.5 - 0.05, 0.24, 0.16, slope_len,
-				{"pitch": pitch, "collide": false, "cast": false, "radar": false})
-			box(mat, x, top_h + rise * 0.5 - 0.05, -half_span * 0.5 + 0.05, 0.24, 0.16, slope_len,
-				{"pitch": -pitch, "collide": false, "cast": false, "radar": false})
+			_prism_gable(float(sgn) * (w * 0.5 - 0.15), top_h, d * 0.5 - 0.16, rise - 0.06, 0.3, wall_k)
 		# Cheminée.
 		var cx := float(cur_bd.get("index", 0) % 3 - 1) * w * 0.22
 		box("wallStone", cx, top_h + 0.4, d * 0.16, 0.7, 1.8, 0.7, {"collide": false, "radar": false})
 		box("terracottaDark", cx, top_h + 2.2, d * 0.16, 0.85, 0.16, 0.85, {"collide": false, "radar": false})
-
-
 	func _flat_roof(bd: Dictionary, w: float, d: float, top_h: float, roof_y: float,
 			rng: RandomNumberGenerator, arch: String, theme: String) -> void:
 		var wall_k := str(bd.get("wall", "wallPlaster"))
@@ -3319,138 +3432,267 @@ class ChunkBuilder:
 
 
 	func _build_wilderness(_info: Dictionary) -> void:
-		var cc := Sable2Generator.chunk_center(cx, cz,
-			float(layout.get("world_half", Sable2Generator.WORLD_HALF)),
-			float(layout.get("chunk_size", Sable2Generator.CHUNK_SIZE)))
-		var prng := RandomNumberGenerator.new()
-		prng.seed = int(cfg.get("seed", 20260226)) + cx * 733 + cz * 977 + 3
-		# Taches de terrain.
-		for i in range(10):
-			var x := cc.x + prng.randf_range(-86.0, 86.0)
-			var z := cc.y + prng.randf_range(-86.0, 86.0)
-			var mat := ("groundSandLight" if i % 2 == 0 else "groundSandMid") as String
-			box(mat, x, 0.008 + float(i % 3) * 0.002, z, prng.randf_range(8.0, 20.0), 0.01, prng.randf_range(6.0, 14.0),
-				{"world": true, "collide": false, "cast": false, "radar": false, "yaw": prng.randf() * PI})
+		pass
+	func _gy(x: float, z: float) -> float:
+		return Sable2Generator.terrain_h(x, z)
+
+
+	func _add_pole_wires(x: float, z: float, yaw: float, span: float, dz_axis: bool) -> void:
+		var prev := cur_xf
+		cur_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, _gy(x, z), z))
+		box("woodDark", 0.0, 0.0, 0.0, 0.18, 7.4, 0.18, {"collide": true, "radar": false})
+		box("woodDark", 0.0, 6.6, 0.0, 1.9, 0.1, 0.1, {"collide": false, "radar": false})
+		box("metalDark", -0.72, 6.42, 0.0, 0.05, 0.2, 0.05, {"collide": false, "radar": false})
+		box("metalDark", 0.72, 6.42, 0.0, 0.05, 0.2, 0.05, {"collide": false, "radar": false})
+		if dz_axis:
+			box("metalDark", -0.72, 6.3, span * 0.5, 0.035, 0.035, span, {"collide": false, "radar": false, "cast": false})
+			box("metalDark", 0.72, 6.3, span * 0.5, 0.035, 0.035, span, {"collide": false, "radar": false, "cast": false})
+		else:
+			box("metalDark", span * 0.5, 6.3, -0.72, span, 0.035, 0.035, {"collide": false, "radar": false, "cast": false})
+			box("metalDark", span * 0.5, 6.3, 0.72, span, 0.035, 0.035, {"collide": false, "radar": false, "cast": false})
+		cur_xf = prev
 
 
 	func _scatter_wilderness(ccx: float, ccz: float) -> void:
 		var prng := RandomNumberGenerator.new()
 		prng.seed = int(cfg.get("seed", 20260226)) + cx * 977 + cz * 131 + 77
 		occupied.clear()
-		# Routes traversant le chunk (x/z = -440, -200, 0, 200, 440).
 		var road_xs: Array = []
 		var road_zs: Array = []
 		for c in Sable2Generator.ROAD_LINES:
-			if absf(c - ccx) < 97.0:
-				road_zs.append(c)
-			if absf(c - ccz) < 97.0:
-				road_xs.append(c)
-		# Lampadaires + panneaux le long des routes.
+			if absf(float(c) - ccx) < 97.0:
+				road_zs.append(float(c))
+			if absf(float(c) - ccz) < 97.0:
+				road_xs.append(float(c))
+		# Lampadaires + arbres le long des routes.
 		for rz in road_zs:
 			var k := -1
 			var x := ccx - 84.0
 			while x < ccx + 92.0:
 				k += 1
-				if _on_road(x, rz):
+				if _on_road(x, float(rz)):
 					x += 22.0
 					continue
 				var side := 1.0 if k % 2 == 0 else -1.0
-				_add_streetlight(x, rz + side * 7.4, 0.0 if side > 0.0 else PI)
-				if k % 3 == 1:
-					_add_palm(x + 6.0, rz - side * 7.8, 6.0 + prng.randf_range(0.0, 1.6))
-				x += 28.0
-		# Végétation et rochers épars (hors chaussées).
-		var palms := 0
-		for _t in range(140):
-			var x2 := ccx + prng.randf_range(-93.0, 93.0)
-			var z2 := ccz + prng.randf_range(-93.0, 93.0)
-			if _on_road(x2, z2) or not _spot_free(x2, z2, 1.8):
-				continue
-			var r := prng.randf()
-			if r < 0.28 and palms < 7:
-				_add_palm(x2, z2, 5.5 + prng.randf_range(0.0, 2.5))
-				occupied.append([x2, z2, 1.6])
-				palms += 1
-			elif r < 0.45:
-				_add_bush(x2, z2)
-				occupied.append([x2, z2, 0.9])
-			elif r < 0.6:
-				_add_cactus(x2, z2)
-				occupied.append([x2, z2, 0.7])
-			elif r < 0.85:
-				_add_grass(x2, z2)
-				occupied.append([x2, z2, 0.4])
-			if occupied.size() > 40:
-				break
-		# Campement / ruine / avant-poste selon le chunk.
-		var kind := (cx * 3 + cz * 5) % 4
-		if kind == 0:
-			# Campement nomade.
-			var bx := ccx + prng.randf_range(-30.0, 30.0)
-			var bz := ccz + prng.randf_range(-30.0, 30.0)
-			if not _on_road(bx, bz):
-				_add_tent(bx, bz, prng.randf() * TAU, 4.2, 3.0, 2.2)
-				_add_tent(bx + 5.5, bz + 1.5, prng.randf() * TAU, 4.2, 3.0, 2.2)
-				_add_crate_stack(bx - 4.0, bz + 2.0, "crate", 3)
-				_add_barrel_decor(bx - 5.2, bz + 0.4, "barrelRed")
-				_add_sandbag_wall(bx, bz - 4.0, 0.2, 3.2, 2)
-				cur_xf = Transform3D(Basis.IDENTITY, Vector3(bx - 4.0, 0.0, bz - 1.0))
-				add_loot_chest(0.0, 0.06, 0.0, 0.3)
-				cur_xf = Transform3D.IDENTITY
-		elif kind == 1:
-			# Ruine en pierre (murs partiels + colonnes).
-			var rx := ccx + prng.randf_range(-26.0, 26.0)
-			var rz2 := ccz + prng.randf_range(-26.0, 26.0)
-			if not _on_road(rx, rz2):
-				cur_xf = Transform3D(Basis(Vector3.UP, prng.randf() * PI), Vector3(rx, 0.0, rz2))
-				box("wallStone", -3.0, 0.0, 0.0, 0.7, 2.8, 7.0)
-				box("wallStone", 3.0, 0.0, 0.0, 0.7, 1.6, 7.0)
-				box("wallStone", 0.0, 0.0, 3.5, 6.7, 2.2, 0.7)
-				box("wallStone", 0.0, 0.0, -3.5, 3.4, 1.4, 0.7)
-				cyl("wallStone", 1.8, 0.0, -2.2, 0.5, 2.6, {"collide": true})
-				cur_xf = Transform3D.IDENTITY
-				_add_bush(rx + 4.0, rz2 + 4.0)
-				_add_palm(rx - 6.0, rz2 + 5.0, 7.0)
-				occupied.append([rx, rz2, 6.0])
-				cur_xf = Transform3D(Basis.IDENTITY, Vector3(rx + 1.2, 0.0, rz2 - 1.0))
-				add_loot_chest(0.0, 0.06, 0.0, 0.2)
-				cur_xf = Transform3D.IDENTITY
-		elif kind == 2:
-			# Checkpoint militaire (bunkers de sacs, abri, barrière).
-			var kx := ccx + prng.randf_range(-28.0, 28.0)
-			var kz := ccz + prng.randf_range(-28.0, 28.0)
-			if not _on_road(kx, kz):
-				_add_sandbag_wall(kx, kz, 0.0, 4.4, 3)
-				_add_sandbag_wall(kx, kz + 3.0, 1.57, 3.0, 2)
-				_add_container(kx + 7.0, kz - 2.0, 0.2, "Green", 0)
-				_add_tent(kx - 4.0, kz - 4.0, 0.3, 4.0, 2.8, 2.0)
-				_add_barrel_decor(kx + 2.0, kz - 3.0, "barrelOlive" if false else "barrelGreen")
-				occupied.append([kx, kz, 6.0])
-		else:
-			# Hameau : maison classique + palmes + puits.
-			var hx := ccx + prng.randf_range(-24.0, 24.0)
-			var hz := ccz + prng.randf_range(-24.0, 24.0)
-			if not _on_road(hx, hz):
-				_add_classic_building(hx, hz, prng.randf() * TAU, ["house", "house2", "house4"][(cx + cz) % 3], 7.5)
-				occupied.append([hx, hz, 6.5])
-				_add_palm(hx + 8.0, hz + 4.0, 7.0)
-				_add_palm(hx - 7.0, hz + 6.0, 6.0)
-				_add_crate_stack(hx + 6.0, hz - 4.0, "crateDark", 2)
-				cyl("wallStone", hx - 6.0, 0.0, hz - 5.0, 1.2, 0.9, {"world": true, "collide": true})
-				cyl("water", hx - 6.0, 0.9, hz - 5.0, 0.95, 0.04, {"world": true, "collide": false, "cast": false})
-		# Voiture abandonnée sur le bord de route.
+				if k % 3 != 1:
+					_add_streetlight(x, float(rz) + side * 7.6, 0.0 if side > 0.0 else PI)
+				else:
+					_add_palm(x + 4.0, float(rz) - side * 7.6, 6.0 + prng.randf_range(0.0, 1.8))
+				x += 27.0
+		for rx in road_xs:
+			var k2 := -1
+			var z := ccz - 84.0
+			while z < ccz + 92.0:
+				k2 += 1
+				if _on_road(float(rx), z):
+					z += 22.0
+					continue
+				var side2 := 1.0 if k2 % 2 == 0 else -1.0
+				if k2 % 3 != 1:
+					_add_streetlight(float(rx) + side2 * 7.6, z, PI * 0.5 if side2 < 0.0 else -PI * 0.5)
+				else:
+					_add_palm(float(rx) - side2 * 7.6, z + 4.0, 6.0 + prng.randf_range(0.0, 1.8))
+				z += 27.0
+		# Poteaux électriques + câbles (tous les ~44 m, côté route).
 		if not road_zs.is_empty():
 			var rz3: float = float(road_zs[0])
-			_add_vehicle_quat("van" if (cx + cz) % 2 == 0 else "taxi", ccx + prng.randf_range(-20.0, 20.0), rz3 + 5.2, 0.05)
-		elif not road_xs.is_empty():
+			var px0 := ccx - 66.0
+			while px0 < ccx + 86.0:
+				_add_pole_wires(px0, rz3 + 11.8, 0.0, 44.0, true)
+				px0 += 44.0
+		if not road_xs.is_empty():
 			var rx3: float = float(road_xs[0])
-			_add_vehicle_quat("van", rx3 + 5.2, ccz + prng.randf_range(-20.0, 20.0), PI * 0.5)
+			var pz0 := ccz - 66.0
+			while pz0 < ccz + 86.0:
+				_add_pole_wires(rx3 - 11.8, pz0, PI * 0.5, 44.0, false)
+				pz0 += 44.0
+		# Végétation sur tout le chunk (épouse le relief).
+		var palms := 0
+		for _t in range(160):
+			var x2 := ccx + prng.randf_range(-93.0, 93.0)
+			var z2 := ccz + prng.randf_range(-93.0, 93.0)
+			if _on_road(x2, z2):
+				continue
+			var r := prng.randf()
+			var gy2 := _gy(x2, z2)
+			if r < 0.22 and palms < 8:
+				_add_palm(x2, z2, 5.5 + prng.randf_range(0.0, 2.6), gy2)
+				palms += 1
+			elif r < 0.46:
+				_add_bush(x2, z2, gy2)
+			elif r < 0.62:
+				_add_cactus(x2, z2, gy2)
+			elif r < 0.8:
+				_add_grass(x2, z2, gy2)
+		# Campement / ruine / checkpoint / hameau (posé sur le terrain, avec socle).
+		var kind := (cx * 3 + cz * 5) % 4
+		var bx := ccx + prng.randf_range(-40.0, 40.0)
+		var bz := ccz + prng.randf_range(-40.0, 40.0)
+		for _try in range(12):
+			if not _on_road(bx, bz) and _spot_free(bx, bz, 7.0):
+				break
+			bx = ccx + prng.randf_range(-55.0, 55.0)
+			bz = ccz + prng.randf_range(-55.0, 55.0)
+		if _on_road(bx, bz):
+			bx += 18.0
+		var by := _gy(bx, bz)
+		# Socle stabilisé sous le campement.
+		box("concreteFlat", bx, by - 0.35, bz, 9.0, 0.45, 10.0, {"world": true, "collide": true, "cast": false, "radar": false})
+		if kind == 0:
+			_add_tent(bx, bz, prng.randf() * TAU, 4.2, 3.0, 2.2, by + 0.1)
+			_add_tent(bx + 5.5, bz + 1.5, prng.randf() * TAU, 4.2, 3.0, 2.2, by + 0.1)
+			_add_crate_stack(bx - 4.0, bz + 2.0, "crate", 3, by + 0.1)
+			_add_barrel_decor(bx - 5.2, bz + 0.4, "barrelRed", by + 0.1)
+			_add_sandbag_wall(bx, bz - 4.0, 0.2, 3.2, 2, by + 0.1)
+			var prev := cur_xf
+			cur_xf = Transform3D(Basis.IDENTITY, Vector3(bx - 4.0, by + 0.1, bz - 1.0))
+			add_loot_chest(0.0, 0.0, 0.0, 0.3)
+			cur_xf = prev
+		elif kind == 1:
+			cur_xf = Transform3D(Basis(Vector3.UP, prng.randf() * PI), Vector3(bx, by + 0.1, bz))
+			box("wallStone", -3.0, 0.0, 0.0, 0.7, 2.8, 7.0)
+			box("wallStone", 3.0, 0.0, 0.0, 0.7, 1.6, 7.0)
+			box("wallStone", 0.0, 0.0, 3.5, 6.7, 2.2, 0.7)
+			box("wallStone", 0.0, 0.0, -3.5, 3.4, 1.4, 0.7)
+			cyl("wallStone", 1.8, 0.0, -2.2, 0.5, 2.6, {"collide": true})
+			cur_xf = Transform3D.IDENTITY
+			_add_bush(bx + 4.0, bz + 4.0, by)
+			_add_palm(bx - 6.0, bz + 5.0, 7.0, by)
+			occupied.append([bx, bz, 6.0])
+			var prev2 := cur_xf
+			cur_xf = Transform3D(Basis.IDENTITY, Vector3(bx + 1.2, by + 0.1, bz - 1.0))
+			add_loot_chest(0.0, 0.0, 0.0, 0.2)
+			cur_xf = prev2
+		elif kind == 2:
+			_add_sandbag_wall(bx, bz, 0.0, 4.4, 3, by + 0.1)
+			_add_sandbag_wall(bx, bz + 3.0, 1.57, 3.0, 2, by + 0.1)
+			var prev3 := cur_xf
+			cur_xf = Transform3D(Basis(Vector3.UP, 0.2), Vector3(bx + 7.0, by + 0.1, bz - 2.0))
+			box("metalGreen", 0.0, 0.0, 0.0, 2.4, 2.3, 2.2, {"collide": true, "radar": true})
+			box("metalDark", 0.0, 2.3, 0.0, 2.5, 0.1, 2.3, {"collide": false, "radar": false})
+			box("windowGlass", 0.0, 1.2, 1.12, 1.4, 0.7, 0.05, {"collide": false, "cast": false, "radar": false})
+			cur_xf = prev3
+			_add_tent(bx - 4.0, bz - 4.0, 0.3, 4.0, 2.8, 2.0, by + 0.1)
+			_add_barrel_decor(bx + 2.0, bz - 3.0, "barrelBlue", by + 0.1)
+			occupied.append([bx, bz, 6.0])
+		else:
+			_add_classic_building(bx, bz, prng.randf() * TAU, ["house", "house2", "house4"][(cx + cz + 3) % 3], 7.5, by + 0.1)
+			occupied.append([bx, bz, 6.5])
+			_add_palm(bx + 8.0, bz + 4.0, 7.0, _gy(bx + 8.0, bz + 4.0))
+			_add_palm(bx - 7.0, bz + 6.0, 6.0, _gy(bx - 7.0, bz + 6.0))
+			_add_crate_stack(bx + 6.0, bz - 4.0, "crateDark", 2, by + 0.1)
+			cyl("wallStone", bx - 6.0, by + 0.1, bz - 5.0, 1.2, 0.9, {"world": true, "collide": true})
+			cyl("water", bx - 6.0, by + 1.0, bz - 5.0, 0.95, 0.04, {"world": true, "collide": false, "cast": false})
+		# Véhicule abandonné sur le bord de route (terrain plat).
+		if not road_zs.is_empty():
+			var rz4: float = float(road_zs[0])
+			_add_vehicle_quat("van" if (cx + cz) % 2 == 0 else "taxi", ccx + prng.randf_range(-20.0, 20.0), rz4 + 10.2, 0.05)
+		elif not road_xs.is_empty():
+			var rx4: float = float(road_xs[0])
+			_add_vehicle_quat("van", rx4 + 10.2, ccz + prng.randf_range(-20.0, 20.0), PI * 0.5)
 
 
+	func _xf_pack(xf: Transform3D) -> PackedFloat32Array:
+		var b := xf.basis
+		var o := xf.origin
+		return PackedFloat32Array([
+			b.x.x, b.x.y, b.x.z, b.y.x, b.y.y, b.y.z, b.z.x, b.z.y, b.z.z, o.x, o.y, o.z,
+		])
+
+
+	func _finish_mm(mmi: MultiMeshInstance3D, mm: MultiMesh, packed: PackedFloat32Array, count: int) -> void:
+		mm.visible_instance_count = count
+		mm.custom_aabb = AABB(Vector3(-102.0, -6.0, -102.0), Vector3(204.0, 40.0, 204.0))
+		mmi.multimesh = mm
+		mmi.set_meta("mm_xf", packed)
+		mmi.set_meta("mm_vis", count)
+
+
+	func _add_ground_cover(ccx: float, ccz: float) -> void:
+		# Touffes d'herbe et buissons bas en MultiMesh (1 draw call chacun) :
+		# remplit les espaces vides sans coût de rendu, en épousant le relief.
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(cfg.get("seed", 20260226)) + cx * 419 + cz * 733 + 19
+		var grass := MultiMesh.new()
+		grass.transform_format = MultiMesh.TRANSFORM_3D
+		grass.mesh = Sable2Generator.grass_mesh()
+		var gcount := 500
+		grass.instance_count = gcount
+		var gplaced := 0
+		var g_fx := PackedFloat32Array()
+		for i in range(gcount):
+			var x := ccx + rng.randf_range(-95.0, 95.0)
+			var z := ccz + rng.randf_range(-95.0, 95.0)
+			if _on_road(x, z):
+				continue
+			var blocked := false
+			for oc in occupied:
+				var dx := x - float(oc[0])
+				var dz := z - float(oc[1])
+				if dx * dx + dz * dz < (float(oc[2]) + 0.3) * (float(oc[2]) + 0.3):
+					blocked = true
+					break
+			if blocked:
+				continue
+			var gy := Sable2Generator.terrain_h(x, z)
+			var sc := rng.randf_range(0.7, 1.4)
+			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(sc, sc * rng.randf_range(0.8, 1.3), sc))
+			var gx_f := Transform3D(b, Vector3(x, gy, z))
+			grass.set_instance_transform(gplaced, gx_f)
+			g_fx.append_array(_xf_pack(gx_f))
+			gplaced += 1
+		if gplaced > 0:
+			var gmi := MultiMeshInstance3D.new()
+			gmi.name = "Grass"
+			_finish_mm(gmi, grass, g_fx, gplaced)
+			gmi.material_override = Sable2Generator.material_for("grassTuft")
+			gmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			static_root.add_child(gmi)
+		# Buissons bas / herbes sèches (sphères aplaties olive/brun).
+		var scrub := MultiMesh.new()
+		scrub.transform_format = MultiMesh.TRANSFORM_3D
+		var sph := SphereMesh.new()
+		sph.radius = 0.5
+		sph.height = 1.0
+		sph.radial_segments = 6
+		sph.rings = 3
+		scrub.mesh = sph
+		var scount := 90
+		scrub.instance_count = scount
+		var splaced := 0
+		var s_fx := PackedFloat32Array()
+		for i in range(scount):
+			var x := ccx + rng.randf_range(-95.0, 95.0)
+			var z := ccz + rng.randf_range(-95.0, 95.0)
+			if _on_road(x, z):
+				continue
+			var blocked := false
+			for oc in occupied:
+				var dx := x - float(oc[0])
+				var dz := z - float(oc[1])
+				if dx * dx + dz * dz < (float(oc[2]) + 0.5) * (float(oc[2]) + 0.5):
+					blocked = true
+					break
+			if blocked:
+				continue
+			var gy := Sable2Generator.terrain_h(x, z)
+			var sc := rng.randf_range(0.45, 1.15)
+			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(sc * rng.randf_range(0.9, 1.5), sc * rng.randf_range(0.4, 0.75), sc * rng.randf_range(0.9, 1.4)))
+			var sx_f := Transform3D(b, Vector3(x, gy + sc * 0.18, z))
+			scrub.set_instance_transform(splaced, sx_f)
+			s_fx.append_array(_xf_pack(sx_f))
+			splaced += 1
+		if splaced > 0:
+			var smi := MultiMeshInstance3D.new()
+			smi.name = "Scrub"
+			_finish_mm(smi, scrub, s_fx, splaced)
+			smi.material_override = Sable2Generator.material_for("olive")
+			smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			static_root.add_child(smi)
 	func _add_rocks(center_x: float, center_z: float, poi_radius: float, poi_x: float, poi_z: float) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(cfg.get("seed", 20260226)) + cx * 131 + cz * 977 + 5
-		var count := 26
+		var count := 32
 		var sphere := SphereMesh.new()
 		sphere.radius = 0.5
 		sphere.height = 1.0
@@ -3461,6 +3703,7 @@ class ChunkBuilder:
 		mm.mesh = sphere
 		mm.instance_count = count
 		mm.visible_instance_count = count
+		var r_fx := PackedFloat32Array()
 		for i in range(count):
 			var px := center_x + rng.randf_range(-92.0, 92.0)
 			var pz := center_z + rng.randf_range(-92.0, 92.0)
@@ -3470,16 +3713,17 @@ class ChunkBuilder:
 				px = clampf(px, center_x - 96.0, center_x + 96.0)
 				pz = clampf(pz, center_z - 96.0, center_z + 96.0)
 			var sc := rng.randf_range(0.35, 1.5)
+			var gy := Sable2Generator.terrain_h(px, pz)
 			var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(sc * rng.randf_range(0.8, 1.5), sc * rng.randf_range(0.55, 0.95), sc * rng.randf_range(0.8, 1.4)))
-			mm.set_instance_transform(i, Transform3D(basis, Vector3(px, sc * 0.18, pz)))
+			var rx_f := Transform3D(basis, Vector3(px, gy + sc * 0.18, pz))
+			mm.set_instance_transform(i, rx_f)
+			r_fx.append_array(_xf_pack(rx_f))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Rocks"
-		mmi.multimesh = mm
-		mmi.material_override = Sable2Generator.material_for("terracottaDark")
+		_finish_mm(mmi, mm, r_fx, count)
+		mmi.material_override = Sable2Generator.material_for("groundSandMid")
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		static_root.add_child(mmi)
-
-
 	# --- fusion / collisions / lumières / navigation ------------------------
 	func _commit_static() -> void:
 		var ua := Sable2Generator.unit_box_arrays()
@@ -3542,6 +3786,16 @@ class ChunkBuilder:
 					st.set_uv(Vector2(uv2.x * u_scale, uv2.y * v_scale))
 					st.set_normal((rot2 * n2).normalized())
 					st.add_vertex(xf2 * pt2)
+			for tri in (grp.get("raw", []) as Array):
+				st.set_normal(tri[3])
+				st.set_uv(tri[4])
+				st.add_vertex(tri[0])
+				st.set_normal(tri[3])
+				st.set_uv(tri[5])
+				st.add_vertex(tri[1])
+				st.set_normal(tri[3])
+				st.set_uv(tri[6])
+				st.add_vertex(tri[2])
 			var tmp := st.commit()
 			if tmp == null:
 				continue

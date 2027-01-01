@@ -224,8 +224,11 @@ zéro par `GameData.reset_cache()`). `maps.sable` porte tout le budget de la car
 
 Le générateur `scripts/map/sable2_generator.gd` dérive le layout déterministe de ces données
 (8–12 bâtiments par POI, tous dans le chunk centré sur le POI) et `scripts/map/sable2_builder.gd`
-les charge en 3 × 3 autour du joueur. `tools/bake_map.gd` écrit les 36 chunks + `manifest.json`
-(hash des sources et stats/budget par chunk).
+les charge en 3 × 3 autour du joueur et précharge les 36 chunks pendant l'écran de chargement.
+`tools/bake_map.gd` écrit les 36 chunks + `manifest.json` (hash des sources et stats/budget par
+chunk). Les transformations des MultiMesh (herbe, buissons, rochers) sont stockées dans les
+métadonnées `mm_xf`/`mm_vis` des `MultiMeshInstance3D` et réappliquées au chargement (le bake
+headless ne conserve pas les buffers MultiMesh).
 
 Tests : `tests/test_data.gd` (C2/C3/C4 + `maps.json`) et `tests/test_maps.gd` (C5 : dimensions,
 POI/écarts, zone, trajectoires, budgets des chunks, collisions, navigation connexe, streaming 3×3,

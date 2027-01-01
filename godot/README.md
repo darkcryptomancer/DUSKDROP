@@ -461,10 +461,13 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
   toits en pente en tuiles (pignons, faîtage, cheminée) ou toits-terrasses garnis (acrotère,
   édicule d'accès, château d'eau, climatiseurs, conduits, antenne, panneaux solaires, caisses) ;
   escaliers **en marches** (11 marches + limons + main courante, collision lisse invisible) et
-  dégagés des murs, trémie avec rebords bois, plafonds intérieurs ; mobilier intérieur
-  procédural disposé par pièce (lit, armoire, table, chaises, canapé, TV, cuisine, comptoir,
-  rayonnages, frigo, plantes, tapis, bureau) sans chevauchement ; vitres interactives
-  (cassables) + vitrage fusionné.
+  dégagés des murs, trémie en fente au-dessus de la volée haute pour une montée **et une descente**
+  fluides, plafonds intérieurs ; **fenêtres franchissables** dans tous les bâtiments (allège
+  0,5 m / linteau 2,95 m : saut par la fenêtre ou passage depuis l'extérieur), toits à pignon
+  fermés par de vrais pignons de mur (plus de jour sous les pans), véhicules Quaternius détaillés
+  (SUV, taxi, fourgon, police, bus, ambulance, pick-up), mobilier intérieur procédural disposé
+  par pièce (lit, armoire, table, chaises, canapé, TV, cuisine, comptoir, rayonnages, frigo,
+  plantes, tapis, bureau) sans chevauchement ; vitres interactives (cassables) + vitrage fusionné.
 - **Identité des POI** : aérodrome (piste balisée + aire béton + tour de contrôle + avion cargo
   `military-cargo-plane` + tentes/sacs de sable/citernes/manche à air), port (grue procédurale,
   quais, conteneurs empilés, bus/fourgons), village côtier (lagune animée, plage, ponton,
@@ -475,14 +478,21 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
   tuyaux), observatoire (dôme + télescope, panneaux solaires, antennes), quartiers résidentiels
   (maisons à toit de tuiles, jardins, haies, palmiers, voitures). Oasis : bassin, roseaux,
   ruines, colonnes, campement.
-- **Monde & routes Innerscene** : réseau routier constitué de modules `road_two_lane.glb`
-  (chaussée 8 m + trottoirs 1,85 m + bordures peintes) sur 5 axes N-S et 5 axes E-O
-  (x/z = ±432, ±216, 0) + 25 carrefours procéduraux fusionnés (passages piétons), passerelle
-  piétonne `bridge_footbridge.glb` au-dessus de l'avenue centrale, pont en arche de pierre
-  `bridge_arch.glb` au-dessus du périphérique sud, feux tricolores et panneaux de rue
-  Innerscene. Décor lointain : anneaux de dunes, mesas et montagnes procéduraux + affleurements
-  rocheux (au lieu de simples boîtes). Le long des routes : lampadaires, palmiers, buissons,
-  véhicules.
+- **Monde, voirie procédurale & relief** : réseau routier **entièrement procédural fusionné**
+  (1 MeshInstance, 5 surfaces : chaussée asphalte texturée 8 m, trottoirs pavés clairs 1,95 m,
+  bordures, lignes de rive blanches, pointillés jaunes, 25 carrefours avec passages piétons)
+  sur 5 axes N-S et 5 axes E-O (x/z = ±432, ±216, 0) — plus de modules routiers mal raccordés ;
+  le terrain sous chaussée est creusé pour éviter tout z-fighting. **Relief jouable** :
+  heightfield 121 × 121 (pas 10 m) + `HeightMapShape3D` (dunes/collines douces jusqu'à ~8 m,
+  masquées à 0 dans les corridors routiers, les POI et l'oasis, remontée aux bords) ; objets
+  (végétation, rochers, campements, véhicules, socles) posés sur `terrain_h`. Deux passerelles
+  piétonnes `bridge_footbridge.glb` franchissables (tablier + garde-corps + rampes colliders)
+  au-dessus des avenues centrales, feux tricolores et panneaux de rue Innerscene. Décor lointain :
+  anneaux de dunes, mesas et montagnes procéduraux + affleurements rocheux teintés. Couvert
+  végétal en MultiMesh (500 touffes + 90 buissons + 32 rochers par chunk, transformations
+  sérialisées en métadonnées et réappliquées au chargement car le bake headless ne conserve pas
+  les buffers MultiMesh), palmiers/buissons/cactus autour des POI et le long des routes, poteaux
+  et câbles électriques, campements/ruines/checkpoints/hameaux dans les chunks sauvages.
 - **Eau animée** : shader `Sable2Generator.WATER_SHADER_CODE` (ShaderMaterial temps réel :
   deux textures de rides procédurales `water_ripple.png` / `water_normal.png` défilant en
   UV monde, couleurs profond→surface, écume, spéculaire) pour la lagune du village, la piscine
@@ -496,15 +506,17 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
   multi-surfaces par chunk (plus de sous-scènes à dizaines de maillages), palette canonique
   (alias de matériaux), ombres limitées aux murs/toits, 6 lampes par chunk (5 plus proches
   actives), chunks diagonaux du 3 × 3 chargés mais masqués (rayon de rendu 238 m), une
-  instanciation de chunk toutes les 60 ms (pas de micro-freeze au streaming), caméra à
-  1500 m, brume adaptée. Mesures (`tests/bench_sable.gd`) : 60 fps stables, ~700 draw calls
-  et ~406 k primitives (contre 1657 draw calls / 966 k avant optimisation), budgets par chunk
-  respectés (max 98 050 tris, 100 nœuds, 80 surfaces, 1 GLB lourd, 6 lampes ; 0 chunk hors
-  budget, 36 chunks ≈ 73 Mo).
+  instanciation de chunk par image lissée, **préchargement des 36 chunks en tâche de fond
+  pendant l'écran de chargement** (`prefetch_enabled`, cache `_preloaded`, plus d'E/S disque en
+  jeu), visibilité recalculée uniquement tous les 2 m, mipmaps + filtrage anisotrope activés sur
+  toutes les textures 3D (corrige le scintillement du sable en marchant), caméra à 1500 m,
+  brume adaptée. Mesures (`tests/bench_sable.gd`) : 60 fps stables, ~735 draw calls et ~535 k
+  primitives, budgets par chunk respectés (max 116 318 tris, 102 nœuds, 97 surfaces, 1 GLB
+  lourd, 6 lampes ; 0 chunk hors budget, 36 chunks ≈ 121 Mo).
 - **Modules** : `scripts/map/sable2_generator.gd` (`Sable2Generator`, layout déterministe +
-  `build_chunk`), `scripts/map/sable2_builder.gd` (`Sable2Builder extends ArenaBuilder` : sol,
-  routes Innerscene, carrefours, ponts, décor lointain, streaming threadé 3 × 3, visibilité,
-  tableaux runtime), `tools/bake_map.gd` (bake entraînement + 36 chunks
+  `build_chunk`), `scripts/map/sable2_builder.gd` (`Sable2Builder extends ArenaBuilder` : relief
+  + sol, voirie procédurale, passerelles, décor lointain, préchargement/streaming threadé
+  3 × 3, visibilité, tableaux runtime), `tools/bake_map.gd` (bake entraînement + 36 chunks
   `res://maps/baked/sable/chunk_x_z.scn` + `manifest.json`), `tests/test_maps.gd` (C5),
   `tests/bench_sable.gd`, `tests/capture_sable.gd`.
 - **Lancement** : lobby → carte **SABLE II** (sous la carte ENTRAÎNEMENT, focus initial
