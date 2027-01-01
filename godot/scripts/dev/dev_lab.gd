@@ -146,7 +146,7 @@ func _build_ui() -> void:
 		var label := "%s  (%s)" % [str(w.get("name", wid)), str(wid)]
 		var idx := _list.add_item(label)
 		_list.set_item_metadata(idx, wid)
-		_list.set_item_tooltip_text(idx, str(w.get("model", "")))
+		_list.set_item_tooltip(idx, str(w.get("model", "")))
 	_list.item_selected.connect(_on_weapon_list_selected)
 	vb.add_child(_list)
 
@@ -188,7 +188,6 @@ func _select_weapon(id: String) -> void:
 	if not GameSettings.weapons().has(id):
 		return
 	_current_id = id
-	_list.select(-1)
 	for i in range(_list.item_count):
 		if str(_list.get_item_metadata(i)) == id:
 			_list.select(i)
