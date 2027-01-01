@@ -37,15 +37,18 @@ func _ready() -> void:
 	add_child(tuner)
 	tuner.setup(player, self)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# Referme l'écran de chargement affiché par le splash (sinon il reste devant le lab).
+	ScreenFade.hide_loading()
 
 
 func _build_room() -> void:
+	# Pièce minimaliste : sol gris, fond gris clair, une lumière, rien d'autre.
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.055, 0.065, 0.08)
+	env.background_color = Color(0.10, 0.11, 0.13)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.75, 0.80, 0.88)
-	env.ambient_light_energy = 0.65
+	env.ambient_light_color = Color(0.80, 0.84, 0.90)
+	env.ambient_light_energy = 0.85
 	var we := WorldEnvironment.new()
 	we.name = "LabEnv"
 	we.environment = env
@@ -54,34 +57,19 @@ func _build_room() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "LabSun"
 	sun.rotation_degrees = Vector3(-42.0, 32.0, 0.0)
-	sun.light_energy = 1.35
+	sun.light_energy = 1.25
 	sun.light_color = Color("#fff4e2")
 	sun.shadow_enabled = false
 	add_child(sun)
 
-	# Sol simple + collision (pour le mode Test FPS).
 	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_color = Color(0.20, 0.22, 0.25)
-	floor_mat.roughness = 0.92
+	floor_mat.albedo_color = Color(0.24, 0.26, 0.29)
+	floor_mat.roughness = 0.95
 	_add_box(Vector3(0.0, -0.1, -2.0), Vector3(16.0, 0.2, 18.0), floor_mat, true)
-	# Mur de fond clair pour juger la visée et les contrastes.
 	var wall_mat := StandardMaterial3D.new()
-	wall_mat.albedo_color = Color(0.44, 0.45, 0.47)
-	wall_mat.roughness = 0.88
+	wall_mat.albedo_color = Color(0.52, 0.54, 0.57)
+	wall_mat.roughness = 0.92
 	_add_box(Vector3(0.0, 2.0, -5.2), Vector3(12.0, 4.0, 0.2), wall_mat, true)
-	# Quelques blocs de profondeur (pas de décor lourd).
-	var b1 := StandardMaterial3D.new()
-	b1.albedo_color = Color(0.30, 0.34, 0.40)
-	b1.roughness = 0.85
-	_add_box(Vector3(-1.6, 0.6, -3.4), Vector3(0.9, 1.2, 0.9), b1, false)
-	var b2 := StandardMaterial3D.new()
-	b2.albedo_color = Color(0.55, 0.30, 0.20)
-	b2.roughness = 0.8
-	_add_box(Vector3(1.5, 0.4, -2.4), Vector3(0.7, 0.8, 0.7), b2, false)
-	var b3 := StandardMaterial3D.new()
-	b3.albedo_color = Color(0.22, 0.42, 0.30)
-	b3.roughness = 0.8
-	_add_box(Vector3(0.4, 0.9, -4.3), Vector3(0.6, 1.8, 0.6), b3, false)
 
 
 func _add_box(pos: Vector3, size: Vector3, mat: Material, collide: bool) -> void:
@@ -193,7 +181,7 @@ func _select_weapon(id: String) -> void:
 			_list.select(i)
 			_list.ensure_current_is_visible()
 			break
-	if player != null:
+	if player != null and str(player.weapon.get("id", "")) != id:
 		player.select_loadout_weapon(id)
 		if _preview_mode:
 			player.tuning_preview_ads = _ads
