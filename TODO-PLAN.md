@@ -936,3 +936,5 @@ reste capturée et la visée utilise le réticule existant (`crosshair.gd`).
 - Cartes de visites aux couleurs des drapeaux des pays à ajouter en plus des cartes de visites avec image
 - Pour le terrain d'entrainement ajouter un texte des voix EN/FR avec TTSMP3 qui dit à peu près Bienvenue au terrain d'entrainement (et tu expliques en gros ce que peut faire le joueur mais pas trop long le texte)
 - Page de loading lobby quand on quitte les maps
+- les snipers en mode ads se balance comme dans warzone et on peut retenir son souffle pour bloquer le balancement
+- Refaire la page de chargement de la map sable II car ça parle encore du terrain d'entrainement
