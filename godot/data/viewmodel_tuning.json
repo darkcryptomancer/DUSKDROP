@@ -1,5 +1,43 @@
 {
 	"_doc": "F5 recharge ce fichier pour l'arme en cours. F6 mode réglage souris (glisser main ou arme, clic droit = rotation main seule ou arme, Ctrl+molette/O-P = ouvrir-fermer les doigts, molette = profondeur), F7 sauvegarde. Sections hip / ads séparées par arme : wrist_r_offset, wrist_l_offset, hold_offset, arm_scale, arm_pitch/yaw/roll_deg, hand_l/r_pitch/yaw/roll_deg, hand_l/r_open_deg, arm_l_offset, arm_r_offset, weapon_offset, weapon_pitch/yaw/roll_deg, weapon_scale ; sight_offset, ads_sight_z, ads_fov dans ads. Offsets en mètres, rotations en degrés (hand_*_roll_deg = paume haut/bas autour de l'avant-bras), open positif = ouvrir la main, null = auto.",
+	"base": {
+		"ads": {
+			"hand_l_pitch_deg": -24.5,
+			"hand_l_roll_deg": -6.0,
+			"wrist_l_offset": [
+				0.023450531065464,
+				0.0,
+				0.0
+			]
+		},
+		"hip": {
+			"arm_l_offset": [
+				0.00871247053146362,
+				-0.0171217918395996,
+				-0.00160372257232666
+			],
+			"hand_l_open_deg": 0.0,
+			"hand_l_pitch_deg": 1.25,
+			"hand_l_roll_deg": -49.75,
+			"weapon_offset": [
+				-0.0710196197032928,
+				-0.0239970684051514,
+				0.0
+			],
+			"weapon_pitch_deg": -7.5,
+			"weapon_yaw_deg": -5.25,
+			"wrist_l_offset": [
+				0.0283772945404053,
+				0.0222392082214355,
+				0.00931355357170105
+			],
+			"wrist_r_offset": [
+				-0.00701317191123962,
+				-0.0766304731369019,
+				0.0044838935136795
+			]
+		}
+	},
 	"defaults": {
 		"ads_fov": null,
 		"ads_sight_z": null,
@@ -92,6 +130,44 @@
 					0.0265441238880157,
 					-0.12420380115509,
 					-0.004889115691185
+				]
+			}
+		},
+		"ar_m4a1": {
+			"ads": {
+				"hand_l_pitch_deg": -24.5,
+				"hand_l_roll_deg": -6.0,
+				"wrist_l_offset": [
+					0.023450531065464,
+					0.0,
+					0.0
+				]
+			},
+			"hip": {
+				"arm_l_offset": [
+					0.00871247053146362,
+					-0.0171217918395996,
+					-0.00160372257232666
+				],
+				"hand_l_open_deg": 0.0,
+				"hand_l_pitch_deg": 1.25,
+				"hand_l_roll_deg": -49.75,
+				"weapon_offset": [
+					-0.0710196197032928,
+					-0.0239970684051514,
+					0.0
+				],
+				"weapon_pitch_deg": -7.5,
+				"weapon_yaw_deg": -5.25,
+				"wrist_l_offset": [
+					0.0283772945404053,
+					0.0222392082214355,
+					0.00931355357170105
+				],
+				"wrist_r_offset": [
+					-0.00701317191123962,
+					-0.0766304731369019,
+					0.0044838935136795
 				]
 			}
 		}

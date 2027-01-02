@@ -366,6 +366,23 @@ func _ensure_tuning_from_base() -> void:
 	weapons[wid] = entry
 
 
+## Armes ayant un réglage sauvegardé dans viewmodel_tuning.json (pour le lab :
+## affichage en vert dans la liste des armes).
+func saved_tuning_weapon_ids() -> Array:
+	var out: Array = []
+	if not FileAccess.file_exists(TUNING_PATH):
+		return out
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(TUNING_PATH))
+	if not (parsed is Dictionary):
+		return out
+	var weapons_v: Variant = (parsed as Dictionary).get("weapons", {})
+	if weapons_v is Dictionary:
+		for wid in (weapons_v as Dictionary):
+			if _entry_has_tuning((weapons_v as Dictionary)[wid]):
+				out.append(str(wid))
+	return out
+
+
 func _tuning_for(wid: String, mode: String = "") -> Dictionary:
 	if not _tuning_loaded:
 		_load_viewmodel_tuning_file()

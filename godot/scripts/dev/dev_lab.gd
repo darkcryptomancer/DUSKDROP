@@ -19,6 +19,25 @@ var _ads := false
 var _preview_mode := true
 var _info_dirty := true
 var _pad_nav_cd := 0.0
+var _tuner_was_active := false
+
+const SAVED_TUNING_COLOR := Color("#6dff9c")
+const DEFAULT_ITEM_FG := Color(0, 0, 0, 1)
+
+
+## Met en vert les armes dont le réglage viewmodel est sauvegardé (F7).
+func _refresh_saved_weapon_colors() -> void:
+	if _list == null or player == null:
+		return
+	var saved := {}
+	if player.has_method("saved_tuning_weapon_ids"):
+		var ids: Variant = player.call("saved_tuning_weapon_ids")
+		if ids is Array:
+			for wid in ids:
+				saved[str(wid)] = true
+	for i in range(_list.item_count):
+		var wid := str(_list.get_item_metadata(i))
+		_list.set_item_custom_fg_color(i, SAVED_TUNING_COLOR if saved.has(wid) else DEFAULT_ITEM_FG)
 
 
 func _ready() -> void:
@@ -33,6 +52,7 @@ func _ready() -> void:
 	player.setup_arena(Vector3(0.0, 0.05, 0.0), 0.0, [])
 	player.set_tuning_mode(true)
 	_build_ui()
+	_refresh_saved_weapon_colors()
 	_select_weapon(_current_id)
 	tuner = ViewmodelTuner.new()
 	tuner.name = "ViewmodelTuner"
@@ -246,11 +266,13 @@ func _open_tuner() -> void:
 func _save_tuning() -> void:
 	if player != null:
 		player.save_viewmodel_tuning()
+		_refresh_saved_weapon_colors()
 
 
 func _reload_tuning() -> void:
 	if player != null:
 		player.reload_viewmodel_tuning()
+		_refresh_saved_weapon_colors()
 
 
 func _input(event: InputEvent) -> void:
@@ -315,6 +337,9 @@ func _process(dt: float) -> void:
 	if player == null or tuner == null:
 		return
 	var ta := tuner.is_active()
+	if _tuner_was_active and not ta:
+		_refresh_saved_weapon_colors()
+	_tuner_was_active = ta
 	if ta:
 		_ads = player.tuning_preview_ads
 	if _ui_layer != null:
