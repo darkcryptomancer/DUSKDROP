@@ -1,9 +1,9 @@
 @echo off
 setlocal
-title DUSKDROP - LAST OPS PROTOCOL (Godot 4.5.1)
-set "GODOT=D:\Godot_v4.5.1-stable_win64.exe"
+title DUSKDROP - LAST OPS PROTOCOL (Godot 4.8)
+set "GODOT=D:\Godot_v4.8-stable_win64.exe"
 if not exist "%GODOT%" (
-    echo Godot 4.5.1 introuvable : %GODOT%
+    echo Godot 4.8 introuvable : %GODOT%
     echo Modifiez la variable GODOT en tete de ce fichier.
     pause
     exit /b 1

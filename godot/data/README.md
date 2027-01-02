@@ -185,8 +185,8 @@ sur la génération à l'exécution).
 ## Tests
 
 ```powershell
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_data.gd            # C2/C3/C4
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_audio_registry.gd   # C6 / item 10
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot -s res://tests/test_data.gd            # C2/C3/C4
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot -s res://tests/test_audio_registry.gd   # C6 / item 10
 ```
 
 `test_data.gd` : lecture des 3 JSON, types, doublons, 41 armes, cohérence

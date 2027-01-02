@@ -90,6 +90,23 @@ func _node_local_in_gun_root(node: Node3D) -> Vector3:
 	return gr.global_transform.affine_inverse() * node.global_position
 
 
+## Godot 4.8 : l'import glTF ne renseigne plus le NodePath `skeleton` des
+## MeshInstance3D skinés (Arm_L/Arm_R restent alors en pose de repos, décalés
+## par rapport aux os/repères du tuner). On relie explicitement les maillages
+## au Skeleton3D du personnage.
+static func _bind_skinned_meshes(root_node: Node, skeleton: Skeleton3D) -> void:
+	if root_node == null or skeleton == null:
+		return
+	for n in root_node.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi == null or mi.skin == null:
+			continue
+		if not mi.skeleton.is_empty() and mi.is_inside_tree() \
+				and mi.get_node_or_null(mi.skeleton) == skeleton:
+			continue
+		mi.skeleton = mi.get_path_to(skeleton)
+
+
 static func _is_finger_bone(bone: String) -> bool:
 	return bone.contains("HandIndex") or bone.contains("HandMiddle") \
 		or bone.contains("HandRing") or bone.contains("HandPinky") or bone.contains("HandThumb")
@@ -211,6 +228,7 @@ func setup(cat: String, preset_pos: Vector3, preset_len: float, gun_aabb: AABB, 
 	add_child(man)
 	_skeleton = man.get_node_or_null("Armature/Skeleton3D") as Skeleton3D
 	if _skeleton != null:
+		_bind_skinned_meshes(man, _skeleton)
 		_hand_mod = HandPoseModifier.new()
 		_hand_mod.name = "HandPoseModifier"
 		_hand_mod.arms = self

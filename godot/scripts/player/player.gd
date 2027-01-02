@@ -235,7 +235,7 @@ const TUNING_PATH := "res://data/viewmodel_tuning.json"
 func _default_tuning_raw() -> Dictionary:
 	return {
 		"schema": 1,
-		"_doc": "F5 recharge ce fichier pour l'arme en cours. F6 mode réglage souris (glisser main ou arme, clic droit = rotation main seule ou arme, Ctrl+molette/O-P = ouvrir-fermer les doigts, molette = profondeur), F7 sauvegarde. Sections hip / ads séparées par arme : wrist_r_offset, wrist_l_offset, hold_offset, arm_scale, arm_pitch/yaw/roll_deg, hand_l/r_pitch/yaw/roll_deg, hand_l/r_open_deg, arm_l_offset, arm_r_offset, weapon_offset, weapon_pitch/yaw/roll_deg, weapon_scale ; sight_offset, ads_sight_z, ads_fov dans ads. Offsets en mètres, rotations en degrés (hand_*_roll_deg = paume haut/bas autour de l'avant-bras), open positif = ouvrir la main, null = auto.",
+		"_doc": "F5 recharge ce fichier pour l'arme en cours. F6 mode réglage souris (glisser main ou arme, clic droit = rotation main seule ou arme, Ctrl+molette/O-P = ouvrir-fermer les doigts, molette = profondeur), F7 sauvegarde. Sections hip / ads séparées par arme : wrist_r_offset, wrist_l_offset, hold_offset, arm_scale, arm_pitch/yaw/roll_deg, hand_l/r_pitch/yaw/roll_deg, hand_l/r_open_deg, arm_l_offset, arm_r_offset, weapon_offset, weapon_pitch/yaw/roll_deg, weapon_scale ; sight_offset, ads_sight_z, ads_fov dans ads. Offsets en mètres, rotations en degrés (hand_*_roll_deg = paume haut/bas autour de l'avant-bras), open positif = ouvrir la main, null = auto. 'base' = dernier réglage sauvegardé (copié aux armes sans réglage propre quand on les édite), 'weapons' = réglages sauvegardés par arme.",
 		"defaults": {
 			"arm_scale": 1.0,
 			"arm_pitch_deg": 0.0,
@@ -263,8 +263,33 @@ func _default_tuning_raw() -> Dictionary:
 			"ads_sight_z": null,
 			"ads_fov": null,
 		},
+		"base": {"hip": {}, "ads": {}},
 		"weapons": {},
 	}
+
+
+func _entry_has_tuning(w_v: Variant) -> bool:
+	if not (w_v is Dictionary):
+		return false
+	for k in (w_v as Dictionary):
+		if k == "hip" or k == "ads":
+			var sec: Variant = (w_v as Dictionary)[k]
+			if sec is Dictionary and not (sec as Dictionary).is_empty():
+				return true
+		else:
+			return true
+	return false
+
+
+func _ensure_tuning_base() -> void:
+	var base_v: Variant = _tuning_raw.get("base", {})
+	if not (base_v is Dictionary):
+		base_v = {}
+	for mode in ["hip", "ads"]:
+		var sec: Variant = (base_v as Dictionary).get(mode, {})
+		if not (sec is Dictionary):
+			(base_v as Dictionary)[mode] = {}
+	_tuning_raw["base"] = base_v
 
 
 func _load_viewmodel_tuning_file() -> bool:
@@ -279,10 +304,66 @@ func _load_viewmodel_tuning_file() -> bool:
 				_tuning_raw["defaults"] = _default_tuning_raw()["defaults"]
 			if not _tuning_raw.has("weapons") or not (_tuning_raw["weapons"] is Dictionary):
 				_tuning_raw["weapons"] = {}
+			# Migration : pas encore de modèle commun -> reprendre le premier
+			# réglage d'arme sauvegardé (ex. ak47) comme données de base à
+			# copier aux autres armes non encore réglées.
+			if not _tuning_raw.has("base") or not (_tuning_raw["base"] is Dictionary):
+				var migrated := {"hip": {}, "ads": {}}
+				var weapons_v: Variant = _tuning_raw["weapons"]
+				if weapons_v is Dictionary:
+					for wid in (weapons_v as Dictionary):
+						var w_v: Variant = (weapons_v as Dictionary)[wid]
+						if not _entry_has_tuning(w_v):
+							continue
+						for k in (w_v as Dictionary):
+							if k == "hip" or k == "ads":
+								continue
+							(migrated["hip"] as Dictionary)[k] = (w_v as Dictionary)[k]
+							(migrated["ads"] as Dictionary)[k] = (w_v as Dictionary)[k]
+						for mode in ["hip", "ads"]:
+							var sec: Variant = (w_v as Dictionary).get(mode, {})
+							if sec is Dictionary:
+								for k in (sec as Dictionary):
+									(migrated[mode] as Dictionary)[k] = (sec as Dictionary)[k]
+						break
+				_tuning_raw["base"] = migrated
+			_ensure_tuning_base()
 			return true
 		push_warning("viewmodel_tuning.json invalide — valeurs par défaut")
 	_tuning_raw = _default_tuning_raw()
 	return false
+
+
+## Copie le modèle commun (base) dans l'arme courante avant édition : les
+## autres armes non réglées héritent ainsi des valeurs sauvegardées, et les
+## modifications de cette arme restent isolées dans son entrée `weapons`.
+func _ensure_tuning_from_base() -> void:
+	if not _tuning_loaded:
+		_load_viewmodel_tuning_file()
+	var wid := str(weapon.get("id", ""))
+	if wid == "":
+		return
+	if not _tuning_raw.has("weapons") or not (_tuning_raw["weapons"] is Dictionary):
+		_tuning_raw["weapons"] = {}
+	var weapons: Dictionary = _tuning_raw["weapons"]
+	if _entry_has_tuning(weapons.get(wid, {})):
+		return
+	var base_v: Variant = _tuning_raw.get("base", {})
+	if not (base_v is Dictionary):
+		return
+	var entry := {"hip": {}, "ads": {}}
+	var has_data := false
+	for mode in ["hip", "ads"]:
+		var sec: Variant = (base_v as Dictionary).get(mode, {})
+		if sec is Dictionary:
+			for k in (sec as Dictionary):
+				if k == "hip" or k == "ads":
+					continue
+				(entry[mode] as Dictionary)[k] = (sec as Dictionary)[k]
+				has_data = true
+	if not has_data:
+		return
+	weapons[wid] = entry
 
 
 func _tuning_for(wid: String, mode: String = "") -> Dictionary:
@@ -294,19 +375,30 @@ func _tuning_for(wid: String, mode: String = "") -> Dictionary:
 		for k in (defs_v as Dictionary):
 			out[k] = (defs_v as Dictionary)[k]
 	var weapons_v: Variant = _tuning_raw.get("weapons", {})
+	var w_v: Variant = {}
 	if weapons_v is Dictionary:
-		var w_v: Variant = (weapons_v as Dictionary).get(wid, {})
-		if w_v is Dictionary:
-			# Anciens réglages plats (compatibilité) : s'appliquent aux 2 modes.
-			for k in (w_v as Dictionary):
-				if k == "hip" or k == "ads":
-					continue
-				out[k] = (w_v as Dictionary)[k]
-			if mode == "hip" or mode == "ads":
-				var sub_v: Variant = (w_v as Dictionary).get(mode, {})
-				if sub_v is Dictionary:
-					for k in (sub_v as Dictionary):
-						out[k] = (sub_v as Dictionary)[k]
+		w_v = (weapons_v as Dictionary).get(wid, {})
+	if _entry_has_tuning(w_v):
+		# Arme réglée : son entrée complète prime (self-contained).
+		for k in (w_v as Dictionary):
+			if k == "hip" or k == "ads":
+				continue
+			out[k] = (w_v as Dictionary)[k]
+		if mode == "hip" or mode == "ads":
+			var sub_v: Variant = (w_v as Dictionary).get(mode, {})
+			if sub_v is Dictionary:
+				for k in (sub_v as Dictionary):
+					out[k] = (sub_v as Dictionary)[k]
+	else:
+		# Arme non réglée : hérite du dernier réglage sauvegardé (base).
+		var base_v: Variant = _tuning_raw.get("base", {})
+		if base_v is Dictionary and (mode == "hip" or mode == "ads"):
+			var bsec: Variant = (base_v as Dictionary).get(mode, {})
+			if bsec is Dictionary:
+				for k in (bsec as Dictionary):
+					if k == "hip" or k == "ads":
+						continue
+					out[k] = (bsec as Dictionary)[k]
 	return out
 
 
@@ -404,6 +496,8 @@ func set_viewmodel_tuning_value(key: String, value: Variant) -> void:
 
 func reload_viewmodel_tuning() -> bool:
 	var ok := _load_viewmodel_tuning_file()
+	if tuning_mode:
+		_ensure_tuning_from_base()
 	var wid := str(weapon.get("id", ""))
 	var aiming := tuning_preview_ads if tuning_mode else ads
 	_apply_weapon_tuning_state(aiming)
@@ -413,6 +507,29 @@ func reload_viewmodel_tuning() -> bool:
 	return ok
 
 
+func _tuning_snapshot_for(wid: String) -> Dictionary:
+	var out := {"hip": {}, "ads": {}}
+	var weapons_v: Variant = _tuning_raw.get("weapons", {})
+	var w_v: Variant = {}
+	if weapons_v is Dictionary:
+		w_v = (weapons_v as Dictionary).get(wid, {})
+	if not _entry_has_tuning(w_v):
+		w_v = _tuning_raw.get("base", {})
+	if not (w_v is Dictionary):
+		return out
+	for k in (w_v as Dictionary):
+		if k == "hip" or k == "ads":
+			continue
+		(out["hip"] as Dictionary)[k] = (w_v as Dictionary)[k]
+		(out["ads"] as Dictionary)[k] = (w_v as Dictionary)[k]
+	for mode in ["hip", "ads"]:
+		var sec: Variant = (w_v as Dictionary).get(mode, {})
+		if sec is Dictionary:
+			for k in (sec as Dictionary):
+				(out[mode] as Dictionary)[k] = (sec as Dictionary)[k]
+	return out.duplicate(true)
+
+
 func save_viewmodel_tuning() -> bool:
 	if not _tuning_raw.has("schema"):
 		_tuning_raw["schema"] = 1
@@ -420,6 +537,17 @@ func save_viewmodel_tuning() -> bool:
 		_tuning_raw["defaults"] = _default_tuning_raw()["defaults"]
 	if not _tuning_raw.has("weapons") or not (_tuning_raw["weapons"] is Dictionary):
 		_tuning_raw["weapons"] = {}
+	_ensure_tuning_base()
+	var wid := str(weapon.get("id", ""))
+	if wid != "":
+		var snap := _tuning_snapshot_for(wid)
+		# L'arme courante est enregistrée complète et devient le modèle commun
+		# copié aux autres armes (fusils, SMG, etc.) non encore réglées.
+		(_tuning_raw["weapons"] as Dictionary)[wid] = snap
+		_tuning_raw["base"] = {
+			"hip": (snap["hip"] as Dictionary).duplicate(true),
+			"ads": (snap["ads"] as Dictionary).duplicate(true),
+		}
 	var txt := JSON.stringify(_tuning_raw, "\t") + "\n"
 	var path := TUNING_PATH
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -443,6 +571,9 @@ func set_tuning_mode(on: bool) -> void:
 		velocity = Vector3.ZERO
 		ads = false
 		_aim_t = 0.0
+		_sway = Vector2.ZERO
+		_vm_shake = 0.0
+		_ensure_tuning_from_base()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
 		if DisplayServer.get_name() != "headless":
@@ -586,7 +717,11 @@ func _build_body() -> void:
 	camera = Camera3D.new()
 	camera.name = "Camera"
 	camera.fov = UserSettings.fov
-	camera.near = 0.05
+	# Plan proche à 0,20 m : en ADS la crosse de l'arme passe derrière l'œil et
+	# traversait l'ancien plan proche (0,05 m), ce qui affichait sa section
+	# clipée comme une grande surface décalée qui masquait les textures/parties
+	# de l'arme. Les collisions du joueur gardent le décor à distance.
+	camera.near = 0.2
 	camera.far = 600.0
 	camera.current = true
 	head.add_child(camera)
@@ -872,6 +1007,8 @@ func _build_viewmodel() -> void:
 	gun_arms.name = "ViewmodelArms"
 	gun_root.add_child(gun_arms)
 	gun_arms.call("setup", cat, preset_pos, preset_len, weapon_aabb, str(weapon.get("id", "")), simple_viewmodel)
+	if tuning_mode:
+		_ensure_tuning_from_base()
 	# Applique le réglage JSON de l'arme (sections hip / ads séparées).
 	_apply_weapon_tuning_state(false)
 
@@ -1591,15 +1728,13 @@ func _physics_process(dt: float) -> void:
 	if not alive:
 		return
 	if tuning_mode:
-		# Mode réglage : pas de déplacement / tir / caméra, mais la pose
-		# viewmodel (hip ou aperçu ADS) et les animations continuent de tourner.
+		_ensure_tuning_from_base()
+		# Mode réglage : pas de déplacement / tir / caméra. La pose viewmodel
+		# (hip ou aperçu ADS), le FOV et le viewmodel sont mis à jour une seule
+		# fois par frame dans _process (évite le double bob qui faisait trembler
+		# l'arme pendant les réglages).
 		ads = tuning_preview_ads
 		_ensure_tuning_state(ads)
-		_aim_t = lerpf(_aim_t, 1.0 if ads else 0.0, minf(1.0, dt * 14.0))
-		var base_fov_t := maxf(1.0, UserSettings.fov)
-		var target_fov_t := _ads_fov_effective() if ads else base_fov_t
-		camera.fov = lerpf(camera.fov, target_fov_t, minf(1.0, dt * 12.0))
-		_update_viewmodel(dt)
 		return
 
 	# Changement d'arme du loadout : 1 / 2 (clavier), R1/L1 (RB/LB) pour faire
@@ -2830,16 +2965,19 @@ func _update_viewmodel(dt: float) -> void:
 	else:
 		move_norm = 0.15
 
-	# Balancement (bob) : même formule que WeaponViewModel.update
+	# Balancement (bob) : même formule que WeaponViewModel.update.
+	# En mode réglage F6 l'arme reste parfaitement fixe pour permettre des
+	# ajustements précis (pas de bob, ni de sway, ni de tremblement).
 	var bob_x := 0.0
 	var bob_y := 0.0
-	if move_norm > 0.05:
-		_bob_time += dt * (6.0 + move_norm * 5.5)
-		bob_x = sin(_bob_time) * 0.012 * move_norm
-		bob_y = absf(cos(_bob_time)) * 0.01 * move_norm
-	else:
-		_bob_time += dt * 1.4
-		bob_y = sin(_bob_time) * 0.003
+	if not tuning_mode:
+		if move_norm > 0.05:
+			_bob_time += dt * (6.0 + move_norm * 5.5)
+			bob_x = sin(_bob_time) * 0.012 * move_norm
+			bob_y = absf(cos(_bob_time)) * 0.01 * move_norm
+		else:
+			_bob_time += dt * 1.4
+			bob_y = sin(_bob_time) * 0.003
 
 	# Rechargement multi-phases (abaissement, chargeur, culasse, retour)
 	var reload_drop := 0.0
@@ -2888,9 +3026,11 @@ func _update_viewmodel(dt: float) -> void:
 	var sway_scale := 1.0 - _aim_t * 0.86
 	var bob_scale := 1.0 - _aim_t * 0.88
 	var base := GUN_ROOT_HIP.lerp(_ads_root, _aim_t)
+	var sway_x := 0.0 if tuning_mode else _sway.x
+	var sway_y := 0.0 if tuning_mode else _sway.y
 	var pos := Vector3(
-		base.x + (_sway.x + bob_x) * sway_scale,
-		base.y + (_sway.y - bob_y) * sway_scale + reload_drop,
+		base.x + (sway_x + bob_x) * sway_scale,
+		base.y + (sway_y - bob_y) * sway_scale + reload_drop,
 		base.z + _vm_recoil_z * (1.0 - _aim_t * 0.45) + reload_z
 	)
 	var rot := Vector3(
@@ -2904,7 +3044,7 @@ func _update_viewmodel(dt: float) -> void:
 		rot = rot.lerp(Vector3(WALL_BLOCK_PITCH, 0.0, 0.0), _wall_block)
 	# Tremblement de l'arme en tir automatique (Warzone) : micro-vibrations
 	# haute fréquence en position et rotation, atténuées en ADS.
-	var sh := _vm_shake * (1.0 - _aim_t * 0.50)
+	var sh := 0.0 if tuning_mode else _vm_shake * (1.0 - _aim_t * 0.50)
 	if sh > 0.001:
 		var st := _vm_shake_time
 		pos += Vector3(

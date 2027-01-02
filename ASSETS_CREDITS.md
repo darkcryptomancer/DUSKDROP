@@ -36,6 +36,8 @@ Format de crédit par modèle : `"Titre" by vinish.dev (https://vinish.dev/free-
 
 > Deux optiques (PM à crosse pliante, bullpup) : caches noirs internes retirés pour rendre le verre translucide — crédit `, modifié`.
 
+> **Ressources Vinish.dev repérées pour les cartes (documentées, non intégrées)** : textures de sol, tuiles de terrain, arbres/fleurs animés, véhicules (4x4, bus, campers, machines), bâtiments de ferme/banlieue, moulins et shaders three.js — liste complète, licences CC BY 4.0 et crédits types dans `godot/RESSOURCES_VINISH.md`. Aucune n'est téléchargée ni présente dans le dépôt ; en cas d'intégration ultérieure, ajouter ici les crédits CC BY 4.0 des modèles utilisés.
+
 > Les anciens modèles 3D tiers (Quaternius, Innerscene, Guns50) sont retirés au fur et à mesure de leur remplacement par les modèles Vinish validés. **Quaternius (CC0)** n'est plus conservé dans le dépôt mais reste documenté comme bibliothèque CC0 mobilisable ponctuellement pour des besoins spécifiques (source : quaternius.com). Les grenades/explosifs sans équivalent Vinish (molotov, C4, pipe bomb) restent en CC0 le temps d'un remplacement éventuel.
 
 ## Modèles 3D (CC0 1.0 — Domaine Public)

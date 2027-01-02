@@ -1,6 +1,6 @@
 # TODO — Plan de travail Godot (portage de DUSKDROP — LAST OPS PROTOCOL)
 
-Fichier reformulé le 31/12/2026 à partir de `ZZZZ-TODO`, pour le **portage Godot 4.5.1**
+Fichier reformulé le 31/12/2026 à partir de `ZZZZ-TODO`, pour le **portage Godot 4.8**
 (`godot/`). Il ne contient **que les items à faire**, triés par faisabilité, reformulés
 et dédoublonnés. L'historique détaillé (références de fichiers web, captures,
 compte-rendus de tests) reste dans `ZZZZ-TODO` — voir l'annexe « Historique détaillé ».
@@ -16,7 +16,7 @@ compte-rendus de tests) reste dans `ZZZZ-TODO` — voir l'annexe « Historique d
 
 ## Périmètre et conventions Godot
 
-- **Projet actif** : `godot/` — Godot 4.5.1, renderer `gl_compatibility`, 1280×720
+- **Projet actif** : `godot/` — Godot 4.8, renderer `gl_compatibility`, 1280×720
   (`canvas_items` / `expand`), 60 Hz physique, autoload `Game`
   (`godot/scripts/autoload/game.gd`), scène principale `scenes/main_menu.tscn`.
 - **Langue par défaut** : **l'anglais (EN)** est la langue par défaut du jeu ; le français
@@ -927,7 +927,7 @@ reste capturée et la visée utilise le réticule existant (`crosshair.gd`).
 - **Portage Godot** : les Phases 0 et 1 de `godot/PLAN_MIGRATION.md` sont faites
   (projet Godot, terrain d'entraînement, joueur, HUD/radar/tacmap, boutique
   d'entraînement, page de chargement, menu minimal). Les items de ce fichier couvrent
-  les Phases 2 à 7 et sont formulés pour Godot 4.5.1 ; le jeu web Three.js n'est plus
+  les Phases 2 à 7 et sont formulés pour Godot 4.8 ; le jeu web Three.js n'est plus
   développé et sert uniquement de référence. Les anciens checks navigateur du web
   (GIF kill, `index.html`, `serve.py`) sont remplacés par les checks M1–M6 ci-dessus.
 
@@ -938,3 +938,4 @@ reste capturée et la visée utilise le réticule existant (`crosshair.gd`).
 - Page de loading lobby quand on quitte les maps
 - les snipers en mode ads se balance comme dans warzone et on peut retenir son souffle pour bloquer le balancement
 - Refaire la page de chargement de la map sable II car ça parle encore du terrain d'entrainement
+- Épurer tous les objets/assets non utilisés (modèles, textures, sons, etc.) pour gagner en données

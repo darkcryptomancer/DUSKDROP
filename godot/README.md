@@ -1,4 +1,4 @@
-# DUSKDROP — LAST OPS PROTOCOL · portage Godot 4.5.1
+# DUSKDROP — LAST OPS PROTOCOL · portage Godot 4.8
 
 Projet Godot **autonome** dans `godot/`, portage fidèle du jeu web Three.js situé à la racine du dépôt.
 État actuel : **terrain d'entraînement Sable (base FPS jouable) + M4A1 + support manette**.
@@ -19,7 +19,7 @@ Depuis la **racine du dépôt** (rien à installer, assets déjà copiés) :
 | Jouer | `LANCER_GODOT.bat` |
 | Ouvrir dans l'éditeur Godot | `EDITEUR_GODOT.bat` |
 
-Les deux scripts utilisent `D:\Godot_v4.5.1-stable_win64.exe` (variable `GODOT` en tête de fichier à modifier si besoin).
+Les deux scripts utilisent `D:\Godot_v4.8-stable_win64.exe` (variable `GODOT` en tête de fichier à modifier si besoin).
 Au premier lancement, si `godot/.godot/imported` est absent, le lanceur exécute automatiquement l'import headless
 (~1 min la première fois, instantané ensuite : `.godot/` est ignoré par Git).
 
@@ -27,45 +27,45 @@ Au premier lancement, si `godot/.godot/imported` est absent, le lanceur exécute
 
 ```powershell
 # Import des ressources
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot --import
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot --import
 
 # Test de fumée automatisé (terrain, déplacement, tir, rechargement, porte, saut, manette) -> "[SMOKE] OK", code 0
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot res://scenes/arena.tscn -- --smoke
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot res://scenes/arena.tscn -- --smoke
 
 # Test de fumée navigation manette du menu principal -> "[SMOKE MENU] OK", code 0
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/smoke_menu.gd
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot -s res://tests/smoke_menu.gd
 
 # Test de fumée de la page de chargement -> "[SMOKE LOADING] OK", code 0
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/smoke_loading.gd
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot -s res://tests/smoke_loading.gd
 
 # Données JSON (weapons/audio/gameplay + GameData) -> "[TEST DATA] OK", code 0
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_data.gd
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot -s res://tests/test_data.gd
 
 # Audit du registre audio et des SFX (item 10) -> "[TEST AUDIO] OK", code 0
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_audio_registry.gd
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot -s res://tests/test_audio_registry.gd
 
 # Réglages utilisateur (sensibilité souris/manette, zones mortes, panneau pause) -> "[TEST SETTINGS] OK", code 0
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_settings.gd
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot -s res://tests/test_settings.gd
 
 # Bake des cartes (génère res://maps/baked/sable_training.scn et les 36 chunks Sable II
 # res://maps/baked/sable/chunk_x_z.scn + manifest.json) -> "[BAKE] ...", code 0
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tools/bake_map.gd
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot -s res://tools/bake_map.gd
 
 # Test du bake + pools recyclés (item 2) -> "[TEST BAKE] OK", code 0
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_bake.gd
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot -s res://tests/test_bake.gd
 
 # Carte Sable II (item 46, check C5) : données POI/zone/trajectoires, budgets des
 # 36 chunks, navigation connexe, streaming 3×3 et spawn au sol -> "[TEST MAPS] OK", code 0
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot -s res://tests/test_maps.gd
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot -s res://tests/test_maps.gd
 
 # Mesure de performance Sable II (fenêtré, FPS/draw calls/primitives) -> "[BENCH] ..."
-& 'D:\Godot_v4.5.1-stable_win64.exe' --path godot --resolution 1280x720 -s res://tests/bench_sable.gd
+& 'D:\Godot_v4.8-stable_win64.exe' --path godot --resolution 1280x720 -s res://tests/bench_sable.gd
 
 # Captures visuelles Sable II (fenêtré) -> user://sable_shots/*.png
-& 'D:\Godot_v4.5.1-stable_win64.exe' --path godot --resolution 1280x720 -s res://tests/capture_sable.gd
+& 'D:\Godot_v4.8-stable_win64.exe' --path godot --resolution 1280x720 -s res://tests/capture_sable.gd
 
 # Menu principal sans affichage (20 images puis sortie)
-& 'D:\Godot_v4.5.1-stable_win64.exe' --headless --path godot --quit-after 20
+& 'D:\Godot_v4.8-stable_win64.exe' --headless --path godot --quit-after 20
 ```
 
 ## Contrôles
@@ -233,12 +233,13 @@ Voir `PLAN_MIGRATION.md`.
 
 ```text
 godot/
-├── project.godot              # Godot 4.5.1, gl_compatibility, 1280×720, scène principale splash.tscn, autoload Game
+├── project.godot              # Godot 4.8, gl_compatibility, 1280×720, scène principale splash.tscn, autoload Game
 ├── VERSION                    # version SemVer du jeu (source de vérité, ex. 0.2.0), synchronisée avec config/version
 ├── CHANGELOG.md               # historique des versions (mis à jour par tools/bump_version.py)
 ├── icon.png / icon.ico         # icône du jeu (fenêtre + exe Windows)
 ├── README.md                  # ce fichier
 ├── PLAN_MIGRATION.md          # plan ordonné complet (phases 0 à 7)
+├── RESSOURCES_VINISH.md       # veille ressources Vinish.dev pour les cartes (textures sol, tuiles, arbres, véhicules, bâtiments, shaders) — non intégré
 ├── default_bus_layout.tres    # bus audio : Master, Music, SFX, UI, Voice, Ambient
 ├── localization/
 │   ├── strings.csv            # traductions EN (défaut) / FR de l'interface
@@ -574,6 +575,8 @@ Grande carte 1200 × 1200 m (±600), **zone utile 1000 × 1000 m** (±500), **15
 ## Modèles 3D Vinish.dev (CC BY 4.0)
 
 La bibliothèque 3D tierce migre progressivement vers **Vinish.dev** (les 41 armes du jeu utilisent déjà les modèles Vinish) (CC BY 4.0, crédit obligatoire — voir `ASSETS_CREDITS.md`, `PLAN_MIGRATION_VINISH.md` et `data/vinish_assets.json`). Lien de soutien à l'auteur : https://vinish.dev/free-3d-models/ (bouton « Soutenir Vinish.dev » dans le lobby et le mode Création F8). Quaternius (CC0) n'est plus conservé dans le dépôt mais reste documenté comme bibliothèque CC0 de secours.
+
+Ressources Vinish.dev repérées pour les cartes (textures de sol PBR, tuiles de terrain, arbres et fleurs animés, véhicules 4x4/bus/campers/machines, bâtiments de ferme et maisons de banlieue, moulins, shaders three.js) : **documentées uniquement, ni téléchargées ni intégrées** dans [`RESSOURCES_VINISH.md`](RESSOURCES_VINISH.md).
 
 ## Banque de modèles GLB CC0 — Innerscene
 

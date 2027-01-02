@@ -615,6 +615,17 @@ func _setup_lobby_operator(op: Node3D) -> void:
 				a.loop_mode = Animation.LOOP_LINEAR
 			anim.play(pick)
 	_lobby_op_skeleton = _find_node_by_class(op, "Skeleton3D") as Skeleton3D
+	# Godot 4.8 : l'import glTF ne renseigne plus le NodePath `skeleton` des
+	# MeshInstance3D skinés ; on relie les maillages au squelette de l'opérateur.
+	if _lobby_op_skeleton != null:
+		for n in op.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi == null or mi.skin == null:
+				continue
+			if not mi.skeleton.is_empty() and mi.is_inside_tree() \
+					and mi.get_node_or_null(mi.skeleton) == _lobby_op_skeleton:
+				continue
+			mi.skeleton = mi.get_path_to(_lobby_op_skeleton)
 
 
 ## (Ré)construit le casier du loadout posé à côté de l'opérateur : arme
